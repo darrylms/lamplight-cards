@@ -135,17 +135,21 @@ const LAMP_PLUG_CSS = '<style>' +
 
 const LAMP_SVG_NS = 'http://www.w3.org/2000/svg';
 
-function lampPlugKwh(v) {
+// Energy and power as text, in the number format of the profile (lampDisplayNum). `hass` is
+// optional: without it the number has a point, as before phase 13.
+function lampPlugKwh(v, hass) {
   if (v === null || v === undefined) return null;
-  return v === 0 ? '0' : v.toFixed(2);
+  return v === 0 ? '0' : lampDisplayNum(hass, v, 2);
 }
 
-function lampPlugHM(d) {
-  return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+// A time of day as text, in the clock of the profile. `hass` is optional: with no hass it is the
+// 24-hour clock, as before phase 13.
+function lampPlugHM(d, hass) {
+  return lampTime(hass, d);
 }
 
-function lampPlugWatts(w) {
-  return Math.abs(w % 1) < 0.05 ? w.toFixed(0) : w.toFixed(1);
+function lampPlugWatts(w, hass) {
+  return lampDisplayNum(hass, w, Math.abs(w % 1) < 0.05 ? 0 : 1);
 }
 
 // Reduce the two statistics reads to what the card says. `today` is 5-minute rows since
@@ -176,16 +180,16 @@ function lampPlugStats(today, days) {
 // What the card says for one state. `sw` is the switch state string; `w` the power reading or
 // null; `s` the result of lampPlugStats or null; `c` the thresholds. Returns the glyph state
 // (off | on | draw | gone), the numeral and the lead: `l1` is its bold answer, `l2` the rest.
-function lampPlugPhrase(sw, w, s, c, hasPower) {
+function lampPlugPhrase(sw, w, s, c, hasPower, hass) {
   const r = { g: 'off', big: '--', dim: false, l1: '', l2: '' };
   if (sw === undefined || sw === 'unavailable' || sw === 'unknown') {
     r.g = 'gone';
     r.l1 = '<b>No answer.</b>';
-    if (s && s.last) r.l2 = 'The last reading was ' + lampPlugWatts(s.last.w) + ' W, at ' + lampPlugHM(s.last.at) + '.';
+    if (s && s.last) r.l2 = 'The last reading was ' + lampPlugWatts(s.last.w, hass) + ' W, at ' + lampPlugHM(s.last.at, hass) + '.';
     return r;
   }
   const on = sw === 'on';
-  if (w !== null) r.big = (on && w === 0) ? '&lt;1' : lampPlugWatts(w);
+  if (w !== null) r.big = (on && w === 0) ? '&lt;1' : lampPlugWatts(w, hass);
   if (!on) {
     r.g = 'off';
     r.dim = true;
@@ -223,9 +227,9 @@ function lampPlugPhrase(sw, w, s, c, hasPower) {
     r.l1 = '<b>On, about its usual.</b>';
     const lo = Math.min(s.todayMin === null ? w : s.todayMin, w);
     const hi = Math.max(s.todayMax === null ? w : s.todayMax, w);
-    if (lo === hi && s.weekFlat === lo) r.l2 = lampPlugWatts(lo) + ' W all week.';
-    else if (lo === hi) r.l2 = lampPlugWatts(lo) + ' W all day.';
-    else r.l2 = lampPlugWatts(lo) + ' – ' + lampPlugWatts(hi) + ' W today.';
+    if (lo === hi && s.weekFlat === lo) r.l2 = lampPlugWatts(lo, hass) + ' W all week.';
+    else if (lo === hi) r.l2 = lampPlugWatts(lo, hass) + ' W all day.';
+    else r.l2 = lampPlugWatts(lo, hass) + ' – ' + lampPlugWatts(hi, hass) + ' W today.';
   } else {
     r.l1 = '<b>On, ' + (w > mean ? 'above' : 'below') + ' its usual.</b>';
     r.l2 = 'Usually ' + usual + '.';
@@ -484,9 +488,9 @@ class LampPlugDetail extends HTMLElement {
   // whole days before today. A failed read keeps the last result; the next tick tries again.
   async _fetchStats() {
     if (!this._hass || !this._power) return;
-    const midnight = new Date();
-    midnight.setHours(0, 0, 0, 0);
-    const weekStart = new Date(midnight.getTime() - 7 * 86400000);
+    // Midnight and the week start are in the profile's time zone (phase 13 step 7).
+    const midnight = lampDayStart(this._hass, new Date());
+    const weekStart = lampDayStart(this._hass, midnight, -7);
     const call = (start, end, period) => this._hass.connection.sendMessagePromise({
       type: 'recorder/statistics_during_period', start_time: start.toISOString(),
       end_time: end ? end.toISOString() : undefined, statistic_ids: [this._power],
@@ -529,7 +533,7 @@ class LampPlugDetail extends HTMLElement {
     const st = this._hass.states[this._entity];
     const w = this._number(this._power);
     const s = this._stats;
-    const p = lampPlugPhrase(st ? st.state : undefined, w, s, this._c, !!this._power);
+    const p = lampPlugPhrase(st ? st.state : undefined, w, s, this._c, !!this._power, this._hass);
 
     this._heroState = lampPlugHeroState(p.g, s, this._c);
     this._paintGlyph(p.g);
@@ -540,10 +544,14 @@ class LampPlugDetail extends HTMLElement {
     this._stEl.innerHTML = p.l1 + (p.l2 ? (/^[.,]/.test(p.l2) ? '' : ' ') + p.l2 : '');
 
     const rows = [];
-    if (s && s.todayKwh !== null) rows.push(['Today, so far', lampPlugKwh(s.todayKwh)]);
-    if (s && s.weekKwh !== null) rows.push(['Last 7 days', lampPlugKwh(s.weekKwh)]);
+    if (s && s.todayKwh !== null) rows.push(['Today, so far', lampPlugKwh(s.todayKwh, this._hass)]);
+    if (s && s.weekKwh !== null) rows.push(['Last 7 days', lampPlugKwh(s.weekKwh, this._hass)]);
     const k = this._energy ? this._hass.states[this._energy] : null;
-    if (k && !isNaN(parseFloat(k.state))) rows.push(['Since fitted', String(parseFloat(k.state))]);
+    if (k && !isNaN(parseFloat(k.state))) {
+      // The sensor's own decimals, in the number format of the profile.
+      const v = parseFloat(k.state), dec = (String(v).split('.')[1] || '').length;
+      rows.push(['Since fitted', /e/i.test(String(v)) ? String(v) : lampDisplayNum(this._hass, v, dec)]);
+    }
     this._recEl.innerHTML = rows.length
       ? "<div class='ps-eb'>Record</div>" + rows.map(function (r) {
         return "<div class='ps-row'><span>" + r[0] + "</span><span class='vv'>" + r[1] + '<b>kWh</b></span></div>';

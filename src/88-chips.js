@@ -35,7 +35,7 @@
 // year (critique F24, 31 Oct 2026). Out of its months, a chip is not drawn.
 // When no chip and no label is left, the card hides itself. The strip is a
 // band, so the panel's gap before it is already cancelled: a hidden strip
-// leaves no space. The month is read from the browser clock at each hass
+// leaves no space. The month is read from the clock of the profile's time zone at each hass
 // update, so the strip comes back on the first day of its season.
 //
 // THE LABEL SITS WHERE BUTTON-CARD PUT IT. THE PILL NAME DOES NOT
@@ -139,13 +139,13 @@ class LampChips extends HTMLElement {
     });
     lampChipsMonths(config.months, 'lamplight-chips');
     this._config = config;
-    this._month = new Date().getMonth() + 1;
+    this._month = lampWall(this._hass, new Date()).mo + 1;   // the month in the profile's time zone
     this._render();
   }
 
   set hass(hass) {
     this._hass = hass;
-    const m = new Date().getMonth() + 1;
+    const m = lampWall(hass, new Date()).mo + 1;
     // Draw again when the month changes, or when an entity gives another name or icon.
     const sig = this._config ? this._config.chips.map(function (c) {
       return lampEntityName(hass, c.entity, c.name) + '|' + lampEntityIcon(hass, c.entity, c.icon);

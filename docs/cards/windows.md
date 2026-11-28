@@ -136,7 +136,7 @@ rooms:
 | `weather` | none | A weather entity with an hourly forecast, for the pill |
 | `warning_sensor`, `warning_count_sensor` | none | Weather warning sensors. See [Weather sensors](../weather-sensors.md) |
 | `outlook_hours` | `6` | How many hours ahead to look for bad weather |
-| `cold_below` | `12` | It counts as cold when it feels this cold or colder (°C) |
+| `cold_below` | `12` °C (`53.6` °F) | It counts as cold when it feels this cold or colder. In your system units |
 | `rain_above` | `40` | It counts as rain when the chance is this high or higher (%) |
 | `tap_action` | open `#windows` | What a tap does |
 
@@ -262,7 +262,7 @@ For the whole home, see [Putting it together](#putting-it-together).
 | `weather` | none | A weather entity with an hourly forecast, for the band |
 | `warning_sensor`, `warning_count_sensor` | none | Weather warning sensors. See [Weather sensors](../weather-sensors.md) |
 | `outlook_hours` | `6` | How many hours ahead to look |
-| `cold_below` | `12` | Cold, in °C, as it feels |
+| `cold_below` | `12` °C (`53.6` °F) | Cold, as it feels. In your system units |
 | `rain_above` | `40` | Rain, as a chance in % |
 | `sun_entity` | `sun.sun` | The sun, for "after dark" (one room only) |
 | `history_days` | `7` | The days to look back over, today included (one room only) |

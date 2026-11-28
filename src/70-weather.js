@@ -57,6 +57,10 @@
 //   gust_sensor, uv_sensor  the fallback ladder's sensors. Optional: without `gust_sensor` the ladder uses the
 //                     entity's wind_gust_speed only; without `uv_sensor` there is no UV rung
 //   feels_like_sensor the felt temperature, named beside the condition word. Optional. See FEELS LIKE
+//   feels_like_gap    the gap that names the felt temperature, in degrees of the system unit. Default 2 °C
+//                     (3.6 °F). See FEELS LIKE
+//   rain_bands        the rain word bands (a trace, light, moderate, heavy) in the system unit an hour.
+//                     Default [0.2, 1, 4] mm (about [0.008, 0.04, 0.16] in). The top band sets "Heavy rain"
 //   No sensor key has a default (22 Nov 2026, 0.136.0-dev). The defaults named one household's
 //   Met Office sensors, and on another installation they failed without a warning.
 //   outlook_hours     the window, in hours. Default 12
@@ -150,10 +154,20 @@ function lampFloat(v) {
   return s.indexOf('.') >= 0 || s.indexOf('e') >= 0 ? s : s + '.0';
 }
 
-// `HH:MM` in local time, which is what timestamp_custom('%H:%M', true) gives.
-function lampClock(d) {
+// `HH:MM` in the profile's time zone (the browser's zone with no hass).
+// This is an INTERNAL key of the hourly list (it is compared, and it is part of the ribbon key).
+// It is always the 24-hour form. The text a person reads goes through lampTime (03-units.js).
+function lampClock(d, hass) {
   const p = (n) => (n < 10 ? '0' : '') + n;
-  return p(d.getHours()) + ':' + p(d.getMinutes());
+  const w = lampWall(hass, d);
+  return p(w.h) + ':' + p(w.mi);
+}
+
+// The label of an hour tile: "09:00" on the 24-hour clock, "9 PM" on the 12-hour clock. An hour
+// with minutes keeps its minutes. Until phase 13 the label was "9:00", with no leading zero. The
+// household selected "09:00" on 28 Nov 2026, so the tiles agree with the other cards.
+function lampWxTileLabel(hass, at) {
+  return lampHourText(hass, at);
 }
 
 // Jinja's `capitalize` raises the first letter and lowers the rest.
@@ -162,12 +176,12 @@ function lampCapitalize(s) {
 }
 
 // FEELS LIKE (design-docs/weather_feels_like_options.html, options 1 and 4, 29 Oct 2026).
-// The felt temperature is named only when it differs from the air by this many degrees or
-// more. lamplight-day uses the same number for its felt range and sentence, so the card and the
-// pop-up name it on the same days (master_design.html section 15, one threshold, one answer).
+// The felt temperature is named only when it differs from the air by `feels_like_gap` degrees or
+// more (default 2 °C, 3.6 °F, in the system unit). lamplight-day uses the same key for its felt
+// range and sentence, so the card and the pop-up name it on the same days (master_design.html
+// section 15, one threshold, one answer).
 // Until 0.40.0-dev it was a rung of the sub-line ladder at 3 degrees, and it showed only on a
 // calm, dry day: rain or a gust took the line on the days when the gap is largest.
-const LAMP_FEELS_GAP = 2;
 
 // THE WIND (16 Nov 2026, replaces the one gust rule of 30 km/h, d-045). The Met Office gust is
 // about twice the mean wind, so a gust of 30 km/h came with a mean of 13 km/h: 46 of the 48
@@ -318,13 +332,14 @@ class LampWeather extends LampShell {
       if (!isFinite(ts) || ts < t0) continue;
       const at = new Date(ts * 1000);
       out.push({
-        t: lampClock(at),
+        t: lampClock(at, this._hass),
         p: parseInt(h.precipitation_probability, 10) || 0,
         c: h.condition,
-        m: parseFloat(h.precipitation) || 0,
+        m: lampAttrRain(this._hass, this._hass && this._hass.states[this._entity], parseFloat(h.precipitation) || 0),   // system rain unit
         at: at,
-        label: at.getHours() + ':' + (at.getMinutes() < 10 ? '0' : '') + at.getMinutes(),
-        temp: h.temperature
+        label: lampWxTileLabel(this._hass, at),
+        shown: lampHourText(this._hass, at),
+        temp: this._wxTemp(h.temperature)
       });
     }
     this._hours = out.length ? out : null;
@@ -340,14 +355,15 @@ class LampWeather extends LampShell {
   // the list from the start and stop at the first entry that is not today -
   // the list is in order, so a later day cannot raise today's figures.
   _today(list) {
-    const day = new Date().getDate();
+    // "Today" is the profile's day. The date of an entry is its date in the same zone.
+    const day = lampWall(this._hass, new Date()).d;
     let hi, lo;
     for (let i = 0; i < list.length; i++) {
       const h = list[i];
       const at = new Date(h.datetime);
-      if (at.getDate() !== day) break;
-      const top = h.temperature;
-      const bot = h.templow !== undefined ? h.templow : h.temperature;
+      if (lampWall(this._hass, at).d !== day) break;
+      const top = this._wxTemp(h.temperature);
+      const bot = h.templow !== undefined ? this._wxTemp(h.templow) : top;
       if (typeof top === 'number' && (hi === undefined || top > hi)) hi = top;
       if (typeof bot === 'number' && (lo === undefined || bot < lo)) lo = bot;
     }
@@ -416,10 +432,10 @@ class LampWeather extends LampShell {
     const layers = [];
     if (this._grain) layers.push('url(' + LAMP_GRAIN + ') padding-box');
     layers.push(
-      'radial-gradient(' + pos + ', rgba(' + pool + ',' + lampNum(pa) + ') 0%, rgba(' +
-        pool + ',' + lampNum(lampRound(pa * 0.30, 3)) + ') 34%, transparent 64%) padding-box',
-      'linear-gradient(168deg, rgba(' + sky + ',' + lampNum(sa) + ') 0%, rgba(' +
-        sky + ',' + lampNum(lampRound(sa * 0.55, 3)) +
+      'radial-gradient(' + pos + ', rgba(' + pool + ',' + lampCssNum(pa) + ') 0%, rgba(' +
+        pool + ',' + lampCssNum(lampRound(pa * 0.30, 3)) + ') 34%, transparent 64%) padding-box',
+      'linear-gradient(168deg, rgba(' + sky + ',' + lampCssNum(sa) + ') 0%, rgba(' +
+        sky + ',' + lampCssNum(lampRound(sa * 0.55, 3)) +
         ') 40%, rgba(26,32,48,0.42) 74%, ' + LAMP_GROUND + ' 100%) padding-box',
       rimLayer,
       LAMP_GROUND + ' padding-box'
@@ -441,8 +457,16 @@ class LampWeather extends LampShell {
     const at = raw ? new Date(raw) : null;
     return {
       label: up ? 'Sunset' : 'Sunrise',
-      time: at && isFinite(at.getTime()) ? lampClock(at) : '--:--'
+      time: at && isFinite(at.getTime()) ? lampTime(this._hass, at) : '--:--'
     };
+  }
+
+  // A temperature of the weather entity (an attribute or a forecast value) in the system unit.
+  // A value that is not a number stays as it is.
+  _wxTemp(v) {
+    if (typeof v !== 'number') return v;
+    const st = this._hass && this._hass.states[this._entity];
+    return lampAttrTemp(this._hass, st, v);
   }
 
   _num(entity, fallback) {
@@ -484,11 +508,12 @@ class LampWeather extends LampShell {
 
   // The clause after the condition word, or '' when the air feels as it is.
   _feelsText() {
-    const feels = this._num(this._feels, NaN);
+    const feels = lampEntityTemp(this._hass, this._feels);
     const st = this._hass && this._hass.states[this._entity];
-    const now = st ? parseFloat(st.attributes.temperature) : NaN;
-    if (!isFinite(feels) || !isFinite(now) || Math.abs(feels - now) < LAMP_FEELS_GAP) return '';
-    return '· feels ' + lampRound(feels, 0) + '°';
+    const now = st ? this._wxTemp(parseFloat(st.attributes.temperature)) : NaN;
+    const gap = lampOptTempDelta('weather', this._config, 'feels_like_gap', this._hass);
+    if (!isFinite(feels) || !isFinite(now) || Math.abs(feels - now) < gap) return '';
+    return '· feels ' + lampDisplayNum(this._hass, lampRound(feels, 0), 0) + '°';
   }
 
   // The condition line does not wrap, so a clause that does not fit would end in an
@@ -508,7 +533,8 @@ class LampWeather extends LampShell {
   }
 
   // The word on the state line. `pouring` says "Heavy rain" only when this
-  // hour's forecast has 4 mm or more (lampDayMmWord); otherwise it says "Rain".
+  // hour's forecast is in the top rain band (default 4 mm an hour; `rain_bands`, lampDayMmWord);
+  // otherwise it says "Rain".
   // This is the rule of the rain sentence (see _sentence), so the two lines
   // cannot disagree. With no forecast for this hour, it says "Rain".
   // Decided 21 November 2026. The glyph stays as the condition gives it.
@@ -517,7 +543,7 @@ class LampWeather extends LampShell {
     const h = this._hours && this._hours[0];
     const now = Math.floor(Date.now() / 3600000);
     const mm = h && Math.floor(h.at.getTime() / 3600000) === now ? h.m : 0;
-    return lampDayMmWord(mm) === 'heavy' ? LAMP_CONDITION_WORD.pouring : LAMP_CONDITION_WORD.rainy;
+    return lampDayMmWord(mm, lampOptRain('weather', this._config, 'rain_bands', this._hass)) === 'heavy' ? LAMP_CONDITION_WORD.pouring : LAMP_CONDITION_WORD.rainy;
   }
 
   // The rain answer, in one sentence. Four forms, and a fifth for the case
@@ -532,25 +558,26 @@ class LampWeather extends LampShell {
       const peak = H.reduce(function (m, h) { return h.p > m ? h.p : m; }, H[0].p);
       // The kind of weather comes from the hourly condition; the severest wet
       // hour wins. "Heavy" does not come from the condition. It comes from the
-      // millimetres, by lamplight-day's own bands (lampDayMmWord, 4 mm or more), so
+      // millimetres, by lamplight-day's own bands (lampDayMmWord, `rain_bands`, the top band is 4 mm an hour by default), so
       // the two cards cannot disagree. The Met Office gives `pouring` when heavy
       // rain is possible nearby; the household found lamplight-day's "light" more
       // true. Decided 21 November 2026; check again in the next rainy season.
       const cw = wet.map(function (h) { return h.c; });
       const has = function (k) { return cw.indexOf(k) >= 0; };
       // Only a rain hour counts: 5 mm of snow is not heavy rain.
+      const bands = lampOptRain('weather', this._config, 'rain_bands', this._hass);
       const mmax = wet.reduce(function (m, h) {
         return (h.c === 'rainy' || h.c === 'pouring') && h.m > m ? h.m : m;
       }, 0);
       const rw = (has('lightning-rainy') || has('lightning')) ? 'thunder'
                : has('hail') ? 'hail'
-               : lampDayMmWord(mmax) === 'heavy' ? 'heavy rain'
+               : lampDayMmWord(mmax, bands) === 'heavy' ? 'heavy rain'
                : has('snowy') ? 'snow'
                : has('snowy-rainy') ? 'sleet' : 'rain';
       if (wet.length && wet[0].t === H[0].t) {
         sub = lampCapitalize(rw) + ' now · ' + peak + '% peak';
       } else if (wet.length) {
-        sub = 'Dry until ' + wet[0].t + ' · ' + rw + ', ' + wet[0].p + '%';
+        sub = 'Dry until ' + wet[0].shown + ' · ' + rw + ', ' + wet[0].p + '%';
       } else if (peak >= 15) {
         sub = 'Dry for ' + H.length + ' hours · peak ' + peak + '%';
       } else {
@@ -585,35 +612,68 @@ class LampWeather extends LampShell {
     return { level: level, label: wx.label, reason: reason,
              more: n > 1 ? ' · ' + n + ' warnings' : '',
              live: span ? span.live : true,
-             forms: lampWarnStripForms(span, now) };
+             forms: lampWarnStripForms(span, now, this._hass) };
   }
 
   // Write the reason, the longest phrase that fits, and the count. The test is
   // the text's own width against the line's width, in this card, so the
   // telephone measures its own font. A card with no width yet (not laid out)
   // takes the first phrase; the ResizeObserver calls this again.
+  //
+  // THE LAST STEP WRAPS (28 Nov 2026, design-docs/weather_warn_wrap_options.html, option 1
+  // "Ladder First, Then Wrap"). The ladder is the same as before: the count goes first, then the
+  // long phrase. Until then its last step dropped the time and left the reason alone. Now, when
+  // even the shortest phrase does not fit, the strip keeps it and wraps to a second line. The time
+  // phrase and the count each stay on one line, and a dot moves with its phrase. The foot grows by
+  // the new line less 6px, which the gap above the strip gives (18.9 to 12.9px), so the card is
+  // 8.5px taller on that day only. A strip with no times wraps when the reason alone does not fit.
+  // Why: a 12-hour time is longer, and a translated reason can be much longer.
   _fitWarn() {
     const strip = this._wrap && this._wrap.querySelector('.lamp-warn');
+    const fc = this._wrap && this._wrap.querySelector('.forecast');
     const w = this._warning();
     this._warnKey = w ? w.level + '|' + w.live + '|' + w.forms.join('/') : '-';
-    if (!strip || !w) return;
+    if (!strip || !w) {
+      if (fc) fc.style.removeProperty('padding-bottom');
+      return;
+    }
     const t = strip.lastChild;
     // The time matters more than the count, so a phrase loses the count before
     // the next, shorter phrase is tried.
     const tries = [];
-    w.forms.concat(['']).forEach(function (f) {
+    (w.forms.length ? w.forms : ['']).forEach(function (f) {
       if (w.more) tries.push([f, w.more]);
       tries.push([f, '']);
     });
-    const range = document.createRange();
+    const keep = function (x) { return '<span class="lamp-warn-keep">' + x + '</span>'; };
     const reason = lampEsc(w.reason);
+    const html = function (f, m) {
+      return reason + (f ? '<span class="lamp-warn-time"> ' + keep('· ' + f) + '</span>' : '') +
+        (m ? ' ' + keep(m.replace(/^ · /, '· ')) : '');
+    };
+    // Measure on one line.
+    strip.classList.remove('wrap');
+    const range = document.createRange();
+    let fits = false;
     for (let i = 0; i < tries.length; i++) {
-      const html = reason + (tries[i][0] ? '<span class="lamp-warn-time"> · ' + tries[i][0] + '</span>' : '') + tries[i][1];
-      if (t.innerHTML !== html) t.innerHTML = html;
+      const h = html(tries[i][0], tries[i][1]);
+      if (t.innerHTML !== h) t.innerHTML = h;
       const box = t.clientWidth;
-      if (!box) break;
+      if (!box) { fits = true; break; }
       range.selectNodeContents(t);
-      if (range.getBoundingClientRect().width <= box + 0.5) break;
+      if (range.getBoundingClientRect().width <= box + 0.5) { fits = true; break; }
+    }
+    // Nothing fits: the shortest phrase (the last try) wraps.
+    let pad = '';
+    if (!fits) {
+      strip.classList.add('wrap');
+      const lh = parseFloat(getComputedStyle(t).lineHeight) || 14.4;
+      const extra = Math.max(0, t.getBoundingClientRect().height - lh - 6);
+      if (extra > 0) pad = (42 - this._footCut() + extra).toFixed(1) + 'px';
+    }
+    if (fc && fc.style.getPropertyValue('padding-bottom') !== pad) {
+      if (pad) fc.style.setProperty('padding-bottom', pad, 'important');
+      else fc.style.removeProperty('padding-bottom');
     }
   }
 
@@ -761,11 +821,11 @@ class LampWeather extends LampShell {
     }
     const W = el.clientWidth;
     if (!W) return;                    // not laid out yet; the observer calls again
-    const key = W + '|' + H.map(function (h) { return h.t + ':' + h.p; }).join(',');
+    const key = W + '|' + H.map(function (h) { return h.shown + ':' + h.p; }).join(',');
     if (key === this._ribKey) return;
     this._ribKey = key;
     el.innerHTML = lampRibbon(H.map(function (h) { return h.p; }),
-      H.map(function (h) { return parseInt(h.t, 10); }), ['NOW', H[H.length - 1].t], W, 20, null, true);   // true: the glow (16 Nov 2026)
+      H.map(function (h) { return parseInt(h.t, 10); }), ['NOW', H[H.length - 1].shown], W, 20, null, true, this._hass);   // true: the glow (16 Nov 2026)
   }
 
   // The chip and the reason are one flex row in real elements (.lamp-warn).
@@ -808,6 +868,10 @@ class LampWeather extends LampShell {
       '  color: rgba(255,255,255,' + (w.level === 'extreme' ? 0.96 : 0.94) + ');',
       '  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;',
       '}',
+      // The last step of the ladder (_fitWarn): the strip wraps, and the chip stays with line 1.
+      '.lamp-warn.wrap { align-items: flex-start; }',
+      '.lamp-warn.wrap .lamp-warn-text { white-space: normal; overflow: visible; text-overflow: clip; }',
+      '.lamp-warn-keep { white-space: nowrap; }',
       '@supports (text-box: trim-both cap alphabetic) {',
       '  .lamp-warn-chip { text-box: trim-both cap alphabetic; padding: 5.5px 7px 5.5px 8px; }',
       '  .lamp-warn-text { text-box: trim-both cap alphabetic; padding: 3px 0; }',
@@ -1026,8 +1090,10 @@ class LampWeather extends LampShell {
       // The hot sun (0.119.0-dev, design-docs/weather_hot_sun_options.html option 5): the felt
       // temperature, or the air's when the sensor has no number, gives the heat share. It joins the
       // signature only from LAMP_PLATE_HOT.from, to 0.5 degree, so a mild day redraws as before.
-      const air = parseFloat(a.temperature);
-      const felt = this._num(this._feels, isFinite(air) ? air : NaN);
+      // The art is tuned in degrees C: the felt value goes in the system unit first, then to C.
+      const air = this._wxTemp(parseFloat(a.temperature));
+      const fs = lampEntityTemp(hass, this._feels);
+      const felt = lampSysToC(hass, isFinite(fs) ? fs : (isFinite(air) ? air : NaN));
       const Hh = LAMP_PLATE_HOT;
       const heat = isFinite(felt) && felt >= Hh.from ? Math.min(1, (Math.round(felt * 2) / 2 - Hh.from) / (Hh.to - Hh.from)) : 0;
       if (heat > 0) sig += '|h' + Math.round(felt * 2) / 2;
@@ -1111,8 +1177,8 @@ class LampWeather extends LampShell {
     const st = this._hass.states[this._entity];
     if (!st) return;
     const key = lampGlyphKey(st.state, this._night(Date.now()));
-    const temp = st.attributes.temperature;
-    const unit = st.attributes.temperature_unit || '';
+    const temp = this._wxTemp(st.attributes.temperature);
+    const unit = lampSysTempUnit(this._hass);
     const hl = this._hiLo;
     // The glyph key is worked out HERE and not when the forecast arrived. A
     // forecast is pushed every few minutes, but sunset is not an event the
@@ -1164,9 +1230,18 @@ class LampWeather extends LampShell {
   }
 
   // A temperature, as the card this replaced printed it: a whole number loses
-  // its `.0`, and nothing is rounded.
+  // its `.0`, and nothing is rounded. The text follows the number format of the profile.
+  // A value that came through a unit conversion has a long tail, so it keeps one decimal.
   _n(v) {
-    return typeof v === 'number' && isFinite(v) ? String(Number(v)) : '';
+    if (typeof v !== 'number' || !isFinite(v)) return '';
+    const st = this._hass && this._hass.states[this._entity];
+    const from = lampUnitKey(st && st.attributes && st.attributes.temperature_unit);
+    const to = lampUnitKey(lampSysTempUnit(this._hass));
+    let x = Number(v);
+    if (from && from !== to) x = Math.round(x * 10) / 10;
+    const s = String(x);
+    if (/e/i.test(s)) return s;
+    return lampDisplayNum(this._hass, x, (s.split('.')[1] || '').length);
   }
 
   _skinState() {

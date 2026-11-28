@@ -33,7 +33,7 @@ const LAMP_DEFAULTS = {
 
   waste: {
     show_following_collection: true,
-    locale: 'en-GB',
+    locale: null,                // null: the HA profile (hass.locale); a string overrides it
     idle_color: 'panel-rest'
   },
 
@@ -71,6 +71,7 @@ const LAMP_DEFAULTS = {
   },
 
   climate: {
+    comfort_range: [18, 25],        // degrees C: the stored unit; 03-units.js converts it
     humidity_range: [45, 65],
     damp_range: [60, 70],
     dry_below: 40,                  // the comfort word says "dry" under this humidity (%)
@@ -79,10 +80,12 @@ const LAMP_DEFAULTS = {
 
   'climate-detail': {
     bedroom: false,
-    sleep_max_temp: 20,
+    comfort_range: [18, 25],        // degrees C: the stored unit
+    sleep_max_temp: 20,            // degrees C: the stored unit
     damp_range: [60, 70],
     dry_below: 40,
-    night_hours: [23, 7]
+    night_hours: [23, 7],
+    unusual_gap: 2                  // degrees C: the stored unit
   },
 
   weather: {
@@ -91,10 +94,17 @@ const LAMP_DEFAULTS = {
     rain_ribbon_threshold: 40,
     sky_style: 'plates',
     forecast_type: 'hourly',
-    forecast_slots: 4
+    forecast_slots: 4,
+    feels_like_gap: 2,              // degrees C: the stored unit; 03-units.js converts it
+    rain_bands: [0.2, 1, 4]         // mm an hour, the stored unit. lampOptRain converts it to the system unit
   },
 
-  day: { sun_entity: 'sun.sun', forecast_type: 'hourly' },
+  day: {
+    sun_entity: 'sun.sun',
+    forecast_type: 'hourly',
+    feels_like_gap: 2,              // degrees C: the stored unit
+    rain_bands: [0.2, 1, 4]         // mm an hour, the stored unit. lampOptRain converts it
+  },
 
   'window-strip': { outlook_hours: 6, cold_below: 12, rain_above: 40 },
 

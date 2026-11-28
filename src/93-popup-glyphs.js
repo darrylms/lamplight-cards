@@ -524,7 +524,7 @@ async function lampHeroSeries(hass, eid, period, now) {
   return out;
 }
 
-// The trace. o: { series (96 values), kind: 'plug' | 'purifier', now (ms; the series ends here) }.
+// The trace. o: { series (96 values), kind: 'plug' | 'purifier', now (ms; the series ends here), hass (optional: the time zone) }.
 function lampHeroTrace(o) {
   const k = lampHeroKit(o), f = k.f, s = o.series, id = o.id;
   let lo = Math.min.apply(null, s), hi = Math.max.apply(null, s);
@@ -538,7 +538,7 @@ function lampHeroTrace(o) {
   // Midnight: a faint dotted mark where yesterday ends, and its name under the horizon (option 3
   // "Midnight" of design-docs/climate_time_scale_options.html, critique F21, 31 Oct 2026). The word
   // is centred on the mark, but it stays inside the trace's width, so near the ends it moves in.
-  const mid = new Date(o.now); mid.setHours(0, 0, 0, 0);
+  const mid = lampDayStart(o.hass, o.now);   // midnight in the profile's time zone
   const mx = k.L + (k.R - 8 - k.L) * (1 - (o.now - mid.getTime()) / 86400000);
   const tx = Math.min(Math.max(mx, k.L + 21), k.R - 8 - 21);
   const svg = k.svg(k.defs() + k.horizon(k.L, k.R) +

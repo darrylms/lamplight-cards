@@ -170,6 +170,53 @@ If none of the parts gives a name, the card falls back to the entity's own name.
 anywhere a `name:` belongs to an entity, including the `names` list on the batteries card. A chip
 with no entity still needs plain text.
 
+## Your units, clock and dates
+
+Lamplight shows temperatures and rain in the units your Home Assistant uses. You set those in
+**Settings > System > General**.
+
+How a number, a time or a date looks comes from your own profile. To find it, select your name at the
+foot of the sidebar. Lamplight follows these settings:
+
+| Profile setting | What it changes on the cards | For example |
+|---|---|---|
+| Language | The names of days and months, and the usual order of a date | "Saturday 28 November" in English (UK), "Samstag, 28. November" in German |
+| Number format | The mark before the decimals, on every number that has them: temperatures, rain and a plug's watts and kWh | "21.5°" with a point, "21,5°" with a comma |
+| Time format | The 12-hour or the 24-hour clock | "5:53 PM" or "17:53" |
+| Date format | The order of day and month, if you pick one instead of the language's | "28 Nov" or "Nov 28" |
+| Time zone | The clock the cards use, for the times and for what counts as "today" and "tonight" | Your phone's zone, or your home's wherever you are |
+
+Leave the number format on Auto and it follows your language, so English gives a point and German a
+comma. Lamplight never puts a mark between the thousands, so a plug that has used 1234 kWh shows "1234"
+with any setting. Whole numbers such as humidity (61%) or a battery level look the same whatever you
+pick.
+
+What if one sensor reports in another unit? Say you have a Fahrenheit sensor in a Celsius home.
+Lamplight converts it, so every card shows one unit.
+
+When you write a temperature or a rain amount in a card's options, use your system units. Each table
+gives the default in Celsius or millimetres with the Fahrenheit or inch value beside it. If you leave
+the key out the card converts the default for you.
+
+One thing doesn't follow your profile yet: the words on the cards are still in English.
+
+### When a line runs short of room
+
+Some lines on the cards are narrow, so a few times and dates get a shorter form. Each card measures
+its own text on your screen, and how wide the text comes out depends on the device: its font, its
+screen width and its text size setting. So the same dashboard can show the long form on one device
+and the short one on another, for example on a phone set to larger text. This is what can change:
+
+| Where | Full form | Shorter form |
+|---|---|---|
+| Forecast hours on the weather card, the Today popup and the charts (12-hour clock only) | 3:00 PM | 3 PM, always, because these times are always on the hour |
+| The warning strip on the weather card | Thunderstorms · from 11:00 PM tomorrow · 2 warnings | First the count goes, then the time becomes "from Sun 11:00 PM". If that still doesn't fit, the strip takes a second line. It never drops the time |
+| The date at the top of the Today popup | Saturday 28 November | 28 November. The sunrise mark below still names the day |
+| The rain rate in the Today popup | 2.1 mm an hour | 2.1 mm/h (or "in/h" for inches) |
+
+On the 24-hour clock the forecast hours stay as they are ("15:00"). Other long lines, such as the rows
+in the windows popup, wrap onto a second line instead of getting shorter.
+
 ## Made for a phone
 
 Lamplight was designed to be phone-first, and everything is checked on a screen 375 pixels wide. It

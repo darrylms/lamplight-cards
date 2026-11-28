@@ -493,7 +493,9 @@ class LampPopup extends HTMLElement {
       // Until then the temperature arc (option 9a, 8 Nov 2026), which needed the last 24 hours.
       const c = this._cardsConfig[0];
       const num = (id) => { const s = id && hass.states[id]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? null : v; };
-      const temp = num(h.eid), hum = num(h.hum);
+      // The art is tuned in degrees C: the reading goes in the system unit first, then back to C.
+      const tc = h.eid ? lampSysToC(hass, lampEntityTemp(hass, h.eid)) : NaN;
+      const temp = isNaN(tc) ? null : tc, hum = num(h.hum);
       const damp = Array.isArray(c.damp_range) && c.damp_range.length === 2 ? c.damp_range : LAMP_DEFAULTS['climate-detail'].damp_range;
       if (temp === null) gilded();
       else {
@@ -547,7 +549,7 @@ class LampPopup extends HTMLElement {
       if (!d.series) gilded();
       else {
         key = [W, left, 'trace', d.at].join('|');
-        make = () => lampHeroTrace(Object.assign(o, { series: d.series, kind: h.kind, now: d.at }));
+        make = () => lampHeroTrace(Object.assign(o, { series: d.series, kind: h.kind, now: d.at, hass: hass }));
       }
     } else if (h.form === 'skyline') {
       const c = this._cardsConfig[0];

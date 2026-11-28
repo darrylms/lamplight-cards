@@ -56,6 +56,9 @@
 //                    has no times and the timeline no warning rail
 //   No sensor key has a default (22 Nov 2026, 0.136.0-dev), as in lamplight-weather.
 //   forecast_type    passed to the subscription. Default hourly
+//   feels_like_gap   the gap that shows the felt range, in degrees of the system unit. Default 2 °C (3.6 °F)
+//   rain_bands       the rain word bands (a trace, light, moderate, heavy) in the system unit an hour.
+//                    Default [0.2, 1, 4] mm (about [0.008, 0.04, 0.16] in). Three limits, lowest first
 
 function lampDayJInt(v, def) {
   const n = typeof v === 'number' ? v : parseFloat(v);
@@ -66,23 +69,51 @@ function lampDayJFloat(v, def) {
   return isFinite(n) ? n : def;
 }
 function lampDayPad2(n) { return (n < 10 ? '0' : '') + n; }
-function lampDayHM(d) { return lampDayPad2(d.getHours()) + ':' + lampDayPad2(d.getMinutes()); }
-function lampDayDateStr(d) {
-  return d.getFullYear() + '-' + lampDayPad2(d.getMonth() + 1) + '-' + lampDayPad2(d.getDate());
+// An INTERNAL 24-hour key (HH:MM). The hours of the rain ribbon are read back from it. The text a
+// person reads goes through lampTime (03-units.js): see `tt` in lampDayCompute.
+// The three helpers below read the wall clock in the profile's time zone (phase 13 step 7).
+// `hass` is optional: with no hass they use the browser's zone.
+function lampDayHM(d, hass) { const w = lampWall(hass, d); return lampDayPad2(w.h) + ':' + lampDayPad2(w.mi); }
+function lampDayDateStr(d, hass) {
+  const w = lampWall(hass, d);
+  return w.y + '-' + lampDayPad2(w.mo + 1) + '-' + lampDayPad2(w.d);
 }
-function lampDayMinutes(d) { return d.getHours() * 60 + d.getMinutes(); }
+function lampDayMinutes(d, hass) { const w = lampWall(hass, d); return w.h * 60 + w.mi; }
 
-const LAMP_DAY_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const LAMP_DAY_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-  'September', 'October', 'November', 'December'];
-function lampDayLabel(d) {
-  return LAMP_DAY_WEEKDAYS[d.getDay()] + ' ' + d.getDate() + ' ' + LAMP_DAY_MONTHS[d.getMonth()];
+// The date line: "Saturday 28 November" in en-GB. The order and the names follow the HA profile.
+// `hass` is optional: with no hass the text is en-GB, as before phase 13.
+function lampDayLabel(d, hass) {
+  return lampDate(hass, d, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-function lampDayMmWord(mm) {
-  if (mm < 0.2) return 'a trace';
-  if (mm < 1) return 'light';
-  if (mm < 4) return 'moderate';
+// The rain unit words, by system rain unit. `amt` follows an amount ("2.4 mm"). `long` and `short`
+// follow a rate. The long form for mm stays "mm an hour", as before phase 13.
+const LAMP_RAIN_WORDS = {
+  mm: { amt: 'mm', long: 'mm an hour', short: 'mm/h' },
+  cm: { amt: 'cm', long: 'cm an hour', short: 'cm/h' },
+  in: { amt: 'in', long: 'inches an hour', short: 'in/h' }
+};
+// The words for the system rain unit of `hass`. A missing hass gives mm.
+function lampRainWords(hass) { return LAMP_RAIN_WORDS[lampSysRainUnit(hass)]; }
+
+// The decimals of a rain amount: 2 for mm and cm, 3 for inches. With 2, a light hour of
+// 0.004 in prints as "0 in".
+function lampDayRainDigits(hass) { return lampSysRainUnit(hass) === 'in' ? 3 : 2; }
+
+// A rain amount as text in the number format of the profile. The amount is already rounded
+// (lampDayRainDigits). It keeps the decimals it has, with no trailing zero: 2.4 stays "2.4".
+function lampDayRainText(hass, v) {
+  const m = /\.(\d+)/.exec(String(v));
+  return lampDisplayNum(hass, v, m ? Math.min(m[1].length, lampDayRainDigits(hass)) : 0);
+}
+
+// The word for an hourly rain amount. `bands` holds the three limits in the unit of the amount
+// (the system unit an hour). The default is the mm bands of 01-defaults.js.
+function lampDayMmWord(mm, bands) {
+  const b = bands || [0.2, 1, 4];
+  if (mm < b[0]) return 'a trace';
+  if (mm < b[1]) return 'light';
+  if (mm < b[2]) return 'moderate';
   return 'heavy';
 }
 function lampDayBand(minutes) {
@@ -140,22 +171,35 @@ function lampDayGroupKey(bkt, seg, clearish) {
 // household corrected the word on 24 September 2026. On 16 November 2026 the gust threshold of 30
 // gave way to THE WIND steps in src/70-weather.js: the mean wind names the wind, and a gust is
 // named only from 50 km/h.
-function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) {
+// The forecast values must be in the system unit already (the caller converts them). `opts` is
+// optional: { feelsGap (in the unit of the forecast; default 2), hass (sets the number format and the
+// rain unit word), rainBands (three limits in the system rain unit an hour; default [0.2, 1, 4]) }.
+// The forecast rain (`precipitation`) must be in the system rain unit too.
+function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, opts) {
+  opts = opts || {};
+  const feelsGap = opts.feelsGap === undefined ? 2 : opts.feelsGap;
+  const bands = opts.rainBands || [0.2, 1, 4];
+  const rainWord = function (v) { return lampDayMmWord(v, bands); };
+  const rainUnit = lampRainWords(opts.hass).amt;
+  // A whole-degree temperature as text, in the number format of the profile.
+  const N = function (v) { return lampDisplayNum(opts.hass, v, 0); };
   now = now || new Date();
   windUnit = windUnit || 'km/h';
   const t0 = Math.floor(now.getTime() / 1000 / 3600) * 3600;
-  const today = lampDayDateStr(now);
-  const tomorrow = lampDayDateStr(new Date(now.getTime() + 86400000));
+  const today = lampDayDateStr(now, opts.hass);
+  // Tomorrow by the calendar of the profile's zone, not by 24 hours: a day with a clock change is 23 or 25 hours.
+  const tmw = lampWall(opts.hass, lampDayStart(opts.hass, now, 1));
+  const tomorrow = lampDayDateStr(lampDayStart(opts.hass, now, 1), opts.hass);
 
   const srD = new Date(Date.parse(nextRisingIso));
   const ssD = new Date(Date.parse(nextSettingIso));
-  const srMin = lampDayMinutes(srD), ssMin = lampDayMinutes(ssD);
-  const sunrise = lampDayHM(srD), sunset = lampDayHM(ssD);
+  const srMin = lampDayMinutes(srD, opts.hass), ssMin = lampDayMinutes(ssD, opts.hass);
+  const sunrise = lampTime(opts.hass, srD), sunset = lampTime(opts.hass, ssD);
 
   let rem = 0;
   (forecast || []).forEach(function (h) {
     const ts = Date.parse(h.datetime) / 1000;
-    if (ts >= t0 && lampDayDateStr(new Date(ts * 1000)) === today) rem++;
+    if (ts >= t0 && lampDayDateStr(new Date(ts * 1000), opts.hass) === today) rem++;
   });
 
   // TONIGHT AND TOMORROW (option 1 of design-docs/day_tomorrow_options.html, 31 Oct 2026).
@@ -163,7 +207,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) 
   // to tomorrow's sunset. Until this date the card showed today only until 19:00, then jumped to
   // tomorrow at midnight: from sunset to 19:00 it had no tomorrow, and from 19:00 it had no
   // tonight. After sunset, next_setting is tomorrow's. Before it, tomorrow's is about a day later.
-  const afterSunset = lampDayDateStr(ssD) !== today;
+  const afterSunset = lampDayDateStr(ssD, opts.hass) !== today;
   const endTs = (afterSunset ? ssD.getTime() : ssD.getTime() + 86400000) / 1000;
   let mode, title;
   if (afterSunset || rem < 6) { mode = 'tonight'; title = 'Tonight and tomorrow'; }
@@ -173,14 +217,14 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) 
   (forecast || []).forEach(function (h) {
     const ts = Date.parse(h.datetime) / 1000;
     const at = new Date(ts * 1000);
-    const d = lampDayDateStr(at);
-    const tod = lampDayMinutes(at);
+    const d = lampDayDateStr(at, opts.hass);
+    const tod = lampDayMinutes(at, opts.hass);
     if (mode === 'today' ? (d === today && ts >= t0) : (ts >= t0 && ts < endTs)) {
       hrs.push({
-        ts: ts, t: lampDayHM(at), tod: tod, c: h.condition,
+        ts: ts, t: lampDayHM(at, opts.hass), tt: lampHourText(opts.hass, at), tod: tod, c: h.condition,
         temp: Math.trunc(lampRound(lampDayJFloat(h.temperature, 0), 0)),
         p: lampDayJInt(h.precipitation_probability, 0),
-        m: lampRound(lampDayJFloat(h.precipitation, 0), 2),
+        m: lampRound(lampDayJFloat(h.precipitation, 0), lampDayRainDigits(opts.hass)),   // system rain unit (the caller converts)
         g: Math.trunc(lampRound(lampDayJFloat(h.wind_gust_speed, 0), 0)),
         w: Math.trunc(lampRound(lampDayJFloat(h.wind_speed, 0), 0)),
         uv: lampDayJInt(h.uv_index, 0),
@@ -193,14 +237,14 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) 
   });
 
   // After sunset the hour that holds the sunset is still a day hour. It is over, so it goes.
-  if (afterSunset) while (hrs.length && hrs[0].day && lampDayDateStr(new Date(hrs[0].ts * 1000)) === today) hrs.shift();
+  if (afterSunset) while (hrs.length && hrs[0].day && lampDayDateStr(new Date(hrs[0].ts * 1000), opts.hass) === today) hrs.shift();
 
   // The tonight window names tomorrow: the date that the evening leads to.
-  const dateAt = mode === 'tonight' ? new Date(Date.parse(tomorrow + 'T12:00:00'))
+  const dateAt = mode === 'tonight' ? lampZoneDate(opts.hass, tmw.y, tmw.mo, tmw.d, 12, 0, 0)
     : (hrs.length ? new Date(hrs[0].ts * 1000) : new Date(t0 * 1000));
-  const dateLabel = lampDayLabel(dateAt);
+  const dateLabel = lampDayLabel(dateAt, opts.hass);
   // The short form, without the weekday, for a date line that does not fit (LampDay._fitDate).
-  const dateShort = dateAt.getDate() + ' ' + LAMP_DAY_MONTHS[dateAt.getMonth()];
+  const dateShort = lampDate(opts.hass, dateAt, { day: 'numeric', month: 'long' });
 
   const temps = hrs.map(function (h) { return h.temp; });
   const high = temps.length ? Math.max.apply(null, temps) : 0;
@@ -232,37 +276,37 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) 
       const gmax = Math.max.apply(null, seg.map(function (h) { return h.g; }));
       const uvmax = Math.max.apply(null, seg.map(function (h) { return h.uv; }));
       const mmax = Math.max.apply(null, seg.map(function (h) { return h.m; }));
-      const trange = tmin === tmax ? (tmin + '°') : (tmin + '–' + tmax + '°');
-      const span = seg.length === 1 ? seg[0].t : (seg[0].t + ' – ' + seg[seg.length - 1].t);
+      const trange = tmin === tmax ? (N(tmin) + '°') : (N(tmin) + '–' + N(tmax) + '°');
+      const span = seg.length === 1 ? seg[0].tt : (seg[0].tt + ' – ' + seg[seg.length - 1].tt);
       // A dry period can hold an hour from 15% to 39%. The line names the highest one, so the
       // hour does not need a row of its own.
       const pHour = seg.filter(function (h) { return h.p === pmax; })[0];
-      const slight = pmax >= 15 ? ' A slight chance, ' + pmax + '%, at ' + pHour.t + '.' : '';
+      const slight = pmax >= 15 ? ' A slight chance, ' + pmax + '%, at ' + pHour.tt + '.' : '';
       let rr, line, clearish = false, turn = null;
       if (bkt === 'wet') {
         // No "Peak n%": the value on the right and the hour rows give it.
         rr = pmax + '%';
-        line = 'Rain, ' + lampDayMmWord(mmax) + ' — ' + mmax + ' mm.' +
+        line = 'Rain, ' + rainWord(mmax) + ' — ' + lampDayRainText(opts.hass, mmax) + ' ' + rainUnit + '.' +
           (lampToKmh(gmax, windUnit) >= LAMP_WIND_GUSTS ? ' Gusts to ' + gmax + ' ' + windUnit + '.' : '');
       } else if (bkt === 'bright') {
-        rr = tmax + '°';
-        line = 'Bright, up to ' + tmax + '°.' + (pmax >= 15 ? '' : ' Dry, under ' + Math.max(pmax, 5) + '%.') +
+        rr = N(tmax) + '°';
+        line = 'Bright, up to ' + N(tmax) + '°.' + (pmax >= 15 ? '' : ' Dry, under ' + Math.max(pmax, 5) + '%.') +
           (uvmax >= 3 ? ' UV ' + uvmax + '.' : '') + slight;
       } else if (bkt === 'dull') {
-        rr = tmax + '°';
+        rr = N(tmax) + '°';
         line = 'Cloudy, ' + trange + '.' + (pmax >= 15 ? slight : ' Dry.');
       } else {
-        rr = tmin + '°';
+        rr = N(tmin) + '°';
         const clr = seg.map(function (h) { return ['clear-night', 'sunny', 'partlycloudy'].indexOf(h.c) >= 0; });
         clearish = clr.filter(Boolean).length * 2 >= seg.length;
         // A night that changes once, with two hours or more on each side, says where it changes.
         // A majority vote called 17:00-06:00 "Cloudy" when the evening was clear until 22:00.
         const cut = lampDayNightCut(clr);
         if (cut > 0) {
-          turn = { first: clr[0] ? 'Clear' : 'Cloudy', then: clr[0] ? 'cloudy' : 'clear', at: seg[cut].t };
-          line = turn.first + ' until ' + turn.at + ', then ' + turn.then + ', down to ' + tmin + '°.' + slight;
+          turn = { first: clr[0] ? 'Clear' : 'Cloudy', then: clr[0] ? 'cloudy' : 'clear', at: seg[cut].tt };
+          line = turn.first + ' until ' + turn.at + ', then ' + turn.then + ', down to ' + N(tmin) + '°.' + slight;
         } else {
-          line = (clearish ? 'Clear' : 'Cloudy') + ' overnight, down to ' + tmin + '°.' + slight;
+          line = (clearish ? 'Clear' : 'Cloudy') + ' overnight, down to ' + N(tmin) + '°.' + slight;
         }
       }
       groups.push({ span: span, bkt: bkt, rr: rr, line: line, turn: turn, tmin: tmin, clearish: clearish,
@@ -285,8 +329,8 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) 
   // weekday is bold. The text parts are escaped here, so lampDayBody writes the tick as it is.
   const tickText = function (a, b) {
     if (!b.day) return 'sunset ' + lampEsc(sunset);
-    const into = mode === 'tonight' && lampDayDateStr(new Date(b.ts * 1000)) === tomorrow;
-    return (into ? '<b>' + lampEsc(LAMP_DAY_WEEKDAYS[new Date(b.ts * 1000).getDay()]) + '</b> · ' : '') +
+    const into = mode === 'tonight' && lampDayDateStr(new Date(b.ts * 1000), opts.hass) === tomorrow;
+    return (into ? '<b>' + lampEsc(lampWeekday(opts.hass, new Date(b.ts * 1000), true)) + '</b> · ' : '') +
       'sunrise ' + lampEsc(sunrise);
   };
   groups.forEach(function (g, gi) {
@@ -303,8 +347,8 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) 
     if (item.kind === 'wet' && g.seg.length > 1) {
       g.seg.forEach(function (h, k) {
         if (k && g.seg[k - 1].day !== h.day) item.rows.push({ tick: tickText(g.seg[k - 1], h) });
-        item.rows.push({ t: h.t, t0: h.ts * 1000, glyph: lampGlyphKey(h.c, !h.day), p: h.p, temp: h.temp,
-          mm: h.p >= 40 ? (lampDayMmWord(h.m) + ' · ' + h.m + ' mm') : '' });
+        item.rows.push({ t: h.tt, t0: h.ts * 1000, glyph: lampGlyphKey(h.c, !h.day), p: h.p, temp: h.temp,
+          mm: h.p >= 40 ? (rainWord(h.m) + ' · ' + lampDayRainText(opts.hass, h.m) + ' ' + rainUnit) : '' });
       });
     }
     timeline.push(item);
@@ -324,7 +368,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) 
     const sorted = hrs.slice().sort(function (a, b) { return a.p - b.p; });
     peakHour = sorted[sorted.length - 1];
   }
-  const peakLabel = (peakHour && pmaxAll >= 15) ? ('peak ' + pmaxAll + '% at ' + peakHour.t) : 'dry all day';
+  const peakLabel = (peakHour && pmaxAll >= 15) ? ('peak ' + pmaxAll + '% at ' + peakHour.tt) : 'dry all day';
 
   const wetGroups = groups.filter(function (g) { return g.bkt === 'wet'; });
 
@@ -336,14 +380,14 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) 
     return [hrs.indexOf(g.seg[0]), hrs.indexOf(g.seg[g.seg.length - 1])];
   }).filter(function (r) { return r[0] >= 0 && r[1] >= 0; });
   const rainLines = wetGroups.map(function (g) {
-    return { span: g.span, word: lampDayMmWord(g.mmax), mm: g.mmax };
+    return { span: g.span, word: rainWord(g.mmax), mm: g.mmax };
   });
   const dayGroups = groups.filter(function (g) { return g.bkt === 'dull' || g.bkt === 'bright'; });
   const peakTempHour = hrs.length ? (hrs.filter(function (h) { return h.temp === high; })[0] || null) : null;
 
   // THE FELT RANGE (option 4 of design-docs/weather_feels_like_options.html, 29 Oct 2026). The
   // highest and lowest felt values come from the same hours as the high and low. They show when
-  // either end differs by LAMP_FEELS_GAP or more (src/70-weather.js), the card's own rule. `dir`
+  // either end differs by `feels_like_gap` or more (src/70-weather.js), the card's own rule. `dir`
   // says which way the air feels, from the end that differs more: it picks the colour of the line.
   // The sentence names that end, and adds "in the wind" only when the hour it comes from passes
   // THE WIND steps (src/70-weather.js). The Met Office value also holds humidity, and in summer it can be
@@ -353,7 +397,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) 
     const fs = hrs.map(function (h) { return h.f; });
     const fHigh = Math.max.apply(null, fs), fLow = Math.min.apply(null, fs);
     const dHigh = fHigh - high, dLow = fLow - low;
-    if (Math.abs(dHigh) >= LAMP_FEELS_GAP || Math.abs(dLow) >= LAMP_FEELS_GAP) {
+    if (Math.abs(dHigh) >= feelsGap || Math.abs(dLow) >= feelsGap) {
       // On a tie, a warm day names its felt high and a cold day its felt low.
       const far = Math.abs(dLow) > Math.abs(dHigh) ? fLow
         : Math.abs(dHigh) > Math.abs(dLow) ? fHigh : (dHigh > 0 ? fHigh : fLow);
@@ -362,41 +406,41 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) 
       const at = hrs.filter(function (h) { return h.f === far; })[0];
       // The grey note gives the speed, so the wind is said once, with no number here.
       windSaid = dir === 'cold' && !!windText && !!lampWindText(at.w, at.g, windUnit, false);
-      feelsLine = ' Feels nearer ' + far + '°' + (windSaid ? ' in the wind' : '') + '.';
+      feelsLine = ' Feels nearer ' + N(far) + '°' + (windSaid ? ' in the wind' : '') + '.';
     }
   }
 
   let brief;
   if (mode === 'tonight') {
-    brief = lampDayTonightBrief(hrs, groups, Date.parse(nextRisingIso) / 1000) + feelsLine;
+    brief = lampDayTonightBrief(hrs, groups, Date.parse(nextRisingIso) / 1000, N, rainWord) + feelsLine;
   } else if (wetGroups.length) {
     const wg = wetGroups[0];
     const before = dayGroups.filter(function (g) { return g.start < wg.start; });
     const opening = before.length ? (before[before.length - 1].bkt === 'bright' ? 'Bright' : 'Cloudy') : 'A wet start';
-    const wetMid = parseInt(wg.span.split(' – ')[0].split(':')[0], 10) * 60;
+    const wetMid = Math.trunc(wg.seg[0].tod / 60) * 60;
     const after = dayGroups.filter(function (g) { return g.start > wg.start; });
     if (before.length) {
-      brief = opening + ' until ' + wg.span.split(' – ')[0] + ', then rain ' + lampDayBand(wetMid) +
-        ' — ' + lampDayMmWord(wg.mmax) + ' only.';
+      brief = opening + ' until ' + wg.seg[0].tt + ', then rain ' + lampDayBand(wetMid) +
+        ' — ' + rainWord(wg.mmax) + ' only.';
     } else {
-      brief = 'Rain ' + lampDayBand(wetMid) + ' — ' + lampDayMmWord(wg.mmax) + ' only.';
+      brief = 'Rain ' + lampDayBand(wetMid) + ' — ' + rainWord(wg.mmax) + ' only.';
     }
     if (after.length && after.some(function (g) { return g.bkt === 'bright'; })) {
-      brief += ' Brightening through the afternoon to ' + high + '°.';
+      brief += ' Brightening through the afternoon to ' + N(high) + '°.';
     } else if (after.length) {
-      brief += ' Staying cloudy after, around ' + high + '°.';
+      brief += ' Staying cloudy after, around ' + N(high) + '°.';
     }
     brief += feelsLine;
   } else {
     const brightN = dayGroups.filter(function (g) { return g.bkt === 'bright'; }).length;
     const dullN = dayGroups.filter(function (g) { return g.bkt === 'dull'; }).length;
     if (brightN >= dullN && dayGroups.length) {
-      brief = 'A dry, bright day, up to ' + high + '°' +
-        (peakTempHour ? ' around ' + peakTempHour.t : '') + '.';
+      brief = 'A dry, bright day, up to ' + N(high) + '°' +
+        (peakTempHour ? ' around ' + peakTempHour.tt : '') + '.';
     } else if (dayGroups.length) {
-      brief = 'Dry but cloudy, ' + low + '–' + high + '° through the day.';
+      brief = 'Dry but cloudy, ' + N(low) + '–' + N(high) + '° through the day.';
     } else {
-      brief = 'Dry, ' + low + '–' + high + '°.';
+      brief = 'Dry, ' + N(low) + '–' + N(high) + '°.';
     }
     brief += feelsLine;
     // "By evening" needs a day before the night (F08, 31 Oct 2026).
@@ -415,7 +459,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) 
     brief: brief, brief_dim: briefDim, timeline: timeline,
     ribbon_points: ribbonPoints, peak_label: peakLabel, pmax: pmaxAll,
     rain: { p: hrs.map(function (h) { return h.p; }), h: hrs.map(function (h) { return parseInt(h.t, 10); }),
-      end: hrs.length ? hrs[hrs.length - 1].t : '', wet: rainWet, lines: rainLines }
+      end: hrs.length ? hrs[hrs.length - 1].tt : '', wet: rainWet, lines: rainLines }
   };
 }
 
@@ -423,7 +467,10 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit) 
 //   "Clear tonight, cloudy from 22:00, down to 8°. Tomorrow dry but cloudy, up to 12°."
 // Tonight is every hour before the next sunrise; tomorrow is every hour after it. A daylight
 // evening before sunset (summer, from 19:00) is in the timeline, not in the brief.
-function lampDayTonightBrief(hrs, groups, riseTs) {
+// `N` is optional: it prints a whole-degree temperature. Default: the number as it is.
+function lampDayTonightBrief(hrs, groups, riseTs, N, rainWord) {
+  N = N || function (v) { return String(v); };
+  rainWord = rainWord || function (v) { return lampDayMmWord(v); };
   const night = hrs.filter(function (h) { return h.ts < riseTs && !h.day; });
   const day = hrs.filter(function (h) { return h.ts >= riseTs && h.day; });
   const inN = function (g) { return g.seg[0].ts < riseTs; };
@@ -434,13 +481,13 @@ function lampDayTonightBrief(hrs, groups, riseTs) {
     const ng = groups.filter(function (g) { return g.bkt === 'night' && inN(g); });
     if (wet.length) {
       const mm = Math.max.apply(null, wet.map(function (g) { return g.mmax; }));
-      s = 'Rain tonight — ' + lampDayMmWord(mm) + ', down to ' + low + '°.';
+      s = 'Rain tonight — ' + rainWord(mm) + ', down to ' + N(low) + '°.';
     } else if (ng.length === 1 && ng[0].turn) {
       const t = ng[0].turn;
-      s = t.first + ' tonight, ' + t.then + ' from ' + t.at + ', down to ' + low + '°.';
+      s = t.first + ' tonight, ' + t.then + ' from ' + t.at + ', down to ' + N(low) + '°.';
     } else {
       const clear = ng.length && ng.every(function (g) { return g.clearish; });
-      s = (clear ? 'Clear' : 'Cloudy') + ' tonight, down to ' + low + '°.';
+      s = (clear ? 'Clear' : 'Cloudy') + ' tonight, down to ' + N(low) + '°.';
     }
   }
   if (day.length) {
@@ -451,10 +498,10 @@ function lampDayTonightBrief(hrs, groups, riseTs) {
     let t;
     if (wet.length) {
       // lampDayBand speaks of today ("this morning"); tomorrow's part is "in the morning".
-      const band = lampDayBand(parseInt(wet[0].span.split(':')[0], 10) * 60).replace(/^this /, 'in the ');
-      t = 'Tomorrow, rain ' + band + ', up to ' + high + '°.';
+      const band = lampDayBand(Math.trunc(wet[0].seg[0].tod / 60) * 60).replace(/^this /, 'in the ');
+      t = 'Tomorrow, rain ' + band + ', up to ' + N(high) + '°.';
     } else {
-      t = 'Tomorrow dry' + (bright >= dull ? ' and bright' : ' but cloudy') + ', up to ' + high + '°.';
+      t = 'Tomorrow dry' + (bright >= dull ? ' and bright' : ' but cloudy') + ', up to ' + N(high) + '°.';
     }
     s += (s ? ' ' : '') + t;
   }
@@ -463,7 +510,13 @@ function lampDayTonightBrief(hrs, groups, riseTs) {
 
 // ---- the HTML. A direct port of the button-card custom_field the sensor fed. -----------
 
-function lampDayBoldMm(t) { return lampEsc(t).replace(/([0-9.]+ mm)/, '<b>$1</b>'); }
+// The first rain amount of a line, in the system unit, in bold. The amount starts with a digit and a
+// space and the unit follows, and no letter follows the unit, so "in" in ordinary text stays plain.
+// The number may hold the decimal separator of the profile (a point, a comma) and a minus sign.
+function lampDayBoldMm(t, hass) {
+  const re = new RegExp('([\\u2212-]?\\p{Nd}[\\p{Nd}.,\\u066B]* ' + lampRainWords(hass).amt + ')(?![\\p{L}\\p{N}])', 'u');
+  return lampEsc(t).replace(re, '<b>$1</b>');
+}
 
 // The small thermometer in front of the felt range. It takes the line's colour.
 const LAMP_DAY_THERMO = "<svg width='9' height='15' viewBox='0 0 9 15' aria-hidden='true'>" +
@@ -597,12 +650,13 @@ const LAMP_DAY_CSS =
 //   starts in the card's day   "Wind warning from 23:00", "... from 23:00, to Friday 13:00"
 //   started before it          "Wind warning until 13:00", "... until Friday 13:00"
 // `day` is a moment in the card's day; a time on another date takes its weekday.
-function lampDayWarnLine(reason, span, startsHere, day) {
-  const other = function (t) { return lampWarnDayGap(t, day) !== 0; };
-  const at = function (t) { return (other(t) ? LAMP_WARN_DAYS[t.getDay()] + ' ' : '') + lampWarnHM(t); };
+// `hass` is optional: it gives the clock of the profile (03-units.js).
+function lampDayWarnLine(reason, span, startsHere, day, hass) {
+  const other = function (t) { return lampWarnDayGap(t, day, hass) !== 0; };
+  const at = function (t) { return (other(t) ? lampWarnWeekday(t, true, hass) + ' ' : '') + lampWarnHM(t, hass); };
   if (startsHere) {
-    return reason + ' warning from ' + lampWarnHM(span.from) +
-      (other(span.until) ? ', to ' + at(span.until) : ' to ' + lampWarnHM(span.until));
+    return reason + ' warning from ' + lampWarnHM(span.from, hass) +
+      (other(span.until) ? ', to ' + at(span.until) : ' to ' + lampWarnHM(span.until, hass));
   }
   return reason + ' warning until ' + at(span.until);
 }
@@ -610,7 +664,9 @@ function lampDayWarnLine(reason, span, startsHere, day) {
 // The chip text is the sensor's own state string, as before. `span` is from lampWarnSpan, or null
 // when the time sensors are missing; `now` is the paint's clock. A warning whose end has passed
 // is not drawn at all.
-function lampDayBody(d, warnState, warnCount, span, now) {
+// `hass` is optional: it sets the number format of the printed degrees.
+function lampDayBody(d, warnState, warnCount, span, now, hass) {
+  const T = function (v) { return lampEsc(lampDisplayNum(hass, v, 0)); };
   let h = LAMP_DAY_CSS + LAMP_GLYPH_DEFS + "<div class='dc-wrap'>";
   now = now || new Date();
   let cls = null;
@@ -618,7 +674,7 @@ function lampDayBody(d, warnState, warnCount, span, now) {
   if (warnState && ['none', 'unknown', 'unavailable', ''].indexOf(warnState) < 0 && !(span && span.over)) {
     cls = lampWeatherStatus(warnState);
     const n = warnCount ? parseInt(warnCount, 10) : 0;
-    const note = lampWarnNotice(span, now);
+    const note = lampWarnNotice(span, now, hass);
     h += "<div class='dc-warn " + cls + "'>" +
       "<div class='wt'><span class='wg'><ha-icon icon='mdi:alert'></ha-icon></span>" + lampEsc(warnState) + "</div>" +
       (note ? "<div class='wn'>" + lampEsc(note.span) + "</div><div class='wc'>" + lampEsc(note.count) + "</div>" : "") +
@@ -634,15 +690,15 @@ function lampDayBody(d, warnState, warnCount, span, now) {
   const wline = function (t0) {
     if (lined) return '';
     lined = true;
-    return "<div class='dc-wn'>" + lampEsc(lampDayWarnLine(reason, wr, wf >= t0, new Date(t0))) + "</div>";
+    return "<div class='dc-wn'>" + lampEsc(lampDayWarnLine(reason, wr, wf >= t0, new Date(t0), hass)) + "</div>";
   };
 
   h += "<div class='dc-date'><span class='ti'>" + lampEsc(d.title) + "</span> · <span class='dd' data-full='" +
     lampEsc(d.date) + "' data-short='" + lampEsc(d.date_short || d.date) + "'>" + lampEsc(d.date) + "</span></div>";
-  h += "<div class='dc-head'><div><div class='dc-t'>" + lampEsc(d.high) + "°" +
-    "<span class='lo'>/ " + lampEsc(d.low) + "°</span></div>" +
+  h += "<div class='dc-head'><div><div class='dc-t'>" + T(d.high) + "°" +
+    "<span class='lo'>/ " + T(d.low) + "°</span></div>" +
     (d.feels ? "<div class='dc-f " + d.feels.dir + "'>" + LAMP_DAY_THERMO + "<span>feels " +
-      lampEsc(d.feels.high) + "° / " + lampEsc(d.feels.low) + "°</span></div>" : '') + "</div>" +
+      T(d.feels.high) + "° / " + T(d.feels.low) + "°</span></div>" : '') + "</div>" +
     "<div class='dc-r'>Sunrise " + lampEsc(d.sunrise) + "<br>Sunset " + lampEsc(d.sunset) + "</div></div>";
 
   h += "<div class='dc-brief'>" + lampEsc(d.brief) +
@@ -657,7 +713,7 @@ function lampDayBody(d, warnState, warnCount, span, now) {
     const R = d.rain || { lines: [] };
     h += "<div class='dc-riblab'>" + (R.lines.length ? R.lines.map(function (l) {
       return "<div><b>Rain likely " + lampEsc(l.span) + "</b> · " + lampEsc(l.word) + ", up to " +
-        lampEsc(l.mm) + " <span class='u'>mm an hour</span></div>";
+        lampEsc(lampDayRainText(hass, l.mm)) + " <span class='u'>" + lampEsc(lampRainWords(hass).long) + "</span></div>";
     }).join('') : "<div>No hour above " + lampEsc(d.pmax) + "%</div>") + "</div>";
   }
 
@@ -669,7 +725,7 @@ function lampDayBody(d, warnState, warnCount, span, now) {
       return "<div class='bh'><span class='tt'>" + lampEsc(it.span) + "</span>" +
         "<span class='gg'>" + lampGlyph(it.glyph, 20) + "</span>" +
         "<span class='rr'>" + lampEsc(it.rr) + "</span></div>" +
-        "<div class='bb'>" + lampDayBoldMm(it.line) + "</div>";
+        "<div class='bb'>" + lampDayBoldMm(it.line, hass) + "</div>";
     };
     const WR = "<i class='dc-wr'></i>";
     // Is the item before and the item after this tick under the warning?
@@ -718,7 +774,7 @@ function lampDayBody(d, warnState, warnCount, span, now) {
             "<span><span class='dc-bar'><i style='width:" + lampEsc(r.p) + "%'></i></span>" +
             "<span class='dc-pc'>" + lampEsc(r.p) + "%" +
             (r.mm ? " <span class='dc-mm'>" + lampEsc(r.mm) + "</span>" : "") + "</span></span>" +
-            "<span class='tm'>" + lampEsc(r.temp) + "°</span>" +
+            "<span class='tm'>" + T(r.temp) + "°</span>" +
             (w ? "<i class='dc-wr" + (note ? '' : cap) + "'></i>" : '') + "</div>";
           // The line follows the row it begins on, and carries the rail on to the next row.
           if (note) h += note.replace("class='dc-wn'", "class='dc-wn w-in'").replace('</div>', "<i class='dc-wr" + cap + "'></i></div>");
@@ -854,11 +910,11 @@ class LampDay extends HTMLElement {
     const wc = h.states[this._warnCount];
     const sun = h.states[this._sun];
     const span = lampWarnSpan(h, this._warnFrom, this._warnUntil, new Date());
-    const note = lampWarnNotice(span, new Date());
+    const note = lampWarnNotice(span, new Date(), h);
     return (w ? w.state : '-') + '|' + (wc ? wc.state : '-') + '|' +
       (sun ? sun.attributes.next_rising + ':' + sun.attributes.next_setting : '-') + '|' +
       (span ? span.from.getTime() + ':' + span.until.getTime() + ':' + span.over : '-') + '|' +
-      (note ? note.span + ':' + note.count : '-');
+      (note ? note.span + ':' + note.count : '-') + '|' + lampLang(h) + lampHour12(h);
   }
 
   _paint() {
@@ -870,15 +926,27 @@ class LampDay extends HTMLElement {
       return;
     }
     const wx = this._hass.states[this._entity];
-    const d = lampDayCompute(this._forecast, sun.attributes.next_rising,
-      sun.attributes.next_setting, new Date(), wx && wx.attributes.wind_speed_unit);
+    // The forecast temperatures and rain go into the system unit once.
+    const hass = this._hass;
+    const forecast = this._forecast.map(function (h) {
+      const o = Object.assign({}, h);
+      ['temperature', 'templow', 'apparent_temperature', 'dew_point'].forEach(function (k) {
+        if (o[k] != null) o[k] = lampAttrTemp(hass, wx, o[k]);
+      });
+      if (o.precipitation != null) o.precipitation = lampAttrRain(hass, wx, o.precipitation);
+      return o;
+    });
+    const d = lampDayCompute(forecast, sun.attributes.next_rising,
+      sun.attributes.next_setting, new Date(), wx && wx.attributes.wind_speed_unit,
+      { feelsGap: lampOptTempDelta('day', this._config, 'feels_like_gap', hass), hass: hass,
+        rainBands: lampOptRain('day', this._config, 'rain_bands', hass) });
     const w = this._hass.states[this._warnEntity];
     const wc = this._hass.states[this._warnCount];
     // "Show every hour" was a <details> here until 25 September 2026; the timeline is always open,
     // so the paint has no open state to carry.
     const now = new Date();
     this._body.innerHTML = lampDayBody(d, w ? w.state : null, wc ? wc.state : null,
-      lampWarnSpan(this._hass, this._warnFrom, this._warnUntil, now), now);
+      lampWarnSpan(this._hass, this._warnFrom, this._warnUntil, now), now, this._hass);
     this._rain = d.rain;
     this._fitDate();
     this._drawRib();
@@ -894,26 +962,28 @@ class LampDay extends HTMLElement {
     if (!W) return;
     if (el.dataset.w !== String(W) || !el.firstChild) {
       el.dataset.w = String(W);
-      el.innerHTML = lampRibbon(R.p, R.h, ['NOW', R.end], W, 30, R.wet, true);   // true: the glow (16 Nov 2026)
+      el.innerHTML = lampRibbon(R.p, R.h, ['NOW', R.end], W, 30, R.wet, true, this._hass);   // true: the glow (16 Nov 2026)
     }
     this._fitRain();
   }
 
   // The caption is one line for each wet period. The phone draws text about 15% wider, so a
-  // line whose text times 1.15 is wider than the box says "mm/h" in place of "mm an hour".
+  // line whose text times 1.15 is wider than the box says "mm/h" in place of "mm an hour" (or the
+  // short and long words of the system rain unit: LAMP_RAIN_WORDS).
   // The text is measured in the DOM with a Range, as _fitDate does.
   _fitRain() {
     const cap = this._body && this._body.querySelector('.dc-riblab');
     if (!cap) return;
     const box = cap.clientWidth;
     if (!box) return;
+    const words = lampRainWords(this._hass);
     cap.querySelectorAll('div').forEach(function (line) {
       const u = line.querySelector('.u');
       if (!u) return;
-      u.textContent = 'mm an hour';
+      u.textContent = words.long;
       const r = document.createRange();
       r.selectNodeContents(line);
-      if (r.getBoundingClientRect().width * 1.15 > box) u.textContent = 'mm/h';
+      if (r.getBoundingClientRect().width * 1.15 > box) u.textContent = words.short;
     });
   }
 }

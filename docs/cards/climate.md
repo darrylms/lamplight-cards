@@ -19,7 +19,8 @@ A row with the temperature now and a comfort word below it. The humidity is on t
 high and low of the last 24 hours and their times. A soft wave
 along the bottom, in the room's color, traces the same 24 hours.
 
-The comfort word looks at the humidity as well as the temperature. Between 18° and 25° with normal
+The comfort word looks at the humidity as well as the temperature. Between 18° and 25° (64° and 77° in
+Fahrenheit) with normal
 humidity it says "Comfortable". Colder is "Cool" and hotter is "Warm". Once the air gets humid (70% or
 more) or dry (under 40%) the word tells you. If the temperature is fine you'll see just "Humid" or
 "Dry". If it isn't you get both, like "Cool and humid". So green only shows when the room is fine on
@@ -61,7 +62,7 @@ Give each row its room's color so that the wave matches the lights in that room.
 | `temperature` | required | The temperature sensor |
 | `humidity` | none | The humidity sensor |
 | `accent` | `90,150,245` | The room's color, for the wave and the glow under the number |
-| `comfort_range` | `[18, 25]` | Below the first number is "Cool", above the second is "Warm" (°C) |
+| `comfort_range` | `[18, 25]` °C (`[64.4, 77]` °F) | Below the first number is "Cool", above the second is "Warm". In your system units |
 | `dry_below` | `40` | Under this humidity the comfort word says dry (%) |
 | `comfort_words` | Cool, Warm, Comfortable, Humid, Dry, and | Your own words: `{ cool, warm, comfortable, humid, dry, and }`. A two-part word is put together as cool + and + humid |
 | `comfort_colors` | the [comfort colors](../styling.md#reserved-styles) | Your own colors: `{ cool, warm, comfortable, humid, dry }` |
@@ -81,7 +82,8 @@ you'll see the wave and the high and low once there is some history to draw from
 
 ### Tips
 
-- In a cold climate, try `comfort_range: [17, 23]`. In a warm one, `[20, 27]`.
+- In a cold climate, try `comfort_range: [17, 23]`. In a warm one, `[20, 27]`. In Fahrenheit that's
+  about `[63, 73]` and `[68, 81]`.
 - Does a room read "humid" more often than you'd like? Try `damp_range: [65, 75]`. It moves the drop's
   glow too, and on the popup the "humid" notes.
 - To open the room's climate popup from the row, add
@@ -103,7 +105,7 @@ After that comes anything worth a look, but only if there is something: the room
 all week, or it's been much colder or warmer than the week before. You won't see this part on a
 normal day.
 
-The picture at the top of the popup is made from the room. Below 20.5° it's a frost crystal, which
+The picture at the top of the popup is made from the room. Below 20.5° (69° F) it's a frost crystal, which
 grows as the room cools. From 20.5° it's a sun, which grows and turns from pale yellow to amber as
 the room warms. If the air is damp, a soft mist gathers under it.
 
@@ -157,7 +159,8 @@ cards:
 | `outside` | none | The outside temperature sensor, drawn as a dotted line |
 | `line_color` | white | The color of the room's line in the chart |
 | `bedroom` | `false` | `true` for a bedroom: the nights line says how many nights were cool enough to sleep well |
-| `sleep_max_temp` | `20` | A night warmer than this on average is too warm for sleep (°C) |
+| `sleep_max_temp` | `20` °C (`68` °F) | A night warmer than this on average is too warm for sleep. In your system units |
+| `unusual_gap` | `2` °C (`3.6` °F) | How far past last week's coldest or warmest the room has to go before you see "Colder than usual" or "Warmer than usual" |
 | `night_hours` | `[23, 7]` | When night starts and ends, for the shading |
 | `damp_range` | `[60, 70]` | The humidity bands for "humid" (%). The comfort word says humid from the second number |
 | `comfort_range`, `comfort_words`, `dry_below` | as the row | The same as on `lamplight-climate`, so the popup and the row use the same word |

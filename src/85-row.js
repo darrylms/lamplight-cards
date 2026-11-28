@@ -77,19 +77,23 @@
 
 // Ported from the old button-card template. A state line, so lower case since 0.50.1-dev (F10,
 // 31 Oct 2026). No live row uses kind: run now.
-function lampRowLastRun(iso) {
+// `hass` is optional: it gives the clock and the date format of the profile (03-units.js). With no
+// hass the text is en-GB and 24-hour, as before phase 13.
+function lampRowLastRun(iso, hass) {
   if (!iso) return 'never run';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return 'never run';
-  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  const y0 = new Date(t0.getTime() - 86400000);
-  const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  // "Today" and "yesterday" are days in the profile's time zone (phase 13 step 7).
+  const now = new Date();
+  const t0 = lampDayStart(hass, now);
+  const y0 = lampDayStart(hass, now, -1);
+  const hm = lampTime(hass, d);
   if (d >= t0) return 'ran today, ' + hm;
   if (d >= y0) return 'ran yesterday, ' + hm;
-  const opts = d.getFullYear() === t0.getFullYear()
+  const opts = lampWall(hass, d).y === lampWall(hass, now).y
     ? { day: 'numeric', month: 'short' }
     : { day: 'numeric', month: 'short', year: 'numeric' };
-  return 'last run ' + d.toLocaleDateString('en-GB', opts);
+  return 'last run ' + lampDate(hass, d, opts);
 }
 
 class LampRow extends HTMLElement {
@@ -452,9 +456,9 @@ class LampRow extends HTMLElement {
 
     let txt;
     if (this._domain === 'script') {
-      txt = (s && s.state === 'on') ? 'running…' : lampRowLastRun(s && s.attributes.last_triggered);
+      txt = (s && s.state === 'on') ? 'running…' : lampRowLastRun(s && s.attributes.last_triggered, this._hass);
     } else {
-      txt = lampRowLastRun(s && s.state);
+      txt = lampRowLastRun(s && s.state, this._hass);
     }
     this._sub.textContent = txt;
   }

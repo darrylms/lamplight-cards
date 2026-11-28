@@ -65,7 +65,7 @@ function lampRound(v, n) {
 }
 
 // Write a number the way Jinja writes a float: no trailing zeros.
-function lampNum(v) {
+function lampCssNum(v) {
   return String(Number(v.toFixed(6)));
 }
 
@@ -162,11 +162,11 @@ function lampSmoothStops(stops, n) {
 function lampRadialCss(l) {
   // A key with "Px" after it (ryPx, cyPx) is a length in px, not a fraction of the box.
   const geom = ['rx', 'ry', 'cx', 'cy'].map(function (k) {
-    if (l[k + 'Px'] !== undefined) return lampNum(l[k + 'Px']) + 'px';
-    return lampNum(lampRound(l[k] * 100, 2)) + '%';
+    if (l[k + 'Px'] !== undefined) return lampCssNum(l[k + 'Px']) + 'px';
+    return lampCssNum(lampRound(l[k] * 100, 2)) + '%';
   });
   const stops = l.stops.map(function (s) {
-    return 'rgba(' + s[0] + ',' + lampNum(s[1]) + ') ' + lampNum(lampRound(s[2] * 100, 2)) + '%';
+    return 'rgba(' + s[0] + ',' + lampCssNum(s[1]) + ') ' + lampCssNum(lampRound(s[2] * 100, 2)) + '%';
   }).join(', ');
   return 'radial-gradient(' + geom[0] + ' ' + geom[1] + ' at ' + geom[2] + ' ' + geom[3] + ', ' + stops + ')';
 }
@@ -174,9 +174,9 @@ function lampRadialCss(l) {
 // The last two layers of the activity wash: the ground and the rim. LampShell writes them alone
 // while the light moves, because the moving canvas covers every other layer.
 function lampActivityRim(H, b, py) {
-  const B = (k) => lampNum(lampRound(b * k, 4));
+  const B = (k) => lampCssNum(lampRound(b * k, 4));
   return ['linear-gradient(' + LAMP_GROUND + ', ' + LAMP_GROUND + ') padding-box',
-    'radial-gradient(120% 90% at 100% ' + lampNum(py) + '%, rgba(' + H + ',' + lampNum(b) + ') 0%, rgba(' + H + ',' + B(0.35) + ') 38%, rgba(' + H + ',' + B(0.1) + ') 100%) border-box'];
+    'radial-gradient(120% 90% at 100% ' + lampCssNum(py) + '%, rgba(' + H + ',' + lampCssNum(b) + ') 0%, rgba(' + H + ',' + B(0.35) + ') 38%, rgba(' + H + ',' + B(0.1) + ') 100%) border-box'];
 }
 
 function lampActivityWash(H, a, b, py, grain, edge, fill) {
@@ -257,7 +257,7 @@ function lampAccentLayers(H, fill, bounce) {
 }
 
 function lampAccentWash(H, fill, b, grain, bounce) {
-  const B = (k) => lampNum(lampRound(b * k, 4));
+  const B = (k) => lampCssNum(lampRound(b * k, 4));
   const L = lampAccentLayers(H, fill, bounce);
   const layers = [];
   if (grain) layers.push('url(' + LAMP_GRAIN + ') padding-box');
@@ -266,7 +266,7 @@ function lampAccentWash(H, fill, b, grain, bounce) {
   });
   layers.push(
     'linear-gradient(' + LAMP_GROUND + ', ' + LAMP_GROUND + ') padding-box',
-    'radial-gradient(96% 92% at 90% -16%, rgba(' + H + ',' + lampNum(b) + ') 0%, rgba(' + H + ',' + B(0.35) + ') 38%, rgba(' + H + ',' + B(0.1) + ') 100%) border-box'
+    'radial-gradient(96% 92% at 90% -16%, rgba(' + H + ',' + lampCssNum(b) + ') 0%, rgba(' + H + ',' + B(0.35) + ') 38%, rgba(' + H + ',' + B(0.1) + ') 100%) border-box'
   );
   return layers.join(',\n    ');
 }
@@ -358,7 +358,7 @@ function lampEdgeLayers(H, fill, bounce) {
 }
 
 function lampEdgeWash(H, fill, b, grain, bounce) {
-  const B = (k) => lampNum(lampRound(b * k, 4));
+  const B = (k) => lampCssNum(lampRound(b * k, 4));
   const L = lampEdgeLayers(H, fill, bounce);
   const layers = [];
   if (grain) layers.push('url(' + LAMP_GRAIN + ') padding-box');
@@ -367,7 +367,7 @@ function lampEdgeWash(H, fill, b, grain, bounce) {
   });
   layers.push(
     'linear-gradient(' + LAMP_GROUND + ', ' + LAMP_GROUND + ') padding-box',
-    'radial-gradient(62% 123px at 84% -6px, rgba(' + H + ',' + lampNum(b) + ') 0%, rgba(' + H + ',' + B(0.35) + ') 38%, rgba(' + H + ',' + B(0.1) + ') 100%) border-box'
+    'radial-gradient(62% 123px at 84% -6px, rgba(' + H + ',' + lampCssNum(b) + ') 0%, rgba(' + H + ',' + B(0.35) + ') 38%, rgba(' + H + ',' + B(0.1) + ') 100%) border-box'
   );
   return layers.join(',\n    ');
 }

@@ -97,7 +97,7 @@ This card is already a panel, so don't put it inside a `lamplight-panel`.
 | `bins` | required | One entry for each bin. See the next table. List them in the order that should win when two bins go out on the same day |
 | `heading` | none | A small title at the top: `{ icon, label }` |
 | `show_following_collection` | `true` | Show the "Then …" line for the collection after the next |
-| `locale` | `en-GB` | The language and style of the dates |
+| `locale` | your profile | The language and style of the dates, for example `de-DE`. Leave it out to follow your Home Assistant profile |
 | `idle_color` | `panel-rest` | The panel's color when no collection is coming up |
 | `tap_action` | open the details of the next bin | What a tap does |
 | `light_from` | `corner` | `top-edge` starts the light from the top |
