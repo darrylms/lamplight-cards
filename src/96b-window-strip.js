@@ -29,7 +29,8 @@
 // of design-docs/footer_refresh_options.html). It is not a tap target. Without `weather`, there is
 // no pill.
 //   weather, warning_sensor, warning_count_sensor   the same entities as the #windows pop-up (house mode)
-//   outlook_hours (6), cold_below (12), rain_above (40)   the same thresholds as the pop-up
+//   outlook_hours (6), cold_below (12), rain_above (40)   the same thresholds as the pop-up. cold_below is in
+//                   the system unit; its default is 12 °C (53.6 °F)
 //
 // THE TODAY LINE (from 31 October 2026, option 2 "Today" of design-docs/windows_panel_line_options.html,
 // critique F16). While every window is closed, the line says what the day has done: "None opened today",
@@ -185,7 +186,7 @@ class LampWindowStrip extends LampFootPanel {
     this._warning = config.warning_sensor || null;
     this._warningCount = config.warning_count_sensor || null;
     this._hours = typeof config.outlook_hours === 'number' ? config.outlook_hours : lampDefault('window-strip', 'outlook_hours');
-    this._cold = typeof config.cold_below === 'number' ? config.cold_below : lampDefault('window-strip', 'cold_below');
+    this._coldCfg = typeof config.cold_below === 'number' ? config.cold_below : null;   // read at use time: the default needs hass
     this._rain = typeof config.rain_above === 'number' ? config.rain_above : lampDefault('window-strip', 'rain_above');
     this._forecast = null;
     this._fcRev = 0;
@@ -327,7 +328,7 @@ class LampWindowStrip extends LampFootPanel {
     P.box.style.color = pale;
     P.svg.innerHTML = LAMP_WIN_GLYPH[band.glyph];
     P.text.textContent = band.at === null ? 'Warning'
-      : (band.at === lampWinHourStart(now) ? 'Now' : lampWinHM(new Date(band.at)));
+      : (band.at === lampWinHourStart(now) ? 'Now' : lampWinHM(new Date(band.at), this._hass));
     this._layoutPill();
   }
 
@@ -405,8 +406,9 @@ class LampWindowStrip extends LampFootPanel {
     // The same test as the #windows pop-up: only while a window is open, and with the same
     // functions. The phrase is empty: the pill shows no words from it.
     const band = n && this._weather
-      ? lampWinBand(lampWinLook(this._forecast, now, this._hours), now,
-        lampWinWarning(hass, this._warning, this._warningCount), '', { cold: this._cold, rain: this._rain })
+      ? lampWinBand(lampWinLook(this._forecast, now, this._hours, lampWinWxConv(hass, this._weather)), now,
+        lampWinWarning(hass, this._warning, this._warningCount), '',
+        { cold: lampWinColdBelow(hass, this._coldCfg, 'window-strip'), rain: this._rain, hass: hass })
       : null;
     if (n) {
       // An open window keeps the 24px figure of the closed state. The sky colour marks it.
@@ -418,7 +420,7 @@ class LampWindowStrip extends LampFootPanel {
     } else {
       this._setFigure(String(flat.length), 'closed');
       const td = this._today;
-      this._registerFit(this._words, [!td ? '' : (td.opened && td.since) ? lampWinSince(td.since, now) : 'None opened today']);
+      this._registerFit(this._words, [!td ? '' : (td.opened && td.since) ? lampWinSince(td.since, now, hass) : 'None opened today']);
       this._words.style.color = 'var(--lamplight-ink-soft)';
       this._state = { rgb: LAMP_FOOT_REST, s: 0.25, open: false };
     }

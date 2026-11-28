@@ -70,7 +70,8 @@
 //   warning_sensor   a Met Office warning sensor. State "none" when clear. Optional
 //   warning_count_sensor  the sensor that counts the warnings. Optional
 //   outlook_hours    hours the outlook looks ahead, from the start of this hour. Default 6
-//   cold_below       the band shows when "feels like" is this many degrees C or less. Default 12
+//   cold_below       the band shows when "feels like" is this many degrees or less. In the system unit.
+//                    Default 12 °C (53.6 °F)
 //   rain_above       the band shows when the chance of rain is this many percent or more.
 //                    Default 40, the Day Card's threshold
 // Bad weather is a band on the Met Office scale: yellow for rain, snow, sleet, hail, cold and a
@@ -81,8 +82,10 @@ const LAMP_WIN_ACCENT = LAMP_MEANINGS.window.open;
 const LAMP_WIN_HISTORY_MS = 5 * 60 * 1000;
 const LAMP_WIN_EVENING_MS = 12 * 3600000;
 
-function lampWinHM(d) {
-  return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+// A time of day as text, in the clock of the profile. `hass` is optional. With no hass it is the
+// 24-hour clock, as before phase 13. The functions below take `hass` as their last parameter.
+function lampWinHM(d, hass) {
+  return lampTime(hass, d);
 }
 
 function lampWinDur(ms) {
@@ -99,8 +102,8 @@ function lampWinAbout(ms) {
   return 'about ' + Math.round(h) + ' hours';
 }
 
-function lampWinDayName(d, long) {
-  return d.toLocaleDateString('en-GB', { weekday: long ? 'long' : 'short' });
+function lampWinDayName(d, long, hass) {
+  return lampWeekday(hass, d, long);
 }
 
 function lampWinMidnight(d) {
@@ -110,25 +113,25 @@ function lampWinMidnight(d) {
 }
 
 // "since HH:MM" today, "since Ddd HH:MM" before.
-function lampWinSince(ts, now) {
+function lampWinSince(ts, now, hass) {
   const d = new Date(ts);
-  if (ts >= lampWinMidnight(now).getTime()) return 'since ' + lampWinHM(d);
-  return 'since ' + lampWinDayName(d) + ' ' + lampWinHM(d);
+  if (ts >= lampWinMidnight(now).getTime()) return 'since ' + lampWinHM(d, hass);
+  return 'since ' + lampWinDayName(d, false, hass) + ' ' + lampWinHM(d, hass);
 }
 
 // "since 21:14 last night" from 18:00 yesterday, "since 14:53 yesterday" before it, else
 // "since Fri 21:14". Until 0.53.1-dev every time yesterday was "last night", so a window closed
 // at 14:53 read "since 14:53 last night". 18:00 is where §12 starts "tonight". Yesterday's
 // midnight comes from the calendar, not from 24 hours, so a clock change does not move it.
-function lampWinSinceNight(ts, now) {
+function lampWinSinceNight(ts, now, hass) {
   const d = new Date(ts);
   const t0 = lampWinMidnight(now);
   const y0 = new Date(t0);
   y0.setDate(y0.getDate() - 1);
   if (ts >= y0.getTime() && ts < t0.getTime()) {
-    return 'since ' + lampWinHM(d) + (d.getHours() >= 18 ? ' last night' : ' yesterday');
+    return 'since ' + lampWinHM(d, hass) + (d.getHours() >= 18 ? ' last night' : ' yesterday');
   }
-  return lampWinSince(ts, now);
+  return lampWinSince(ts, now, hass);
 }
 
 // "Monday", "Monday and Friday", "Monday, Tuesday and Friday".
@@ -254,18 +257,18 @@ function lampWinHero(list, accent) {
 
 // The room lead. It names the open windows and since when, or says since when all are closed and
 // today's time. `last` is the latest close of any window, or null.
-function lampWinRoomLead(list, unionTodayMs, now, last, days) {
+function lampWinRoomLead(list, unionTodayMs, now, last, days, hass) {
   const open = list.filter(function (w) { return w.state === 'on'; });
   const n = list.length;
   if (open.length) {
     const names = lampWinList(open.map(function (w) { return lampEsc(w.name); }));
-    const sinces = open.map(function (w) { return lampWinSince(w.sinceTs, now); });
+    const sinces = open.map(function (w) { return lampWinSince(w.sinceTs, now, hass); });
     if (open.length === 1) return '<b>' + names + ' is open,</b> ' + sinces[0] + '.';
     if (sinces.every(function (x) { return x === sinces[0]; })) return '<b>' + names + ' are open,</b> ' + sinces[0] + '.';
     return '<b>' + names + ' are open.</b> ' + open.map(function (w, i) { return lampEsc(w.name) + ' ' + sinces[i]; }).join(', ') + '.';
   }
   if (!last) return '<b>' + (n === 1 ? 'Not' : 'None') + ' opened in the past ' + days + ' days.</b>';
-  const head = lampWinSinceNight(last, now).replace(/^s/, 'S') + '.';
+  const head = lampWinSinceNight(last, now, hass).replace(/^s/, 'S') + '.';
   const today = unionTodayMs > 0
     ? (n === 1 ? 'It was' : 'A window was') + ' open for ' + lampWinDur(unionTodayMs) + ' today.'
     : (n === 1 ? 'Not' : 'None') + ' opened today.';
@@ -283,13 +286,13 @@ function lampWinAboutShort(ms) {
 // The notes of Worth a look, in this order: still open after dark, left open after dark, open
 // longer than usual, no signal. Returns { looks: [{ k, head, line }], afterDark, longer }.
 // `k` is the colour of the note's mark: the open sky, or quiet white for no signal.
-function lampWinRoomLooks(evenings, list, todayMs, usualMs, now, accent) {
+function lampWinRoomLooks(evenings, list, todayMs, usualMs, now, accent, hass) {
   const looks = [];
   const n = list.length;
   let afterDark = false;
   if (evenings) {
     const today = evenings[evenings.length - 1];
-    const dayWord = function (e) { return e === today ? 'this evening' : lampWinDayName(new Date(e.d0), true); };
+    const dayWord = function (e) { return e === today ? 'this evening' : lampWinDayName(new Date(e.d0), true, hass); };
     const still = today.windows.filter(function (x) { return x.close === null; });
     const hits = [];
     evenings.forEach(function (e) {
@@ -303,7 +306,7 @@ function lampWinRoomLooks(evenings, list, todayMs, usualMs, now, accent) {
       const other = evs.filter(function (e) { return e !== today; });
       looks.push({ k: accent, head: 'Open after dark',
         line: names + (still.length === 1 ? ' has' : ' have') + ' been open ' + lampWinDur(still[0].afterMs) +
-          ' since sunset at ' + lampWinHM(new Date(today.set)) + '.' +
+          ' since sunset at ' + lampWinHM(new Date(today.set), hass) + '.' +
           (other.length ? ' Also on ' + lampWinList(other.map(dayWord)) + '.' : ' No other evening in the past ' + evenings.length + ' days.') });
     } else if (evs.length) {
       // Left open after dark on one or more evenings, now closed. The latest close ends the line.
@@ -327,7 +330,7 @@ function lampWinRoomLooks(evenings, list, todayMs, usualMs, now, accent) {
       const subj = wins.length > 1 ? lampEsc(list[best.i].name) : 'it';
       const lead = evs.length === 1 && wins.length === 1 ? 'It'
         : (lastE === today ? 'This evening ' : 'On ' + dayWord(lastE) + ' ') + subj;
-      line += lead + ' closed at ' + lampWinHM(new Date(best.close)) + ', ' + lampWinDur(best.afterMs) + ' after sunset.';
+      line += lead + ' closed at ' + lampWinHM(new Date(best.close), hass) + ', ' + lampWinDur(best.afterMs) + ' after sunset.';
       looks.push({ k: accent, head: who + ' open after dark ' + when, line: line });
     }
   }
@@ -370,13 +373,27 @@ const LAMP_WIN_GLYPH = {
 // The forecast hours inside the look-ahead: from the start of the current hour for `hours`
 // hours. The hourly list starts in the past, so earlier entries are dropped.
 // Returns [{ t, cond, pop, feels }] in time order. `pop` and `feels` are null when missing.
-function lampWinLook(forecast, now, hours) {
+// `conv` is optional: it moves a felt temperature into the system unit (see lampWinWxConv).
+function lampWinLook(forecast, now, hours, conv) {
   const h0 = lampWinHourStart(now), end = h0 + hours * 3600000;
   return (forecast || []).map(function (e) {
     const num = function (v) { return typeof v === 'number' && !isNaN(v) ? v : null; };
+    const fl = num(e.apparent_temperature);
     return { t: Date.parse(e.datetime), cond: e.condition || '', pop: num(e.precipitation_probability),
-      feels: num(e.apparent_temperature) };
+      feels: fl !== null && conv ? num(conv(fl)) : fl };
   }).filter(function (e) { return e.t >= h0 && e.t < end; }).sort(function (a, b) { return a.t - b.t; });
+}
+
+// A function that moves a forecast temperature of the weather entity into the system unit.
+function lampWinWxConv(hass, weatherId) {
+  const st = hass && hass.states && hass.states[weatherId];
+  return function (v) { return lampAttrTemp(hass, st, v); };
+}
+
+// The cold limit in the system unit: the config value, else the default (stored in degrees C).
+// `cfg` is the number from the config, or null. `card` is 'window-strip' or 'windows-detail'.
+function lampWinColdBelow(hass, cfg, card) {
+  return typeof cfg === 'number' ? cfg : lampOptTemp(card, {}, 'cold_below', hass);
 }
 
 function lampWinHourStart(now) {
@@ -424,6 +441,7 @@ function lampWinJoin(facts, phrase) {
 // 0.149.1-dev (25 Nov 2026) also "by HH:00" for cold: at 18:29 it said "by 18:00".
 // `at` is the time in ms that the pill on lamplight-window-strip shows: the start of the snow, sleet,
 // hail or rain, the lowest feels-like hour for cold, and null for a warning.
+// `o` is { cold (system unit), rain, hass (optional: sets the number format) }.
 function lampWinBand(look, now, warn, phrase, o) {
   if (warn) {
     const facts = ['In force'];
@@ -432,7 +450,7 @@ function lampWinBand(look, now, warn, phrase, o) {
       detail: lampWinJoin(facts, phrase), at: null };
   }
   const h0 = lampWinHourStart(now);
-  const from = function (e) { return e.t === h0 ? 'now' : 'from ' + lampWinHM(new Date(e.t)); };
+  const from = function (e) { return e.t === h0 ? 'now' : 'from ' + lampWinHM(new Date(e.t), o.hass); };
   const chance = function (e) { return e.pop === null ? [] : [Math.round(e.pop) + '% chance']; };
   const by = function (word, glyph, e) {
     return { level: 'notice', glyph: glyph, chip: '', title: word + ' ' + from(e), detail: lampWinJoin(chance(e), phrase),
@@ -450,19 +468,20 @@ function lampWinBand(look, now, warn, phrase, o) {
   look.forEach(function (x) { if (x.feels !== null && (low === null || x.feels < low.feels)) low = x; });
   if (low && low.feels <= o.cold) {
     return { level: 'notice', glyph: 'cold', chip: '',
-      title: 'Cold, feels like ' + Math.round(low.feels) + '° ' + (low.t === h0 ? 'now' : 'by ' + lampWinHM(new Date(low.t))), detail: phrase,
+      title: 'Cold, feels like ' + lampDisplayNum(o.hass, Math.round(low.feels), 0) + '° ' + (low.t === h0 ? 'now' : 'by ' + lampWinHM(new Date(low.t), o.hass)), detail: phrase,
       at: low.t };
   }
   return null;
 }
 
 // The good outlook, a plain sentence for the lead: "Dry until 20:00 at least, feels like 13° at the coolest."
-function lampWinGood(look) {
+// `hass` is optional: it sets the number format.
+function lampWinGood(look, hass) {
   if (!look.length) return '';
-  const until = lampWinHM(new Date(look[look.length - 1].t + 3600000));
+  const until = lampWinHM(new Date(look[look.length - 1].t + 3600000), hass);
   let low = null;
   look.forEach(function (x) { if (x.feels !== null && (low === null || x.feels < low)) low = x.feels; });
-  return 'Dry until ' + until + ' at least' + (low === null ? '.' : ', feels like ' + Math.round(low) + '° at the coolest.');
+  return 'Dry until ' + until + ' at least' + (low === null ? '.' : ', feels like ' + lampDisplayNum(hass, Math.round(low), 0) + '° at the coolest.');
 }
 
 function lampWinBandHtml(b) {
@@ -473,8 +492,9 @@ function lampWinBandHtml(b) {
     (b.detail ? "<div class='ww'>" + b.detail + '</div>' : '') + '</div></div>';
 }
 
-// The house lead. `wx` is { on, look, band } : `on` is true when a weather entity is set.
+// The house lead. `wx` is { on, look, band, hass } : `on` is true when a weather entity is set.
 function lampWinHouseLead(list, unionTodayMs, now, wx) {
+  const hass = wx && wx.hass;
   const open = list.filter(function (w) { return w.state === 'on'; });
   const gone = list.filter(function (w) { return w.state === 'gone'; });
   const tail = gone.length
@@ -485,7 +505,7 @@ function lampWinHouseLead(list, unionTodayMs, now, wx) {
       ? lampEsc(rooms[0]) + ' ' + lampWinList(open.map(function (w) { return lampEsc(w.name.toLowerCase()); }))
       : lampWinList(open.map(function (w) { return lampEsc(w.longName); }));
     const verb = open.length === 1 ? ' is open' : ' are open';
-    const sinces = open.map(function (w) { return lampWinSince(w.sinceTs, now); });
+    const sinces = open.map(function (w) { return lampWinSince(w.sinceTs, now, hass); });
     let s;
     if (sinces.every(function (x) { return x === sinces[0]; })) {
       s = '<b>' + names + verb + ',</b> ' + sinces[0] + '.';
@@ -493,7 +513,7 @@ function lampWinHouseLead(list, unionTodayMs, now, wx) {
       s = '<b>' + names + verb.replace(' is', ' are') + '.</b> ' +
         open.map(function (w, i) { return lampEsc(w.longName) + ' ' + sinces[i]; }).join(', ') + '.';
     }
-    if (wx.on && !wx.band) s += ' ' + (wx.look.length ? lampWinGood(wx.look) : 'No forecast yet.');
+    if (wx.on && !wx.band) s += ' ' + (wx.look.length ? lampWinGood(wx.look, wx.hass) : 'No forecast yet.');
     return s + tail;
   }
   const opened = list.filter(function (w) { return w.todayOpenMs > 0; });
@@ -535,7 +555,7 @@ function lampWinBatteryBand(v) {
 // `room` is set on the room sheet: { leadClose }. There a row says its time only when the lead
 // does not (the lead names an open window and since when, and says the latest close), it has no
 // count of evenings, and its battery shows at 39% or less in the battery sheet's bands (19.23).
-function lampWinRow(w, now, accent, first, darkCount, house, room) {
+function lampWinRow(w, now, accent, first, darkCount, house, room, hass) {
   const gone = w.state === 'gone';
   const open = w.state === 'on';
   const tileBg = open ? 'rgba(' + accent + ',.12)' : 'rgba(255,255,255,.05)';
@@ -547,19 +567,21 @@ function lampWinRow(w, now, accent, first, darkCount, house, room) {
   let sub;
   if (gone) sub = "<span style='color:var(--lamplight-ink-quiet)'>no signal</span>";
   else if (open && room) sub = "<span style='color:rgba(" + accent + ",.95)'>open</span>";
-  else if (open) sub = "<span style='color:rgba(" + accent + ",.95)'>open · " + lampWinSince(w.sinceTs, now) + '</span>';
+  else if (open) sub = "<span style='color:rgba(" + accent + ",.95)'>open · " + lampWinSince(w.sinceTs, now, hass) + '</span>';
   // The lead shows minutes, so a window that closed in the lead's minute says no time: two windows
   // closed seconds apart read "closed" and "closed" under "Since Tue 12:36." (0.118.1-dev).
   else if (room) sub = 'closed' + (w.lastCloseTs && Math.floor(w.lastCloseTs / 60000) !== Math.floor((room.leadClose || 0) / 60000)
-    ? ' · ' + lampWinSince(w.lastCloseTs, now) : '');
+    ? ' · ' + lampWinSince(w.lastCloseTs, now, hass) : '');
   else if (w.todayOpenMs > 0) sub = 'closed · open ' + lampWinDur(w.todayOpenMs) + ' today';
   else if (house) sub = 'closed · not opened ' + (w.lastCloseTs ? 'today' : 'this week');
-  else sub = 'closed' + (w.lastCloseTs ? ' · ' + lampWinSince(w.lastCloseTs, now) : '');
+  else sub = 'closed' + (w.lastCloseTs ? ' · ' + lampWinSince(w.lastCloseTs, now, hass) : '');
   // The count of evenings after dark is on a second sub-line. Until 0.22.2-dev it ended the first
   // line, and four of six live rows clipped at 375px (1 Oct 2026): "closed · open 8h 52m today ·
   // after dark 4 days" is 257px in a 224.8px box, and the telephone draws text about 15% wider.
-  // Three lines are 52.8px high, inside the row's 56px min-height. The ellipsis stays as the last
-  // defence: the longest first line, "closed · open 10h 05m today", is about 190px on the telephone.
+  // Three lines are 52.8px high, inside the row's 56px min-height. A line that is too long wraps and
+  // the row grows; there is no ellipsis (household decision, 28 Nov 2026, phase 13: a 12-hour time
+  // makes the lines longer). The longest en-GB first line, "closed · open 10h 05m today", is about
+  // 190px on the telephone, so a metric household row stays as it was.
   // The row lines are lower case, as on every state line (F10, 31 Oct 2026).
   const dark = darkCount && !gone
     ? "<span class='wd-sub'>after dark " + darkCount + (darkCount === 1 ? ' day' : ' days') + '</span>' : '';
@@ -607,9 +629,9 @@ const LAMP_WIN_CSS = '<style>' +
   '.wd-tile{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center}' +
   '.wd-nm{min-width:0;overflow:hidden}' +
   '.wd-name{display:block;font-size:var(--lamplight-t-body);font-weight:500;color:var(--lamplight-ink-strong);' +
-  'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  'overflow-wrap:anywhere}' +
   '.wd-sub{display:block;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-soft);font-variant-numeric:tabular-nums;' +
-  'margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  'margin-top:2px;overflow-wrap:anywhere}' +
   '.wd-batt{display:inline-flex;align-items:center;gap:4px;font-size:var(--lamplight-t-state);font-variant-numeric:tabular-nums}' +
   '.wd-wx{display:grid;grid-template-columns:22px 1fr;column-gap:10px;align-items:start;border-radius:12px;' +
   'padding:10px 12px 11px;margin-top:14px;background:linear-gradient(100deg,rgba(var(--w),.26),rgba(var(--w),.12))}' +
@@ -651,7 +673,7 @@ class LampWindowsDetail extends HTMLElement {
     this._accent = lampColour(config.accent || LAMP_WIN_ACCENT, 'soft');
     this._days = typeof config.history_days === 'number' ? config.history_days : lampDefault('windows-detail', 'history_days');
     this._hours = typeof config.outlook_hours === 'number' ? config.outlook_hours : lampDefault('windows-detail', 'outlook_hours');
-    this._cold = typeof config.cold_below === 'number' ? config.cold_below : lampDefault('windows-detail', 'cold_below');
+    this._coldCfg = typeof config.cold_below === 'number' ? config.cold_below : null;   // read at use time: the default needs hass
     this._rain = typeof config.rain_above === 'number' ? config.rain_above : lampDefault('windows-detail', 'rain_above');
     this._forecast = null;
     this._fcRev = 0;
@@ -834,27 +856,29 @@ class LampWindowsDetail extends HTMLElement {
 
     const setToday = this._sun ? lampWinSunsetToday(this._hass, this._sun, now) : null;
     const accent = this._accent;
+    const wh = this._hass;
     const anyOpen = list.some(function (w) { return w.state === 'on'; });
     const closes = list.map(function (w) { return w.lastCloseTs; }).filter(Boolean);
     const last = closes.length ? Math.max.apply(null, closes) : null;
 
     // Now: the hero, the lead and, while a window is open, the weather band.
     let html = LAMP_WIN_CSS + "<div class='wd'>" + lampWinHero(list, accent) +
-      "<div class='wd-lead'>" + lampWinRoomLead(list, todayMs, now, last, this._days) + '</div>';
+      "<div class='wd-lead'>" + lampWinRoomLead(list, todayMs, now, last, this._days, this._hass) + '</div>';
     if (anyOpen && this._config.weather) {
-      const band = lampWinBand(lampWinLook(this._forecast, now, this._hours), now,
-        lampWinWarning(this._hass, this._config.warning_sensor, this._config.warning_count_sensor), '', { cold: this._cold, rain: this._rain });
+      const band = lampWinBand(lampWinLook(this._forecast, now, this._hours, lampWinWxConv(this._hass, this._config.weather)), now,
+        lampWinWarning(this._hass, this._config.warning_sensor, this._config.warning_count_sensor), '',
+        { cold: lampWinColdBelow(this._hass, this._coldCfg, 'windows-detail'), rain: this._rain, hass: this._hass });
       if (band) html += lampWinBandHtml(band);
     }
 
     // The rows, an open window first. The sort is stable, so the others keep their order.
     const room = { leadClose: anyOpen ? null : last };
     const rows = list.slice().sort(function (a, b) { return (b.state === 'on') - (a.state === 'on'); });
-    html += "<div class='wd-rows'>" + rows.map(function (w) { return lampWinRow(w, now, accent, false, null, false, room); }).join('') + '</div>';
+    html += "<div class='wd-rows'>" + rows.map(function (w) { return lampWinRow(w, now, accent, false, null, false, room, wh); }).join('') + '</div>';
 
     // Worth a look, only while a rule is true.
     const evenings = this._sun ? lampWinEvenings(raw, dayStarts, lampWinSunsets(this._sunSamples, dayStarts, setToday), now) : null;
-    const lk = lampWinRoomLooks(evenings, list, todayMs, usualMs, now, accent);
+    const lk = lampWinRoomLooks(evenings, list, todayMs, usualMs, now, accent, this._hass);
     if (lk.looks.length) {
       html += "<div class='wd-eb'><span>Worth a look</span></div>" + lk.looks.map(function (l) {
         return "<div class='wd-look' style='--k:rgb(" + l.k + ")'><b>" + l.head + '</b><span>' + l.line + '</span></div>';
@@ -874,16 +898,17 @@ class LampWindowsDetail extends HTMLElement {
   // House mode: hero, lead, the weather band, then the rows by room.
   _houseHtml(list, raw, now, todayStart) {
     const accent = this._accent;
+    const wh = this._hass;
     const unionToday = lampWinUnionMs(raw.map(function (ivs) { return lampWinClip(ivs, todayStart, now); }));
     const anyOpen = list.some(function (w) { return w.state === 'on'; });
     const on = !!this._config.weather;
-    const look = on ? lampWinLook(this._forecast, now, this._hours) : [];
+    const look = on ? lampWinLook(this._forecast, now, this._hours, lampWinWxConv(this._hass, this._config.weather)) : [];
     const band = anyOpen && on
       ? lampWinBand(look, now, lampWinWarning(this._hass, this._config.warning_sensor, this._config.warning_count_sensor),
-        lampWinOpenPhrase(list), { cold: this._cold, rain: this._rain })
+        lampWinOpenPhrase(list), { cold: lampWinColdBelow(this._hass, this._coldCfg, 'windows-detail'), rain: this._rain, hass: this._hass })
       : null;
     let html = LAMP_WIN_CSS + "<div class='wd'>" + lampWinHero(list, accent) + "<div class='wd-lead'>" +
-      lampWinHouseLead(list, unionToday, now, { on: on, look: look, band: band }) + '</div>';
+      lampWinHouseLead(list, unionToday, now, { on: on, look: look, band: band, hass: this._hass }) + '</div>';
     if (band) html += lampWinBandHtml(band);
     const rooms = [];
     list.forEach(function (w) { if (rooms.indexOf(w.room) < 0) rooms.push(w.room); });
@@ -892,7 +917,7 @@ class LampWindowsDetail extends HTMLElement {
       const n = ws.filter(function (w) { return w.state === 'on'; }).length;
       html += "<div class='wd-eb'><span>" + lampEsc(room) + "</span><span class='c'" +
         (n ? " style='color:rgba(" + accent + ",.95)'" : '') + '>' + n + ' of ' + ws.length + ' open</span></div>';
-      html += ws.map(function (w, i) { return lampWinRow(w, now, accent, i === 0, null, true); }).join('');
+      html += ws.map(function (w, i) { return lampWinRow(w, now, accent, i === 0, null, true, undefined, wh); }).join('');
     });
     return html + '</div>';
   }

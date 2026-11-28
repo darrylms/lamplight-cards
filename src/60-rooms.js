@@ -222,6 +222,12 @@ class LampRooms extends LampShell {
     return isNaN(v) ? null : v;
   }
 
+  // A temperature sensor in the system unit, or null.
+  _temp(entityId) {
+    const v = lampEntityTemp(this._hass, entityId);
+    return isNaN(v) ? null : v;
+  }
+
   // The humidity colour. Two straight lines through three stops, with the
   // middle stop at LAMP_ROOM_BREAK of the ramp.
   _humidityColour(h, room) {
@@ -245,7 +251,7 @@ class LampRooms extends LampShell {
         self._lit(r),
         s ? s.attributes.brightness : null,
         s ? s.state : null,
-        r.temperature ? self._number(r.temperature) : null,
+        r.temperature ? self._temp(r.temperature) : null,
         r.humidity ? self._number(r.humidity) : null,
         r.chips.map(function (c) {
           return c.entities.filter(function (e) {
@@ -493,8 +499,8 @@ class LampRooms extends LampShell {
       p.chips[i].el.style.display = n > 0 ? 'flex' : 'none';
     }, this);
 
-    const t = room.temperature ? this._number(room.temperature) : null;
-    p.tempValue.textContent = t === null ? '--' : t.toFixed(1);
+    const t = room.temperature ? this._temp(room.temperature) : null;
+    p.tempValue.textContent = t === null ? '--' : lampDisplayNum(this._hass, t, 1);
 
     const h = room.humidity ? this._number(room.humidity) : null;
     if (h === null) {

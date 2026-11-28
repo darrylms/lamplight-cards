@@ -94,8 +94,8 @@
 //   humidity        optional. Omitted, the row has two readings
 //   accent          "r,g,b" | hex | rgb(). The colour of the wave and of the glow under the number. Give the accent that the room's
 //                   lamplight-light rows use (Bedroom 235,110,180). Default '90,150,245'
-//   comfort_range   [18, 25]. Below the low end reads "Cool", above the high end "Warm",
-//                   between them "Comfortable"
+//   comfort_range   In the system unit. Default [18, 25] °C ([64.4, 77] °F). Below the low end
+//                   reads "Cool", above the high end "Warm", between them "Comfortable"
 //   dry_below       40. Under this humidity the word says dry. Humid starts at damp_range[1]
 //   comfort_colors  {cool, warm, comfortable, humid, dry}. Defaults '90,150,245', '235,120,70',
 //                   '78,200,130', '69,209,250', '160,176,188'
@@ -114,7 +114,6 @@
 //   tap_action      default { action: more-info } on `temperature`
 //   graph, midnight no longer read (until 0.98.0-dev: the sparkline slot and its midnight mark)
 
-const LAMP_CLIMATE_RANGE = [18, 25];
 const LAMP_CLIMATE_COLORS = LAMP_MEANINGS.comfort;
 const LAMP_CLIMATE_WORDS = { cool: 'Cool', warm: 'Warm', comfortable: 'Comfortable', humid: 'Humid', dry: 'Dry', and: 'and' };
 const LAMP_CLIMATE_HUMIDITY_COLORS = LAMP_MEANINGS.humidity.ramp;
@@ -138,7 +137,7 @@ const LAMP_CLIMATE_WAVE_TOP = 60, LAMP_CLIMATE_WAVE_RISE = 24;
 const LAMP_CLIMATE_WAVE_COOL = 222;
 const LAMP_CLIMATE_WAVE_TURN = [45, 100];
 const LAMP_CLIMATE_WAVE_N = 49;          // 24 hours every 30 minutes, both ends included
-const LAMP_CLIMATE_WAVE_MIN_SPAN = 3.5;  // degrees
+const LAMP_CLIMATE_WAVE_MIN_SPAN = 3.5;  // degrees C; the card converts it as a difference
 const LAMP_CLIMATE_WAVE_PAD = 40;        // the row's bottom padding when it has a wave
 const LAMP_CLIMATE_PANEL_RADIUS = 19;    // the panel's 20px radius inside its 1px border
 
@@ -205,14 +204,19 @@ function lampClimateDrop(c, h) {
     '<path d="' + d + '" fill="' + lampClimateRgb(c) + '"/></svg>';
 }
 
-function lampClimateHM(t) {
-  const d = new Date(t);
-  return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+// A time of day as text, in the clock of the profile. `hass` is optional: with no hass it is the
+// 24-hour clock, as before phase 13.
+function lampClimateHM(t, hass) {
+  return lampTime(hass, new Date(t));
 }
 
 // The last 24 hours of a sensor: its readings, and the lowest and highest, each with its time.
 // The first row the recorder gives is the state at the start of the window; its time is clamped.
+// Each value converts from the unit of the entity into the system unit, once.
 async function lampClimateDay(hass, id, now) {
+  const st = hass.states && hass.states[id];
+  const from = st && st.attributes && st.attributes.unit_of_measurement;
+  const to = lampSysTempUnit(hass);
   const t0 = now - 24 * LAMP_CLIMATE_HOUR;
   const r = await hass.connection.sendMessagePromise({
     type: 'history/history_during_period', start_time: new Date(t0).toISOString(),
@@ -221,8 +225,9 @@ async function lampClimateDay(hass, id, now) {
   let lo = null, hi = null;
   const rows = [];
   (r[id] || []).forEach(function (e) {
-    const v = parseFloat(e.s !== undefined ? e.s : e.state);
-    if (isNaN(v)) return;
+    const v0 = parseFloat(e.s !== undefined ? e.s : e.state);
+    if (isNaN(v0)) return;
+    const v = lampTempTo(v0, from, to);
     const t = Math.max(t0, e.lu ? e.lu * 1000 : Date.parse(e.last_updated || e.last_changed));
     rows.push({ t: t, v: v });
     if (!lo || v < lo.v) lo = { v: v, t: t };
@@ -334,7 +339,8 @@ function lampClimateWaveStops(a) {
   return out;
 }
 
-// Draw the wave on `canvas`. o: { w, h, dpr, values, accent [r,g,b], round }.
+// Draw the wave on `canvas`. o: { w, h, dpr, values, accent [r,g,b], round, minSpan }.
+// minSpan is the least span in the unit of the values. Default: 3.5 degrees.
 function lampClimateWave(canvas, o) {
   const w = o.w, h = o.h, dpr = o.dpr;
   const W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(h * dpr));
@@ -345,7 +351,7 @@ function lampClimateWave(canvas, o) {
   ctx.clearRect(0, 0, W, H);
   const v = o.values, N = v.length;
   const mn = Math.min.apply(null, v), mx = Math.max.apply(null, v);
-  const span = Math.max(LAMP_CLIMATE_WAVE_MIN_SPAN, mx - mn), base = (mn + mx) / 2 - span / 2;
+  const span = Math.max(o.minSpan || LAMP_CLIMATE_WAVE_MIN_SPAN, mx - mn), base = (mn + mx) / 2 - span / 2;
   const P = v.map(function (x, i) {
     return [i / (N - 1) * w, LAMP_CLIMATE_WAVE_TOP + (1 - (x - base) / span) * LAMP_CLIMATE_WAVE_RISE];
   });
@@ -492,7 +498,6 @@ class LampClimate extends HTMLElement {
     this._temperature = config.temperature;
     this._humidity = config.humidity || null;
     this._accent = lampClimateTriple(lampColour(config.accent || LAMP_PALETTE.cornflower.soft, 'soft'));
-    this._range = config.comfort_range || LAMP_CLIMATE_RANGE;
     this._colors = Object.assign({}, LAMP_CLIMATE_COLORS, config.comfort_colors || {});
     this._words = Object.assign({}, LAMP_CLIMATE_WORDS, config.comfort_words || {});
     this._ramp = lampOpt('climate', config, 'humidity_range');
@@ -674,6 +679,12 @@ class LampClimate extends HTMLElement {
     return isNaN(v) ? null : v;
   }
 
+  // A temperature sensor in the system unit, or null.
+  _temp(id) {
+    const v = lampEntityTemp(this._hass, id);
+    return isNaN(v) ? null : v;
+  }
+
   _stateKey() {
     const t = this._hass.states[this._temperature];
     const h = this._humidity ? this._hass.states[this._humidity] : null;
@@ -695,15 +706,15 @@ class LampClimate extends HTMLElement {
   // The comfort state as { word, colour [r,g,b] }. Reads the raw temperature state, not `_number`'s
   // null - see the note at the top of this file.
   _comfort() {
-    const s = this._hass.states[this._temperature];
-    const t = s ? parseFloat(s.state) : NaN;
+    const t = lampEntityTemp(this._hass, this._temperature);
     const h = this._humidity ? this._number(this._humidity) : null;
-    const k = lampClimateComfort(t, h, this._range, this._damp, this._dry, this._words);
+    const range = lampOptTemp('climate', this._config, 'comfort_range', this._hass);
+    const k = lampClimateComfort(t, h, range, this._damp, this._dry, this._words);
     return { word: k.word, colour: lampClimateTriple(this._colors[k.key]) };
   }
 
   _paintTemperature() {
-    const v = this._number(this._temperature);
+    const v = this._temp(this._temperature);
     const c = this._accent;
     this._tWrap.innerHTML = '';
     const num = document.createElement('div');
@@ -711,11 +722,11 @@ class LampClimate extends HTMLElement {
       'font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--lamplight-ink-strong)';
     // The bloom: the light comes from the digits.
     num.style.textShadow = '0 0 10px ' + lampClimateRgb(c, 0.22) + ', 0 0 28px ' + lampClimateRgb(c, 0.10);
-    num.textContent = v === null ? '--' : v.toFixed(1);
+    num.textContent = v === null ? '--' : lampDisplayNum(this._hass, v, 1);
     const unit = document.createElement('i');
     unit.style.cssText = 'font-style:normal;font-size:var(--lamplight-t-body);font-weight:400;letter-spacing:0;' +
       'color:var(--lamplight-ink-quiet);margin-left:3px';
-    unit.textContent = '°C';
+    unit.textContent = lampSysTempUnit(this._hass);
     num.appendChild(unit);
     this._tWrap.appendChild(num);
     // The pool under the number: an eased fall over seven stops, 6.5% at the centre.
@@ -732,7 +743,7 @@ class LampClimate extends HTMLElement {
 
   // The low and the high, with a new reading taken in.
   _extremes() {
-    const v = this._number(this._temperature), now = Date.now();
+    const v = this._temp(this._temperature), now = Date.now();
     let lo = this._day ? Object.assign({}, this._day.lo) : null;
     let hi = this._day ? Object.assign({}, this._day.hi) : null;
     if (v !== null) {
@@ -746,8 +757,8 @@ class LampClimate extends HTMLElement {
     const x = this._extremes();
     const put = function (cell, r, word, glyph) {
       cell.glyph.innerHTML = glyph;
-      cell.fig.textContent = r ? r.v.toFixed(1) + '°' : '--';
-      cell.lab.textContent = r && this._day ? word + ' · ' + lampClimateHM(r.t) : word;
+      cell.fig.textContent = r ? lampDisplayNum(this._hass, r.v, 1) + '°' : '--';
+      cell.lab.textContent = r && this._day ? word + ' · ' + lampClimateHM(r.t, this._hass) : word;
     }.bind(this);
     put(this._cells.hi, x.hi, 'high', lampClimateSun(this._high, 18));
     put(this._cells.lo, x.lo, 'low', lampClimateFrost(this._low, 17));
@@ -781,8 +792,9 @@ class LampClimate extends HTMLElement {
     const round = pb !== null && Math.abs(pb - this._card.getBoundingClientRect().bottom) < 3;
     lampClimateWave(cv, {
       w: w, h: LAMP_CLIMATE_WAVE_H, dpr: window.devicePixelRatio || 1,
-      values: lampClimateWaveValues(this._day, Date.now(), this._number(this._temperature)),
-      accent: this._accent, round: round
+      values: lampClimateWaveValues(this._day, Date.now(), this._temp(this._temperature)),
+      accent: this._accent, round: round,
+      minSpan: lampTempDeltaTo(LAMP_CLIMATE_WAVE_MIN_SPAN, '°C', lampSysTempUnit(this._hass))
     });
   }
 }

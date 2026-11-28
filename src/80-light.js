@@ -678,7 +678,7 @@ class LampLight extends HTMLElement {
       let txt = w.off;
       const d = s ? new Date(s.last_changed) : null;
       if (d && !isNaN(d.getTime())) {
-        const hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+        const hh = lampTime(this._hass, d);
         txt = w.off_since.replace('{t}', hh);
       }
       this._sub.textContent = txt;

@@ -140,8 +140,10 @@ function lampPlugKwh(v) {
   return v === 0 ? '0' : v.toFixed(2);
 }
 
-function lampPlugHM(d) {
-  return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+// A time of day as text, in the clock of the profile. `hass` is optional: with no hass it is the
+// 24-hour clock, as before phase 13.
+function lampPlugHM(d, hass) {
+  return lampTime(hass, d);
 }
 
 function lampPlugWatts(w) {
@@ -176,12 +178,12 @@ function lampPlugStats(today, days) {
 // What the card says for one state. `sw` is the switch state string; `w` the power reading or
 // null; `s` the result of lampPlugStats or null; `c` the thresholds. Returns the glyph state
 // (off | on | draw | gone), the numeral and the lead: `l1` is its bold answer, `l2` the rest.
-function lampPlugPhrase(sw, w, s, c, hasPower) {
+function lampPlugPhrase(sw, w, s, c, hasPower, hass) {
   const r = { g: 'off', big: '--', dim: false, l1: '', l2: '' };
   if (sw === undefined || sw === 'unavailable' || sw === 'unknown') {
     r.g = 'gone';
     r.l1 = '<b>No answer.</b>';
-    if (s && s.last) r.l2 = 'The last reading was ' + lampPlugWatts(s.last.w) + ' W, at ' + lampPlugHM(s.last.at) + '.';
+    if (s && s.last) r.l2 = 'The last reading was ' + lampPlugWatts(s.last.w) + ' W, at ' + lampPlugHM(s.last.at, hass) + '.';
     return r;
   }
   const on = sw === 'on';
@@ -529,7 +531,7 @@ class LampPlugDetail extends HTMLElement {
     const st = this._hass.states[this._entity];
     const w = this._number(this._power);
     const s = this._stats;
-    const p = lampPlugPhrase(st ? st.state : undefined, w, s, this._c, !!this._power);
+    const p = lampPlugPhrase(st ? st.state : undefined, w, s, this._c, !!this._power, this._hass);
 
     this._heroState = lampPlugHeroState(p.g, s, this._c);
     this._paintGlyph(p.g);

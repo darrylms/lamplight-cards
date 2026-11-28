@@ -67,7 +67,10 @@ function lampRibGlowDefs(id, W, H, top, base) {
     "' height='" + (H + 2 * m) + "'><feGaussianBlur stdDeviation='" + G.blur + "'/></filter>";
 }
 
-function lampRibbon(ps, hours, ends, W, H, wet, glow) {
+// `hours` holds the hour number (0 to 23) of each point. `ends` holds the two end labels, already
+// as text. `hass` is optional: it gives the clock of the profile for the hour ticks. With no hass
+// a tick is "09:00", as before phase 13.
+function lampRibbon(ps, hours, ends, W, H, wet, glow, hass) {
   const n = ps.length;
   if (n < 2 || !(W > 0)) return '';
   const id = 'lr' + (++lampRibId);
@@ -111,7 +114,7 @@ function lampRibbon(ps, hours, ends, W, H, wet, glow) {
 
   let lab = '';
   marks.forEach(function (i, k) {
-    const txt = k === 0 ? ends[0] : k === marks.length - 1 ? ends[1] : String(hours[i]).padStart(2, '0') + ':00';
+    const txt = k === 0 ? ends[0] : k === marks.length - 1 ? ends[1] : lampHourTick(hass, new Date(2000, 0, 1, hours[i], 0, 0));
     const pos = k === 0 ? 'left:0' : k === marks.length - 1 ? 'right:0'
       : 'left:' + xs[i].toFixed(1) + 'px;transform:translateX(-50%)';
     lab += "<span style='" + pos + (txt === 'NOW' ? ';letter-spacing:.12em' : '') + "'>" + txt + '</span>';

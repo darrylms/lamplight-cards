@@ -84,12 +84,12 @@ function lampGaugeScale(g) {
 // this strength; on the phone it was about three times as bright as any other panel's rim.
 function lampFootEdge(W, x, rgb, s) {
   const cx = Math.round(x), b = 0.30 + 0.20 * s;
-  const B = function (k) { return lampNum(lampRound(b * k, 4)); };
+  const B = function (k) { return lampCssNum(lampRound(b * k, 4)); };
   return {
     edge: 'radial-gradient(' + Math.round(W * 0.62) + 'px 123px at ' + cx + 'px -6px, rgba(' + rgb + ',' + B(1) +
       ') 0%, rgba(' + rgb + ',' + B(0.35) + ') 38%, rgba(' + rgb + ',' + B(0.1) + ') 100%) border-box',
     glow: 'radial-gradient(ellipse ' + Math.round(W * 0.8) + 'px 22px at ' + cx + 'px 0px, rgba(' + rgb + ',' +
-      lampNum(lampRound(0.07 + 0.08 * s, 3)) + ') 0%, rgba(' + rgb + ',0) 100%) padding-box'
+      lampCssNum(lampRound(0.07 + 0.08 * s, 3)) + ') 0%, rgba(' + rgb + ',0) 100%) padding-box'
   };
 }
 

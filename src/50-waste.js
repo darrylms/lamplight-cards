@@ -31,7 +31,8 @@
 //                          The palette gives the icon and the dot (soft), the chip fill
 //                          and border (deep), the icon's glow and the chip label
 //   show_following_collection  true (default). The "Then ..." line for the collection after
-//   locale      "en-GB" by default. Used for both dates
+//   locale      optional. A language tag, for example "en-GB". It sets both dates.
+//               Without it the dates follow the HA profile (language and date format)
 //   idle_color  when no bin has a future date. Default panel-rest (143,160,189)
 //   tap_action  { action: "more-info" } by default, on the bin next out
 //   plus every key of the shell - see 20-shell.js
@@ -189,7 +190,9 @@ class LampWaste extends LampShell {
   }
 
   _date(key, form) {
-    return new Date(key + 'T00:00:00').toLocaleDateString(this._locale, form);
+    const d = new Date(key + 'T00:00:00');
+    // A config `locale` wins. Without it, the date follows the HA profile.
+    return this._locale ? d.toLocaleDateString(this._locale, form) : lampDate(this._hass, d, form);
   }
 
   // "Out tomorrow" on the day before a collection, "Out today" on the day, and

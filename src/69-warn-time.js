@@ -15,7 +15,12 @@
 // "tonight". Any later day is the weekday. The clock is the 24-hour clock, as on the rest of
 // the dashboard.
 
-const LAMP_WARN_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// The weekday of d, long ("Thursday") or short ("Thu"), in the language of the HA profile.
+// `hass` is optional: without it the weekday is en-GB. The day words ("today", "tomorrow") stay
+// in English. Until 28 Nov 2026 the weekdays came from a fixed English list.
+function lampWarnWeekday(d, long, hass) {
+  return lampWeekday(hass, d, long);
+}
 
 // The start and the end, or null when either is missing. `over` is true when the end has
 // passed: the warning is over then, even while the feed still lists it, and the cards hide it.
@@ -29,9 +34,10 @@ function lampWarnSpan(hass, fromId, untilId, now) {
            live: from <= now.getTime() };
 }
 
-function lampWarnHM(d) {
-  const p = function (n) { return (n < 10 ? '0' : '') + n; };
-  return p(d.getHours()) + ':' + p(d.getMinutes());
+// A time of day as text, in the clock of the profile. `hass` is optional: with no hass it is the
+// 24-hour clock, as before phase 13.
+function lampWarnHM(d, hass) {
+  return lampTime(hass, d);
 }
 
 // Whole days from now's date to d's date, by the calendar, not by 24-hour steps.
@@ -42,27 +48,27 @@ function lampWarnDayGap(d, now) {
 }
 
 // The day word for d: '', 'today', 'tonight', 'tomorrow', 'yesterday' or the weekday.
-// `start` says whether d is a start (a start today always has a word).
-function lampWarnDayWord(d, now, start) {
+// `start` says whether d is a start (a start today always has a word). `hass` sets the weekday language.
+function lampWarnDayWord(d, now, start, hass) {
   const gap = lampWarnDayGap(d, now);
   if (gap === 0) return start ? (d.getHours() >= 18 ? 'tonight' : 'today') : '';
   if (gap === 1) return (now.getHours() >= 18 && d.getHours() < 6) ? 'tonight' : 'tomorrow';
   if (gap === -1) return 'yesterday';
-  return LAMP_WARN_DAYS[d.getDay()];
+  return lampWarnWeekday(d, true, hass);
 }
 
 // The time phrases for the weather card strip, longest first. The card takes the first
 // that fits on its one line, and the reason alone if none fits.
 //   before the start   "from 23:00 tomorrow", "from Thu 23:00"
 //   in force           "until 13:00 tomorrow", "until Fri 13:00"; "until 13:00" for today
-function lampWarnStripForms(span, now) {
+function lampWarnStripForms(span, now, hass) {
   if (!span || span.over) return [];
   const live = span.live;
   const d = live ? span.until : span.from;
-  const hm = lampWarnHM(d);
+  const hm = lampWarnHM(d, hass);
   const lead = live ? 'until ' : 'from ';
-  const word = lampWarnDayWord(d, now, !live);
-  const short = LAMP_WARN_DAYS[d.getDay()].slice(0, 3);
+  const word = lampWarnDayWord(d, now, !live, hass);
+  const short = lampWarnWeekday(d, false, hass);
   // An end in the next twelve hours needs no day word: "until 02:00" can only be the next one.
   if (live && (word === '' || d.getTime() - now.getTime() < 12 * 3600000)) return [lead + hm];
   const out = [];
@@ -86,28 +92,28 @@ function lampWarnCap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 // The Day Card's two lines: the span, and the count.
 //   before   "Tomorrow 23:00 to Friday 13:00"       "Starts in 25 hours · lasts 14 hours"
 //   in force "Since 23:00 yesterday, until 13:00"   "Ends in 11 hours"
-function lampWarnNotice(span, now) {
+function lampWarnNotice(span, now, hass) {
   if (!span || span.over) return null;
   const f = span.from, u = span.until;
-  const fw = lampWarnDayWord(f, now, true), uw = lampWarnDayWord(u, now, false);
+  const fw = lampWarnDayWord(f, now, true, hass), uw = lampWarnDayWord(u, now, false, hass);
   const sameDay = lampWarnDayGap(u, f) === 0;
   // The end: "13:00" on the start's day, else with its own day word.
   const endWords = function () {
-    if (uw === '' ) return lampWarnHM(u);
-    if (uw === 'tomorrow' || uw === 'tonight') return lampWarnHM(u) + ' ' + uw;
-    return uw + ' ' + lampWarnHM(u);
+    if (uw === '' ) return lampWarnHM(u, hass);
+    if (uw === 'tomorrow' || uw === 'tonight') return lampWarnHM(u, hass) + ' ' + uw;
+    return uw + ' ' + lampWarnHM(u, hass);
   };
   let spanLine, countLine;
   if (!span.live) {
     const start = (fw === 'today' || fw === 'tonight' || fw === 'tomorrow')
-      ? lampWarnCap(fw) + ' ' + lampWarnHM(f) : fw + ' ' + lampWarnHM(f);
-    const end = sameDay ? lampWarnHM(u)
-      : (lampWarnDayGap(u, now) === 1 ? 'tomorrow ' + lampWarnHM(u) : LAMP_WARN_DAYS[u.getDay()] + ' ' + lampWarnHM(u));
+      ? lampWarnCap(fw) + ' ' + lampWarnHM(f, hass) : fw + ' ' + lampWarnHM(f, hass);
+    const end = sameDay ? lampWarnHM(u, hass)
+      : (lampWarnDayGap(u, now) === 1 ? 'tomorrow ' + lampWarnHM(u, hass) : lampWarnWeekday(u, true, hass) + ' ' + lampWarnHM(u, hass));
     spanLine = start + ' to ' + end;
     countLine = 'Starts in ' + lampWarnLength(f - now) + ' · lasts ' + lampWarnLength(u - f);
   } else {
-    const since = fw === 'today' || fw === 'tonight' ? lampWarnHM(f)
-      : (fw === 'yesterday' ? lampWarnHM(f) + ' yesterday' : fw + ' ' + lampWarnHM(f));
+    const since = fw === 'today' || fw === 'tonight' ? lampWarnHM(f, hass)
+      : (fw === 'yesterday' ? lampWarnHM(f, hass) + ' yesterday' : fw + ' ' + lampWarnHM(f, hass));
     spanLine = 'Since ' + since + ', until ' + endWords();
     countLine = 'Ends in ' + lampWarnLength(u - now);
   }
