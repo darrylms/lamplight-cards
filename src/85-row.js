@@ -83,12 +83,14 @@ function lampRowLastRun(iso, hass) {
   if (!iso) return 'never run';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return 'never run';
-  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  const y0 = new Date(t0.getTime() - 86400000);
+  // "Today" and "yesterday" are days in the profile's time zone (phase 13 step 7).
+  const now = new Date();
+  const t0 = lampDayStart(hass, now);
+  const y0 = lampDayStart(hass, now, -1);
   const hm = lampTime(hass, d);
   if (d >= t0) return 'ran today, ' + hm;
   if (d >= y0) return 'ran yesterday, ' + hm;
-  const opts = d.getFullYear() === t0.getFullYear()
+  const opts = lampWall(hass, d).y === lampWall(hass, now).y
     ? { day: 'numeric', month: 'short' }
     : { day: 'numeric', month: 'short', year: 'numeric' };
   return 'last run ' + lampDate(hass, d, opts);

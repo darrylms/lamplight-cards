@@ -242,7 +242,7 @@ class LampWindowStrip extends LampFootPanel {
     const ids = [];
     this._rooms.forEach(function (r) { r.windows.forEach(function (w) { ids.push(w.entity); }); });
     if (!ids.length) return;
-    const now = Date.now(), day = lampWinMidnight(new Date(now)).getTime();
+    const now = Date.now(), day = lampWinMidnight(new Date(now), this._hass).getTime();
     try {
       const resp = await this._hass.connection.sendMessagePromise({
         type: 'history/history_during_period', start_time: new Date(day).toISOString(),
@@ -264,7 +264,7 @@ class LampWindowStrip extends LampFootPanel {
 
   // Read again when a contact changes, and at midnight.
   _checkToday(states) {
-    const day = lampWinMidnight(new Date()).getTime();
+    const day = lampWinMidnight(new Date(), this._hass).getTime();
     const key = states.map(function (s) { return s ? s.state + s.last_changed : ''; }).join(',') + '|' + day;
     if (key === this._histKey) return;
     const first = this._histKey === null;
@@ -328,7 +328,7 @@ class LampWindowStrip extends LampFootPanel {
     P.box.style.color = pale;
     P.svg.innerHTML = LAMP_WIN_GLYPH[band.glyph];
     P.text.textContent = band.at === null ? 'Warning'
-      : (band.at === lampWinHourStart(now) ? 'Now' : lampWinHM(new Date(band.at), this._hass));
+      : (band.at === lampWinHourStart(now, this._hass) ? 'Now' : lampWinHM(new Date(band.at), this._hass));
     this._layoutPill();
   }
 
@@ -406,7 +406,7 @@ class LampWindowStrip extends LampFootPanel {
     // The same test as the #windows pop-up: only while a window is open, and with the same
     // functions. The phrase is empty: the pill shows no words from it.
     const band = n && this._weather
-      ? lampWinBand(lampWinLook(this._forecast, now, this._hours, lampWinWxConv(hass, this._weather)), now,
+      ? lampWinBand(lampWinLook(this._forecast, now, this._hours, lampWinWxConv(hass, this._weather), hass), now,
         lampWinWarning(hass, this._warning, this._warningCount), '',
         { cold: lampWinColdBelow(hass, this._coldCfg, 'window-strip'), rain: this._rain, hass: hass })
       : null;

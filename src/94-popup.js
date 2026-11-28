@@ -549,7 +549,7 @@ class LampPopup extends HTMLElement {
       if (!d.series) gilded();
       else {
         key = [W, left, 'trace', d.at].join('|');
-        make = () => lampHeroTrace(Object.assign(o, { series: d.series, kind: h.kind, now: d.at }));
+        make = () => lampHeroTrace(Object.assign(o, { series: d.series, kind: h.kind, now: d.at, hass: hass }));
       }
     } else if (h.form === 'skyline') {
       const c = this._cardsConfig[0];

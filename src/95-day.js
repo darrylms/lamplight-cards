@@ -71,11 +71,14 @@ function lampDayJFloat(v, def) {
 function lampDayPad2(n) { return (n < 10 ? '0' : '') + n; }
 // An INTERNAL 24-hour key (HH:MM). The hours of the rain ribbon are read back from it. The text a
 // person reads goes through lampTime (03-units.js): see `tt` in lampDayCompute.
-function lampDayHM(d) { return lampDayPad2(d.getHours()) + ':' + lampDayPad2(d.getMinutes()); }
-function lampDayDateStr(d) {
-  return d.getFullYear() + '-' + lampDayPad2(d.getMonth() + 1) + '-' + lampDayPad2(d.getDate());
+// The three helpers below read the wall clock in the profile's time zone (phase 13 step 7).
+// `hass` is optional: with no hass they use the browser's zone.
+function lampDayHM(d, hass) { const w = lampWall(hass, d); return lampDayPad2(w.h) + ':' + lampDayPad2(w.mi); }
+function lampDayDateStr(d, hass) {
+  const w = lampWall(hass, d);
+  return w.y + '-' + lampDayPad2(w.mo + 1) + '-' + lampDayPad2(w.d);
 }
-function lampDayMinutes(d) { return d.getHours() * 60 + d.getMinutes(); }
+function lampDayMinutes(d, hass) { const w = lampWall(hass, d); return w.h * 60 + w.mi; }
 
 // The date line: "Saturday 28 November" in en-GB. The order and the names follow the HA profile.
 // `hass` is optional: with no hass the text is en-GB, as before phase 13.
@@ -183,18 +186,20 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
   now = now || new Date();
   windUnit = windUnit || 'km/h';
   const t0 = Math.floor(now.getTime() / 1000 / 3600) * 3600;
-  const today = lampDayDateStr(now);
-  const tomorrow = lampDayDateStr(new Date(now.getTime() + 86400000));
+  const today = lampDayDateStr(now, opts.hass);
+  // Tomorrow by the calendar of the profile's zone, not by 24 hours: a day with a clock change is 23 or 25 hours.
+  const tmw = lampWall(opts.hass, lampDayStart(opts.hass, now, 1));
+  const tomorrow = lampDayDateStr(lampDayStart(opts.hass, now, 1), opts.hass);
 
   const srD = new Date(Date.parse(nextRisingIso));
   const ssD = new Date(Date.parse(nextSettingIso));
-  const srMin = lampDayMinutes(srD), ssMin = lampDayMinutes(ssD);
+  const srMin = lampDayMinutes(srD, opts.hass), ssMin = lampDayMinutes(ssD, opts.hass);
   const sunrise = lampTime(opts.hass, srD), sunset = lampTime(opts.hass, ssD);
 
   let rem = 0;
   (forecast || []).forEach(function (h) {
     const ts = Date.parse(h.datetime) / 1000;
-    if (ts >= t0 && lampDayDateStr(new Date(ts * 1000)) === today) rem++;
+    if (ts >= t0 && lampDayDateStr(new Date(ts * 1000), opts.hass) === today) rem++;
   });
 
   // TONIGHT AND TOMORROW (option 1 of design-docs/day_tomorrow_options.html, 31 Oct 2026).
@@ -202,7 +207,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
   // to tomorrow's sunset. Until this date the card showed today only until 19:00, then jumped to
   // tomorrow at midnight: from sunset to 19:00 it had no tomorrow, and from 19:00 it had no
   // tonight. After sunset, next_setting is tomorrow's. Before it, tomorrow's is about a day later.
-  const afterSunset = lampDayDateStr(ssD) !== today;
+  const afterSunset = lampDayDateStr(ssD, opts.hass) !== today;
   const endTs = (afterSunset ? ssD.getTime() : ssD.getTime() + 86400000) / 1000;
   let mode, title;
   if (afterSunset || rem < 6) { mode = 'tonight'; title = 'Tonight and tomorrow'; }
@@ -212,11 +217,11 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
   (forecast || []).forEach(function (h) {
     const ts = Date.parse(h.datetime) / 1000;
     const at = new Date(ts * 1000);
-    const d = lampDayDateStr(at);
-    const tod = lampDayMinutes(at);
+    const d = lampDayDateStr(at, opts.hass);
+    const tod = lampDayMinutes(at, opts.hass);
     if (mode === 'today' ? (d === today && ts >= t0) : (ts >= t0 && ts < endTs)) {
       hrs.push({
-        ts: ts, t: lampDayHM(at), tt: lampHourText(opts.hass, at), tod: tod, c: h.condition,
+        ts: ts, t: lampDayHM(at, opts.hass), tt: lampHourText(opts.hass, at), tod: tod, c: h.condition,
         temp: Math.trunc(lampRound(lampDayJFloat(h.temperature, 0), 0)),
         p: lampDayJInt(h.precipitation_probability, 0),
         m: lampRound(lampDayJFloat(h.precipitation, 0), lampDayRainDigits(opts.hass)),   // system rain unit (the caller converts)
@@ -232,10 +237,10 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
   });
 
   // After sunset the hour that holds the sunset is still a day hour. It is over, so it goes.
-  if (afterSunset) while (hrs.length && hrs[0].day && lampDayDateStr(new Date(hrs[0].ts * 1000)) === today) hrs.shift();
+  if (afterSunset) while (hrs.length && hrs[0].day && lampDayDateStr(new Date(hrs[0].ts * 1000), opts.hass) === today) hrs.shift();
 
   // The tonight window names tomorrow: the date that the evening leads to.
-  const dateAt = mode === 'tonight' ? new Date(Date.parse(tomorrow + 'T12:00:00'))
+  const dateAt = mode === 'tonight' ? lampZoneDate(opts.hass, tmw.y, tmw.mo, tmw.d, 12, 0, 0)
     : (hrs.length ? new Date(hrs[0].ts * 1000) : new Date(t0 * 1000));
   const dateLabel = lampDayLabel(dateAt, opts.hass);
   // The short form, without the weekday, for a date line that does not fit (LampDay._fitDate).
@@ -324,7 +329,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
   // weekday is bold. The text parts are escaped here, so lampDayBody writes the tick as it is.
   const tickText = function (a, b) {
     if (!b.day) return 'sunset ' + lampEsc(sunset);
-    const into = mode === 'tonight' && lampDayDateStr(new Date(b.ts * 1000)) === tomorrow;
+    const into = mode === 'tonight' && lampDayDateStr(new Date(b.ts * 1000), opts.hass) === tomorrow;
     return (into ? '<b>' + lampEsc(lampWeekday(opts.hass, new Date(b.ts * 1000), true)) + '</b> · ' : '') +
       'sunrise ' + lampEsc(sunrise);
   };
@@ -647,7 +652,7 @@ const LAMP_DAY_CSS =
 // `day` is a moment in the card's day; a time on another date takes its weekday.
 // `hass` is optional: it gives the clock of the profile (03-units.js).
 function lampDayWarnLine(reason, span, startsHere, day, hass) {
-  const other = function (t) { return lampWarnDayGap(t, day) !== 0; };
+  const other = function (t) { return lampWarnDayGap(t, day, hass) !== 0; };
   const at = function (t) { return (other(t) ? lampWarnWeekday(t, true, hass) + ' ' : '') + lampWarnHM(t, hass); };
   if (startsHere) {
     return reason + ' warning from ' + lampWarnHM(span.from, hass) +

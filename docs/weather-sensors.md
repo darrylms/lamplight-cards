@@ -273,4 +273,4 @@ so please treat it as a starting point.
 | No rain line or rain chart | Your forecast may have no `precipitation_probability`. Check it with `weather.get_forecasts` |
 | A warning shows in yellow, but it is amber | The warning sensor's first word must be `Amber`. Check its state |
 | A warning stays after it has ended | Give the cards the start and end sensors. The cards hide a warning once its end time passes |
-| No feels-like on the weather card | Give it a `feels_like_sensor`. The difference must be 2 degrees or more |
+| No feels-like on the weather card | Give it a `feels_like_sensor`. The two temperatures must be at least `feels_like_gap` apart: 2 °C (3.6 °F) unless you change it |

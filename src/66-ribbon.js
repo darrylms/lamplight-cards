@@ -114,7 +114,7 @@ function lampRibbon(ps, hours, ends, W, H, wet, glow, hass) {
 
   let lab = '';
   marks.forEach(function (i, k) {
-    const txt = k === 0 ? ends[0] : k === marks.length - 1 ? ends[1] : lampHourTick(hass, new Date(2000, 0, 1, hours[i], 0, 0));
+    const txt = k === 0 ? ends[0] : k === marks.length - 1 ? ends[1] : lampHourTick(hass, lampZoneDate(hass, 2000, 0, 1, hours[i], 0, 0));
     const pos = k === 0 ? 'left:0' : k === marks.length - 1 ? 'right:0'
       : 'left:' + xs[i].toFixed(1) + 'px;transform:translateX(-50%)';
     lab += "<span style='" + pos + (txt === 'NOW' ? ';letter-spacing:.12em' : '') + "'>" + txt + '</span>';

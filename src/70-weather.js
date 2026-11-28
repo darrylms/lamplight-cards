@@ -154,12 +154,13 @@ function lampFloat(v) {
   return s.indexOf('.') >= 0 || s.indexOf('e') >= 0 ? s : s + '.0';
 }
 
-// `HH:MM` in local time, which is what timestamp_custom('%H:%M', true) gives.
+// `HH:MM` in the profile's time zone (the browser's zone with no hass).
 // This is an INTERNAL key of the hourly list (it is compared, and it is part of the ribbon key).
 // It is always the 24-hour form. The text a person reads goes through lampTime (03-units.js).
-function lampClock(d) {
+function lampClock(d, hass) {
   const p = (n) => (n < 10 ? '0' : '') + n;
-  return p(d.getHours()) + ':' + p(d.getMinutes());
+  const w = lampWall(hass, d);
+  return p(w.h) + ':' + p(w.mi);
 }
 
 // The label of an hour tile: "09:00" on the 24-hour clock, "9 PM" on the 12-hour clock. An hour
@@ -331,7 +332,7 @@ class LampWeather extends LampShell {
       if (!isFinite(ts) || ts < t0) continue;
       const at = new Date(ts * 1000);
       out.push({
-        t: lampClock(at),
+        t: lampClock(at, this._hass),
         p: parseInt(h.precipitation_probability, 10) || 0,
         c: h.condition,
         m: lampAttrRain(this._hass, this._hass && this._hass.states[this._entity], parseFloat(h.precipitation) || 0),   // system rain unit
@@ -354,12 +355,13 @@ class LampWeather extends LampShell {
   // the list from the start and stop at the first entry that is not today -
   // the list is in order, so a later day cannot raise today's figures.
   _today(list) {
-    const day = new Date().getDate();
+    // "Today" is the profile's day. The date of an entry is its date in the same zone.
+    const day = lampWall(this._hass, new Date()).d;
     let hi, lo;
     for (let i = 0; i < list.length; i++) {
       const h = list[i];
       const at = new Date(h.datetime);
-      if (at.getDate() !== day) break;
+      if (lampWall(this._hass, at).d !== day) break;
       const top = this._wxTemp(h.temperature);
       const bot = h.templow !== undefined ? this._wxTemp(h.templow) : top;
       if (typeof top === 'number' && (hi === undefined || top > hi)) hi = top;

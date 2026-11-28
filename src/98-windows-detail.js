@@ -106,16 +106,15 @@ function lampWinDayName(d, long, hass) {
   return lampWeekday(hass, d, long);
 }
 
-function lampWinMidnight(d) {
-  const t = new Date(d);
-  t.setHours(0, 0, 0, 0);
-  return t;
+// 00:00 of d's day in the profile's time zone (phase 13 step 7). With no hass, the browser's zone.
+function lampWinMidnight(d, hass) {
+  return lampDayStart(hass, d);
 }
 
 // "since HH:MM" today, "since Ddd HH:MM" before.
 function lampWinSince(ts, now, hass) {
   const d = new Date(ts);
-  if (ts >= lampWinMidnight(now).getTime()) return 'since ' + lampWinHM(d, hass);
+  if (ts >= lampWinMidnight(now, hass).getTime()) return 'since ' + lampWinHM(d, hass);
   return 'since ' + lampWinDayName(d, false, hass) + ' ' + lampWinHM(d, hass);
 }
 
@@ -123,13 +122,13 @@ function lampWinSince(ts, now, hass) {
 // "since Fri 21:14". Until 0.53.1-dev every time yesterday was "last night", so a window closed
 // at 14:53 read "since 14:53 last night". 18:00 is where §12 starts "tonight". Yesterday's
 // midnight comes from the calendar, not from 24 hours, so a clock change does not move it.
+// The days are days in the profile's time zone.
 function lampWinSinceNight(ts, now, hass) {
   const d = new Date(ts);
-  const t0 = lampWinMidnight(now);
-  const y0 = new Date(t0);
-  y0.setDate(y0.getDate() - 1);
+  const t0 = lampWinMidnight(now, hass);
+  const y0 = lampDayStart(hass, now, -1);
   if (ts >= y0.getTime() && ts < t0.getTime()) {
-    return 'since ' + lampWinHM(d, hass) + (d.getHours() >= 18 ? ' last night' : ' yesterday');
+    return 'since ' + lampWinHM(d, hass) + (lampWall(hass, d).h >= 18 ? ' last night' : ' yesterday');
   }
   return lampWinSince(ts, now, hass);
 }
@@ -169,15 +168,10 @@ function lampWinClip(intervals, from, to) {
   return out;
 }
 
-// The `days` local midnights, ascending, the last one today.
-function lampWinDayStarts(days, now) {
-  const t0 = lampWinMidnight(new Date(now));
+// The `days` midnights in the profile's time zone, ascending, the last one today.
+function lampWinDayStarts(days, now, hass) {
   const out = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(t0);
-    d.setDate(d.getDate() - i);
-    out.push(d.getTime());
-  }
+  for (let i = days - 1; i >= 0; i--) out.push(lampDayStart(hass, now, -i).getTime());
   return out;
 }
 
@@ -212,20 +206,20 @@ function lampWinSunsetToday(hass, id, now) {
   const s = id ? hass.states[id] : null;
   if (!s || !s.attributes.next_setting) return null;
   let d = new Date(s.attributes.next_setting);
-  if (lampWinMidnight(d).getTime() !== lampWinMidnight(new Date(now)).getTime()) d = new Date(d.getTime() - 86400000);
+  if (lampWinMidnight(d, hass).getTime() !== lampWinMidnight(new Date(now), hass).getTime()) d = new Date(d.getTime() - 86400000);
   return d.getTime();
 }
 
 // The sunset of each day, from the sun's own history: the first change to below_horizon after
 // noon. A day with none uses today's sunset, moved to that day.
-function lampWinSunsets(sunSamples, dayStarts, fallback) {
+function lampWinSunsets(sunSamples, dayStarts, fallback, hass) {
   return dayStarts.map(function (d0) {
     const found = (sunSamples || []).find(function (x) {
       return x.s === 'below_horizon' && x.t >= d0 + 12 * 3600000 && x.t < d0 + 86400000;
     });
     if (found) return found.t;
     if (fallback === null) return null;
-    return d0 + (fallback - lampWinMidnight(new Date(fallback)).getTime());
+    return d0 + (fallback - lampWinMidnight(new Date(fallback), hass).getTime());
   });
 }
 
@@ -374,8 +368,8 @@ const LAMP_WIN_GLYPH = {
 // hours. The hourly list starts in the past, so earlier entries are dropped.
 // Returns [{ t, cond, pop, feels }] in time order. `pop` and `feels` are null when missing.
 // `conv` is optional: it moves a felt temperature into the system unit (see lampWinWxConv).
-function lampWinLook(forecast, now, hours, conv) {
-  const h0 = lampWinHourStart(now), end = h0 + hours * 3600000;
+function lampWinLook(forecast, now, hours, conv, hass) {
+  const h0 = lampWinHourStart(now, hass), end = h0 + hours * 3600000;
   return (forecast || []).map(function (e) {
     const num = function (v) { return typeof v === 'number' && !isNaN(v) ? v : null; };
     const fl = num(e.apparent_temperature);
@@ -396,10 +390,9 @@ function lampWinColdBelow(hass, cfg, card) {
   return typeof cfg === 'number' ? cfg : lampOptTemp(card, {}, 'cold_below', hass);
 }
 
-function lampWinHourStart(now) {
-  const d = new Date(now);
-  d.setMinutes(0, 0, 0);
-  return d.getTime();
+function lampWinHourStart(now, hass) {
+  const w = lampWall(hass, now);
+  return lampZoneDate(hass, w.y, w.mo, w.d, w.h, 0, 0).getTime();
 }
 
 // The warning sensor, parsed as lamplight-weather's _warning() does (src/70-weather.js): the first word
@@ -449,7 +442,7 @@ function lampWinBand(look, now, warn, phrase, o) {
     return { level: warn.level, glyph: 'warn', chip: warn.label.toUpperCase(), title: lampEsc(warn.title),
       detail: lampWinJoin(facts, phrase), at: null };
   }
-  const h0 = lampWinHourStart(now);
+  const h0 = lampWinHourStart(now, o.hass);
   const from = function (e) { return e.t === h0 ? 'now' : 'from ' + lampWinHM(new Date(e.t), o.hass); };
   const chance = function (e) { return e.pop === null ? [] : [Math.round(e.pop) + '% chance']; };
   const by = function (word, glyph, e) {
@@ -769,7 +762,7 @@ class LampWindowsDetail extends HTMLElement {
   async _fetchHistory() {
     if (!this._hass) return;
     const now = Date.now();
-    const dayStarts = lampWinDayStarts(this._days, now);
+    const dayStarts = lampWinDayStarts(this._days, now, this._hass);
     const ids = this._windows.map(function (w) { return w.entity; });
     if (this._sun) ids.push(this._sun);
     try {
@@ -814,7 +807,7 @@ class LampWindowsDetail extends HTMLElement {
 
   // The whole body for one instant. The tests call this directly.
   _html(now) {
-    const dayStarts = lampWinDayStarts(this._days, now);
+    const dayStarts = lampWinDayStarts(this._days, now, this._hass);
     const todayStart = dayStarts[dayStarts.length - 1];
     const n = this._windows.length;
     const raw = this._windows.map(function (w) { return this._raw[w.entity] || []; }, this);
@@ -865,7 +858,7 @@ class LampWindowsDetail extends HTMLElement {
     let html = LAMP_WIN_CSS + "<div class='wd'>" + lampWinHero(list, accent) +
       "<div class='wd-lead'>" + lampWinRoomLead(list, todayMs, now, last, this._days, this._hass) + '</div>';
     if (anyOpen && this._config.weather) {
-      const band = lampWinBand(lampWinLook(this._forecast, now, this._hours, lampWinWxConv(this._hass, this._config.weather)), now,
+      const band = lampWinBand(lampWinLook(this._forecast, now, this._hours, lampWinWxConv(this._hass, this._config.weather), this._hass), now,
         lampWinWarning(this._hass, this._config.warning_sensor, this._config.warning_count_sensor), '',
         { cold: lampWinColdBelow(this._hass, this._coldCfg, 'windows-detail'), rain: this._rain, hass: this._hass });
       if (band) html += lampWinBandHtml(band);
@@ -877,7 +870,7 @@ class LampWindowsDetail extends HTMLElement {
     html += "<div class='wd-rows'>" + rows.map(function (w) { return lampWinRow(w, now, accent, false, null, false, room, wh); }).join('') + '</div>';
 
     // Worth a look, only while a rule is true.
-    const evenings = this._sun ? lampWinEvenings(raw, dayStarts, lampWinSunsets(this._sunSamples, dayStarts, setToday), now) : null;
+    const evenings = this._sun ? lampWinEvenings(raw, dayStarts, lampWinSunsets(this._sunSamples, dayStarts, setToday, this._hass), now) : null;
     const lk = lampWinRoomLooks(evenings, list, todayMs, usualMs, now, accent, this._hass);
     if (lk.looks.length) {
       html += "<div class='wd-eb'><span>Worth a look</span></div>" + lk.looks.map(function (l) {
@@ -902,7 +895,7 @@ class LampWindowsDetail extends HTMLElement {
     const unionToday = lampWinUnionMs(raw.map(function (ivs) { return lampWinClip(ivs, todayStart, now); }));
     const anyOpen = list.some(function (w) { return w.state === 'on'; });
     const on = !!this._config.weather;
-    const look = on ? lampWinLook(this._forecast, now, this._hours, lampWinWxConv(this._hass, this._config.weather)) : [];
+    const look = on ? lampWinLook(this._forecast, now, this._hours, lampWinWxConv(this._hass, this._config.weather), this._hass) : [];
     const band = anyOpen && on
       ? lampWinBand(look, now, lampWinWarning(this._hass, this._config.warning_sensor, this._config.warning_count_sensor),
         lampWinOpenPhrase(list), { cold: lampWinColdBelow(this._hass, this._coldCfg, 'windows-detail'), rain: this._rain, hass: this._hass })

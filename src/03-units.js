@@ -3,8 +3,9 @@
 // A card shows ONE unit: the Home Assistant system unit (hass.config.unit_system). An entity value
 // converts once into that unit. A config value is already in the system unit. A default in
 // 01-defaults.js is stored in degrees C and mm, and lampOptTemp / lampOptRain convert it on read.
-// The clock, the date and the number format follow hass.locale. The browser clock stays: there is
-// no time zone option (time_zone "server" is not supported).
+// The clock, the date and the number format follow hass.locale. The time zone follows the
+// profile's time_zone setting: "local" is the browser's zone, "server" is hass.config.time_zone.
+// The text and the decisions about the day (today, tonight, the nights) use the same zone.
 //
 // Every function accepts a missing or partial hass. With no hass it gives the old output:
 // degrees C, mm, en-GB and the 24-hour clock. With the units equal, a conversion returns the
@@ -206,6 +207,86 @@ function lampTimeLocale(hass) {
   return l.time_format === 'system' ? undefined : lampLang(hass);
 }
 
+// ---- Time zone ----
+//
+// Phase 13 step 7 (28 Nov 2026): the cards follow the profile's time_zone, as the stock cards do.
+// lampTz gives the IANA zone to use, or undefined for the browser's zone. A card must not call
+// getHours, getDate, setHours or new Date(y, m, d) for a decision about the day. It calls lampWall
+// for the parts of a moment, and lampZoneDate or lampDayStart for a moment from its parts.
+
+let LAMP_BROWSER_TZ = null;
+
+// The zone to use, or undefined for the browser's zone. When the server zone is the browser's
+// zone, it is undefined too: the native calls then give the same answer, a little faster.
+function lampTz(hass) {
+  const l = lampLoc(hass);
+  const z = l && l.time_zone === 'server' && hass.config && hass.config.time_zone;
+  if (!z) return undefined;
+  if (LAMP_BROWSER_TZ === null) {
+    try { LAMP_BROWSER_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { LAMP_BROWSER_TZ = ''; }
+  }
+  if (z === LAMP_BROWSER_TZ) return undefined;
+  try { lampFmt('en-US', { timeZone: z }); } catch (e) { return undefined; }   // an unknown zone
+  return z;
+}
+
+// Intl options with the zone added, when there is one.
+function lampTzOpts(hass, opts) {
+  const z = lampTz(hass);
+  return z ? Object.assign({ timeZone: z }, opts) : opts;
+}
+
+const LAMP_WEEKDAY_NUM = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+// The wall-clock parts of moment d in the zone: { y, mo (0-11), d, h (0-23), mi, s, dow (0 = Sunday) }.
+function lampWall(hass, d) {
+  const t = d instanceof Date ? d : new Date(d);
+  const z = lampTz(hass);
+  if (!z) {
+    return { y: t.getFullYear(), mo: t.getMonth(), d: t.getDate(), h: t.getHours(), mi: t.getMinutes(),
+      s: t.getSeconds(), dow: t.getDay() };
+  }
+  return lampWallIn(z, t);
+}
+
+function lampWallIn(z, t) {
+  const parts = lampFmt('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+    hour: 'numeric', minute: 'numeric', second: 'numeric', weekday: 'short' }).formatToParts(t);
+  const p = {};
+  parts.forEach(function (x) { p[x.type] = x.value; });
+  return { y: +p.year, mo: +p.month - 1, d: +p.day, h: +p.hour % 24, mi: +p.minute, s: +p.second,
+    dow: LAMP_WEEKDAY_NUM[p.weekday] };
+}
+
+// The moment whose wall clock in the zone shows y-mo-d h:mi:s. Values out of range roll over, as
+// with new Date(y, mo, d, ...): day 0 is the last day of the month before, hour 24 is the next day.
+// In a clock change, a time that does not exist moves forward by the change, and a time that exists
+// twice gives the first one (as the browser's own Date does).
+function lampZoneDate(hass, y, mo, d, h, mi, s) {
+  h = h || 0; mi = mi || 0; s = s || 0;
+  const z = lampTz(hass);
+  if (!z) return new Date(y, mo, d, h, mi, s);
+  const want = Date.UTC(y, mo, d, h, mi, s);
+  const off = function (t) {
+    const w = lampWallIn(z, new Date(t));
+    return Date.UTC(w.y, w.mo, w.d, w.h, w.mi, w.s) - Math.floor(t / 1000) * 1000;
+  };
+  // Two offsets at most: the zone's offset one day before and after the target.
+  const o1 = off(want - 86400000), o2 = off(want + 86400000);
+  const t1 = want - o1, t2 = want - o2;
+  const ok1 = off(t1) === o1, ok2 = off(t2) === o2;
+  if (ok1 && ok2) return new Date(Math.min(t1, t2));   // exists twice: the first
+  if (ok1) return new Date(t1);
+  if (ok2) return new Date(t2);
+  return new Date(want - Math.min(o1, o2));            // does not exist: forward by the change
+}
+
+// The start (00:00) of the day of moment d in the zone, plus `days` days (default 0).
+function lampDayStart(hass, d, days) {
+  const w = lampWall(hass, d);
+  return lampZoneDate(hass, w.y, w.mo, w.d + (days || 0), 0, 0, 0);
+}
+
 // true when the profile shows a 12-hour clock.
 function lampHour12(hass) {
   const l = lampLoc(hass);
@@ -225,21 +306,21 @@ function lampHour12(hass) {
 function lampTime(hass, d) {
   const loc = lampTimeLocale(hass);
   return lampHour12(hass)
-    ? lampFmt(loc, { hour: 'numeric', minute: '2-digit', hour12: true }).format(d)
-    : lampFmt(loc, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+    ? lampFmt(loc, lampTzOpts(hass, { hour: 'numeric', minute: '2-digit', hour12: true })).format(d)
+    : lampFmt(loc, lampTzOpts(hass, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })).format(d);
 }
 
 // A tick on the hour: "09:00" on the 24-hour clock, "9 AM" on the 12-hour clock.
 function lampHourTick(hass, d) {
   if (!lampHour12(hass)) return lampTime(hass, d);
-  return lampFmt(lampTimeLocale(hass), { hour: 'numeric', hour12: true }).format(d);
+  return lampFmt(lampTimeLocale(hass), lampTzOpts(hass, { hour: 'numeric', hour12: true })).format(d);
 }
 
 // A time that is often on the hour, such as a forecast hour: "3 PM" on the hour on the 12-hour
 // clock, else "3:30 PM". On the 24-hour clock it is the same as lampTime ("15:00").
 // Phase 13 step 5: "3:00 PM" wrapped in the day card's hour column at 375px.
 function lampHourText(hass, d) {
-  return d.getMinutes() === 0 ? lampHourTick(hass, d) : lampTime(hass, d);
+  return lampWall(hass, d).mi === 0 ? lampHourTick(hass, d) : lampTime(hass, d);
 }
 
 // A date. date_format 'language' and the default use the language; 'system' uses the browser.
@@ -250,6 +331,7 @@ function lampDate(hass, d, opts) {
   const l = lampLoc(hass);
   const fmt = l && l.date_format;
   const loc = !l ? 'en-GB' : (fmt === 'system' ? undefined : lampLang(hass));
+  opts = lampTzOpts(hass, opts);
   if (fmt !== 'DMY' && fmt !== 'MDY' && fmt !== 'YMD') return lampFmt(loc, opts).format(d);
   const parts = lampFmt(loc, opts).formatToParts(d);
   const by = {};

@@ -40,19 +40,20 @@ function lampWarnHM(d, hass) {
   return lampTime(hass, d);
 }
 
-// Whole days from now's date to d's date, by the calendar, not by 24-hour steps.
-function lampWarnDayGap(d, now) {
-  const a = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const b = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+// Whole days from now's date to d's date, by the calendar, not by 24-hour steps. Both dates are
+// dates in the profile's time zone (phase 13 step 7). With no hass, the zone is the browser's.
+function lampWarnDayGap(d, now, hass) {
+  const a = lampDayStart(hass, now);
+  const b = lampDayStart(hass, d);
   return Math.round((b - a) / 86400000);
 }
 
 // The day word for d: '', 'today', 'tonight', 'tomorrow', 'yesterday' or the weekday.
 // `start` says whether d is a start (a start today always has a word). `hass` sets the weekday language.
 function lampWarnDayWord(d, now, start, hass) {
-  const gap = lampWarnDayGap(d, now);
-  if (gap === 0) return start ? (d.getHours() >= 18 ? 'tonight' : 'today') : '';
-  if (gap === 1) return (now.getHours() >= 18 && d.getHours() < 6) ? 'tonight' : 'tomorrow';
+  const gap = lampWarnDayGap(d, now, hass);
+  if (gap === 0) return start ? (lampWall(hass, d).h >= 18 ? 'tonight' : 'today') : '';
+  if (gap === 1) return (lampWall(hass, now).h >= 18 && lampWall(hass, d).h < 6) ? 'tonight' : 'tomorrow';
   if (gap === -1) return 'yesterday';
   return lampWarnWeekday(d, true, hass);
 }
@@ -96,7 +97,7 @@ function lampWarnNotice(span, now, hass) {
   if (!span || span.over) return null;
   const f = span.from, u = span.until;
   const fw = lampWarnDayWord(f, now, true, hass), uw = lampWarnDayWord(u, now, false, hass);
-  const sameDay = lampWarnDayGap(u, f) === 0;
+  const sameDay = lampWarnDayGap(u, f, hass) === 0;
   // The end: "13:00" on the start's day, else with its own day word.
   const endWords = function () {
     if (uw === '' ) return lampWarnHM(u, hass);
@@ -108,7 +109,7 @@ function lampWarnNotice(span, now, hass) {
     const start = (fw === 'today' || fw === 'tonight' || fw === 'tomorrow')
       ? lampWarnCap(fw) + ' ' + lampWarnHM(f, hass) : fw + ' ' + lampWarnHM(f, hass);
     const end = sameDay ? lampWarnHM(u, hass)
-      : (lampWarnDayGap(u, now) === 1 ? 'tomorrow ' + lampWarnHM(u, hass) : lampWarnWeekday(u, true, hass) + ' ' + lampWarnHM(u, hass));
+      : (lampWarnDayGap(u, now, hass) === 1 ? 'tomorrow ' + lampWarnHM(u, hass) : lampWarnWeekday(u, true, hass) + ' ' + lampWarnHM(u, hass));
     spanLine = start + ' to ' + end;
     countLine = 'Starts in ' + lampWarnLength(f - now) + ' · lasts ' + lampWarnLength(u - f);
   } else {

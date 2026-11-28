@@ -51,7 +51,7 @@
 //   unusual_gap     the number of degrees past the lowest or highest of the week before that makes a
 //                   day colder or warmer than usual. In the system unit. Default 2 °C (3.6 °F)
 //   damp_range      [middle, high] humidity bands, in %. Default [60, 70]
-//   night_hours     [start hour, end hour], local time. Default [23, 7]
+//   night_hours     [start hour, end hour], in the profile's time zone. Default [23, 7]
 //   outside         optional. The outdoor temperature sensor
 //   line_color      "r,g,b" | hex | rgb(). The room's line. Default white
 //   graph           optional. A whole card configuration for a mini-graph-card slot at the foot
@@ -74,17 +74,17 @@ const LAMP_CLIMATE_DETAIL_STAYS_SHARE = 0.75;
 const LAMP_CLIMATE_DETAIL_LOOK = { humid: '140,200,255', colder: 13, warmer: 28 };
 const LAMP_CLIMATE_DETAIL_MOON = 'M5.2 -5.6A6 6 0 1 0 6 3.4A4.8 4.8 0 0 1 5.2 -5.6Z';
 
-// `hass` is the last parameter of each function here that prints a time or a weekday. It is
-// optional: with no hass the text is en-GB and 24-hour, as before phase 13.
+// `hass` is the last parameter of each function here that prints a time or a weekday, or that
+// reads an hour of the day. It is optional: with no hass the text is en-GB and 24-hour, and the
+// hours are the browser's, as before phase 13. With hass, the hours are in the profile's time zone.
 function lampClimateDetailWeekday(t, long, hass) {
   return lampWeekday(hass, new Date(t), long);
 }
 
 // The hour of t, on the hour: "09:00" on the 24-hour clock, "9 AM" on the 12-hour clock.
 function lampClimateDetailHM(t, hass) {
-  const d = new Date(t);
-  d.setMinutes(0, 0, 0);
-  return lampHourTick(hass, d);
+  const w = lampWall(hass, t);
+  return lampHourTick(hass, lampZoneDate(hass, w.y, w.mo, w.d, w.h, 0, 0));
 }
 
 // Keep the rows the recorder gives for one sensor, oldest first, inside the last `hours` (168).
@@ -101,21 +101,21 @@ function lampClimateDetailRows(list, now, hours, conv) {
     .sort(function (a, b) { return a.t - b.t; });
 }
 
-// The nights, matched by local hour so a change of summer time does not break them. A night is
+// The nights, matched by the hour in the profile's time zone so a change of summer time does not break them. A night is
 // kept when it has ended and half of its hours or more have a reading. Each night: its start, the
 // mean and the lowest temperature, and the humidity at its first and last hour.
-function lampClimateDetailNights(tRows, hRows, night, now) {
+function lampClimateDetailNights(tRows, hRows, night, now, hass) {
   const len = night[1] > night[0] ? night[1] - night[0] : 24 - night[0] + night[1];
   const hBy = new Map(hRows.map(function (r) { return [r.t, r]; }));
   const out = [];
   tRows.forEach(function (r) {
-    if (new Date(r.t).getHours() !== night[0]) return;
-    // The end is the next hour whose local hour is the night's end, found on the clock, not by
+    if (lampWall(hass, r.t).h !== night[0]) return;
+    // The end is the next hour whose hour in that zone is the night's end, found on the clock, not by
     // adding `len` hours: the night the clocks change is one hour longer or shorter.
     let end = r.t + len * LAMP_CLIMATE_DETAIL_HOUR;
     for (let k = len - 1; k <= len + 1; k++) {
       const t = r.t + k * LAMP_CLIMATE_DETAIL_HOUR;
-      if (new Date(t).getHours() === night[1]) { end = t; break; }
+      if (lampWall(hass, t).h === night[1]) { end = t; break; }
     }
     if (end > now) return;
     const rows = tRows.filter(function (x) { return x.t >= r.t && x.t < end; });
@@ -320,7 +320,8 @@ function lampClimateDetailChart(o) {
   const nt = o.night || LAMP_DEFAULTS['climate-detail'].night_hours;
   const nightLen = nt[1] > nt[0] ? nt[1] - nt[0] : 24 - nt[0] + nt[1];
   for (let t = Math.floor(now / LAMP_CLIMATE_DETAIL_HOUR) * LAMP_CLIMATE_DETAIL_HOUR; t > t0 - nightLen * LAMP_CLIMATE_DETAIL_HOUR; t -= LAMP_CLIMATE_DETAIL_HOUR) {
-    if (new Date(t).getHours() !== nt[0] || new Date(t).getMinutes() !== 0) continue;
+    const wt = lampWall(o.hass, t);
+    if (wt.h !== nt[0] || wt.mi !== 0) continue;
     const a = tx(t), b = tx(Math.min(now, t + nightLen * LAMP_CLIMATE_DETAIL_HOUR));
     if (b - a < 20) continue;
     g += '<rect x="' + f(a) + '" y="' + (TOP - 6) + '" width="' + f(b - a) + '" height="' + (H - TOP + 6) + '" rx="3" fill="#fff" fill-opacity=".028"/>' +
@@ -329,9 +330,9 @@ function lampClimateDetailChart(o) {
   }
 
   // The clock: a tick every three hours, a figure every six, midnight by name with its dotted line.
-  const h0 = new Date(t0); h0.setMinutes(0, 0, 0);
+  const w0 = lampWall(o.hass, t0), h0 = lampZoneDate(o.hass, w0.y, w0.mo, w0.d, w0.h, 0, 0);
   for (let t = h0.getTime() + LAMP_CLIMATE_DETAIL_HOUR; t < now; t += LAMP_CLIMATE_DETAIL_HOUR) {
-    const hr = new Date(t).getHours();
+    const hr = lampWall(o.hass, t).h;
     if (hr % 3) continue;
     const x = tx(t);
     g += '<line x1="' + f(x) + '" x2="' + f(x) + '" y1="' + H + '" y2="' + (H + 3) + '" stroke="rgba(255,255,255,.3)"/>';
@@ -582,7 +583,7 @@ class LampClimateDetail extends HTMLElement {
   _setStats(tRows, hRows, now) {
     const weekStart = now - LAMP_CLIMATE_DETAIL_WEEK_HOURS * LAMP_CLIMATE_DETAIL_HOUR;
     const week = tRows.filter(function (r) { return r.t >= weekStart; });
-    const nights = lampClimateDetailNights(week, hRows, this._night, now);
+    const nights = lampClimateDetailNights(week, hRows, this._night, now, this._hass);
     const damp = this._humidity && hRows.length ? lampClimateDetailDamp(hRows, nights, this._damp) : null;
     this._stats = {
       now: now,
@@ -728,8 +729,9 @@ class LampClimateDetail extends HTMLElement {
     this._bandsSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + gh);
     let bands = '';
     const nightLenH = this._night[1] > this._night[0] ? this._night[1] - this._night[0] : 24 - this._night[0] + this._night[1];
+    const hassZ = this._hass;
     for (let t = first; t <= end; t += LAMP_CLIMATE_DETAIL_HOUR) {
-      if (new Date(t).getHours() !== this._night[0]) continue;
+      if (lampWall(hassZ, t).h !== this._night[0]) continue;
       const x0 = Math.max(0, xOf(t)), x1 = Math.min(w, xOf(t + nightLenH * LAMP_CLIMATE_DETAIL_HOUR));
       if (x1 > x0) bands += '<rect x="' + x0.toFixed(1) + '" y="0" width="' + (x1 - x0).toFixed(1) + '" height="' + gh + '" fill="rgba(255,255,255,.045)"/>';
     }
@@ -739,7 +741,7 @@ class LampClimateDetail extends HTMLElement {
     const mids = [];
     const hassNow = this._hass;
     for (let t = first; t <= end; t += LAMP_CLIMATE_DETAIL_HOUR) {
-      if (new Date(t).getHours() === 0 && xOf(t) >= 0) mids.push(t);
+      if (lampWall(hassNow, t).h === 0 && xOf(t) >= 0) mids.push(t);
     }
     mids.forEach(function (t, i) {
       const x = xOf(t), nx = i + 1 < mids.length ? xOf(mids[i + 1]) : w, last = i === mids.length - 1;

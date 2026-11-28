@@ -111,8 +111,10 @@ class LampWaste extends LampShell {
   // Re-read shortly after the next midnight, so "today" is never yesterday.
   _midnight() {
     if (this._timer) clearTimeout(this._timer);
+    // Midnight in the profile's time zone (phase 13 step 7).
     const now = new Date();
-    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 30);
+    const w = lampWall(this._hass, now);
+    const next = lampZoneDate(this._hass, w.y, w.mo, w.d + 1, 0, 0, 30);
     const self = this;
     this._timer = setTimeout(function () {
       self._sig = null;
@@ -129,15 +131,15 @@ class LampWaste extends LampShell {
   _collections() {
     const hass = this._hass;
     const RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = lampDayStart(hass, new Date());   // 00:00 today in the profile's time zone
+    const self = this;
     const byDate = {};
     this._bins.forEach(function (b) {
       const s = hass && hass.states[b.entity];
       if (!s || !s.attributes) return;
       Object.keys(s.attributes).forEach(function (k) {
         if (!RE.test(k)) return;
-        if (new Date(k + 'T00:00:00') < today) return;
+        if (self._keyDate(k) < today) return;
         if (!byDate[k]) byDate[k] = [];
         byDate[k].push(b);
       });
@@ -189,10 +191,16 @@ class LampWaste extends LampShell {
     if (this._hass) this._onHass(this._hass);
   }
 
+  // 00:00 of a YYYY-MM-DD key in the profile's time zone.
+  _keyDate(key) {
+    const p = key.split('-');
+    return lampZoneDate(this._hass, +p[0], +p[1] - 1, +p[2], 0, 0, 0);
+  }
+
   _date(key, form) {
-    const d = new Date(key + 'T00:00:00');
+    const d = this._keyDate(key);
     // A config `locale` wins. Without it, the date follows the HA profile.
-    return this._locale ? d.toLocaleDateString(this._locale, form) : lampDate(this._hass, d, form);
+    return this._locale ? d.toLocaleDateString(this._locale, lampTzOpts(this._hass, form)) : lampDate(this._hass, d, form);
   }
 
   // "Out tomorrow" on the day before a collection, "Out today" on the day, and
@@ -200,9 +208,8 @@ class LampWaste extends LampShell {
   // 25 hours long. The "Next out in N days" line and its show_next_out key
   // were removed on 1 Nov 2026: the household did not use the line.
   _countdown(key) {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const n = Math.round((new Date(key + 'T00:00:00') - today) / 86400000);
+    const today = lampDayStart(this._hass, new Date());
+    const n = Math.round((this._keyDate(key) - today) / 86400000);
     if (n <= 0) return 'Out today';
     if (n === 1) return 'Out tomorrow';
     return '';
