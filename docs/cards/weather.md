@@ -86,7 +86,7 @@ The `lamp-arc` icon draws the path of the sun across the day at the top of the p
 | `warning_start_sensor`, `warning_end_sensor` | none | When the warning starts and ends |
 | `gust_sensor` | none | Wind gusts. Without it, the card uses the weather entity's own gust speed |
 | `feels_like_sensor` | none | The feels-like temperature |
-| `feels_like_gap` | `2` °C (`3.6` °F) | How far the feels-like temperature has to be from the real one before the card mentions it |
+| `feels_like_gap` | `2` °C (`3.6` °F) | How far the feels-like temperature has to be from the real one before the card mentions it. Type just a number, such as `3`, with no °C or °F. It's read in your system's temperature unit |
 | `rain_bands` | `[0.2, 1, 4]` mm (about `[0.008, 0.04, 0.16]` in) | Rain in an hour that counts as light, moderate and heavy. Below the first number it's "a trace". In your system units |
 | `uv_sensor` | none | The UV index |
 | `outlook_hours` | `12` | How far ahead the rain line and the rain chart look, in hours |
@@ -175,7 +175,7 @@ See [Open the Today popup with a tap](#open-the-today-popup-with-a-tap).
 | `warning_sensor`, `warning_count_sensor` | none | The weather warning and how many there are |
 | `warning_start_sensor`, `warning_end_sensor` | none | When the warning starts and ends. With both, the timeline marks the hours it covers |
 | `forecast_type` | `hourly` | The forecast to read |
-| `feels_like_gap` | `2` °C (`3.6` °F) | How far the feels-like temperature has to be from the real one before the card mentions it |
+| `feels_like_gap` | `2` °C (`3.6` °F) | How far the feels-like temperature has to be from the real one before the card mentions it. Type just a number, such as `3`, with no °C or °F. It's read in your system's temperature unit |
 | `rain_bands` | `[0.2, 1, 4]` mm (about `[0.008, 0.04, 0.16]` in) | Rain in an hour that counts as light, moderate and heavy. Below the first number it's "a trace". In your system units |
 
 </details>
