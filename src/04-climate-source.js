@@ -1,0 +1,380 @@
+// Climate sources: one model of a room's heating, and one of the house's, from the entities.
+//
+// Phase 14, step A1 (lamplight-build/plans.md, "Phase 14 — climate devices", 30 Nov 2026).
+// This file has no element and draws nothing. The climate cards will read it in steps A2 to A5.
+//
+// ROLES, NOT DEVICE TYPES
+// Home Assistant puts thermostats, TRVs, heat pumps and air conditioners in one domain, climate.*.
+// HA cannot tell which role an entity has, so the household says it by where the entity goes in
+// the config:
+//   house controller   lamplight-heating `thermostat:`   the boiler for the whole house
+//   zone or device     a room's `climate:`               the target for that room
+//   reading only       a room's `temperature:`           a climate entity there gives its
+//                                                        current_temperature, never its target
+// The rule: a target shows only where a change to it acts. A house thermostat in the hallway
+// measures the hallway, but its target is the house's, so it goes on the Overview.
+//
+// WHAT THE MODEL READS
+// The model reads `supported_features`, `hvac_modes` and the attributes, never the brand. Every
+// climate entity has state (the HVAC mode), hvac_modes, min_temp, max_temp and a target. Nearly
+// all have current_temperature. These are optional, and the model works without them:
+// hvac_action, target_temp_step, current_humidity, preset_mode and preset_modes.
+//
+// THE HEATING STATE IS READ, NEVER CALCULATED
+// `heating` is true only when a device reports hvac_action heating or preheating. A device with
+// no hvac_action gives null, not a guess from the target and the room temperature. Measured on
+// 30 Nov 2026 with a Generic Thermostat: at 18.9° and a target of 18.6° it stayed "heating",
+// because 18.6 + 0.3 (its tolerance) is 18.900000000000002 in floating point. A calculated state
+// would show "idle" while the boiler ran.
+//
+// UNITS
+// HA gives climate and water_heater temperatures in the system unit. When the entity also gives
+// `temperature_unit`, lampAttrTemp converts from it. Every temperature in a model is a number in
+// the system unit, or NaN when it is missing.
+//
+// Needs lampAttrTemp, lampEntityTemp and lampSysTempUnit from 03-units.js.
+
+const LAMP_CLIMATE_FEATURES = {
+  target: 1, range: 2, humidity_target: 4, fan: 8, preset: 16, swing: 32,
+  turn_off: 128, turn_on: 256, swing_horizontal: 512
+};
+const LAMP_WATER_FEATURES = { target: 1, operation: 2, away: 4, on_off: 8 };
+// The hvac_action values that mean the device makes heat now.
+const LAMP_HEAT_ACTIONS = ['heating', 'preheating'];
+// The order in which one room's actions combine: the first that one device reports wins.
+const LAMP_ACTION_ORDER = ['heating', 'preheating', 'cooling', 'defrosting', 'drying', 'fan', 'idle', 'off'];
+
+function lampNoState(s) {
+  return !s || s.state == null || s.state === '' || s.state === 'unavailable' || s.state === 'unknown';
+}
+
+function lampFinite(v) {
+  return v !== null && v !== '' && v !== undefined && isFinite(Number(v)) ? Number(v) : NaN;
+}
+
+// A temperature attribute of a climate or water_heater entity, in the system unit. NaN if missing.
+function lampClimateAttr(hass, s, key) {
+  const v = lampFinite(s && s.attributes ? s.attributes[key] : undefined);
+  return isNaN(v) ? NaN : lampAttrTemp(hass, s, v);
+}
+
+// Round to 6 places, so that a sum such as 18.6 + 0.3 does not leave a binary tail.
+function lampClimateClean(v) {
+  return Number(Number(v).toFixed(6));
+}
+
+// One climate entity as a plain record. A missing entity gives null.
+//   ok          false when the state is unavailable or unknown
+//   mode        the HVAC mode (state): off, heat, cool, heat_cool, auto, dry, fan_only
+//   action      hvac_action, or null when the device does not report it
+//   heating     true or false from hvac_action; null when there is no hvac_action
+//   target      the one target; NaN in a range mode or when there is none
+//   low, high   the range targets (heat_cool); NaN when there are none
+//   kind        'single', 'range' or 'none': which target the device uses now
+//   step        target_temp_step; else 0.5 in °C and 1 in °F, as HA's own cards use
+function lampClimateDevice(hass, id) {
+  const s = hass && hass.states && hass.states[id];
+  if (!s) return null;
+  const a = s.attributes || {};
+  const f = Number(a.supported_features) || 0;
+  const ok = !lampNoState(s);
+  const action = ok && typeof a.hvac_action === 'string' && a.hvac_action ? a.hvac_action : null;
+  const target = lampClimateAttr(hass, s, 'temperature');
+  const low = lampClimateAttr(hass, s, 'target_temp_low');
+  const high = lampClimateAttr(hass, s, 'target_temp_high');
+  const kind = !isNaN(target) ? 'single' : (!isNaN(low) && !isNaN(high) ? 'range' : 'none');
+  const stepAttr = lampFinite(a.target_temp_step);
+  const has = function (bit) { return (f & bit) === bit; };
+  return {
+    id: id,
+    ok: ok,
+    mode: ok ? s.state : null,
+    modes: Array.isArray(a.hvac_modes) ? a.hvac_modes.slice() : [],
+    action: action,
+    heating: action === null ? null : LAMP_HEAT_ACTIONS.indexOf(action) >= 0,
+    current: lampClimateAttr(hass, s, 'current_temperature'),
+    humidity: lampFinite(a.current_humidity),
+    target: target,
+    low: low,
+    high: high,
+    kind: kind,
+    min: lampClimateAttr(hass, s, 'min_temp'),
+    max: lampClimateAttr(hass, s, 'max_temp'),
+    step: !isNaN(stepAttr) && stepAttr > 0 ? stepAttr : (lampSysTempUnit(hass) === '°F' ? 1 : 0.5),
+    preset: typeof a.preset_mode === 'string' ? a.preset_mode : null,
+    presets: Array.isArray(a.preset_modes) ? a.preset_modes.slice() : [],
+    features: {
+      target: has(LAMP_CLIMATE_FEATURES.target),
+      range: has(LAMP_CLIMATE_FEATURES.range),
+      humidity_target: has(LAMP_CLIMATE_FEATURES.humidity_target),
+      fan: has(LAMP_CLIMATE_FEATURES.fan),
+      preset: has(LAMP_CLIMATE_FEATURES.preset),
+      swing: has(LAMP_CLIMATE_FEATURES.swing),
+      turn_off: has(LAMP_CLIMATE_FEATURES.turn_off),
+      turn_on: has(LAMP_CLIMATE_FEATURES.turn_on)
+    }
+  };
+}
+
+// One water_heater entity as a plain record. A missing entity gives null.
+// The state is the operation mode. Each brand names its modes: Hive and evohome use on and off
+// (evohome also auto), Tado uses auto, heat and off, a tank heater uses eco, electric, gas,
+// heat_pump and others. So `on` means "not off": the hot water can heat. No standard attribute
+// says that it heats now.
+function lampWaterHeater(hass, id) {
+  const s = hass && hass.states && hass.states[id];
+  if (!s) return null;
+  const a = s.attributes || {};
+  const f = Number(a.supported_features) || 0;
+  const ok = !lampNoState(s);
+  return {
+    id: id,
+    ok: ok,
+    mode: ok ? s.state : null,
+    modes: Array.isArray(a.operation_list) ? a.operation_list.slice() : [],
+    on: ok ? s.state !== 'off' : null,
+    away: a.away_mode === 'on' ? true : (a.away_mode === 'off' ? false : null),
+    current: lampClimateAttr(hass, s, 'current_temperature'),
+    target: lampClimateAttr(hass, s, 'temperature'),
+    min: lampClimateAttr(hass, s, 'min_temp'),
+    max: lampClimateAttr(hass, s, 'max_temp'),
+    features: {
+      target: (f & LAMP_WATER_FEATURES.target) === LAMP_WATER_FEATURES.target,
+      operation: (f & LAMP_WATER_FEATURES.operation) === LAMP_WATER_FEATURES.operation,
+      away: (f & LAMP_WATER_FEATURES.away) === LAMP_WATER_FEATURES.away,
+      on_off: (f & LAMP_WATER_FEATURES.on_off) === LAMP_WATER_FEATURES.on_off
+    }
+  };
+}
+
+// A config value that can be one entity ID or a list of them, as a list without blanks.
+function lampIdList(v) {
+  if (v == null || v === '') return [];
+  return (Array.isArray(v) ? v : [v]).filter(function (x) { return typeof x === 'string' && x; });
+}
+
+function lampDomain(id) {
+  return String(id || '').split('.')[0];
+}
+
+// One reading for a room, from a sensor or from a climate entity's attribute.
+// A climate entity in `temperature:` gives its current_temperature, and in `humidity:` its
+// current_humidity. It never gives its target to the room.
+function lampRoomReading(hass, id, kind) {
+  if (!id) return NaN;
+  if (lampDomain(id) === 'climate') {
+    const s = hass && hass.states && hass.states[id];
+    if (lampNoState(s)) return NaN;
+    return kind === 'temperature' ? lampClimateAttr(hass, s, 'current_temperature')
+      : lampFinite(s.attributes ? s.attributes.current_humidity : undefined);
+  }
+  if (kind === 'temperature') return lampEntityTemp(hass, id);
+  const s = hass && hass.states && hass.states[id];
+  return lampNoState(s) ? NaN : lampFinite(s.state);
+}
+
+function lampMean(list) {
+  const v = list.filter(function (x) { return !isNaN(x); });
+  if (!v.length) return NaN;
+  return lampClimateClean(v.reduce(function (t, x) { return t + x; }, 0) / v.length);
+}
+
+// The heating and the action of a list of devices.
+//   heating    true when one device heats; false when one or more report and none heat;
+//              null when no device reports hvac_action
+//   action     the first action in LAMP_ACTION_ORDER that one device reports, or null
+function lampCombineActions(devices) {
+  const reporting = devices.filter(function (d) { return d.ok && d.action !== null; });
+  const heatingIds = reporting.filter(function (d) { return d.heating; }).map(function (d) { return d.id; });
+  let action = null;
+  for (let i = 0; i < LAMP_ACTION_ORDER.length && action === null; i++) {
+    if (reporting.some(function (d) { return d.action === LAMP_ACTION_ORDER[i]; })) action = LAMP_ACTION_ORDER[i];
+  }
+  if (action === null && reporting.length) action = reporting[0].action;
+  return {
+    heating: reporting.length ? heatingIds.length > 0 : null,
+    action: action,
+    heating_ids: heatingIds,
+    reporting: reporting.length
+  };
+}
+
+// The target of a list of devices, from the devices that are available and not off.
+//   kind 'none'   no device has a target
+//        'off'    every available device is off
+//        'one'    each active device has one target, and the targets are the same
+//        'mixed'  each active device has one target, and the targets are different: low to high
+//        'range'  one or more active devices use a range: the lowest low to the highest high
+function lampCombineTargets(devices) {
+  const avail = devices.filter(function (d) { return d.ok; });
+  const withTarget = avail.filter(function (d) { return d.kind !== 'none'; });
+  const none = { kind: 'none', value: NaN, low: NaN, high: NaN, ids: [] };
+  if (!withTarget.length) return none;
+  const active = withTarget.filter(function (d) { return d.mode !== 'off'; });
+  if (!active.length) return { kind: 'off', value: NaN, low: NaN, high: NaN, ids: [] };
+  const ids = active.map(function (d) { return d.id; });
+  if (active.some(function (d) { return d.kind === 'range'; })) {
+    const lows = [], highs = [];
+    active.forEach(function (d) {
+      if (d.kind === 'range') { lows.push(d.low); highs.push(d.high); }
+      else { lows.push(d.target); highs.push(d.target); }
+    });
+    return { kind: 'range', value: NaN, low: Math.min.apply(null, lows), high: Math.max.apply(null, highs), ids: ids };
+  }
+  const t = active.map(function (d) { return d.target; });
+  const lo = Math.min.apply(null, t), hi = Math.max.apply(null, t);
+  if (lo === hi) return { kind: 'one', value: lo, low: lo, high: hi, ids: ids };
+  return { kind: 'mixed', value: NaN, low: lo, high: hi, ids: ids };
+}
+
+// The model of one room. `config` holds the room's keys: temperature, humidity and climate.
+//   temperature  { value, source }   source 'sensor' (the `temperature:` key), 'device' (the mean
+//                                    of the climate devices' current_temperature) or 'none'
+//   humidity     { value, source }   the same, from current_humidity
+//   devices      every climate device in `climate:` that exists, available or not
+//   missing      the IDs in `climate:` that are not in hass.states
+//   target       see lampCombineTargets
+//   heating, action, heating_ids, reporting   see lampCombineActions
+// The source says what is CONFIGURED, so a sensor that is unavailable now still gives 'sensor'
+// with NaN, and the card shows "--" in place of a different number.
+function lampClimateRoom(hass, config) {
+  const c = config || {};
+  const ids = lampIdList(c.climate);
+  const devices = [], missing = [];
+  ids.forEach(function (id) {
+    const d = lampClimateDevice(hass, id);
+    if (d) devices.push(d); else missing.push(id);
+  });
+  const avail = devices.filter(function (d) { return d.ok; });
+  const temperature = c.temperature
+    ? { value: lampRoomReading(hass, c.temperature, 'temperature'), source: 'sensor' }
+    : (devices.some(function (d) { return d.ok ? !isNaN(d.current) : true; })
+      ? { value: lampMean(avail.map(function (d) { return d.current; })), source: 'device' }
+      : { value: NaN, source: 'none' });
+  const humDevices = devices.filter(function (d) {
+    const s = hass.states[d.id];
+    return s && s.attributes && s.attributes.current_humidity !== undefined;
+  });
+  const humidity = c.humidity
+    ? { value: lampRoomReading(hass, c.humidity, 'humidity'), source: 'sensor' }
+    : (humDevices.length
+      ? { value: lampMean(humDevices.filter(function (d) { return d.ok; }).map(function (d) { return d.humidity; })), source: 'device' }
+      : { value: NaN, source: 'none' });
+  const act = lampCombineActions(devices);
+  return {
+    temperature: temperature,
+    humidity: humidity,
+    devices: devices,
+    missing: missing,
+    target: lampCombineTargets(devices),
+    heating: act.heating,
+    action: act.action,
+    heating_ids: act.heating_ids,
+    reporting: act.reporting
+  };
+}
+
+// The readings in the right-hand table of the climate row, from the top.
+// With no `readings:` key: the humidity when the room has one, else the target when the room has
+// one, then the high and the low. This is the request of 30 Nov 2026: a room with a thermostat
+// and no humidity sensor shows the target in the humidity's place.
+// With a `readings:` key, the list keeps the household's order and drops a reading that the room
+// cannot have: 'humidity' with no humidity source, 'target' with no climate device that has a
+// target. The decision uses the configuration, not the state now, so the row does not change shape
+// when a sensor goes unavailable.
+const LAMP_CLIMATE_READINGS = ['humidity', 'target', 'high', 'low'];
+function lampClimateReadings(room, given) {
+  const hasHum = room.humidity.source !== 'none';
+  const hasTarget = room.devices.some(function (d) { return d.features.target || d.features.range || d.kind !== 'none'; });
+  const can = function (r) {
+    if (r === 'humidity') return hasHum;
+    if (r === 'target') return hasTarget;
+    return LAMP_CLIMATE_READINGS.indexOf(r) >= 0;
+  };
+  if (Array.isArray(given)) {
+    const seen = {};
+    return given.filter(function (r) {
+      if (seen[r] || !can(r)) return false;
+      seen[r] = true;
+      return true;
+    });
+  }
+  if (hasHum) return ['humidity', 'high', 'low'];
+  if (hasTarget) return ['target', 'high', 'low'];
+  return ['high', 'low'];
+}
+
+// The model of the house, for lamplight-heating. `config` holds thermostat, hot_water and zones.
+//   thermostat   the house controller's record, or null
+//   hot_water    the water_heater's record, or null
+//   zones        the records of the zones that exist
+//   missing      the IDs that are not in hass.states
+//   heating      the thermostat's heating when it reports hvac_action; else true when one zone
+//                heats, false when zones report and none heats; else null
+//   calling      the IDs of the zones that heat now
+//   fraction     calling ÷ the zones that report hvac_action, or null. For the Law 05.1 choice of
+//                fill family; the design document for step A2 decides whether a card uses it.
+function lampHeatingHouse(hass, config) {
+  const c = config || {};
+  const missing = [];
+  let thermostat = null, hotWater = null;
+  if (c.thermostat) { thermostat = lampClimateDevice(hass, c.thermostat); if (!thermostat) missing.push(c.thermostat); }
+  if (c.hot_water) { hotWater = lampWaterHeater(hass, c.hot_water); if (!hotWater) missing.push(c.hot_water); }
+  const zones = [];
+  lampIdList(c.zones).forEach(function (id) {
+    const d = lampClimateDevice(hass, id);
+    if (d) zones.push(d); else missing.push(id);
+  });
+  const z = lampCombineActions(zones);
+  const own = thermostat && thermostat.ok && thermostat.action !== null ? thermostat.heating : null;
+  return {
+    thermostat: thermostat,
+    hot_water: hotWater,
+    zones: zones,
+    missing: missing,
+    heating: own !== null ? own : z.heating,
+    calling: z.heating_ids,
+    fraction: z.reporting ? z.heating_ids.length / z.reporting : null
+  };
+}
+
+// ---- Service calls ----
+// These functions build a call and send nothing. A card sends it with
+// hass.callService(call.domain, call.service, call.data). Law 14.1: a test never sends one to a
+// real device; it catches hass.callService and compares the call.
+
+// A target that HA accepts: on the device's step, inside min_temp and max_temp, with no binary
+// tail (20.1 stays 20.1, not 20.100000000000001).
+function lampClimateSnap(device, v) {
+  const step = device.step > 0 ? device.step : 0.5;
+  let x = Math.round(lampClimateClean(Number(v) / step)) * step;
+  if (!isNaN(device.min)) x = Math.max(device.min, x);
+  if (!isNaN(device.max)) x = Math.min(device.max, x);
+  return lampClimateClean(x);
+}
+
+// The call that sets one device's target. null when the device has no single target now.
+function lampClimateSetCall(device, v) {
+  if (!device || !device.ok || device.kind !== 'single') return null;
+  return { domain: 'climate', service: 'set_temperature', data: { entity_id: device.id, temperature: lampClimateSnap(device, v) } };
+}
+
+// The call that moves one device's target by n steps (n = 1 up, n = -1 down).
+function lampClimateStepCall(device, n) {
+  if (!device || device.kind !== 'single') return null;
+  return lampClimateSetCall(device, device.target + n * device.step);
+}
+
+// The calls that set a room's target: one call for each active device with a single target, so
+// that all the room's valves get the same value. A room whose devices are all off gives no call.
+function lampClimateRoomSetCalls(room, v) {
+  return room.devices
+    .filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; })
+    .map(function (d) { return lampClimateSetCall(d, v); });
+}
+
+// The call that sets the HVAC mode, when the device lists that mode. Else null.
+function lampClimateModeCall(device, mode) {
+  if (!device || !device.ok || device.modes.indexOf(mode) < 0) return null;
+  return { domain: 'climate', service: 'set_hvac_mode', data: { entity_id: device.id, hvac_mode: mode } };
+}
