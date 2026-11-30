@@ -64,6 +64,12 @@ function lampDayJInt(v, def) {
   const n = typeof v === 'number' ? v : parseFloat(v);
   return isFinite(n) ? Math.trunc(n) : def;
 }
+// The highest rain amount of some hours. An hour with no amount (null) does not count. When no
+// hour has an amount, the result is null: the provider gives no amount, and the text says none.
+function lampDayMaxKnown(list) {
+  const known = list.filter(function (v) { return v != null; });
+  return known.length ? Math.max.apply(null, known) : null;
+}
 function lampDayJFloat(v, def) {
   const n = typeof v === 'number' ? v : parseFloat(v);
   return isFinite(n) ? n : def;
@@ -224,7 +230,11 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
         ts: ts, t: lampDayHM(at, opts.hass), tt: lampHourText(opts.hass, at), tod: tod, c: h.condition,
         temp: Math.trunc(lampRound(lampDayJFloat(h.temperature, 0), 0)),
         p: lampDayJInt(h.precipitation_probability, 0),
-        m: lampRound(lampDayJFloat(h.precipitation, 0), lampDayRainDigits(opts.hass)),   // system rain unit (the caller converts)
+        // System rain unit (the caller converts). null when the provider gives no amount (the US
+        // National Weather Service gives only the chance). Until 1.1.5 a missing amount was 0, and
+        // the card said "a trace · 0 in" on each wet hour.
+        m: lampDayJFloat(h.precipitation, null) === null ? null
+          : lampRound(lampDayJFloat(h.precipitation, 0), lampDayRainDigits(opts.hass)),
         g: Math.trunc(lampRound(lampDayJFloat(h.wind_gust_speed, 0), 0)),
         w: Math.trunc(lampRound(lampDayJFloat(h.wind_speed, 0), 0)),
         uv: lampDayJInt(h.uv_index, 0),
@@ -275,7 +285,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
       const pmax = Math.max.apply(null, seg.map(function (h) { return h.p; }));
       const gmax = Math.max.apply(null, seg.map(function (h) { return h.g; }));
       const uvmax = Math.max.apply(null, seg.map(function (h) { return h.uv; }));
-      const mmax = Math.max.apply(null, seg.map(function (h) { return h.m; }));
+      const mmax = lampDayMaxKnown(seg.map(function (h) { return h.m; }));
       const trange = tmin === tmax ? (N(tmin) + '°') : (N(tmin) + '–' + N(tmax) + '°');
       const span = seg.length === 1 ? seg[0].tt : (seg[0].tt + ' – ' + seg[seg.length - 1].tt);
       // A dry period can hold an hour from 15% to 39%. The line names the highest one, so the
@@ -286,7 +296,9 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
       if (bkt === 'wet') {
         // No "Peak n%": the value on the right and the hour rows give it.
         rr = pmax + '%';
-        line = 'Rain, ' + rainWord(mmax) + ' — ' + lampDayRainText(opts.hass, mmax) + ' ' + rainUnit + '.' +
+        // With no amount, the line is "Rain." The chance on the right is the fact that it has.
+        line = (mmax == null ? 'Rain.'
+          : 'Rain, ' + rainWord(mmax) + ' — ' + lampDayRainText(opts.hass, mmax) + ' ' + rainUnit + '.') +
           (lampToKmh(gmax, windUnit) >= LAMP_WIND_GUSTS ? ' Gusts to ' + gmax + ' ' + windUnit + '.' : '');
       } else if (bkt === 'bright') {
         rr = N(tmax) + '°';
@@ -348,7 +360,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
       g.seg.forEach(function (h, k) {
         if (k && g.seg[k - 1].day !== h.day) item.rows.push({ tick: tickText(g.seg[k - 1], h) });
         item.rows.push({ t: h.tt, t0: h.ts * 1000, glyph: lampGlyphKey(h.c, !h.day), p: h.p, temp: h.temp,
-          mm: h.p >= 40 ? (rainWord(h.m) + ' · ' + lampDayRainText(opts.hass, h.m) + ' ' + rainUnit) : '' });
+          mm: h.p >= 40 && h.m != null ? (rainWord(h.m) + ' · ' + lampDayRainText(opts.hass, h.m) + ' ' + rainUnit) : '' });
       });
     }
     timeline.push(item);
@@ -380,7 +392,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
     return [hrs.indexOf(g.seg[0]), hrs.indexOf(g.seg[g.seg.length - 1])];
   }).filter(function (r) { return r[0] >= 0 && r[1] >= 0; });
   const rainLines = wetGroups.map(function (g) {
-    return { span: g.span, word: rainWord(g.mmax), mm: g.mmax };
+    return { span: g.span, word: g.mmax == null ? null : rainWord(g.mmax), mm: g.mmax };
   });
   const dayGroups = groups.filter(function (g) { return g.bkt === 'dull' || g.bkt === 'bright'; });
   const peakTempHour = hrs.length ? (hrs.filter(function (h) { return h.temp === high; })[0] || null) : null;
@@ -419,11 +431,11 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
     const opening = before.length ? (before[before.length - 1].bkt === 'bright' ? 'Bright' : 'Cloudy') : 'A wet start';
     const wetMid = Math.trunc(wg.seg[0].tod / 60) * 60;
     const after = dayGroups.filter(function (g) { return g.start > wg.start; });
+    const how = wg.mmax == null ? '.' : ' — ' + rainWord(wg.mmax) + ' only.';
     if (before.length) {
-      brief = opening + ' until ' + wg.seg[0].tt + ', then rain ' + lampDayBand(wetMid) +
-        ' — ' + rainWord(wg.mmax) + ' only.';
+      brief = opening + ' until ' + wg.seg[0].tt + ', then rain ' + lampDayBand(wetMid) + how;
     } else {
-      brief = 'Rain ' + lampDayBand(wetMid) + ' — ' + rainWord(wg.mmax) + ' only.';
+      brief = 'Rain ' + lampDayBand(wetMid) + how;
     }
     if (after.length && after.some(function (g) { return g.bkt === 'bright'; })) {
       brief += ' Brightening through the afternoon to ' + N(high) + '°.';
@@ -480,8 +492,8 @@ function lampDayTonightBrief(hrs, groups, riseTs, N, rainWord) {
     const wet = groups.filter(function (g) { return g.bkt === 'wet' && inN(g); });
     const ng = groups.filter(function (g) { return g.bkt === 'night' && inN(g); });
     if (wet.length) {
-      const mm = Math.max.apply(null, wet.map(function (g) { return g.mmax; }));
-      s = 'Rain tonight — ' + rainWord(mm) + ', down to ' + N(low) + '°.';
+      const mm = lampDayMaxKnown(wet.map(function (g) { return g.mmax; }));
+      s = 'Rain tonight' + (mm == null ? '' : ' — ' + rainWord(mm)) + ', down to ' + N(low) + '°.';
     } else if (ng.length === 1 && ng[0].turn) {
       const t = ng[0].turn;
       s = t.first + ' tonight, ' + t.then + ' from ' + t.at + ', down to ' + N(low) + '°.';
@@ -712,6 +724,8 @@ function lampDayBody(d, warnState, warnCount, span, now, hass) {
     h += "<div class='dc-rib'></div>";
     const R = d.rain || { lines: [] };
     h += "<div class='dc-riblab'>" + (R.lines.length ? R.lines.map(function (l) {
+      // With no amount, the line gives only the time.
+      if (l.mm == null) return "<div><b>Rain likely " + lampEsc(l.span) + "</b></div>";
       return "<div><b>Rain likely " + lampEsc(l.span) + "</b> · " + lampEsc(l.word) + ", up to " +
         lampEsc(lampDayRainText(hass, l.mm)) + " <span class='u'>" + lampEsc(lampRainWords(hass).long) + "</span></div>";
     }).join('') : "<div>No hour above " + lampEsc(d.pmax) + "%</div>") + "</div>";

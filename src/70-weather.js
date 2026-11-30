@@ -335,7 +335,10 @@ class LampWeather extends LampShell {
         t: lampClock(at, this._hass),
         p: parseInt(h.precipitation_probability, 10) || 0,
         c: h.condition,
-        m: lampAttrRain(this._hass, this._hass && this._hass.states[this._entity], parseFloat(h.precipitation) || 0),   // system rain unit
+        // System rain unit. null when the provider gives no amount (the US National Weather
+        // Service). An unknown amount is never heavy, so `pouring` then says "Rain" (d-199).
+        m: isFinite(parseFloat(h.precipitation))
+          ? lampAttrRain(this._hass, this._hass && this._hass.states[this._entity], parseFloat(h.precipitation)) : null,
         at: at,
         label: lampWxTileLabel(this._hass, at),
         shown: lampHourText(this._hass, at),
@@ -542,7 +545,7 @@ class LampWeather extends LampShell {
     if (key !== 'pouring') return LAMP_CONDITION_WORD[key] || '';
     const h = this._hours && this._hours[0];
     const now = Math.floor(Date.now() / 3600000);
-    const mm = h && Math.floor(h.at.getTime() / 3600000) === now ? h.m : 0;
+    const mm = h && Math.floor(h.at.getTime() / 3600000) === now && h.m != null ? h.m : 0;
     return lampDayMmWord(mm, lampOptRain('weather', this._config, 'rain_bands', this._hass)) === 'heavy' ? LAMP_CONDITION_WORD.pouring : LAMP_CONDITION_WORD.rainy;
   }
 
