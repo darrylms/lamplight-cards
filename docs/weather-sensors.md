@@ -32,10 +32,13 @@ hour of the forecast. The more of them your integration fills in, the more the c
 |---|---|
 | `condition`, `temperature`, `datetime` | The sky, the hourly forecast, the day's story |
 | `precipitation_probability` | The rain line, the rain chart, the Today timeline, the window weather band |
-| `precipitation` | Telling light rain from heavy rain |
+| `precipitation` | How much rain falls, from "a trace" to "heavy", with the amount. Without it the cards only give the chance of rain |
 | `apparent_temperature` | How cold or warm the day feels, on the Today popup and the window band |
 | `wind_speed`, `wind_gust_speed` | Windy days on the Today popup |
 | `uv_index` | Sunny days on the Today popup |
+
+Some integrations give the chance of rain but not the amount. The US National Weather Service is one.
+That's fine. The cards still show when rain is likely. They just won't say how much.
 
 If you aren't sure what yours gives you, go to **Developer tools > Actions** and run
 `weather.get_forecasts` with `type: hourly` on your weather entity. Then look at the fields that
@@ -271,6 +274,7 @@ so please treat it as a starting point.
 |---|---|
 | The weather card shows an error | Check `entity`. It must be a `weather.` entity |
 | No rain line or rain chart | Your forecast may have no `precipitation_probability`. Check it with `weather.get_forecasts` |
+| Rain shows a time but no amount | Your forecast has no `precipitation`, so nothing is broken. The cards can only say how much rain will fall when your integration sends an amount |
 | A warning shows in yellow, but it is amber | The warning sensor's first word must be `Amber`. Check its state |
 | A warning stays after it has ended | Give the cards the start and end sensors. The cards hide a warning once its end time passes |
 | No feels-like on the weather card | Give it a `feels_like_sensor`. The two temperatures must be at least `feels_like_gap` apart: 2 °C (3.6 °F) unless you change it |
