@@ -200,7 +200,7 @@ still works and still looks finished.
 
 ## The cards
 
-There are 22 cards in 14 groups, and each group has its own page. Tap a picture to go there.
+There are 24 cards in 15 groups, and each group has its own page. Tap a picture to go there.
 I've sorted them by where they usually end up on a dashboard.
 
 ### On the home page
@@ -220,27 +220,35 @@ I've sorted them by where they usually end up on a dashboard.
   </tr>
   <tr>
     <td align="center" valign="top" width="50%">
+      <a href="docs/cards/thermostat.md"><img src="docs/images/tiles/heating.webp" alt="The heating panel while the house heats, with the heating popup and its dial behind it" width="360"></a><br>
+      <b><a href="docs/cards/thermostat.md">Heating</a></b><br>
+      <sub>Your thermostat and hot water, with a dial in the popup</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
       <a href="docs/cards/house-scenes.md"><img src="docs/images/tiles/scenes.webp" alt="The house scenes panel, with Morning lit" width="360"></a><br>
       <b><a href="docs/cards/house-scenes.md">House scenes</a></b><br>
       <sub>Your scenes and routines as a row of lamps</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/waste.md"><img src="docs/images/tiles/waste.webp" alt="The waste card the day before a collection" width="360"></a><br>
       <b><a href="docs/cards/waste.md">Waste</a></b><br>
       <sub>Which bin goes out next, and when</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/batteries.md"><img src="docs/images/tiles/batteries.webp" alt="The batteries panel at 32%, with the batteries popup behind it" width="360"></a><br>
       <b><a href="docs/cards/batteries.md">Batteries</a></b><br>
       <sub>A small panel and a popup that lists every battery</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/windows.md"><img src="docs/images/tiles/windows.webp" alt="The bedroom windows panel, with its popup behind it showing the night sky in the window" width="360"></a><br>
       <b><a href="docs/cards/windows.md">Windows</a></b><br>
       <sub>A small panel, and popups with the weather outside</sub>
     </td>
+    <td width="50%"></td>
   </tr>
 </table>
 
