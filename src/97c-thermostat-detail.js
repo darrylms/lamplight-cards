@@ -25,10 +25,18 @@
 // The dial sets every active valve to one target (lampClimateRoomSetCalls). The middle has no house
 // or room line, because the sheet's Now already gives the reading, and there are no mode buttons.
 //
+// THE FILL (4 Dec 2026, design-docs/dial_gradient_options.html rev 5, option 6 "Ember to Amber, Blue to
+// Sky, Soft Halo"; Law 02.2 names the dial's fill as an exception). The fill is a gradient along its
+// length, from the start to the knob: ember to amber while it heats, sky blue to light blue otherwise.
+// It is drawn as short arcs, one every 2 degrees, because SVG has no gradient that follows a curve.
+// A soft halo lies on both sides of the stroke in every state: two blurred copies of the fill, a close
+// one and a wide one, so that the light falls away with no edge.
+//
 // Configuration: the same `thermostat`, `hot_water` and `zones` as lamplight-thermostat, and
 //   climate         a room's zone or valves (one entity or a list), in place of `thermostat`
 //   temperature     with `climate`: the room sensor, for the dot on the track
-//   heating_color, cooling_color, idle_color, send_delay_ms   see 01-defaults.js
+//   heating_color, cooling_color, idle_color, send_delay_ms,
+//   dial_heating_colors, dial_idle_colors                     see 01-defaults.js
 
 const LAMP_TSD_CSS = '<style>' +
   '.td{font-family:var(--primary-font-family, Roboto, Noto, sans-serif);color:#fff;line-height:1.25}' +
@@ -68,6 +76,18 @@ const LAMP_TSD_CSS = '<style>' +
 const LAMP_TSD_DIAL = { size: 268, c: 134, r: 112, a0: 135, span: 270 };
 // The colour of the house temperature dot on the track.
 const LAMP_TSD_NOW_RGB = '120,190,255';
+// The halo: [blur in px, opacity] for the close copy and the wide copy (option 6, matched to the
+// household's reference picture).
+const LAMP_TSD_HALO = [[3, 0.45], [10, 0.6]];
+// One arc of the fill for each this many degrees.
+const LAMP_TSD_STEP = 2;
+
+// A colour on a list of colours spaced evenly from 0 to 1. Each colour is [r, g, b].
+function lampTsdAlong(list, k) {
+  if (list.length === 1) return list[0];
+  const x = Math.max(0, Math.min(1, k)) * (list.length - 1), i = Math.min(list.length - 2, Math.floor(x)), f = x - i;
+  return list[i].map(function (v, j) { return Math.round(v + (list[i + 1][j] - v) * f); });
+}
 
 class LampThermostatDetail extends HTMLElement {
 
@@ -95,6 +115,16 @@ class LampThermostatDetail extends HTMLElement {
       heating: lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep'),
       cooling: lampColour(lampOpt('thermostat', config, 'cooling_color'), 'deep'),
       idle: lampColour(lampOpt('thermostat', config, 'idle_color'), 'deep')
+    };
+    const rgbList = function (key) {
+      return lampOpt('thermostat', config, key).map(function (c) { return lampColour(c, 'deep').split(',').map(Number); });
+    };
+    // Cooling: from the cooling colour to a lighter one, until phase B gives it its own list.
+    const cool = this._colours.cooling.split(',').map(Number);
+    this._grads = {
+      heating: rgbList('dial_heating_colors'),
+      idle: rgbList('dial_idle_colors'),
+      cooling: [cool, cool.map(function (v) { return Math.round(v + (255 - v) * 0.4); })]
     };
     this._delay = lampOpt('thermostat', config, 'send_delay_ms');
     this._pending = null;       // { v, sent, at } while a new target waits or is on its way
@@ -130,7 +160,13 @@ class LampThermostatDetail extends HTMLElement {
       "<div class='td-ctl'><div class='td-dial'>" +
         "<svg viewBox='0 0 " + D.size + ' ' + D.size + "' width='" + D.size + "' height='" + D.size + "'>" +
           "<path data-track fill='none' stroke='rgba(255,255,255,.09)' stroke-width='10' stroke-linecap='round'/>" +
-          "<path data-fill fill='none' stroke-width='10' stroke-linecap='round'/>" +
+          "<defs>" + LAMP_TSD_HALO.map(function (h, i) {
+            return "<filter id='tsd-halo" + i + "' x='-30%' y='-30%' width='160%' height='160%'><feGaussianBlur stdDeviation='" + h[0] + "'/></filter>";
+          }).join('') + '</defs>' +
+          LAMP_TSD_HALO.slice().reverse().map(function (h, i) {
+            return "<use href='#tsd-fill' filter='url(#tsd-halo" + (LAMP_TSD_HALO.length - 1 - i) + ")' opacity='" + h[1] + "'/>";
+          }).join('') +
+          "<g id='tsd-fill' data-fill><circle r='5'/></g>" +
           "<circle data-cur r='3.5' fill='rgb(" + LAMP_TSD_NOW_RGB + ")'/>" +
           "<circle data-knob r='13' fill='#fff' stroke='rgba(0,0,0,.25)' stroke-width='2'/></svg>" +
         "<div class='td-mid'><div class='td-state' data-state></div><div class='td-target' data-target></div>" +
@@ -161,6 +197,31 @@ class LampThermostatDetail extends HTMLElement {
   _ang(t, v) {
     const D = LAMP_TSD_DIAL, lo = isNaN(t.min) ? 7 : t.min, hi = isNaN(t.max) ? 30 : t.max;
     return D.a0 + Math.max(0, Math.min(1, (v - lo) / ((hi - lo) || 1))) * D.span;
+  }
+
+  // The fill from the start to angle a, in short arcs: each arc takes its colour from where it lies on
+  // the fill. The arcs are kept and reused, so a drag only changes their attributes.
+  _paintFill(a, state) {
+    const D = LAMP_TSD_DIAL, g = this._dial.querySelector('[data-fill]'), list = this._grads[state] || this._grads.idle;
+    const span = Math.max(0.01, a - D.a0), n = Math.max(1, Math.ceil(span / LAMP_TSD_STEP));
+    const rgb = function (c) { return 'rgb(' + c.join(',') + ')'; };
+    const cap = g.firstChild, p0 = this._pt(D.a0);
+    cap.setAttribute('cx', p0[0].toFixed(2)); cap.setAttribute('cy', p0[1].toFixed(2));
+    cap.setAttribute('fill', rgb(lampTsdAlong(list, 0)));
+    while (g.childNodes.length < n + 1) {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('fill', 'none'); p.setAttribute('stroke-width', '10'); p.setAttribute('stroke-linecap', 'butt');
+      g.appendChild(p);
+    }
+    for (let i = 1; i < g.childNodes.length; i++) {
+      const p = g.childNodes[i];
+      if (i > n) { p.style.display = 'none'; continue; }
+      const s = D.a0 + span * (i - 1) / n, e = D.a0 + span * i / n;
+      // Each arc reaches a little into the next, so no seam shows between them.
+      p.setAttribute('d', this._arc(s, Math.min(D.a0 + span, e + 0.4)));
+      p.setAttribute('stroke', rgb(lampTsdAlong(list, (i - 0.5) / n)));
+      p.style.display = '';
+    }
   }
 
   _wire(body) {
@@ -329,8 +390,7 @@ class LampThermostatDetail extends HTMLElement {
     const fmt = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
     if (t && t.kind === 'single') {
       const v = this._shown(), a = this._ang(t, v), D = LAMP_TSD_DIAL;
-      fill.setAttribute('d', this._arc(D.a0, Math.max(D.a0 + 0.01, a)));
-      fill.setAttribute('stroke', 'rgb(' + lampHouseColour(lit ? st.state : 'idle', this._colours) + ')');
+      this._paintFill(a, lit ? st.state : 'idle');
       const k = this._pt(a);
       knob.setAttribute('cx', k[0].toFixed(2)); knob.setAttribute('cy', k[1].toFixed(2));
       knob.style.display = '';

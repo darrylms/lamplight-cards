@@ -43,6 +43,10 @@ const LAMP_DEFAULTS = {
     cooling_color: '110,170,255',   // provisional until phase B
     idle_color: 'panel-rest',
     idle_fill: 0.35,                // the share of the fill while the device is on and resting
+    // The dial's fill, from its start to the knob (design-docs/dial_gradient_options.html option 6).
+    // Each list is spaced evenly along the fill. Cooling has no list yet: phase B gives it its own colour.
+    dial_heating_colors: ['224,92,80', '230,103,83', '236,123,89', '240,143,93', '243,161,98', '246,176,104'],
+    dial_idle_colors: ['58,138,235', '77,156,239', '97,171,245', '115,184,249', '133,195,252', '152,207,253'],
     send_delay_ms: 1000             // the sheet sends a new target this long after the last change
   },
 
