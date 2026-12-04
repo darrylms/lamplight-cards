@@ -13259,6 +13259,17 @@ class LampClimateDetail extends HTMLElement {
     // The devices have the new target: the wait is over.
     const p = this._pending, t = this._room && this._room.target;
     if (p && p.sent && t && t.kind === 'one' && t.value === p.v) this._pending = null;
+    // A new target or a new heating state: fetch the day again when the recorder has it (measured
+    // 4 Dec 2026: more than 8 s late), so that the strip does not wait for the 5-minute tick. The step
+    // line does not wait: _paintIO ends it at the live target.
+    if (t && this._daySeries) {
+      const dk = [t.kind, t.value, t.low, t.high, this._room.heating].join(',');
+      if (this._devKey !== undefined && dk !== this._devKey) {
+        clearTimeout(this._refetch);
+        this._refetch = setTimeout(() => this._fetchDay(), 30000);
+      }
+      this._devKey = dk;
+    }
     this._paintHero();
     this._paintHeat();
     this._paintIO();
@@ -13298,15 +13309,25 @@ class LampClimateDetail extends HTMLElement {
     const tr = this._roomTempRaw(), tin = isNaN(tr) ? null : tr, tout = this._outside ? this._temp(this._outside) : null;
     const now = Date.now();
     // hass is set on every state change in the house; draw again only when this chart would change.
-    const k = [tin, tout, ds.now, W, Math.floor(now / 60000)].join('|');
+    // The live target (the mean of the active targets, as lampClimateTargetSeries), NaN when off.
+    const room = this._room;
+    const live = room ? lampMean(room.devices.filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; })
+      .map(function (d) { return d.target; })) : NaN;
+    const k = [tin, tout, ds.now, W, Math.floor(now / 60000), live].join('|');
     if (k === this._ioKey) return;
     this._ioKey = k;
     // The newest reading closes each line at now.
     const pin = ds.pin.concat(tin !== null ? [[now, tin]] : []);
     const pout = ds.pout ? ds.pout.concat(tout !== null ? [[now, tout]] : []) : null;
+    // The step line ends at the target the devices report now, if the history is behind it.
+    let target = ds.dev ? ds.dev.target : null;
+    if (target && target.length) {
+      const last = target[target.length - 1][1];
+      if (!(last === live || (isNaN(last) && isNaN(live)))) target = target.concat([[now, live]]);
+    }
     this._ioEl.innerHTML = '<div class="cd-eb">How it’s been<span>last 24 hours</span></div>' +
       '<div class="cd-io-chart">' + lampClimateDetailChart({ W: W - 4, pin: pin, pout: pout, now: now, line: this._line, night: this._night, hass: this._hass,
-        target: ds.dev ? ds.dev.target : null, spells: ds.dev ? ds.dev.spells : null, heat: this._heatRgb }) + '</div>';
+        target: target, spells: ds.dev ? ds.dev.spells : null, heat: this._heatRgb }) + '</div>';
   }
 
   // The nights line, and Worth a look when there is something to say.
