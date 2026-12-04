@@ -73,7 +73,7 @@ edge, like the climate panels.
 | `hot_water` | none | The hot water. Adds a "hot water" line |
 | `zones` | none | A list of zones. Each one is an entity, or `{ entity, name }` if you want your own name. Each zone gets a small chip at the foot |
 | `heading` | `{ label: Heating }` | The heading text. It says "Heating & cooling" if the thermostat can cool |
-| `heating_color` | `232,88,72` (ember) | The color of the light, the word and the dial while the house heats |
+| `heating_color` | `232,88,72` (ember) | The color of the light and the word while the house heats |
 | `cooling_color` | `110,170,255` | The same while it cools |
 | `idle_color` | `panel-rest` | The color while it rests or is off |
 | `idle_fill` | `0.35` | How strong the light is while it rests, as a share of full strength |
@@ -108,7 +108,8 @@ bigger, and it's lit by whatever the heating is doing right now.
 Below it is a dial. The bright knob is the target. Drag it around the ring, or tap the − and +
 buttons. The card waits a second after your last change before it sends anything, so three quick
 taps on + turn into one change for the thermostat. The small blue dot on the ring is the
-temperature now. In the middle you'll see the target, the temperature now and what the thermostat
+temperature now. The lit part of the ring goes from deep to light on its way to the knob. It's ember
+warming to amber while the house heats and sky blue the rest of the time, with a soft glow around it. In the middle you'll see the target, the temperature now and what the thermostat
 says it's doing. That word only changes when the thermostat reports something new, so it won't
 jump to "Heating" the moment you turn the target up.
 
@@ -156,7 +157,9 @@ With `header_art: live` the popup draws the house at the top for you.
 | `thermostat` | required, unless you give `zones` | The thermostat for the whole house |
 | `hot_water` | none | The hot water. Adds its mode buttons |
 | `zones` | none | The same list as on the panel |
-| `heating_color`, `cooling_color`, `idle_color` | as the panel | The colors of the dial and the word |
+| `heating_color`, `cooling_color`, `idle_color` | as the panel | The color of the word. While the house cools, the ring uses `cooling_color` too |
+| `dial_heating_colors` | six colors, ember to amber | The ring's colors while the house heats, from the start of the ring to the knob. Give two or more, as `r,g,b` or palette names |
+| `dial_idle_colors` | six colors, sky blue | The ring's colors the rest of the time |
 | `send_delay_ms` | `1000` | How long the card waits after your last change before it sends the new target, in milliseconds |
 
 </details>
