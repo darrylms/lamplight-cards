@@ -1,0 +1,158 @@
+# Heating
+
+`lamplight-thermostat` · `lamplight-thermostat-detail`
+
+These cards are for your home's heating. The panel tells you how warm the house is, whether the
+heating is running right now and what it's set to. Its popup has a dial for changing the target.
+
+[← Back to the README](../../README.md)
+
+## lamplight-thermostat
+
+### What it does
+
+A panel for your home page. The big number on the left is the temperature your thermostat reads,
+and under it is what the heating is doing: "Heating", "Idle" or "Off". On the right you'll find the
+target ("set to"), the hot water and the mode, such as "Schedule".
+
+In the top right corner is a small house, and it shows what the heating is up to. There's a flame
+inside it while the heating runs. When the heating is on but resting you get low grey waves, and
+when it's off the flame is just an unlit outline. The panel's light follows along. It's at full
+strength while the house heats, softer while it rests, and gone when the heating is off. The edge
+stays, so an off panel still looks like a panel.
+
+The word under the number is whatever your thermostat reports. The card never guesses. If the
+thermostat says it's still heating at 18.9° with a target of 18.6°, that's what you'll see. It can
+look odd, but it's what the thermostat is really doing. Some
+thermostats don't say whether they're heating at the moment. In that case the panel shows the mode
+and keeps its resting light.
+
+So why does the heating get a panel of its own? Plenty of thermostats hang in the hallway. The
+reading belongs to the hallway, but the target is for the whole house. That's why the target lives
+here and not on the hallway's climate panel. Your room climate cards stay as they are.
+
+### You need
+
+- A thermostat that shows up in Home Assistant as a `climate` entity. Any brand works: Hive, Nest,
+  Tado, Honeywell, evohome, or a Generic Thermostat helper.
+- Optional: a `water_heater` entity for your hot water.
+- Optional: the `climate` entities for your heating zones, if you have zones.
+
+### Quick start
+
+```yaml
+type: custom:lamplight-thermostat
+thermostat: climate.house
+hot_water: water_heater.hot_water
+light_from: top-edge
+tap_action:
+  action: navigate
+  navigation_path: '#heating'
+```
+
+This panel draws its own frame and light, so you don't need a
+[`lamplight-panel`](panel.md) around it. `light_from: top-edge` lets the light fall from the top
+edge, like the climate panels.
+
+### More options
+
+<details>
+<summary>All the options</summary>
+
+| Key | Default | What it does |
+|---|---|---|
+| `thermostat` | required, unless you give `zones` | The thermostat for the whole house |
+| `hot_water` | none | The hot water. Adds a "hot water" line |
+| `zones` | none | A list of zones. Each one is an entity, or `{ entity, name }` if you want your own name. Each zone gets a small chip at the foot |
+| `heading` | `{ label: Heating }` | The heading text. It says "Heating & cooling" if the thermostat can cool |
+| `heating_color` | `232,88,72` (ember) | The color of the light, the word and the dial while the house heats |
+| `cooling_color` | `110,170,255` | The same while it cools |
+| `idle_color` | `panel-rest` | The color while it rests or is off |
+| `idle_fill` | `0.35` | How strong the light is while it rests, as a share of full strength |
+| `tap_action` | open the thermostat's details | Any Home Assistant action. Point it at `#heating` to open the popup |
+
+The panel also takes the [panel's own options](panel.md), such as `light_from`.
+
+</details>
+
+### Without the extras
+
+- Without `hot_water`, there's no hot water line.
+- Without `zones`, there are no chips at the foot.
+- When the heating is off, the "set to" line goes away. There's no target to show.
+- If your thermostat works with a range instead of one number, the line reads like "set to 19–23°".
+- If you give `zones` and no `thermostat`, the big number is the average of the zones. The word
+  says "Heating" if any zone is heating.
+
+### Tips
+
+- With zones, each chip gets a small dot. The dot lights up in ember while that zone is heating.
+- Each zone uses its area's name if it has one. To pick your own, write
+  `zones: [{ entity: climate.upstairs, name: Upstairs }]`.
+
+## lamplight-thermostat-detail
+
+### What it does
+
+This is the body of the heating popup. At the top is the same little house as on the panel, only
+bigger, and it's lit by whatever the heating is doing right now.
+
+Below it is a dial. The bright knob is the target. Drag it around the ring, or tap the − and +
+buttons. The card waits a second after your last change before it sends anything, so three quick
+taps on + turn into one change for the thermostat. The small blue dot on the ring is the
+temperature now. In the middle you'll see the target, the temperature now and what the thermostat
+says it's doing. That word only changes when the thermostat reports something new, so it won't
+jump to "Heating" the moment you turn the target up.
+
+Under the dial are the thermostat's own modes as buttons, in plain words: "Schedule", "On" and
+"Off". If your thermostat has a boost mode, a "Boost" button joins them. With `hot_water` you also
+get the hot water modes. If your tank reports its temperature, you'll see that too, like "Tank 52°".
+With `zones`, each zone gets a line with its temperature and target.
+
+### You need
+
+- The same thermostat as the panel.
+- Optional: the same `hot_water` and `zones`.
+
+### Quick start
+
+Put it in a [`lamplight-popup`](popups.md):
+
+```yaml
+type: custom:lamplight-popup
+hash: '#heating'
+heading: House
+title: Heating
+icon: mdi:radiator
+accent: '232,88,72'
+header_art: live
+cards:
+  - type: custom:lamplight-thermostat-detail
+    thermostat: climate.house
+    hot_water: water_heater.hot_water
+```
+
+With `header_art: live` the popup draws the house at the top for you.
+
+### More options
+
+<details>
+<summary>All the options</summary>
+
+| Key | Default | What it does |
+|---|---|---|
+| `thermostat` | required, unless you give `zones` | The thermostat for the whole house |
+| `hot_water` | none | The hot water. Adds its mode buttons |
+| `zones` | none | The same list as on the panel |
+| `heating_color`, `cooling_color`, `idle_color` | as the panel | The colors of the dial and the word |
+| `send_delay_ms` | `1000` | How long the card waits after your last change before it sends the new target, in milliseconds |
+
+</details>
+
+### Without the extras
+
+Without `hot_water` or `zones`, the popup ends after the mode buttons.
+
+A few things aren't here yet. If your thermostat works with a range, the dial is missing, and the
+middle just shows the range. Change it from the thermostat's own details for now. You can't set
+the tank's target here either.
