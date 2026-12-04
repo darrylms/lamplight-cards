@@ -41,7 +41,7 @@ const LAMP_TSD_CSS = '<style>' +
   '.td-btn[disabled]{opacity:.35;cursor:default}' +
   '.td-lbl{font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet);padding:22px 2px 10px;line-height:1}' +
   '.td-hw{display:flex;justify-content:space-between;align-items:baseline}' +
-  '.td-hw span{font-size:var(--lamplight-t-state);color:var(--lamplight-ink-soft);padding-right:2px}' +
+  '.td-hw span{font-size:var(--lamplight-t-state);font-weight:400;letter-spacing:0;text-transform:none;color:var(--lamplight-ink-soft);padding-right:2px}' +
   '.td-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}' +
   '.td-mode{box-sizing:border-box;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;' +
     'font-size:var(--lamplight-t-body);font-weight:500;color:var(--lamplight-ink-mid);background:rgba(255,255,255,.05);' +

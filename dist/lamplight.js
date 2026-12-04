@@ -13722,17 +13722,17 @@ class LampThermostat extends LampShell {
     }
     this._body.appendChild(this._content);
 
-    // The house, 105 x 59: the full plate at 0.53. Its right 17px are past the panel edge, and
-    // the mask fades the horizon out before the edge (the live probe of 4 Dec 2026 showed the
-    // line running into the rim).
+    // The house, 105 x 59: the full plate at 0.53. Its right 17px are past the panel edge. The
+    // mask fades the horizon out before the edge (the live probe of 4 Dec 2026 showed the line
+    // running into the rim), and left of the house, where it ran into the "set to" label.
     this._card.style.setProperty('position', 'relative');
     this._plate = document.createElement('img');
     this._plate.alt = '';
     this._plate.className = 'lamp-thermostat-house';
     this._plate.style.cssText = 'position:absolute;right:-17px;top:3px;width:105px;height:59px;' +
       'mix-blend-mode:plus-lighter;pointer-events:none;' +
-      '-webkit-mask-image:linear-gradient(90deg,#000 68%,transparent 84%);' +
-      'mask-image:linear-gradient(90deg,#000 68%,transparent 84%)';
+      '-webkit-mask-image:linear-gradient(90deg,transparent 8%,#000 26%,#000 68%,transparent 84%);' +
+      'mask-image:linear-gradient(90deg,transparent 8%,#000 26%,#000 68%,transparent 84%)';
     this._card.appendChild(this._plate);
     this._sig = null;
     if (this._hass) this._onHass(this._hass);
@@ -18609,7 +18609,7 @@ const LAMP_TSD_CSS = '<style>' +
   '.td-btn[disabled]{opacity:.35;cursor:default}' +
   '.td-lbl{font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet);padding:22px 2px 10px;line-height:1}' +
   '.td-hw{display:flex;justify-content:space-between;align-items:baseline}' +
-  '.td-hw span{font-size:var(--lamplight-t-state);color:var(--lamplight-ink-soft);padding-right:2px}' +
+  '.td-hw span{font-size:var(--lamplight-t-state);font-weight:400;letter-spacing:0;text-transform:none;color:var(--lamplight-ink-soft);padding-right:2px}' +
   '.td-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}' +
   '.td-mode{box-sizing:border-box;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;' +
     'font-size:var(--lamplight-t-body);font-weight:500;color:var(--lamplight-ink-mid);background:rgba(255,255,255,.05);' +
