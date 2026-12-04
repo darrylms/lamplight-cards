@@ -37,6 +37,15 @@ const LAMP_DEFAULTS = {
     idle_color: 'panel-rest'
   },
 
+  // lamplight-thermostat and its sheet (design-docs/heating_panel_options.html, 4 Dec 2026).
+  thermostat: {
+    heating_color: '232,88,72',     // ember: the panel fill, the word and the dial while it heats
+    cooling_color: '110,170,255',   // provisional until phase B
+    idle_color: 'panel-rest',
+    idle_fill: 0.35,                // the share of the fill while the device is on and resting
+    send_delay_ms: 1000             // the sheet sends a new target this long after the last change
+  },
+
   panel: { restyle_children: true },
 
   light: {

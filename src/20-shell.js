@@ -397,6 +397,13 @@ class LampShell extends HTMLElement {
     return lampBounceAlpha(lampActivity(this._hass, this._entities).f);
   }
 
+  // The fill of an accent panel. A card whose fill follows its state overrides this
+  // (lamplight-thermostat: full while it heats, a share at rest, none when off).
+  _fill(edge) {
+    return this._config.glow_strength !== undefined ? this._config.glow_strength
+         : (edge ? LAMP_EDGE_FILL : LAMP_DEFAULTS.shell.light.accent.glow_strength);
+  }
+
   _background() {
     if (this._lightStyle === 'off') {
       return 'linear-gradient(' + LAMP_GROUND + ', ' + LAMP_GROUND + ') padding-box,\n    ' +
@@ -406,8 +413,7 @@ class LampShell extends HTMLElement {
     if (this._lightStyle === 'accent') {
       const m = this._metrics();
       const edge = this._config.light_from === 'top-edge';
-      const fill = this._config.glow_strength !== undefined ? this._config.glow_strength
-                 : (edge ? LAMP_EDGE_FILL : LAMP_DEFAULTS.shell.light.accent.glow_strength);
+      const fill = this._fill(edge);
       // No entities means nothing to read, so the rim holds at the fill alpha
       // (at 0.30 for the edge source, whose fill is higher).
       const b = this._config.edge_strength !== undefined ? this._config.edge_strength
@@ -428,8 +434,7 @@ class LampShell extends HTMLElement {
     const H = this._accent();
     if (this._lightStyle === 'accent') {
       const edge = this._config.light_from === 'top-edge';
-      const fill = this._config.glow_strength !== undefined ? this._config.glow_strength
-                 : (edge ? LAMP_EDGE_FILL : LAMP_DEFAULTS.shell.light.accent.glow_strength);
+      const fill = this._fill(edge);
       return (edge ? lampEdgeLayers : lampAccentLayers)(H, fill, this._bounce());
     }
     const l = this._lightNow();
