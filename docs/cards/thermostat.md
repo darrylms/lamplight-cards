@@ -7,6 +7,10 @@ heating is running right now and what it's set to. Its popup has a dial for chan
 
 [← Back to the README](../../README.md)
 
+<p align="center">
+  <img src="../images/thermostat.png" alt="The heating panel at 19.4 degrees, reading Heating, with a lit flame in the small house in its corner" width="375">
+</p>
+
 ## lamplight-thermostat
 
 ### What it does
@@ -20,6 +24,10 @@ inside it while the heating runs. When the heating is on but resting you get low
 when it's off the flame is just an unlit outline. The panel's light follows along. It's at full
 strength while the house heats, softer while it rests, and gone when the heating is off. The edge
 stays, so an off panel still looks like a panel.
+
+<p align="center">
+  <img src="../images/thermostat-states.png" alt="Three heating panels: heating with a lit flame and a warm glow, idle with grey waves in the house, and off with an unlit flame and no target" width="375">
+</p>
 
 The word under the number is whatever your thermostat reports. The card never guesses. If the
 thermostat says it's still heating at 18.9° with a target of 18.6°, that's what you'll see. It can
@@ -103,6 +111,10 @@ taps on + turn into one change for the thermostat. The small blue dot on the rin
 temperature now. In the middle you'll see the target, the temperature now and what the thermostat
 says it's doing. That word only changes when the thermostat reports something new, so it won't
 jump to "Heating" the moment you turn the target up.
+
+<p align="center">
+  <img src="../images/thermostat-popup.png" alt="The heating popup: the lit house at the top, a dial set to 20.5 degrees with the house at 19.4, the mode buttons and the hot water buttons" width="375">
+</p>
 
 Under the dial are the thermostat's own modes as buttons, in plain words: "Schedule", "On" and
 "Off". If your thermostat has a boost mode, a "Boost" button joins them. With `hot_water` you also
