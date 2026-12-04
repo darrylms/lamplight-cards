@@ -263,6 +263,7 @@ class LampPopup extends HTMLElement {
     if (!this._builtCards) this._buildCards();
     if (this._arcEntity) this._paintArc();
     this._plugShown = null;                             // nothing moves when the sheet opens
+    this._houseShown = null;
     if (this._hero) { this._heroFetch(); this._paintHero(); }
     this.$sheet.offsetHeight;
     this.$sheet.classList.remove('drag');
@@ -444,6 +445,9 @@ class LampPopup extends HTMLElement {
     // design-docs/popup_hero_harmony_options.html). Without a fan entity it keeps the trace of its air sensor.
     if (t === 'lamplight-purifier-detail' && c.entity) return { form: 'purifier', eid: c.entity };
     if (t === 'lamplight-purifier-detail' && c.air_sensor) return { form: 'trace', kind: 'purifier', eid: c.air_sensor };
+    // The #heating sheet draws the house, lit by what the house does now (4 Dec 2026, design-docs/
+    // heating_panel_options.html): one set of plates for every device class.
+    if (t === 'lamplight-thermostat-detail' && (c.thermostat || c.zones)) return { form: 'house' };
     if (t === 'lamplight-batteries') return { form: 'skyline' };
     if (t === 'lamplight-windows-detail' && Array.isArray(c.windows) && c.windows.length) return { form: 'panes' };
     if (t === 'lamplight-windows-detail' && Array.isArray(c.rooms) && c.rooms.length) return { form: 'sun' };
@@ -477,7 +481,7 @@ class LampPopup extends HTMLElement {
     const hass = this._hass, end = Math.round(this._titleEnd()) + 12, left = Math.max(W - 161, end);
     const room = h.form === 'panes' ? end <= W - 161 : h.form === 'comfort' ? end <= W - LAMP_FROST_SUN_ROOM
       : h.form === 'plug' ? end <= W - LAMP_PLUG_ROOM + LAMP_PLUG_SLIDE : h.form === 'purifier' ? end <= W - LAMP_PURIFIER_ROOM
-      : W - 19 - left >= LAMP_ARC_MIN;
+      : h.form === 'house' ? end <= W - LAMP_HOUSE_ROOM : W - 19 - left >= LAMP_ARC_MIN;
     let smoke = false;
     const o = { W: W, left: left, id: this._gradId, acc: this._heroAccent, core: this._heroCore, ember: this._heroEmber };
     let key, make = null;
@@ -542,6 +546,19 @@ class LampPopup extends HTMLElement {
       make = () => {
         this._plugShown = { state: state, light: light };
         return lampHeroPurifier(Object.assign(o, { acc: this._accent, state: state, light: light, from: from }));
+      };
+    } else if (h.form === 'house') {
+      const c = this._cardsConfig[0];
+      const zones = (c.zones || []).map((z) => typeof z === 'string' ? z : z && z.entity).filter(Boolean);
+      const state = lampHouseState(lampHeatingHouse(hass, { thermostat: c.thermostat, zones: zones })).state;
+      const col = (k) => lampColour(lampOpt('thermostat', c, k), 'deep');
+      const acc = lampTemper(lampHouseColour(state, { heating: col('heating_color'), cooling: col('cooling_color'), idle: col('idle_color') }), LAMP_HERO_CHROMA);
+      const prev = this._houseShown;
+      const from = prev && prev !== state ? prev : null;
+      key = [W, 'house', state].join('|');
+      make = () => {
+        this._houseShown = state;
+        return lampHeroHouse(Object.assign(o, { acc: acc, state: state, from: from }));
       };
     } else if (h.form === 'trace') {
       const d = this._heroData;
@@ -692,7 +709,7 @@ class LampPopup extends HTMLElement {
     // The climate picture needs LAMP_FROST_SUN_ROOM (the temperature arc needed LAMP_COMFORT_ROOM, 198, until
     // 15 Nov 2026); until 0.76.1-dev this used the trace's limit, and the ring was dropped.
     const lim = form === 'panes' ? W - 161 : form === 'plug' ? W - LAMP_PLUG_ROOM + LAMP_PLUG_SLIDE : form === 'purifier' ? W - LAMP_PURIFIER_ROOM
-      : form === 'comfort' ? W - LAMP_FROST_SUN_ROOM : W - 19 - LAMP_ARC_MIN;
+      : form === 'house' ? W - LAMP_HOUSE_ROOM : form === 'comfort' ? W - LAMP_FROST_SUN_ROOM : W - 19 - LAMP_ARC_MIN;
     el.classList.remove('two');
     el.style.maxWidth = '';
     let fit = false;
