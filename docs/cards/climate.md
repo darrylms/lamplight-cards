@@ -28,10 +28,34 @@ both counts.
 
 This is a row and not a panel, so put it inside a [`lamplight-panel`](panel.md).
 
+### A room with its own heating
+
+If a room has its own heating zone (Tado, evohome, Wiser and the like) or smart radiator valves, add
+them with `climate`. A second small line then appears under the comfort word. While the room heats it
+says "Heating to 20.5°" in ember. When the heating is resting it says "Set to 20.5°" in grey. If every
+valve is off, the line goes away.
+
+The comfort word doesn't change. It still tells you how the room feels, and the new line tells you what
+the heating is doing about it. Two valves set to different targets show both ends, like "Heating to
+19–21°". You change the target in the room's popup, so a tap on the row still opens that.
+
+```yaml
+- type: custom:lamplight-climate
+  temperature: sensor.living_room_temperature
+  humidity: sensor.living_room_humidity
+  climate:
+    - climate.living_room_radiator_window
+    - climate.living_room_radiator_door
+```
+
+Only put a room's own devices here. The house thermostat belongs on
+[`lamplight-thermostat`](thermostat.md), because its target is for the whole house.
+
 ### You need
 
-- A temperature sensor.
+- A temperature sensor, or the room's valves in `climate` (see below).
 - Optional: a humidity sensor.
+- Optional: the room's heating zone or radiator valves.
 - Home Assistant's history (the recorder, which is on by default), for the wave and the high and low.
 
 ### Quick start
@@ -59,8 +83,10 @@ Give each row its room's color so that the wave matches the lights in that room.
 
 | Key | Default | What it does |
 |---|---|---|
-| `temperature` | required | The temperature sensor |
+| `temperature` | required, unless you give `climate` | The temperature sensor |
 | `humidity` | none | The humidity sensor |
+| `climate` | none | The room's own heating zone or radiator valves: one entity or a list |
+| `heating_color` | ember, `232,88,72` | The color of "Heating to" |
 | `accent` | `90,150,245` | The room's color, for the wave and the glow under the number |
 | `comfort_range` | `[18, 25]` °C (`[64.4, 77]` °F) | Below the first number is "Cool", above the second is "Warm". In your system units |
 | `dry_below` | `40` | Under this humidity the comfort word says dry (%) |
@@ -79,6 +105,10 @@ Give each row its room's color so that the wave matches the lights in that room.
 
 Without `humidity`, the row only shows the temperature, the high and the low. On a new install,
 you'll see the wave and the high and low once there is some history to draw from.
+
+No room sensor but you have valves? Leave out `temperature` and the row uses the average of what the
+valves read. It works, but a valve sits right on the radiator, so it reads a degree or three high while
+the radiator is hot. A separate room sensor gives you the honest number.
 
 ### Tips
 
@@ -105,6 +135,30 @@ After that comes anything worth a look, but only if there is something: the room
 all week, or it's been much colder or warmer than the week before. You won't see this part on a
 normal day.
 
+### Heating in the popup
+
+Give the popup the same `climate` as the row and it gets a Heating section between the temperature
+and the chart. It shows what the heating is doing ("Heating to 20.5°" or "Set to 20.5°") next to the
+target, with a minus and a plus button either side. Each tap moves the target one step. The card waits
+a second after your last tap and then sends the new target to every valve in the room, so they all
+end up on the same number. If two valves were set differently, the first tap brings them together.
+
+Prefer a dial? Add `control: dial` and you get the same dial as the [heating popup](thermostat.md).
+It's bigger, so the chart moves further down the screen.
+
+The chart picks up two extra things. A dashed line shows the target over the day, with the current
+target written where it last changed. A thin ember strip along the bottom marks each time the heating
+was on.
+
+With more than one valve you also get a Radiators list. Each valve has a dot that lights up while it
+heats, its own reading and its target. This is handy when a room won't warm up: if one radiator says
+23° and the other says 19.8°, the second one probably isn't working. If a valve's battery runs low
+(20% or less) you'll see "battery low" next to its name. The rest of the time there's nothing there.
+
+Add the room's window sensors with `windows` and you'll get a "Window open while heating" note when a
+window has been open for 2 minutes while the heating is on. You can change the wait with
+`open_window_minutes`.
+
 The picture at the top of the popup is made from the room. Below 20.5° (69° F) it's a frost crystal, which
 grows as the room cools. From 20.5° it's a sun, which grows and turns from pale yellow to amber as
 the room warms. If the air is damp, a soft mist gathers under it.
@@ -123,8 +177,9 @@ mist under its crystal is thicker. It's at 71% right now, so its word says "Cool
 
 ### You need
 
-- The same temperature sensor as the room's row.
+- The same temperature sensor as the room's row (or the valves, if the room has no sensor).
 - Optional: a humidity sensor and an outside temperature sensor.
+- Optional: the room's heating zone or radiator valves, and its window sensors.
 - About 8 days of history before the "worth a look" checks can compare with the week before.
 
 ### Quick start
@@ -154,8 +209,14 @@ cards:
 
 | Key | Default | What it does |
 |---|---|---|
-| `temperature` | required | The temperature sensor |
+| `temperature` | required, unless you give `climate` | The temperature sensor |
 | `humidity` | none | The humidity sensor |
+| `climate` | none | The room's own heating zone or valves. Each one can be an entity or `{ entity, name }` to give a radiator your own name |
+| `control` | `stepper` | `dial` swaps the buttons for the heating popup's dial |
+| `windows` | none | The room's window sensors, for the "Window open while heating" note |
+| `open_window_minutes` | `2` | How long a window has to be open while the heating is on before you see the note |
+| `heating_color` | ember, `232,88,72` | The color of the heating in the section, the chart and the radiator dots |
+| `send_delay_ms` | `1000` | How long the card waits after your last tap before it sends the target |
 | `outside` | none | The outside temperature sensor, drawn as a dotted line |
 | `line_color` | white | The color of the room's line in the chart |
 | `bedroom` | `false` | `true` for a bedroom: the nights line says how many nights were cool enough to sleep well |
@@ -172,3 +233,7 @@ cards:
 
 Without `humidity`, there is no humidity reading and no "humid" note. Without `outside`, the chart
 only shows the room. If you leave out `graph`, the sheet ends after its own chart.
+
+Without `climate` there's no Heating section, no target line and no radiators. A room with valves and
+no `temperature` uses the average of the valves, and the popup says "measured at the radiators" under
+the reading so you know where the number comes from.
