@@ -94,7 +94,9 @@ const LAMP_DEFAULTS = {
     damp_range: [60, 70],
     dry_below: 40,
     night_hours: [23, 7],
-    unusual_gap: 2                  // degrees C: the stored unit
+    unusual_gap: 2,                 // degrees C: the stored unit
+    open_window_minutes: 2,         // "Window open while heating" after this long (household, 4 Dec 2026)
+    control: 'stepper'              // the room's heating control: 'stepper' or 'dial'
   },
 
   weather: {

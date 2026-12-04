@@ -147,10 +147,21 @@ function lampWaterHeater(hass, id) {
   };
 }
 
-// A config value that can be one entity ID or a list of them, as a list without blanks.
+// A config value that can be one entity ID or a list of them, as a list without blanks. An item can
+// also be { entity, name } (a radiator with the household's name for it).
 function lampIdList(v) {
   if (v == null || v === '') return [];
-  return (Array.isArray(v) ? v : [v]).filter(function (x) { return typeof x === 'string' && x; });
+  return (Array.isArray(v) ? v : [v]).map(function (x) { return x && typeof x === 'object' ? x.entity : x; })
+    .filter(function (x) { return typeof x === 'string' && x; });
+}
+
+// The names given in a list of that kind: { entity_id: name }.
+function lampIdNames(v) {
+  const out = {};
+  (Array.isArray(v) ? v : [v]).forEach(function (x) {
+    if (x && typeof x === 'object' && typeof x.entity === 'string' && x.name) out[x.entity] = x.name;
+  });
+  return out;
 }
 
 function lampDomain(id) {
