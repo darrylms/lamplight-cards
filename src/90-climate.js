@@ -89,8 +89,24 @@
 // `NaN`, and `NaN < lo` and `NaN > hi` are both false, so the word falls through to the middle word
 // and colour instead of showing a dash. The large numerals still show "--".
 //
+// A ROOM'S OWN HEATING (4 Dec 2026, design-docs/heating_rooms_options.html rev 4, row option 3 "A Second
+// Word"; master design row 204). With `climate:` (a zone, or the room's valves), a second line under
+// the comfort word, the word's size:
+//     Heating to 20.5°   ember, weight 500, while a device REPORTS hvac_action heating
+//     Set to 20.5°       quiet ink, at rest, or when the device reports no action
+//     (nothing)          every device off or unavailable
+// Valves with different targets give a range ("Heating to 19–21°"). The readings and the comfort word
+// do not change: the word says how the room feels, the line says what the heating does about it.
+// The row has no control; a tap opens the sheet. Without `temperature`, the numeral, the word, the wave
+// and the high and low use the mean of the devices' current_temperature (a valve reads high while it
+// heats; the sheet says "measured at the radiators").
+//
 // Configuration:
-//   temperature     required. The sensor read for the numerals, the comfort word, the low and high
+//   temperature     The sensor read for the numerals, the comfort word, the low and high. Required
+//                   unless `climate` is given
+//   climate         optional. A climate entity or a list: the room's own zone or valves. Never the
+//                   house thermostat: its target belongs to lamplight-thermostat
+//   heating_color   "r,g,b". The line while the room heats. Default the thermostat's ember
 //   humidity        optional. Omitted, the row has two readings
 //   accent          "r,g,b" | hex | rgb(). The colour of the wave and of the glow under the number. Give the accent that the room's
 //                   lamplight-light rows use (Bedroom 235,110,180). Default '90,150,245'
@@ -232,6 +248,20 @@ async function lampClimateDay(hass, id, now) {
     rows.push({ t: t, v: v });
     if (!lo || v < lo.v) lo = { v: v, t: t };
     if (!hi || v > hi.v) hi = { v: v, t: t };
+  });
+  return lo ? { lo: lo, hi: hi, rows: rows, t0: t0 } : null;
+}
+
+// The same shape as lampClimateDay, from a series of [t, v] already in the system unit (the mean of
+// a room's devices, when the room has no sensor).
+function lampClimateDayOf(series, now) {
+  const t0 = now - 24 * LAMP_CLIMATE_HOUR;
+  let lo = null, hi = null;
+  const rows = series.map(function (p) {
+    const r = { t: Math.max(t0, p[0]), v: p[1] };
+    if (!lo || r.v < lo.v) lo = { v: r.v, t: r.t };
+    if (!hi || r.v > hi.v) hi = { v: r.v, t: r.t };
+    return r;
   });
   return lo ? { lo: lo, hi: hi, rows: rows, t0: t0 } : null;
 }
@@ -493,9 +523,11 @@ class LampClimate extends HTMLElement {
 
   setConfig(config) {
     if (!config) throw new Error('no configuration');
-    if (!config.temperature) throw new Error('lamplight-climate needs a `temperature`');
+    this._climateIds = lampIdList(config.climate);
+    if (!config.temperature && !this._climateIds.length) throw new Error('lamplight-climate needs a `temperature` or `climate`');
     this._config = config;
-    this._temperature = config.temperature;
+    this._temperature = config.temperature || null;
+    this._heatRgb = lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep');
     this._humidity = config.humidity || null;
     this._accent = lampClimateTriple(lampColour(config.accent || LAMP_PALETTE.cornflower.soft, 'soft'));
     this._colors = Object.assign({}, LAMP_CLIMATE_COLORS, config.comfort_colors || {});
@@ -586,8 +618,16 @@ class LampClimate extends HTMLElement {
     // the 15px name step read as too large (household, 14 Nov 2026, 0.102.0-dev), and the 14px body
     // step still read as a little large (household, 14 Nov 2026, 0.112.0-dev).
     this._word = document.createElement('div');
-    this._word.style.cssText = 'position:relative;margin-top:10px;font-size:var(--lamplight-t-state);font-weight:500;line-height:1;white-space:nowrap';
+    this._word.style.cssText = 'position:relative;margin-top:' + (this._climateIds.length ? 8 : 10) + 'px;font-size:var(--lamplight-t-state);font-weight:500;line-height:1;white-space:nowrap';
     left.appendChild(this._word);
+    // The second line, only with `climate:` (row 204). Measured at 375px: "Heating to 20.5°" is about 85px of
+    // the 172px column, 98px on the household's phone; the row grows 3px.
+    this._heat = null;
+    if (this._climateIds.length) {
+      this._heat = document.createElement('div');
+      this._heat.style.cssText = 'position:relative;margin-top:7px;font-size:var(--lamplight-t-state);line-height:1;white-space:nowrap';
+      left.appendChild(this._heat);
+    }
     grid.appendChild(left);
 
     // ---- the right: the readings, one table
@@ -647,7 +687,7 @@ class LampClimate extends HTMLElement {
       return;
     }
     const ev = new Event('hass-more-info', { bubbles: true, composed: true });
-    ev.detail = { entityId: a.entity || this._temperature };
+    ev.detail = { entityId: a.entity || this._temperature || this._climateIds[0] };
     this.dispatchEvent(ev);
   }
 
@@ -663,7 +703,9 @@ class LampClimate extends HTMLElement {
   async _fetchDay() {
     if (!this._hass) return;
     try {
-      this._day = await lampClimateDay(this._hass, this._temperature, Date.now());
+      const now = Date.now();
+      this._day = this._temperature ? await lampClimateDay(this._hass, this._temperature, now)
+        : lampClimateDayOf(lampClimateMeanSeries(await lampClimateFetchRows(this._hass, this._climateIds, now - 24 * LAMP_CLIMATE_HOUR, now)), now);
     } catch (e) {
       // Keep the last good figures; the next tick tries again.
     }
@@ -685,11 +727,26 @@ class LampClimate extends HTMLElement {
     return isNaN(v) ? null : v;
   }
 
+  // The room's temperature: the sensor, else the mean of the devices' readings. NaN when missing.
+  _roomTempRaw() {
+    if (this._temperature) return lampEntityTemp(this._hass, this._temperature);
+    return this._room ? this._room.temperature.value : NaN;
+  }
+  _roomTemp() {
+    const v = this._roomTempRaw();
+    return isNaN(v) ? null : v;
+  }
+
   _stateKey() {
-    const t = this._hass.states[this._temperature];
+    const t = this._temperature ? this._hass.states[this._temperature] : null;
     const h = this._humidity ? this._hass.states[this._humidity] : null;
+    const self = this;
+    const dev = this._climateIds.map(function (id) {
+      const s = self._hass.states[id], a = (s && s.attributes) || {};
+      return s ? [s.state, a.hvac_action, a.temperature, a.target_temp_low, a.target_temp_high, a.current_temperature].join(',') : '-';
+    }).join(';');
     return (t ? t.state + ':' + t.last_changed : '-') + '|' +
-           (h ? h.state + ':' + h.last_changed : '-');
+           (h ? h.state + ':' + h.last_changed : '-') + '|' + dev;
   }
 
   _update() {
@@ -697,8 +754,11 @@ class LampClimate extends HTMLElement {
     const key = this._stateKey();
     if (key === this._key) return;
     this._key = key;
+    this._room = this._climateIds.length
+      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds }) : null;
     this._paintTemperature();
     this._paintComfort();
+    this._paintHeat();
     this._paintReadings();
     this._paintWave();
   }
@@ -706,7 +766,7 @@ class LampClimate extends HTMLElement {
   // The comfort state as { word, colour [r,g,b] }. Reads the raw temperature state, not `_number`'s
   // null - see the note at the top of this file.
   _comfort() {
-    const t = lampEntityTemp(this._hass, this._temperature);
+    const t = this._roomTempRaw();
     const h = this._humidity ? this._number(this._humidity) : null;
     const range = lampOptTemp('climate', this._config, 'comfort_range', this._hass);
     const k = lampClimateComfort(t, h, range, this._damp, this._dry, this._words);
@@ -714,7 +774,7 @@ class LampClimate extends HTMLElement {
   }
 
   _paintTemperature() {
-    const v = this._temp(this._temperature);
+    const v = this._roomTemp();
     const c = this._accent;
     this._tWrap.innerHTML = '';
     const num = document.createElement('div');
@@ -741,9 +801,20 @@ class LampClimate extends HTMLElement {
     this._word.style.color = lampClimateRgb(k.colour);
   }
 
+  // The second line: what the room's heating does now, as the devices report it.
+  _paintHeat() {
+    if (!this._heat) return;
+    const l = this._room ? lampClimateHeatLine(this._room) : null;
+    this._heat.style.display = l ? '' : 'none';
+    if (!l) { this._heat.textContent = ''; return; }
+    this._heat.textContent = l.text;
+    this._heat.style.color = l.heating ? 'rgb(' + this._heatRgb + ')' : 'var(--lamplight-ink-quiet)';
+    this._heat.style.fontWeight = l.heating ? '500' : '400';
+  }
+
   // The low and the high, with a new reading taken in.
   _extremes() {
-    const v = this._temp(this._temperature), now = Date.now();
+    const v = this._roomTemp(), now = Date.now();
     let lo = this._day ? Object.assign({}, this._day.lo) : null;
     let hi = this._day ? Object.assign({}, this._day.hi) : null;
     if (v !== null) {
@@ -792,7 +863,7 @@ class LampClimate extends HTMLElement {
     const round = pb !== null && Math.abs(pb - this._card.getBoundingClientRect().bottom) < 3;
     lampClimateWave(cv, {
       w: w, h: LAMP_CLIMATE_WAVE_H, dpr: window.devicePixelRatio || 1,
-      values: lampClimateWaveValues(this._day, Date.now(), this._temp(this._temperature)),
+      values: lampClimateWaveValues(this._day, Date.now(), this._roomTemp()),
       accent: this._accent, round: round,
       minSpan: lampTempDeltaTo(LAMP_CLIMATE_WAVE_MIN_SPAN, '°C', lampSysTempUnit(this._hass))
     });
