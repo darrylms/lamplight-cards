@@ -42,8 +42,33 @@
 // `graph` is optional: another household can still put a mini-graph-card slot at the foot of the
 // sheet, with its night bands and day strip. Lamplight does not reimplement the sparkline.
 //
+// A ROOM'S OWN HEATING (4 Dec 2026, design-docs/heating_rooms_options.html rev 4, sheet option A "The
+// Stepper", option C "The Dial, If You Want It"; master design rows 204 and 205). With `climate:` (the
+// room's zone or valves):
+//   Heating        between Now and How it's been. The eyebrow says "heating now" in ember while a
+//                  device REPORTS heating. The state ("Heating to 20.5°" in ember, "Set to 20.5°" at
+//                  rest) and the target between two 44px buttons. A press moves one step (the largest
+//                  step of the valves, else 0.5°); the card sends `send_delay_ms` after the last press,
+//                  to every active valve (lampClimateRoomSetCalls). `control: dial` puts the #heating
+//                  dial here in place of the buttons (lamplight-thermostat-detail with `climate`)
+//   the chart      the target as a dashed step line in white 42%, "set 20.5°" where the day's step
+//                  begins, and each spell a device reported heating as an ember strip along the foot
+//   Radiators      only with more than one device, after the nights line: a dot (ember while that valve
+//                  heats), the name, the valve's own reading and its target. "battery low" beside the
+//                  name only at or under the batteries panel's replace_soon level (20%)
+//   Worth a look   "Window open while heating" (ember) when one of `windows` has been open
+//                  `open_window_minutes` (2) while a device heats
+// Without `temperature`, the reading, the chart and the week come from the mean of the devices'
+// current_temperature, and Now says "measured at the radiators": a valve reads high while it heats.
+// The week then comes from the devices' history (about 90 KB a device), fetched once an hour.
+//
 // Configuration:
-//   temperature     required. The same sensor as the room's lamplight-climate
+//   temperature     The same sensor as the room's lamplight-climate. Required unless `climate` is given
+//   climate         optional. The room's zone or valves: one entity, a list, or items { entity, name }
+//   windows         optional. The room's window contacts (on = open), for the window note
+//   open_window_minutes   the window note's wait. Default 2
+//   control         'stepper' (default) or 'dial'
+//   heating_color, send_delay_ms   the same keys and defaults as lamplight-thermostat
 //   humidity        optional. See above
 //   bedroom         true for a bedroom: the nights line says how many nights were cool enough for sleep
 //   sleep_max_temp  a night whose average is above this is warm for sleep. In the system unit.
@@ -299,7 +324,11 @@ function lampClimateDetailChart(o) {
   }
   const si = lampClimateDetailSmooth(vi), so = out ? lampClimateDetailSmooth(vo) : [];
   const all = si.concat(so);
-  const lo = Math.floor(Math.min.apply(null, all) - 1), hi = Math.ceil(Math.max.apply(null, all) + 1);
+  // The room's target (o.target, [t, v], NaN while every device is off) widens the scale, so that
+  // its step line is always inside the chart.
+  const tgt = o.target && o.target.length ? o.target : null;
+  const tv = tgt ? tgt.map(function (p) { return p[1]; }).filter(function (v) { return !isNaN(v); }) : [];
+  const lo = Math.floor(Math.min.apply(null, all.concat(tv)) - 1), hi = Math.ceil(Math.max.apply(null, all.concat(tv)) + 1);
   const f = function (v) { return v.toFixed(1); };
   const y = function (v) { return TOP + (hi - v) / (hi - lo) * (H - TOP - 6); };
   const tx = function (t) { return (Math.max(t, t0) - t0) / (now - t0) * PW; };
@@ -373,6 +402,30 @@ function lampClimateDetailChart(o) {
   // The weather's line ends in its name and reading, left of its dot, when there is room.
   if (out) marks += label(PW, y(so[N - 1]), 'Outside ' + lampDisplayNum(o.hass, Math.round(out[out.length - 1][1]), 0) + '°', 'left', 'rgba(255,255,255,.5)');
 
+  // The room's heating (step A3): the target as a step line, its value where the day's step begins,
+  // and an ember strip along the foot for each spell a device reported heating.
+  let heat = '';
+  if (tgt) {
+    let d = '', prev = NaN, from = -1;
+    tgt.forEach(function (p, i) {
+      const x1 = i + 1 < tgt.length ? tx(tgt[i + 1][0]) : PW;
+      if (isNaN(p[1])) { prev = NaN; return; }
+      d += (isNaN(prev) ? 'M' + f(tx(p[0])) + ' ' + f(y(p[1])) : 'V' + f(y(p[1]))) + 'H' + f(x1);
+      prev = p[1];
+    });
+    for (let i = tgt.length - 1; i >= 0 && from < 0; i--) if (!isNaN(tgt[i][1])) from = i;
+    if (d) heat += '<path d="' + d + '" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="1" stroke-dasharray="3 3"/>';
+    // No value while the room is off now: the last point is NaN.
+    if (from >= 0 && from === tgt.length - 1) {
+      const v = tgt[from][1], txt = 'set ' + lampDisplayNum(o.hass, v, Math.round(v * 10) % 10 ? 1 : 0) + '°';
+      marks += label(Math.min(tx(tgt[from][0]) + 4 + lampClimateDetailTextW(txt) / 2, PW), y(v), txt, 'up', 'rgba(255,255,255,.5)');
+    }
+  }
+  (o.spells || []).forEach(function (sp) {
+    const a = tx(sp.a), b = tx(Math.min(sp.b, now));
+    heat += '<rect x="' + f(a) + '" y="' + (H - 3) + '" width="' + f(Math.max(2, b - a)) + '" height="3" rx="1.5" fill="rgb(' + (o.heat || '232,88,72') + ')" fill-opacity=".85"/>';
+  });
+
   return '<svg width="' + W + '" height="' + (H + 16) + '" style="display:block;overflow:visible"><defs>' +
     '<linearGradient id="cd-spec" gradientUnits="userSpaceOnUse" x1="0" y1="' + f(y(bandTop)) + '" x2="0" y2="' + f(y(bandBot)) + '">' + stops + '</linearGradient>' +
     '<linearGradient id="cd-depth" gradientUnits="userSpaceOnUse" x1="0" y1="' + f(y(bandTop)) + '" x2="0" y2="' + f(y(bandBot)) + '">' +
@@ -380,7 +433,7 @@ function lampClimateDetailChart(o) {
     '<stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient>' +
     '<mask id="cd-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + H + '">' +
     '<rect width="' + W + '" height="' + H + '" fill="url(#cd-depth)"/></mask></defs>' + g +
-    '<path d="' + band + '" fill="url(#cd-spec)" mask="url(#cd-mask)"/>' +
+    '<path d="' + band + '" fill="url(#cd-spec)" mask="url(#cd-mask)"/>' + heat +
     (out ? '<path d="' + path(so) + '" fill="none" stroke="rgba(255,255,255,.34)" stroke-width="1.2" stroke-dasharray="1.5 3" stroke-linecap="round"/>' : '') +
     '<path d="' + path(si) + '" fill="none" stroke="' + line + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
     '<circle cx="' + f(PW) + '" cy="' + f(y(si[N - 1])) + '" r="3.5" fill="' + line + '"/>' +
@@ -406,6 +459,25 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-look::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 2px 2px 0;background:var(--k)}' +
   '.cd-look b{display:block;font-size:var(--lamplight-t-name);font-weight:500;color:var(--lamplight-ink-strong);margin-bottom:3px}' +
   '.cd-look span{display:block;font-size:var(--lamplight-t-body);line-height:1.45;color:var(--lamplight-ink-mid)}' +
+  '.cd-eb .cd-hot{color:var(--k);font-weight:500}' +
+  '.cd-heat{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 2px}' +
+  '.cd-heat-st{min-width:0;line-height:1.25}' +
+  '.cd-heat-st b{display:block;font-size:var(--lamplight-t-name);font-weight:500;white-space:nowrap}' +
+  '.cd-heat-st span{display:block;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet)}' +
+  '.cd-step{display:flex;align-items:center;gap:6px;flex:none;user-select:none;-webkit-user-select:none}' +
+  '.cd-btn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);' +
+    'color:var(--lamplight-ink-strong);font:300 24px/1 var(--primary-font-family, Roboto, sans-serif);display:flex;align-items:center;' +
+    'justify-content:center;cursor:pointer;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
+  '.cd-btn:active{background:rgba(255,255,255,.12)}' +
+  '.cd-btn[disabled]{opacity:.35;cursor:default}' +
+  '.cd-val{min-width:66px;text-align:center;font-size:var(--lamplight-t-title);font-weight:300;letter-spacing:-.02em;line-height:1;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums}' +
+  '.cd-val i{font-style:normal;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft);vertical-align:top;margin-left:1px}' +
+  '.cd-rad{display:grid;grid-template-columns:8px 1fr auto;align-items:center;gap:10px;min-height:40px;padding:0 2px}' +
+  '.cd-rad i{width:6px;height:6px;border-radius:50%;display:block}' +
+  '.cd-rad .nm{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '.cd-rad .nm em{font-style:normal;margin-left:8px;font-size:var(--lamplight-t-caption)}' +
+  '.cd-rad .vv{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums;white-space:nowrap}' +
+  '.cd-rad .vv b{font-weight:400;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);margin-left:6px}' +
   '.cd-graph-wrap{position:relative;margin-top:4px}' +
   '.cd-bands{position:absolute;inset:0;width:100%;height:100%;z-index:0}' +
   '.cd-child{position:relative;z-index:1;display:block}' +
@@ -421,9 +493,20 @@ class LampClimateDetail extends HTMLElement {
 
   setConfig(config) {
     if (!config) throw new Error('no configuration');
-    if (!config.temperature) throw new Error('lamplight-climate-detail needs a `temperature`');
+    this._climateIds = lampIdList(config.climate);
+    if (!config.temperature && !this._climateIds.length) throw new Error('lamplight-climate-detail needs a `temperature` or `climate`');
     this._config = config;
-    this._temperature = config.temperature;
+    this._temperature = config.temperature || null;
+    // The room's own heating (step A3).
+    this._names = lampIdNames(config.climate);
+    this._windows = lampIdList(config.windows);
+    this._winMin = lampOpt('climate-detail', config, 'open_window_minutes');
+    this._dialMode = this._climateIds.length > 0 && lampOpt('climate-detail', config, 'control') === 'dial';
+    this._heatRgb = lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep');
+    this._delay = lampOpt('thermostat', config, 'send_delay_ms');
+    this._pending = null;
+    this._room = null;
+    this._devWeek = null;
     this._humidity = config.humidity || null;
     this._graph = config.graph || null;
     this._outside = config.outside || null;
@@ -442,12 +525,17 @@ class LampClimateDetail extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     if (this._child) this._child.hass = hass;
+    if (this._dialEl) this._dialEl.hass = hass;
     if (first) this._startStats();
     this._update();
   }
 
   connectedCallback() { if (this._hass) this._startStats(); }
-  disconnectedCallback() { this._stopStats(); }
+  disconnectedCallback() {
+    this._stopStats();
+    // A target that waits is sent now: closing the sheet must not lose it.
+    if (this._timer) { clearTimeout(this._timer); this._timer = null; this._send(); }
+  }
 
   getCardSize() { return this._graph ? 7 : 5; }
 
@@ -475,6 +563,29 @@ class LampClimateDetail extends HTMLElement {
 
     this._heroEl = document.createElement('div');
     sheet.appendChild(this._heroEl);
+    // ---- the room's own heating, between Now and How it's been
+    this._heatEl = null;
+    this._dialEl = null;
+    if (this._climateIds.length) {
+      this._heatEl = document.createElement('div');
+      this._heatEl.style.setProperty('--k', 'rgb(' + this._heatRgb + ')');
+      this._heatEl.innerHTML = '<div class="cd-eb">Heating<span class="cd-hot" data-hot></span></div>';
+      if (this._dialMode) {
+        const c = this._config, dial = document.createElement('lamplight-thermostat-detail');
+        dial.setConfig({ climate: c.climate, temperature: this._temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
+        this._heatEl.appendChild(dial);
+        this._dialEl = dial;
+      } else {
+        const row = document.createElement('div');
+        row.className = 'cd-heat';
+        row.innerHTML = '<div class="cd-heat-st"><b data-st></b><span data-sub></span></div>' +
+          '<div class="cd-step"><button class="cd-btn" data-n="-1" aria-label="Lower">−</button>' +
+          '<div class="cd-val" data-val></div><button class="cd-btn" data-n="1" aria-label="Raise">+</button></div>';
+        this._heatEl.appendChild(row);
+        this._wireStepper(row);
+      }
+      sheet.appendChild(this._heatEl);
+    }
     // ---- how it's been. A ResizeObserver draws it: the sheet opens hidden, with no width.
     this._ioEl = document.createElement('div');
     sheet.appendChild(this._ioEl);
@@ -485,7 +596,14 @@ class LampClimateDetail extends HTMLElement {
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
     });
     this._ro.observe(this._ioEl);
+    // The nights line, the radiators, then Worth a look.
     this._sectionsEl = document.createElement('div');
+    this._sleepEl = document.createElement('div');
+    this._radEl = document.createElement('div');
+    this._looksEl = document.createElement('div');
+    this._sectionsEl.appendChild(this._sleepEl);
+    this._sectionsEl.appendChild(this._radEl);
+    this._sectionsEl.appendChild(this._looksEl);
     sheet.appendChild(this._sectionsEl);
 
     // ---- the optional graph slot, at the foot
@@ -533,17 +651,20 @@ class LampClimateDetail extends HTMLElement {
   // "than usual" needs the 168 hours before the last 24 as well.
   async _fetchStats() {
     if (!this._hass) return;
-    const ids = [this._temperature];
+    const ids = this._temperature ? [this._temperature] : [];
     if (this._humidity) ids.push(this._humidity);
     const now = Date.now();
     try {
-      const st = await this._hass.connection.sendMessagePromise({
+      const st = ids.length ? await this._hass.connection.sendMessagePromise({
         type: 'recorder/statistics_during_period', period: 'hour', types: ['mean', 'min', 'max'],
         statistic_ids: ids, start_time: new Date(now - 194 * LAMP_CLIMATE_DETAIL_HOUR).toISOString(),
         end_time: new Date(now).toISOString()
-      });
-      this._setStats(lampClimateDetailRows(st[this._temperature], now, 192, this._unitConv(this._temperature)),
-        this._humidity ? lampClimateDetailRows(st[this._humidity], now) : [], now);
+      }) : {};
+      // A climate entity has no long-term statistics: with no room sensor, the hours come from the
+      // devices' history.
+      const tRows = this._temperature ? lampClimateDetailRows(st[this._temperature], now, 192, this._unitConv(this._temperature))
+        : await this._deviceHours(now);
+      this._setStats(tRows, this._humidity ? lampClimateDetailRows(st[this._humidity], now) : [], now);
       this._paintBandsAndStrip();
     } catch (e) {
       // Keep the last good statistics; the next tick tries again.
@@ -551,17 +672,40 @@ class LampClimateDetail extends HTMLElement {
     this._fetchDay();
   }
 
-  // The last 24 hours of the room and the weather, as recorded: one query.
+  // The hourly rows (the shape of lampClimateDetailRows) of the mean of the devices' readings, 194
+  // hours, from their history. Fetched again after an hour, not every five minutes: about 90 KB a device.
+  async _deviceHours(now) {
+    if (this._devWeek && now - this._devWeek.at < LAMP_CLIMATE_DETAIL_HOUR) return this._devWeek.rows;
+    const t0 = now - 194 * LAMP_CLIMATE_DETAIL_HOUR;
+    const pts = lampClimateMeanSeries(await lampClimateFetchRows(this._hass, this._climateIds, t0, now));
+    const rows = [];
+    // Twelve samples an hour, each the reading held at that time.
+    for (let h = Math.floor(t0 / LAMP_CLIMATE_DETAIL_HOUR) * LAMP_CLIMATE_DETAIL_HOUR; pts.length && h < now; h += LAMP_CLIMATE_DETAIL_HOUR) {
+      const v = [];
+      for (let k = 0; k < 12; k++) {
+        const t = h + k * 300000;
+        if (t >= pts[0][0] && t <= now) v.push(lampClimateDetailAt(pts, t));
+      }
+      if (!v.length) continue;
+      rows.push({ t: h, mean: v.reduce(function (a, b) { return a + b; }, 0) / v.length,
+        min: Math.min.apply(null, v), max: Math.max.apply(null, v) });
+    }
+    this._devWeek = { at: now, rows: rows };
+    return rows;
+  }
+
+  // The last 24 hours of the room and the weather, as recorded: one query, and one more for the
+  // room's devices.
   async _fetchDay() {
-    const ids = [this._temperature];
+    const ids = this._temperature ? [this._temperature] : [];
     if (this._outside) ids.push(this._outside);
     const self = this;
     const now = Date.now(), t0 = now - 24 * LAMP_CLIMATE_DETAIL_HOUR;
     try {
-      const r = await this._hass.connection.sendMessagePromise({
+      const r = ids.length ? await this._hass.connection.sendMessagePromise({
         type: 'history/history_during_period', start_time: new Date(t0).toISOString(),
         end_time: new Date(now).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true
-      });
+      }) : {};
       const rows = function (id) {
         if (!id) return null;
         const conv = self._unitConv(id);
@@ -571,7 +715,13 @@ class LampClimateDetail extends HTMLElement {
         }).filter(function (p) { return !isNaN(p[1]); });
         return pts.length ? pts : null;
       };
-      this._daySeries = { now: now, pin: rows(this._temperature), pout: rows(this._outside) };
+      let dev = null;
+      if (this._climateIds.length) {
+        const dr = await lampClimateFetchRows(this._hass, this._climateIds, t0, now);
+        const mean = lampClimateMeanSeries(dr);
+        dev = { target: lampClimateTargetSeries(dr), spells: lampClimateHeatSpells(dr, now), mean: mean.length ? mean : null };
+      }
+      this._daySeries = { now: now, pin: this._temperature ? rows(this._temperature) : dev && dev.mean, pout: rows(this._outside), dev: dev };
     } catch (e) {
       // Keep the last good series; the next tick tries again.
     }
@@ -622,8 +772,22 @@ class LampClimateDetail extends HTMLElement {
 
   _update() {
     if (!this._hass || !this._body) return;
+    this._room = this._climateIds.length
+      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds }) : null;
+    // The devices have the new target: the wait is over.
+    const p = this._pending, t = this._room && this._room.target;
+    if (p && p.sent && t && t.kind === 'one' && t.value === p.v) this._pending = null;
     this._paintHero();
+    this._paintHeat();
     this._paintIO();
+    this._paintRadiators();
+    this._paintLooks();
+  }
+
+  // The room's temperature: the sensor, else the mean of the devices. NaN when missing.
+  _roomTempRaw() {
+    if (this._temperature) return lampEntityTemp(this._hass, this._temperature);
+    return this._room ? this._room.temperature.value : NaN;
   }
 
   // Now: the reading, the comfort word, the humidity. Reads the raw state for the comfort word, not
@@ -631,13 +795,17 @@ class LampClimateDetail extends HTMLElement {
   // "Comfortable", the same quirk lamplight-climate keeps. The word takes the humidity into account
   // by lamplight-climate's rule (lampClimateComfort).
   _paintHero() {
-    const tRaw = lampEntityTemp(this._hass, this._temperature);
-    const tVal = this._temp(this._temperature);
-    const hVal = this._humidity ? this._number(this._humidity) : null;
+    const tRaw = this._roomTempRaw();
+    const tVal = isNaN(tRaw) ? null : tRaw;
+    const room = this._room;
+    const hVal = this._humidity ? this._number(this._humidity)
+      : room && room.humidity.source === 'device' && !isNaN(room.humidity.value) ? room.humidity.value : null;
+    // A valve reads high while it heats: say where the reading comes from.
+    const where = room && room.temperature.source === 'device' ? '<span>measured at the radiators</span>' : '';
     const range = lampOptTemp('climate-detail', this._config, 'comfort_range', this._hass);
     const word = lampClimateComfort(tRaw, hVal, range, this._damp, this._dry, this._words).word;
     const html = '<div class="cd-now"><div class="cd-big">' + (tVal === null ? '--' : lampDisplayNum(this._hass, tVal, 1)) + '<span>°</span></div>' +
-      '<div class="cd-feel"><b>' + lampEsc(word) + '</b>' + (hVal !== null ? '<span>' + Math.round(hVal) + '% humidity</span>' : '') + '</div></div>';
+      '<div class="cd-feel"><b>' + lampEsc(word) + '</b>' + (hVal !== null ? '<span>' + Math.round(hVal) + '% humidity</span>' : '') + where + '</div></div>';
     if (html !== this._heroHtml) { this._heroHtml = html; this._heroEl.innerHTML = html; }
   }
 
@@ -645,7 +813,7 @@ class LampClimateDetail extends HTMLElement {
   _paintIO() {
     const ds = this._daySeries, W = this._ioW;
     if (!ds || !ds.pin || !W) { this._ioEl.innerHTML = ''; this._ioKey = null; return; }
-    const tin = this._temp(this._temperature), tout = this._outside ? this._temp(this._outside) : null;
+    const tr = this._roomTempRaw(), tin = isNaN(tr) ? null : tr, tout = this._outside ? this._temp(this._outside) : null;
     const now = Date.now();
     // hass is set on every state change in the house; draw again only when this chart would change.
     const k = [tin, tout, ds.now, W, Math.floor(now / 60000)].join('|');
@@ -655,25 +823,148 @@ class LampClimateDetail extends HTMLElement {
     const pin = ds.pin.concat(tin !== null ? [[now, tin]] : []);
     const pout = ds.pout ? ds.pout.concat(tout !== null ? [[now, tout]] : []) : null;
     this._ioEl.innerHTML = '<div class="cd-eb">How it’s been<span>last 24 hours</span></div>' +
-      '<div class="cd-io-chart">' + lampClimateDetailChart({ W: W - 4, pin: pin, pout: pout, now: now, line: this._line, night: this._night, hass: this._hass }) + '</div>';
+      '<div class="cd-io-chart">' + lampClimateDetailChart({ W: W - 4, pin: pin, pout: pout, now: now, line: this._line, night: this._night, hass: this._hass,
+        target: ds.dev ? ds.dev.target : null, spells: ds.dev ? ds.dev.spells : null, heat: this._heatRgb }) + '</div>';
   }
 
   // The nights line, and Worth a look when there is something to say.
   _paintSections() {
     const s = this._stats;
-    if (!s) { this._sectionsEl.innerHTML = ''; return; }
+    if (!s) { this._sleepEl.innerHTML = ''; this._paintLooks(); return; }
     const sleepMax = typeof this._config.sleep_max_temp === 'number' ? this._config.sleep_max_temp
       : lampOptTemp('climate-detail', {}, 'sleep_max_temp', this._hass);
     const sleep = lampClimateDetailSleepSay(s.nights, this._sleep, sleepMax, this._hass);
-    let html = sleep ? '<p class="cd-sleep"><svg viewBox="-7 -7 14 14" width="13" height="13" aria-hidden="true"><path d="' +
+    this._sleepEl.innerHTML = sleep ? '<p class="cd-sleep"><svg viewBox="-7 -7 14 14" width="13" height="13" aria-hidden="true"><path d="' +
       LAMP_CLIMATE_DETAIL_MOON + '" fill="rgba(255,255,255,.56)"/></svg><span><b>' + lampEsc(sleep) + '</b></span></p>' : '';
-    if (s.looks.length) {
-      html += '<div class="cd-eb">Worth a look</div>' + s.looks.map(function (l) {
-        const k = LAMP_CLIMATE_DETAIL_LOOK[l.kind], col = typeof k === 'number' ? lampComfortColour(k) : k;
-        return '<div class="cd-look" style="--k:rgb(' + col + ')"><b>' + lampEsc(l.head) + '</b><span>' + lampEsc(l.line) + '</span></div>';
-      }).join('');
-    }
-    this._sectionsEl.innerHTML = html;
+    this._paintLooks();
+  }
+
+  // Worth a look: the notes of the week, then the window note, which can start at any minute.
+  _paintLooks() {
+    const looks = this._stats ? this._stats.looks.slice() : [];
+    const w = this._windowLook();
+    if (w) looks.push(w);
+    const heat = this._heatRgb;
+    const html = looks.length ? '<div class="cd-eb">Worth a look</div>' + looks.map(function (l) {
+      const k = l.kind === 'window' ? heat : LAMP_CLIMATE_DETAIL_LOOK[l.kind], col = typeof k === 'number' ? lampComfortColour(k) : k;
+      return '<div class="cd-look" style="--k:rgb(' + col + ')"><b>' + lampEsc(l.head) + '</b><span>' + lampEsc(l.line) + '</span></div>';
+    }).join('') : '';
+    if (html !== this._looksHtml) { this._looksHtml = html; this._looksEl.innerHTML = html; }
+  }
+
+  // "Window open while heating", or null.
+  _windowLook() {
+    const room = this._room;
+    if (!room || !this._windows.length) return null;
+    const now = Date.now(), n = lampClimateWindowNote(this._hass, this._windows, room, this._winMin, now);
+    if (!n) return null;
+    const min = Math.floor((now - n.since) / 60000), hr = Math.floor(min / 60);
+    const long = min < 60 ? min + (min === 1 ? ' minute' : ' minutes') : hr + (hr === 1 ? ' hour' : ' hours');
+    const all = room.devices.length, on = room.heating_ids.length;
+    const who = all < 2 ? 'the heating is on' : on === all ? (all === 2 ? 'both radiators are on' : 'all the radiators are on')
+      : on === 1 ? 'one radiator is on' : on + ' radiators are on';
+    return { kind: 'window', head: 'Window open while heating',
+      line: lampEntityName(this._hass, n.id) + ' has been open ' + long + ', and ' + who + '.' };
+  }
+
+  // ---- the room's own heating ------------------------------------------------
+
+  _wireStepper(row) {
+    const self = this;
+    row.querySelectorAll('.cd-btn').forEach(function (b) {
+      const n = Number(b.dataset.n);
+      let hold = null;
+      const stop = function () { clearTimeout(hold); hold = null; };
+      // One step a tap; held, one step every 140 ms after 450 ms (the dial's buttons).
+      b.addEventListener('pointerdown', function (e) {
+        if (b.disabled) return;
+        e.preventDefault();
+        self._nudge(n);
+        hold = setTimeout(function rep() { self._nudge(n); hold = setTimeout(rep, 140); }, 450);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, stop); });
+      b.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self._nudge(n); }
+      });
+    });
+  }
+
+  _live() {
+    const c = this._ctl;
+    return !!c && c.ok && c.kind === 'single';
+  }
+
+  _nudge(n) {
+    if (!this._live()) return;
+    this._want((this._pending ? this._pending.v : this._ctl.target) + n * this._ctl.step);
+  }
+
+  // A new target: show it at once, send it when the presses stop.
+  _want(v) {
+    const x = lampClimateSnap(this._ctl, v);
+    if (this._pending && !this._pending.sent && this._pending.v === x) return;
+    this._pending = { v: x, sent: false };
+    clearTimeout(this._timer);
+    const self = this;
+    this._timer = setTimeout(function () { self._timer = null; self._send(); }, this._delay);
+    this._paintHeat();
+  }
+
+  _send() {
+    const p = this._pending, room = this._room;
+    if (!p || p.sent || !this._hass || !room) return;
+    p.sent = true;
+    // Valves with different targets get the value even when it is their mean.
+    if (p.v === this._ctl.target && room.target.kind !== 'mixed') { this._pending = null; this._paintHeat(); return; }
+    const h = this._hass;
+    lampClimateRoomSetCalls(room, p.v).forEach(function (c) { if (c) h.callService(c.domain, c.service, c.data); });
+    // If the devices do not report the new target in 5 s, the stepper goes back to what they report.
+    const self = this;
+    setTimeout(function () { if (self._pending === p) { self._pending = null; self._paintHeat(); } }, 5000);
+  }
+
+  // The eyebrow, the state and the stepper. The state is what the devices report: while a new target
+  // waits, only the number changes.
+  _paintHeat() {
+    const el = this._heatEl, room = this._room;
+    if (!el || !room) return;
+    const hot = el.querySelector('[data-hot]');
+    hot.textContent = room.heating === true ? 'heating now' : '';
+    if (this._dialMode) return;
+    const line = lampClimateHeatLine(room), ctl = lampClimateRoomControl(room);
+    this._ctl = ctl;
+    const st = el.querySelector('[data-st]'), sub = el.querySelector('[data-sub]'), val = el.querySelector('[data-val]');
+    const anyOk = room.devices.some(function (d) { return d.ok; });
+    st.textContent = line ? line.text : room.target.kind === 'off' ? 'Off' : anyOk ? 'No target' : 'Not answering';
+    st.style.color = line && line.heating ? 'rgb(' + this._heatRgb + ')' : 'var(--lamplight-ink-soft)';
+    const n = room.devices.length;
+    sub.textContent = n > 1 ? (['', '', 'two', 'three', 'four', 'five', 'six'][n] || n) + ' radiators' : '';
+    const live = this._live(), hass = this._hass;
+    const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
+    val.innerHTML = live ? fmt(this._pending ? this._pending.v : ctl.target) + '<i>°</i>'
+      : ctl.kind === 'range' ? fmt(ctl.low) + '–' + fmt(ctl.high) + '<i>°</i>' : '—';
+    el.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = !live; });
+  }
+
+  // Radiators: only with more than one device. Each valve's own reading and target, and its battery
+  // only when it is low.
+  _paintRadiators() {
+    const room = this._room;
+    if (!room || room.devices.length < 2) { if (this._radHtml) { this._radHtml = ''; this._radEl.innerHTML = ''; } return; }
+    const hass = this._hass, names = this._names, heat = this._heatRgb;
+    const low = lampDefault('batteries', 'thresholds').replace_soon, alert = LAMP_MEANINGS.battery.alert;
+    const one = function (v) { return lampDisplayNum(hass, v, Math.round(v * 10) % 10 ? 1 : 0); };
+    const html = '<div class="cd-eb">Radiators</div>' + room.devices.map(function (d) {
+      const name = lampEntityName(hass, d.id, names[d.id]);
+      const bat = lampClimateValveBattery(hass, d.id);
+      const dot = d.heating === true ? 'rgb(' + heat + ');box-shadow:0 0 6px rgba(' + heat + ',.8)' : 'rgba(255,255,255,.25)';
+      const set = !d.ok ? 'not answering' : d.mode === 'off' ? 'off' : d.kind === 'single' ? 'set ' + one(d.target) + '°'
+        : d.kind === 'range' ? 'set ' + one(d.low) + '–' + one(d.high) + '°' : '';
+      return '<div class="cd-rad"><i style="background:' + dot + '"></i><div class="nm">' + lampEsc(name) +
+        (bat !== null && bat <= low ? '<em style="color:rgb(' + alert + ')">battery low</em>' : '') + '</div>' +
+        '<div class="vv">' + (isNaN(d.current) ? '—' : lampDisplayNum(hass, d.current, 1) + '°') + (set ? '<b>' + set + '</b>' : '') + '</div></div>';
+    }).join('');
+    if (html !== this._radHtml) { this._radHtml = html; this._radEl.innerHTML = html; }
   }
 
   // ---- the optional graph slot -------------------------------------------------
