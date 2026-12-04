@@ -37,7 +37,12 @@ valve is off, the line goes away.
 
 The comfort word doesn't change. It still tells you how the room feels, and the new line tells you what
 the heating is doing about it. Two valves set to different targets show both ends, like "Heating to
-19–21°". You change the target in the room's popup, so a tap on the row still opens that.
+19–21°".
+
+<p align="center">
+  <img src="../images/climate-heating.png" alt="A Climate row with a second line under Comfortable that reads Heating to 20.5° in ember" width="375">
+</p>
+ You change the target in the room's popup, so a tap on the row still opens that.
 
 ```yaml
 - type: custom:lamplight-climate
@@ -158,6 +163,13 @@ heats, its own reading and its target. This is handy when a room won't warm up: 
 Add the room's window sensors with `windows` and you'll get a "Window open while heating" note when a
 window has been open for 2 minutes while the heating is on. You can change the wait with
 `open_window_minutes`.
+
+The study below has two radiators. One is heating, the one by the door has a low battery, and the
+window has been open for six minutes.
+
+<p align="center">
+  <img src="../images/climate-heating-popup.png" alt="A study's climate popup with a Heating section showing Heating to 20.5° between minus and plus buttons, a chart with a dashed target line and ember heating marks, a Radiators list where By the door shows battery low, and a Window open while heating note" width="375">
+</p>
 
 The picture at the top of the popup is made from the room. Below 20.5° (69° F) it's a frost crystal, which
 grows as the room cools. From 20.5° it's a sun, which grows and turns from pale yellow to amber as
