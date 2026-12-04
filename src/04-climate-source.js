@@ -378,3 +378,174 @@ function lampClimateModeCall(device, mode) {
   if (!device || !device.ok || device.modes.indexOf(mode) < 0) return null;
   return { domain: 'climate', service: 'set_hvac_mode', data: { entity_id: device.id, hvac_mode: mode } };
 }
+
+// ---- Room heating: the row's second line, the sheet's control and chart (phase 14 step A3) ----
+// The decision: design-docs/heating_rooms_options.html rev 4, 4 Dec 2026 (master design rows 204
+// and 205). Row option 3 "A Second Word", sheet option A "The Stepper", option C "The Dial" with
+// `control: dial`.
+
+// A target as the cards write it: one decimal only when it has one (20.5, 20). The degree sign is
+// the caller's.
+function lampClimateTargetText(v) {
+  return isNaN(v) ? '—' : String(Math.round(v * 10) / 10);
+}
+
+// The row's second line and the sheet's state, from a room model. null when the room says nothing
+// about heating: no device with a target, or every device off or unavailable.
+//   heating   true only when a device reports hvac_action heating (never worked out)
+//   value     "20.5" for one target, "19–21" for targets that differ or a range
+//   text      "Heating to 20.5°" or "Set to 20.5°"
+function lampClimateHeatLine(room) {
+  const t = room && room.target;
+  if (!t || t.kind === 'none' || t.kind === 'off') return null;
+  const value = t.kind === 'one' ? lampClimateTargetText(t.value)
+    : lampClimateTargetText(t.low) + '–' + lampClimateTargetText(t.high);
+  const heating = room.heating === true;
+  return { heating: heating, value: value, text: (heating ? 'Heating to ' : 'Set to ') + value + '°' };
+}
+
+// One record that the stepper and the dial can drive for a whole room, shaped as a device record
+// (lampClimateDevice) so that lampClimateSnap works on it.
+//   kind     'single' when the active devices have one target, or targets that differ (the first
+//            press brings them to one value); 'range' or 'none' otherwise
+//   target   the one target; for targets that differ, the mean, snapped
+//   step     the largest step of the active devices, so that each device can take the value
+//   min,max  the range that every active device accepts
+function lampClimateRoomControl(room) {
+  const active = room.devices.filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; });
+  const t = room.target;
+  const base = { id: active.length ? active[0].id : null, ok: active.length > 0, mode: active.length ? 'heat' : 'off',
+    current: room.temperature.value, low: t.low, high: t.high };
+  if (!active.length || t.kind === 'range' || t.kind === 'none' || t.kind === 'off') {
+    return Object.assign(base, { kind: t.kind === 'range' ? 'range' : 'none', target: NaN, step: 0.5, min: NaN, max: NaN });
+  }
+  const finite = function (a) { return a.filter(function (x) { return !isNaN(x); }); };
+  const mins = finite(active.map(function (d) { return d.min; })), maxs = finite(active.map(function (d) { return d.max; }));
+  const rec = Object.assign(base, {
+    kind: 'single',
+    step: Math.max.apply(null, active.map(function (d) { return d.step; })),
+    min: mins.length ? Math.max.apply(null, mins) : NaN,
+    max: maxs.length ? Math.min.apply(null, maxs) : NaN
+  });
+  rec.target = t.kind === 'one' ? t.value : lampClimateSnap(rec, lampMean(active.map(function (d) { return d.target; })));
+  return rec;
+}
+
+// The 24 hours (or more) of each device, from history/history_during_period with attributes.
+// `raw` is the reply: { id: [ { s, a, lu } ... ] } (minimal_response keeps the attributes of each row).
+// Each row: { t, mode, action, target, current }, temperatures in the system unit. The first row is
+// the state at the window's start; its time is clamped to t0.
+function lampClimateHistoryRows(hass, raw, ids, t0) {
+  const out = {};
+  ids.forEach(function (id) {
+    const st = hass.states && hass.states[id];
+    let last = {};
+    out[id] = (raw && raw[id] || []).map(function (e) {
+      // A row whose attributes did not change can come without them: keep the last ones.
+      const a = e.a || e.attributes || last;
+      last = a;
+      const conv = function (k) {
+        const v = lampFinite(a[k]);
+        return isNaN(v) ? NaN : lampAttrTemp(hass, st || { attributes: a }, v);
+      };
+      const s = e.s !== undefined ? e.s : e.state;
+      return {
+        t: Math.max(t0, e.lu ? e.lu * 1000 : Date.parse(e.last_updated || e.last_changed)),
+        mode: s === 'unavailable' || s === 'unknown' ? null : s,
+        action: typeof a.hvac_action === 'string' && a.hvac_action ? a.hvac_action : null,
+        target: s === 'off' ? NaN : conv('temperature'),
+        current: conv('current_temperature')
+      };
+    });
+  });
+  return out;
+}
+
+// A series of [t, value] from the devices' rows: at each change, f(the last row of each device).
+// f returns a number or NaN; NaN leaves a gap (no point).
+function lampClimateCombine(rows, f) {
+  const ids = Object.keys(rows), last = {}, all = [];
+  ids.forEach(function (id) { rows[id].forEach(function (r) { all.push({ id: id, r: r }); }); });
+  all.sort(function (a, b) { return a.r.t - b.r.t; });
+  const out = [];
+  all.forEach(function (e) {
+    last[e.id] = e.r;
+    const v = f(ids.map(function (id) { return last[id]; }).filter(Boolean));
+    if (out.length && out[out.length - 1][0] === e.r.t) out[out.length - 1][1] = v;
+    else out.push([e.r.t, v]);
+  });
+  return out;
+}
+
+// The room's temperature from its devices: the mean of their readings.
+function lampClimateMeanSeries(rows) {
+  return lampClimateCombine(rows, function (list) { return lampMean(list.map(function (r) { return r.current; })); })
+    .filter(function (p) { return !isNaN(p[1]); });
+}
+
+// The room's target over time, for the chart's step line: the mean of the active targets, or NaN
+// while every device is off. Points that repeat the value before are dropped.
+function lampClimateTargetSeries(rows) {
+  const s = lampClimateCombine(rows, function (list) { return lampMean(list.map(function (r) { return r.target; })); });
+  return s.filter(function (p, i) { return i === 0 || !(p[1] === s[i - 1][1] || (isNaN(p[1]) && isNaN(s[i - 1][1]))); });
+}
+
+// The spells when one device or more reported heating: [{ a, b }], b capped at now.
+function lampClimateHeatSpells(rows, now) {
+  const s = lampClimateCombine(rows, function (list) {
+    return list.some(function (r) { return LAMP_HEAT_ACTIONS.indexOf(r.action) >= 0; }) ? 1 : 0;
+  });
+  const out = [];
+  let open = null;
+  s.forEach(function (p) {
+    if (p[1] === 1 && open === null) open = p[0];
+    if (p[1] === 0 && open !== null) { out.push({ a: open, b: p[0] }); open = null; }
+  });
+  if (open !== null) out.push({ a: open, b: now });
+  return out.filter(function (x) { return x.b > x.a; });
+}
+
+// A valve's own battery, found through its device in the entity registry (hass.entities). Its
+// percentage, or null when the device has no battery sensor. A battery binary_sensor gives 0 when
+// it says low, 100 when it does not.
+function lampClimateValveBattery(hass, id) {
+  const reg = hass && hass.entities;
+  const me = reg && reg[id];
+  if (!me || !me.device_id) return null;
+  let pct = null;
+  Object.keys(reg).forEach(function (eid) {
+    if (pct !== null || eid === id || reg[eid].device_id !== me.device_id) return;
+    const s = hass.states[eid];
+    if (!s || lampNoState(s) || !s.attributes || s.attributes.device_class !== 'battery') return;
+    if (eid.indexOf('sensor.') === 0) { const v = lampFinite(s.state); if (!isNaN(v)) pct = v; }
+    else if (eid.indexOf('binary_sensor.') === 0) pct = s.state === 'on' ? 0 : 100;
+  });
+  return pct;
+}
+
+// "Window open while heating": the window of `windows` open longest, when it has been open
+// `minutes` or more and the room heats now. null otherwise. A window is open when its state is 'on'.
+function lampClimateWindowNote(hass, windows, room, minutes, now) {
+  if (!room || room.heating !== true) return null;
+  let best = null;
+  lampIdList(windows).forEach(function (id) {
+    const s = hass.states[id];
+    if (!s || s.state !== 'on') return;
+    const since = Date.parse(s.last_changed);
+    if (isNaN(since) || now - since < minutes * 60000) return;
+    if (!best || since < best.since) best = { id: id, since: since };
+  });
+  return best;
+}
+
+// Fetch the devices' history from t0 to now, with attributes (the target, the reading and the
+// action are attributes). About 11 KB a device a day (measured 30 Nov 2026).
+async function lampClimateFetchRows(hass, ids, t0, now) {
+  if (!ids.length) return {};
+  const raw = await hass.connection.sendMessagePromise({
+    type: 'history/history_during_period', start_time: new Date(t0).toISOString(),
+    end_time: new Date(now).toISOString(), entity_ids: ids, minimal_response: false,
+    significant_changes_only: false, no_attributes: false
+  });
+  return lampClimateHistoryRows(hass, raw, ids, t0);
+}
