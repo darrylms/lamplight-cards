@@ -16511,6 +16511,8 @@ class LampPopup extends HTMLElement {
     const c = this._cardsConfig[0] || {};
     const t = String(c.type || '').replace('custom:', '');
     if (t === 'lamplight-climate-detail' && c.temperature) return { form: 'comfort', eid: c.temperature, hum: c.humidity || null };
+    // A room with valves and no room sensor: the picture follows the mean of the valves (step A3).
+    if (t === 'lamplight-climate-detail' && lampIdList(c.climate).length) return { form: 'comfort', eid: null, climate: lampIdList(c.climate), hum: c.humidity || null };
     // The plug sheets draw the plug itself, lit by its state (8 Nov 2026, design-docs/plug_hero_options.html,
     // option 4). Until then they drew the 24-hour trace, as the purifier still does.
     if (t === 'lamplight-plug-detail' && c.entity) return { form: 'plug', eid: c.entity };
@@ -16571,7 +16573,8 @@ class LampPopup extends HTMLElement {
       const c = this._cardsConfig[0];
       const num = (id) => { const s = id && hass.states[id]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? null : v; };
       // The art is tuned in degrees C: the reading goes in the system unit first, then back to C.
-      const tc = h.eid ? lampSysToC(hass, lampEntityTemp(hass, h.eid)) : NaN;
+      const tc = h.eid ? lampSysToC(hass, lampEntityTemp(hass, h.eid))
+        : h.climate ? lampSysToC(hass, lampClimateRoom(hass, { climate: h.climate }).temperature.value) : NaN;
       const temp = isNaN(tc) ? null : tc, hum = num(h.hum);
       const damp = Array.isArray(c.damp_range) && c.damp_range.length === 2 ? c.damp_range : LAMP_DEFAULTS['climate-detail'].damp_range;
       if (temp === null) gilded();
