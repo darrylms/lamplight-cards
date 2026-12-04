@@ -19,7 +19,15 @@
 // WHAT IT LEAVES OUT. A range target (heat_cool) has no dial yet: the middle shows the range and
 // the mode buttons change it. The tank target is not set here. Both wait for phase B.
 //
+// THE ROOM DIAL (4 Dec 2026, design-docs/heating_rooms_options.html rev 4, option C "The Dial, If You
+// Want It"; master design row 205). With `climate:` in place of `thermostat:`, the card drives a
+// room's own zone or valves: lamplight-climate-detail puts it in the room sheet for `control: dial`.
+// The dial sets every active valve to one target (lampClimateRoomSetCalls). The middle has no house
+// or room line, because the sheet's Now already gives the reading, and there are no mode buttons.
+//
 // Configuration: the same `thermostat`, `hot_water` and `zones` as lamplight-thermostat, and
+//   climate         a room's zone or valves (one entity or a list), in place of `thermostat`
+//   temperature     with `climate`: the room sensor, for the dot on the track
 //   heating_color, cooling_color, idle_color, send_delay_ms   see 01-defaults.js
 
 const LAMP_TSD_CSS = '<style>' +
@@ -68,10 +76,13 @@ class LampThermostatDetail extends HTMLElement {
   }
 
   setConfig(config) {
-    if (!config || (!config.thermostat && !(Array.isArray(config.zones) && config.zones.length))) {
-      throw new Error('lamplight-thermostat-detail needs a `thermostat` or `zones`');
+    const roomIds = config ? lampIdList(config.climate) : [];
+    if (!config || (!config.thermostat && !roomIds.length && !(Array.isArray(config.zones) && config.zones.length))) {
+      throw new Error('lamplight-thermostat-detail needs a `thermostat`, `zones` or `climate`');
     }
     this._config = config;
+    // The room dial: a room's own devices, not the house.
+    this._roomCfg = roomIds.length ? { climate: roomIds, temperature: config.temperature || null } : null;
     this._zoneCfg = (config.zones || []).map(function (z) {
       return typeof z === 'string' ? { entity: z } : z;
     }).filter(function (z) { return z && z.entity; });
@@ -241,9 +252,12 @@ class LampThermostatDetail extends HTMLElement {
     if (!p || p.sent || !this._hass) return;
     p.sent = true;
     p.at = Date.now();
-    if (p.v === t.target) { this._pending = null; this._drawDial(); return; }
-    const call = lampClimateSetCall(t, p.v);
-    if (call) this._hass.callService(call.domain, call.service, call.data);
+    // Valves with different targets get the value even when it is their mean.
+    const mixed = this._roomCfg && this._room && this._room.target.kind === 'mixed';
+    if (p.v === t.target && !mixed) { this._pending = null; this._drawDial(); return; }
+    const calls = this._roomCfg ? lampClimateRoomSetCalls(this._room, p.v) : [lampClimateSetCall(t, p.v)];
+    const h = this._hass;
+    calls.forEach(function (call) { if (call) h.callService(call.domain, call.service, call.data); });
     // If the device does not report the new target in 5 s, the dial goes back to what it reports.
     const self = this;
     setTimeout(function () {
@@ -269,14 +283,31 @@ class LampThermostatDetail extends HTMLElement {
 
   _update() {
     if (!this._hass || !this._dial) return;
-    const house = lampHeatingHouse(this._hass, this._houseCfg);
+    let house;
+    if (this._roomCfg) {
+      // The room dial: one record for all the room's valves, and a house record with that record as
+      // its thermostat, so that lampHouseState gives the word. The mode is 'off' only when every
+      // device with a target is off.
+      const room = lampClimateRoom(this._hass, this._roomCfg);
+      this._room = room;
+      const rec = lampClimateRoomControl(room);
+      rec.action = room.action;
+      rec.modes = [];
+      rec.presets = [];
+      rec.preset = null;
+      house = { thermostat: Object.assign({}, rec, { ok: room.devices.some(function (d) { return d.ok; }),
+        mode: room.target.kind === 'off' ? 'off' : 'heat' }), hot_water: null, zones: [], heating: room.heating };
+      this._t = rec;
+    } else {
+      house = lampHeatingHouse(this._hass, this._houseCfg);
+      this._t = house.thermostat;
+    }
     this._house = house;
-    this._t = house.thermostat;
     this._w = house.hot_water;
     // The device has the new target: the wait is over.
     if (this._pending && this._pending.sent && this._t && this._t.target === this._pending.v) this._pending = null;
     const t = this._t, w = this._w;
-    const key = JSON.stringify([t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
+    const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
       w && [w.ok, w.mode, w.modes, w.current], house.zones.map(function (z) { return [z.id, z.ok, z.action, z.current, z.target]; })]);
     if (key === this._key) return;
     this._key = key;
@@ -314,7 +345,8 @@ class LampThermostatDetail extends HTMLElement {
       const c = this._pt(this._ang(t, t.current));
       cur.setAttribute('cx', c[0].toFixed(2)); cur.setAttribute('cy', c[1].toFixed(2));
       cur.style.display = '';
-      now.textContent = 'House ' + fmt(t.current) + '°';
+      // The room sheet's Now already says the reading.
+      now.textContent = this._roomCfg ? '' : 'House ' + fmt(t.current) + '°';
     } else {
       cur.style.display = 'none';
       now.textContent = '';
@@ -322,6 +354,7 @@ class LampThermostatDetail extends HTMLElement {
   }
 
   _html() {
+    if (this._roomCfg) return '';
     const t = this._t, w = this._w, self = this;
     const btn = function (kind, v, label, on, off) {
       return "<div class='td-mode' role='button' tabindex='0' data-kind='" + kind + "' data-v='" + lampEsc(v) + "'" +
