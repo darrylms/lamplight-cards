@@ -45,8 +45,8 @@
 // A ROOM'S OWN HEATING (4 Dec 2026, design-docs/heating_rooms_options.html rev 4, sheet option A "The
 // Stepper", option C "The Dial, If You Want It"; master design rows 204 and 205). With `climate:` (the
 // room's zone or valves):
-//   Heating        between Now and How it's been. The eyebrow says "heating now" in ember while a
-//                  device REPORTS heating. The state ("Heating to 20.5°" in ember, "Set to 20.5°" at
+//   Heating        between Now and How it's been. The one stepper (A4; 18-stepper.js): a light under the
+//                  target while a device REPORTS heating or cooling, in place of "heating now". The state ("Heating to 20.5°" in ember, "Set to 20.5°" at
 //                  rest) and the target between two 44px buttons. A press moves one step (the largest
 //                  step of the valves, else 0.5°); the card sends `send_delay_ms` after the last press,
 //                  to every active valve (lampClimateRoomSetCalls). `control: dial` puts the #heating
@@ -65,7 +65,7 @@
 //   valves + zone  the valves lead; under "two radiators" one quiet line says what the zone does
 //                  ("Upstairs is heating"). W3: when the valves want heat and report heating but the zone
 //                  does not call, for `open_window_minutes` (2), the state says "Set to 21°" in strong ink
-//                  without "heating now", and the zone line says why in ember ("Upstairs is set to 20°, so
+//                  with no light under the target, and the zone line says why in ember ("Upstairs is set to 20°, so
 //                  it isn't heating"). A zone that cools says so in the cooling colour
 //   TRVs           the valves list has no dots: heating (the valve is open and its zone heats, or it has
 //                  no zone), open ("open · Upstairs resting": the valve is open, no heat arrives) or resting
@@ -477,16 +477,15 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-look::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 2px 2px 0;background:var(--k)}' +
   '.cd-look b{display:block;font-size:var(--lamplight-t-name);font-weight:500;color:var(--lamplight-ink-strong);margin-bottom:3px}' +
   '.cd-look span{display:block;font-size:var(--lamplight-t-body);line-height:1.45;color:var(--lamplight-ink-mid)}' +
-  '.cd-eb .cd-hot{color:var(--k);font-weight:500}' +
   '.cd-heat{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 2px}' +
   '.cd-heat-st{min-width:0;line-height:1.25}' +
   '.cd-heat-st b{display:block;font-size:var(--lamplight-t-name);font-weight:500;white-space:nowrap}' +
   '.cd-heat-st span{display:block;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet)}' +
   '.cd-step{display:flex;align-items:center;gap:6px;flex:none;user-select:none;-webkit-user-select:none}' +
-  '.cd-btn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);' +
+  '.cd-btn{width:44px;height:44px;border-radius:50%;' +
     'color:var(--lamplight-ink-strong);font:300 24px/1 var(--primary-font-family, Roboto, sans-serif);display:flex;align-items:center;' +
     'justify-content:center;cursor:pointer;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
-  '.cd-btn:active{background:rgba(255,255,255,.12)}' +
+  lampStepRingCss('.cd-btn') +
   '.cd-btn[disabled]{opacity:.35;cursor:default}' +
   '.cd-val{min-width:66px;text-align:center;font-size:var(--lamplight-t-title);font-weight:300;letter-spacing:-.02em;line-height:1;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums}' +
   '.cd-val i{font-style:normal;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft);vertical-align:top;margin-left:1px}' +
@@ -592,7 +591,7 @@ class LampClimateDetail extends HTMLElement {
     if (this._heated) {
       this._heatEl = document.createElement('div');
       this._heatEl.style.setProperty('--k', 'rgb(' + this._heatRgb + ')');
-      this._heatEl.innerHTML = '<div class="cd-eb">Heating<span class="cd-hot" data-hot></span></div>';
+      this._heatEl.innerHTML = '<div class="cd-eb">Heating</div>';
       if (this._dialMode) {
         const c = this._config, dial = document.createElement('lamplight-thermostat-detail');
         dial.setConfig({ climate: c.climate, temperature: this._temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
@@ -617,6 +616,8 @@ class LampClimateDetail extends HTMLElement {
     this._ro = new ResizeObserver(() => {
       const w = Math.round(this._ioEl.clientWidth);
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
+      // The foot line under the target is placed in pixels: draw it again at a new width.
+      if (this._heatEl && this._hass && !this._dialMode) this._paintHeat();
     });
     this._ro.observe(this._ioEl);
     // The nights line, the radiators, then Worth a look.
@@ -991,8 +992,7 @@ class LampClimateDetail extends HTMLElement {
   _paintHeat() {
     const el = this._heatEl, room = this._room;
     if (!el || !room) return;
-    const hot = el.querySelector('[data-hot]'), w3 = this._w3;
-    hot.textContent = room.heating === true && !w3 ? 'heating now' : '';
+    const w3 = this._w3;
     if (this._dialMode) return;
     const line = lampClimateHeatLine(room), ctl = lampClimateRoomControl(room);
     this._ctl = ctl;
@@ -1003,6 +1003,11 @@ class LampClimateDetail extends HTMLElement {
     st.textContent = w3 && line ? 'Set to ' + line.value + '°' : line ? line.text : room.target.kind === 'off' ? 'Off' : anyOk ? 'No target' : 'Not answering';
     st.style.color = w3 ? 'var(--lamplight-ink-strong)' : line && line.heating ? 'rgb(' + this._heatRgb + ')'
       : line && line.cooling ? 'rgb(' + this._coolRgb + ')' : 'var(--lamplight-ink-soft)';
+    // The one stepper (A4): figure F2 and the foot line under it while a device heats or cools. W3 shows
+    // no light, because no heat comes.
+    const tint = w3 || !line ? null : line.heating ? 'heat' : line.cooling ? 'cool' : null, sc = lampStepColours(tint);
+    val.style.color = sc ? lampStepTone(sc.p, 0.18) : '';
+    this._tint = tint;
     const n = room.devices.length;
     const parts = [];
     if (room.source === 'zone' && zone) parts.push(esc('for all of ' + this._zoneName(zone)));
@@ -1024,7 +1029,10 @@ class LampClimateDetail extends HTMLElement {
     const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
     val.innerHTML = live ? fmt(this._pending ? this._pending.v : ctl.target) + '<i>°</i>'
       : ctl.kind === 'range' ? fmt(ctl.low) + '–' + fmt(ctl.high) + '<i>°</i>' : '—';
+    const unit = val.querySelector('i');
+    if (unit) { unit.style.color = sc ? val.style.color : ''; unit.style.opacity = sc ? '.8' : ''; }
     el.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = !live; });
+    lampStepFoot(el.querySelector('.cd-heat'), val, tint);
   }
 
   // TRVs: only with more than one device. No dots (A4 question 5): each valve is heating (it is open and
