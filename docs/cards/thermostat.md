@@ -21,8 +21,8 @@ target ("set to"), the hot water and the mode, such as "Schedule".
 
 In the top right corner is a small house, and it shows what the heating is up to. There's a flame
 inside it while the heating runs. When the heating is on but resting you get three small champagne
-dashes and a faint light along the ground. When it's off the flame is just an unlit outline and the
-ground goes dark. The panel's light follows along. It's at full
+dashes and a faint light along the ground. When it's off you get a silver power symbol instead.
+If the thermostat stops answering, the house is simply empty. The panel's light follows along. It's at full
 strength while the house heats, softer while it rests, and gone when the heating is off. The edge
 stays, so an off panel still looks like a panel.
 
