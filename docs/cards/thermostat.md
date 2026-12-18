@@ -27,7 +27,7 @@ strength while the house heats, softer while it rests, and gone when the heating
 stays, so an off panel still looks like a panel.
 
 <p align="center">
-  <img src="../images/thermostat-states.png" alt="Three heating panels: heating with a lit flame and a warm glow, idle with three champagne dashes in the house, and off with an unlit flame and no target" width="375">
+  <img src="../images/thermostat-states.png" alt="Three heating panels: heating with a lit flame and a warm glow, idle with three champagne dashes in the house, and off with a silver power symbol and no target" width="375">
 </p>
 
 The word under the number is whatever your thermostat reports. The card never guesses. If the
