@@ -203,9 +203,10 @@ class LampThermostat extends LampShell {
     const cools = !!t && t.modes.some(function (m) { return m === 'cool' || m === 'heat_cool'; });
     this._ebText.textContent = cfg.label || (cools ? 'Heating & cooling' : 'Heating');
 
-    if (this._plate.dataset.state !== st.state) {
-      this._plate.dataset.state = st.state;
-      this._plate.src = LAMP_HOUSE_PLATES[st.state];
+    const plate = lampHousePlate(st);
+    if (this._plate.dataset.state !== plate) {
+      this._plate.dataset.state = plate;
+      this._plate.src = LAMP_HOUSE_PLATES[plate];
     }
 
     // The numeral: the thermostat's own reading, else the mean of the zones, which says `avg`.

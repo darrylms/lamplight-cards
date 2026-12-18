@@ -559,7 +559,7 @@ class LampPopup extends HTMLElement {
       const zc = (c.zones || []).map((z) => typeof z === 'string' ? { entity: z } : z);
       const nameOf = (id) => { const x = zc.filter((q) => q && q.entity === id)[0] || {};
         return lampEntityName(hass, id, x.name, [{ type: 'area' }]) || lampEntityName(hass, id, x.name); };
-      const st = lampHouseState(house, nameOf), state = st.state;
+      const st = lampHouseState(house, nameOf), state = st.state, plate = lampHousePlate(st);
       const col = (k) => lampColour(lampOpt('thermostat', c, k), 'deep');
       const cols = { heating: col('heating_color'), cooling: col('cooling_color'), idle: col('idle_color') };
       const acc = lampTemper(lampHouseColour(state, cols), LAMP_HERO_CHROMA);
@@ -569,11 +569,11 @@ class LampPopup extends HTMLElement {
       if (line !== this._tlShown) { this._tlShown = line; this.$tl.innerHTML = line; this.$tl.classList.toggle('on', !!line); }
       this.$tl.style.maxWidth = Math.max(0, W - LAMP_HOUSE_ROOM - 22) + 'px';
       const prev = this._houseShown;
-      const from = prev && prev !== state ? prev : null;
-      key = [W, 'house', state].join('|');
+      const from = prev && prev !== plate ? prev : null;
+      key = [W, 'house', plate].join('|');
       make = () => {
-        this._houseShown = state;
-        return lampHeroHouse(Object.assign(o, { acc: acc, state: state, from: from }));
+        this._houseShown = plate;
+        return lampHeroHouse(Object.assign(o, { acc: acc, state: state, plate: plate, from: from }));
       };
     } else if (h.form === 'trace') {
       const d = this._heroData;

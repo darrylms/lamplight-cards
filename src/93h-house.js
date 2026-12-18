@@ -3,7 +3,7 @@
 //
 // THE DECISION (4 Dec 2026, design-docs/heating_panel_options.html, rev 5)
 // One picture for every device class: a house on a horizon, lit by what the house does now. The
-// four plates are cut from the household's reference images (93g-house-plates.js). The panel
+// plates are cut from the household's reference images, or drawn to match them (93g-house-plates.js). The panel
 // shows the house small at its top right; the sheet header shows it at full size.
 //
 // THE STATE IS READ, NEVER CALCULATED (04-climate-source.js). The picture follows hvac_action as
@@ -12,6 +12,7 @@
 //   cooling   hvac_action cooling
 //   idle      the device is on and does not heat or cool now, or it reports no hvac_action
 //   off       the HVAC mode is off, or the device is not there
+// A device that is not there (`gone`) has its own picture, the empty house: the card does not know that it is off.
 // A house with no thermostat takes the zones' state from lampHeatingHouse (mix), and has a fifth state:
 //   both      one zone heats while another cools. The plate shows the flame and the waves in one house (HC1,
 //             design-docs/heating_a4_design.html, A4 question 15)
@@ -63,6 +64,9 @@ function lampHouseLit(state) {
   return state === 'heating' || state === 'cooling' || state === 'both';
 }
 
+// The key of the picture in LAMP_HOUSE_PLATES.
+function lampHousePlate(st) { return st.gone ? 'gone' : st.state; }
+
 // The state of the house, for the picture and the light. `house` is from lampHeatingHouse. `nameOf` is
 // optional: it gives a zone's name for Picture 3's names.
 function lampHouseState(house, nameOf) {
@@ -112,11 +116,11 @@ function lampHouseModeWord(t) {
 // open fades the old plate out and the new one in (the lp-in and lp-out classes of 94-popup.js).
 function lampHeroHouse(o) {
   const P = LAMP_HOUSE_HERO, x = o.W - P.w;
-  const img = (state, cls) => '<image href="' + LAMP_HOUSE_PLATES[state] + '" x="' + x + '" y="' + P.top +
+  const img = (plate, cls) => '<image href="' + LAMP_HOUSE_PLATES[plate] + '" x="' + x + '" y="' + P.top +
     '" width="' + P.w + '" height="' + P.h + '" style="mix-blend-mode:plus-lighter"' + (cls ? ' class="' + cls + '"' : '') + '/>';
   let g = '';
   if (o.from) g += img(o.from, 'lp-out');
-  g += img(o.state, o.from ? 'lp-in' : '');
+  g += img(o.plate, o.from ? 'lp-in' : '');
   const lit = lampHouseLit(o.state);
   // The glow behind the title stands on the flame: x 270 of 375, y 86.
   return { svg: '<svg width="' + o.W + '" height="220" viewBox="0 0 ' + o.W + ' 220">' + g + '</svg>',
