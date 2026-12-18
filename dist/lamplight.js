@@ -2463,7 +2463,9 @@ function lampStepRingCss(sel) {
 function lampStepWrap(host, key) {
   const k = '_lampStep' + key;
   if (host[k]) return host[k];
-  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  // A host that is not in the page yet answers '' for its position: make it a positioned host anyway.
+  const pos = getComputedStyle(host).position;
+  if (!pos || pos === 'static') host.style.position = 'relative';
   host.style.isolation = 'isolate';
   const w = document.createElement('div');
   w.setAttribute('data-step-' + key.toLowerCase(), '');
@@ -19657,7 +19659,7 @@ window.customCards.push({
 //
 // THE DECISION (4 Dec 2026, design-docs/heating_panel_options.html, control A "The Dial"). The
 // sheet header is the house plate at full size (the `house` form of 94-popup.js). The body holds:
-//   the dial      270 degrees from the bottom left, the target as the knob and the fill, the house
+//   the dial      (only with a `thermostat`, or `climate` for a room) 270 degrees from the bottom left, the target as the knob and the fill, the house
 //                 temperature as a small dot on the track. The state word, the target and the
 //                 house reading stand in the middle; a − and a + button stand at the bottom.
 //                 Drag the ring, or tap the buttons. The card sends the target `send_delay_ms`
@@ -19880,6 +19882,7 @@ class LampThermostatDetail extends HTMLElement {
     this._dial = body.querySelector('.td-dial');
     this._rest = body.querySelector('[data-rest]');
     this._zonesEl = body.querySelector('[data-zones]');
+    this._ctlEl = body.querySelector('.td-ctl');
     this._zrows = {};
     this._dial.querySelector('[data-track]').setAttribute('d', this._arc(D.a0, D.a0 + D.span));
     this._wire(body);
@@ -20067,6 +20070,8 @@ class LampThermostatDetail extends HTMLElement {
     }
     this._house = house;
     this._w = house.hot_water;
+    // No dial without a house thermostat (A4: a home of zones has a stepper for each zone, not a house target).
+    this._ctlEl.style.display = this._roomCfg || house.thermostat ? '' : 'none';
     // The device has the new target: the wait is over.
     if (this._pending && this._pending.sent && this._t && this._t.target === this._pending.v) this._pending = null;
     const zp = this._zp;

@@ -58,7 +58,9 @@ function lampStepRingCss(sel) {
 function lampStepWrap(host, key) {
   const k = '_lampStep' + key;
   if (host[k]) return host[k];
-  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  // A host that is not in the page yet answers '' for its position: make it a positioned host anyway.
+  const pos = getComputedStyle(host).position;
+  if (!pos || pos === 'static') host.style.position = 'relative';
   host.style.isolation = 'isolate';
   const w = document.createElement('div');
   w.setAttribute('data-step-' + key.toLowerCase(), '');
