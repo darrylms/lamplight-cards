@@ -107,6 +107,9 @@ const LAMP_TSD_NOW_RGB = '120,190,255';
 // household's reference picture, then A Dial With Depth's halo halved).
 // 18 Dec 2026: half the bloom (it was 3px 45% and 10px 60%); the svg no longer clips it.
 const LAMP_TSD_HALO = [[3, 0.45], [8, 0.30]];
+// The blur's area: the whole dial and this many px on each side. An area sized from the fill is too narrow
+// when the target is low, and it cut the halo with a hard line.
+const LAMP_TSD_HALO_PAD = 32;
 // One arc of the fill for each this many degrees.
 const LAMP_TSD_STEP = 2;
 
@@ -197,7 +200,7 @@ class LampThermostatDetail extends HTMLElement {
     card.style.boxSizing = 'border-box';
     card.style.display = 'block';
     card.style.textAlign = 'left';
-    const D = LAMP_TSD_DIAL;
+    const D = LAMP_TSD_DIAL, P = LAMP_TSD_HALO_PAD;
     const body = document.createElement('div');
     body.className = 'td';
     body.innerHTML =
@@ -205,7 +208,7 @@ class LampThermostatDetail extends HTMLElement {
         "<svg viewBox='0 0 " + D.size + ' ' + D.size + "' width='" + D.size + "' height='" + D.size + "'>" +
           "<path data-track fill='none' stroke='rgba(255,255,255,.09)' stroke-width='10' stroke-linecap='round'/>" +
           "<defs>" + LAMP_TSD_HALO.map(function (h, i) {
-            return "<filter id='tsd-halo" + i + "' x='-30%' y='-30%' width='160%' height='160%'><feGaussianBlur stdDeviation='" + h[0] + "'/></filter>";
+            return "<filter id='tsd-halo" + i + "' filterUnits='userSpaceOnUse' x='" + -P + "' y='" + -P + "' width='" + (D.size + 2 * P) + "' height='" + (D.size + 2 * P) + "'><feGaussianBlur stdDeviation='" + h[0] + "'/></filter>";
           }).join('') + '</defs>' +
           LAMP_TSD_HALO.slice().reverse().map(function (h, i) {
             return "<use href='#tsd-fill' filter='url(#tsd-halo" + (LAMP_TSD_HALO.length - 1 - i) + ")' opacity='" + h[1] + "'/>";
