@@ -32,8 +32,8 @@ This is a row and not a panel, so put it inside a [`lamplight-panel`](panel.md).
 
 If a room has its own heating zone (Tado, evohome, Wiser and the like) or smart radiator valves, add
 them with `climate`. A second small line then appears under the comfort word. While the room heats it
-says "Heating to 20.5°" in ember. When the heating is resting it says "Set to 20.5°" in grey. If every
-valve is off, the line goes away.
+says "Heating to 20.5°" in ember. If the room is cooling, it says "Cooling to 22°" in blue. When the
+heating is resting it says "Set to 20.5°" in grey. If every valve is off, the line goes away.
 
 The comfort word doesn't change. It still tells you how the room feels, and the new line tells you what
 the heating is doing about it. Two valves set to different targets show both ends, like "Heating to
@@ -42,6 +42,23 @@ the heating is doing about it. Two valves set to different targets show both end
 <p align="center">
   <img src="../images/climate-heating.png" alt="A Climate row with a second line under Comfortable that reads Heating to 20.5° in ember" width="375">
 </p>
+
+#### A room in a shared zone
+
+Some houses heat by zone, not by room. The Study is in "Upstairs", and so is the Bedroom. Name the
+zone with `zone`:
+
+```yaml
+zone: climate.upstairs
+```
+
+The row then shows the zone's name on its own quiet line under the heating line. A room with no valves
+takes its target and its state from the zone. If it has valves as well, the valves lead and the zone is
+just the heat source. With no room sensor the number comes from the valves, then from the zone.
+
+A room can be in more than one zone, and several rooms can share a zone. If a room has two, the row
+shows the one that's busiest: heating or cooling first, then resting, then off. If two zones tie, the
+one you listed first wins. So list the main zone first.
  You change the target in the room's popup, so a tap on the row still opens that.
 
 ```yaml
@@ -91,6 +108,7 @@ Give each row its room's color so that the wave matches the lights in that room.
 | `temperature` | required, unless you give `climate` | The temperature sensor |
 | `humidity` | none | The humidity sensor |
 | `climate` | none | The room's own heating zone or radiator valves: one entity or a list |
+| `zone` | none | The shared heating zone the room is in, such as Upstairs: one entity or a list. List the main zone first |
 | `heating_color` | ember, `232,88,72` | The color of "Heating to" |
 | `accent` | `90,150,245` | The room's color, for the wave and the glow under the number |
 | `comfort_range` | `[18, 25]` °C (`[64.4, 77]` °F) | Below the first number is "Cool", above the second is "Warm". In your system units |
@@ -142,11 +160,26 @@ normal day.
 
 ### Heating in the popup
 
-Give the popup the same `climate` as the row and it gets a Heating section between the temperature
-and the chart. It shows what the heating is doing ("Heating to 20.5°" or "Set to 20.5°") next to the
-target, with a minus and a plus button either side. Each tap moves the target one step. The card waits
-a second after your last tap and then sends the new target to every valve in the room, so they all
-end up on the same number. If two valves were set differently, the first tap brings them together.
+Give the popup the same `climate` (or `zone`) as the row and it gets a Heating section between the
+temperature and the chart. It shows what the heating is doing ("Heating to 20.5°", "Cooling to 22°"
+or "Set to 20.5°") next to the target, with a minus and a plus ring either side. Each tap moves the
+target one step. The card waits a second after your last tap and then sends the new target to every
+valve in the room, so they all end up on the same number. If two valves were set differently, the
+first tap brings them together.
+
+While the room heats, the target is a little warmer than white and has a soft ember glow under it. A
+cooling room gets a blue one. The glow fades in and out, and it's gone when the room rests.
+
+A room with a `zone` and no valves sets the zone, and says so: "for all of Upstairs". Anything else
+in that zone changes too, so the line is worth reading. With valves and a zone, the valves lead and
+a quiet line tells you what the zone is doing, like "Upstairs is heating".
+
+#### When the valves and the zone disagree
+
+Sometimes the valves ask for heat and the zone never calls for it. Maybe the zone is set lower than
+the room. If that goes on for 2 minutes, the sheet says "Set to 21°" with no glow, and a line in ember
+tells you why: "Downstairs is set to 20°, so it isn't heating". It'd be wrong to say the room is heating
+when no heat is coming.
 
 Prefer a dial? Add `control: dial` and you get the same dial as the [heating popup](thermostat.md).
 It's bigger, so the chart moves further down the screen.
@@ -155,10 +188,12 @@ The chart picks up two extra things. A dashed line shows the target over the day
 target written where it last changed. A thin ember strip along the bottom marks each time the heating
 was on.
 
-With more than one valve you also get a Radiators list. Each valve has a dot that lights up while it
-heats, its own reading and its target. This is handy when a room won't warm up: if one radiator says
-23° and the other says 19.8°, the second one probably isn't working. If a valve's battery runs low
-(20% or less) you'll see "battery low" next to its name. The rest of the time there's nothing there.
+With more than one valve you also get a TRVs list. Each valve has its own reading and its target. A
+valve that's letting heat in has a brighter name, a warmer reading and a small ember line under it.
+One that's open while its zone rests says "open · Upstairs resting". Otherwise it's plain. This is
+handy when a room won't warm up: if one radiator says 23° and the other says 19.8°, the second one
+probably isn't working. If a valve's battery runs low (20% or less) you'll see "battery low" next to
+its name. The rest of the time there's nothing there.
 
 Add the room's window sensors with `windows` and you'll get a "Window open while heating" note when a
 window has been open for 2 minutes while the heating is on. You can change the wait with
@@ -224,10 +259,11 @@ cards:
 | `temperature` | required, unless you give `climate` | The temperature sensor |
 | `humidity` | none | The humidity sensor |
 | `climate` | none | The room's own heating zone or valves. Each one can be an entity or `{ entity, name }` to give a radiator your own name |
+| `zone` | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. The valves lead when you give both |
 | `control` | `stepper` | `dial` swaps the buttons for the heating popup's dial |
 | `windows` | none | The room's window sensors, for the "Window open while heating" note |
 | `open_window_minutes` | `2` | How long a window has to be open while the heating is on before you see the note |
-| `heating_color` | ember, `232,88,72` | The color of the heating in the section, the chart and the radiator dots |
+| `heating_color` | ember, `232,88,72` | The color of the heating in the section and the chart. The glow under the target keeps its own colors |
 | `send_delay_ms` | `1000` | How long the card waits after your last tap before it sends the target |
 | `outside` | none | The outside temperature sensor, drawn as a dotted line |
 | `line_color` | white | The color of the room's line in the chart |
@@ -246,6 +282,7 @@ cards:
 Without `humidity`, there is no humidity reading and no "humid" note. Without `outside`, the chart
 only shows the room. If you leave out `graph`, the sheet ends after its own chart.
 
-Without `climate` there's no Heating section, no target line and no radiators. A room with valves and
-no `temperature` uses the average of the valves, and the popup says "measured at the radiators" under
-the reading so you know where the number comes from.
+Without `climate` or `zone` there's no Heating section, no target line and no radiators. A room with
+valves and no `temperature` uses the average of the valves, shows "avg" beside the number, and says
+"measured at the radiators" under it so you know where the number comes from. A room with only a
+zone says "measured at the Upstairs thermostat" instead.
