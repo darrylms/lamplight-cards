@@ -103,10 +103,17 @@
 //
 // Configuration:
 //   temperature     The sensor read for the numerals, the comfort word, the low and high. Required
-//                   unless `climate` is given
+//                   unless `climate` or `zone` is given
 //   climate         optional. A climate entity or a list: the room's own zone or valves. Never the
 //                   house thermostat: its target belongs to lamplight-thermostat
 //   heating_color   "r,g,b". The line while the room heats. Default the thermostat's ember
+//   cooling_color   "r,g,b". The line while a zone cools the room. Default the thermostat's cooling colour
+//   zone            optional (phase 14 step A4). A climate entity, or { entity, name }: the shared zone
+//                   that heats this room (Tado, evohome, Hive Multizone). The zone's name shows on its own
+//                   line, quiet. A room with both `zone` and `climate`: the valves lead the target and the
+//                   line; the zone's name still shows. Without `temperature` and with no valve reading,
+//                   the numeral is the zone's reading. A list of zones is read, but the first build
+//                   gives a room one
 //   humidity        optional. Omitted, the row has two readings
 //   accent          "r,g,b" | hex | rgb(). The colour of the wave and of the glow under the number. Give the accent that the room's
 //                   lamplight-light rows use (Bedroom 235,110,180). Default '90,150,245'
@@ -524,10 +531,15 @@ class LampClimate extends HTMLElement {
   setConfig(config) {
     if (!config) throw new Error('no configuration');
     this._climateIds = lampIdList(config.climate);
-    if (!config.temperature && !this._climateIds.length) throw new Error('lamplight-climate needs a `temperature` or `climate`');
+    // A4 (design-docs/heating_a4_design.html): `zone:` names the shared zone that heats this room.
+    this._zoneIds = lampIdList(config.zone);
+    this._zoneNames = lampIdNames(config.zone);
+    this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0;
+    if (!config.temperature && !this._heated) throw new Error('lamplight-climate needs a `temperature`, `climate` or `zone`');
     this._config = config;
     this._temperature = config.temperature || null;
     this._heatRgb = lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep');
+    this._coolRgb = lampColour(lampOpt('thermostat', config, 'cooling_color'), 'deep');
     this._humidity = config.humidity || null;
     this._accent = lampClimateTriple(lampColour(config.accent || LAMP_PALETTE.cornflower.soft, 'soft'));
     this._colors = Object.assign({}, LAMP_CLIMATE_COLORS, config.comfort_colors || {});
@@ -618,15 +630,21 @@ class LampClimate extends HTMLElement {
     // the 15px name step read as too large (household, 14 Nov 2026, 0.102.0-dev), and the 14px body
     // step still read as a little large (household, 14 Nov 2026, 0.112.0-dev).
     this._word = document.createElement('div');
-    this._word.style.cssText = 'position:relative;margin-top:' + (this._climateIds.length ? 8 : 10) + 'px;font-size:var(--lamplight-t-state);font-weight:500;line-height:1;white-space:nowrap';
+    this._word.style.cssText = 'position:relative;margin-top:' + (this._heated ? 8 : 10) + 'px;font-size:var(--lamplight-t-state);font-weight:500;line-height:1;white-space:nowrap';
     left.appendChild(this._word);
     // The second line, only with `climate:` (row 204). Measured at 375px: "Heating to 20.5°" is about 85px of
     // the 172px column, 98px on the household's phone; the row grows 3px.
     this._heat = null;
-    if (this._climateIds.length) {
+    this._zoneLine = null;
+    if (this._heated) {
       this._heat = document.createElement('div');
       this._heat.style.cssText = 'position:relative;margin-top:7px;font-size:var(--lamplight-t-state);line-height:1;white-space:nowrap';
       left.appendChild(this._heat);
+      // Option 5 (A4): the zone's name on its own line, under the heating line, in quiet ink.
+      this._zoneLine = document.createElement('div');
+      this._zoneLine.style.cssText = 'position:relative;margin-top:7px;font-size:var(--lamplight-t-state);line-height:1;white-space:nowrap;' +
+        'overflow:hidden;text-overflow:ellipsis;max-width:100%';
+      left.appendChild(this._zoneLine);
     }
     grid.appendChild(left);
 
@@ -687,7 +705,7 @@ class LampClimate extends HTMLElement {
       return;
     }
     const ev = new Event('hass-more-info', { bubbles: true, composed: true });
-    ev.detail = { entityId: a.entity || this._temperature || this._climateIds[0] };
+    ev.detail = { entityId: a.entity || this._temperature || this._climateIds[0] || this._zoneIds[0] };
     this.dispatchEvent(ev);
   }
 
@@ -705,7 +723,7 @@ class LampClimate extends HTMLElement {
     try {
       const now = Date.now();
       this._day = this._temperature ? await lampClimateDay(this._hass, this._temperature, now)
-        : lampClimateDayOf(lampClimateMeanSeries(await lampClimateFetchRows(this._hass, this._climateIds, now - 24 * LAMP_CLIMATE_HOUR, now)), now);
+        : lampClimateDayOf(lampClimateMeanSeries(await lampClimateFetchRows(this._hass, this._climateIds.length ? this._climateIds : this._zoneIds, now - 24 * LAMP_CLIMATE_HOUR, now)), now);
     } catch (e) {
       // Keep the last good figures; the next tick tries again.
     }
@@ -741,7 +759,7 @@ class LampClimate extends HTMLElement {
     const t = this._temperature ? this._hass.states[this._temperature] : null;
     const h = this._humidity ? this._hass.states[this._humidity] : null;
     const self = this;
-    const dev = this._climateIds.map(function (id) {
+    const dev = this._climateIds.concat(this._zoneIds).map(function (id) {
       const s = self._hass.states[id], a = (s && s.attributes) || {};
       return s ? [s.state, a.hvac_action, a.temperature, a.target_temp_low, a.target_temp_high, a.current_temperature].join(',') : '-';
     }).join(';');
@@ -754,8 +772,8 @@ class LampClimate extends HTMLElement {
     const key = this._stateKey();
     if (key === this._key) return;
     this._key = key;
-    this._room = this._climateIds.length
-      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds }) : null;
+    this._room = this._heated
+      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds, zone: this._zoneIds }) : null;
     this._paintTemperature();
     this._paintComfort();
     this._paintHeat();
@@ -783,11 +801,20 @@ class LampClimate extends HTMLElement {
     // The bloom: the light comes from the digits.
     num.style.textShadow = '0 0 10px ' + lampClimateRgb(c, 0.22) + ', 0 0 28px ' + lampClimateRgb(c, 0.10);
     num.textContent = v === null ? '--' : lampDisplayNum(this._hass, v, 1);
+    const avg = this._room && this._room.temperature.avg && v !== null;
     const unit = document.createElement('i');
     unit.style.cssText = 'font-style:normal;font-size:var(--lamplight-t-body);font-weight:400;letter-spacing:0;' +
       'color:var(--lamplight-ink-quiet);margin-left:3px';
     unit.textContent = lampSysTempUnit(this._hass);
     num.appendChild(unit);
+    // A mean of the room's valves says so (A4 questions 11 and 13).
+    if (avg) {
+      const a = document.createElement('i');
+      a.style.cssText = 'font-style:normal;font-size:var(--lamplight-t-caption);font-weight:500;letter-spacing:.04em;' +
+        'color:var(--lamplight-ink-quiet);margin-left:4px';
+      a.textContent = 'avg';
+      num.appendChild(a);
+    }
     this._tWrap.appendChild(num);
     // The pool under the number: an eased fall over seven stops, 6.5% at the centre.
     const pool = [[0, 0.065], [0.18, 0.055], [0.36, 0.038], [0.54, 0.022], [0.72, 0.010], [0.88, 0.003], [1, 0]]
@@ -801,15 +828,30 @@ class LampClimate extends HTMLElement {
     this._word.style.color = lampClimateRgb(k.colour);
   }
 
-  // The second line: what the room's heating does now, as the devices report it.
+  // The second line: what the room's heating does now, as the devices report it. Then, under it, the
+  // name of the room's zone (A4, Option 5), quiet; with two zones each name takes its state's colour.
   _paintHeat() {
     if (!this._heat) return;
-    const l = this._room ? lampClimateHeatLine(this._room) : null;
+    const lines = this._room ? lampClimateRowLines(this._hass, this._room, this._zoneNames) : null;
+    const l = lines && lines.first;
+    const tone = { heat: 'rgb(' + this._heatRgb + ')', cool: 'rgb(' + this._coolRgb + ')', strong: 'var(--lamplight-ink-strong)', quiet: 'var(--lamplight-ink-quiet)' };
     this._heat.style.display = l ? '' : 'none';
-    if (!l) { this._heat.textContent = ''; return; }
-    this._heat.textContent = l.text;
-    this._heat.style.color = l.heating ? 'rgb(' + this._heatRgb + ')' : 'var(--lamplight-ink-quiet)';
-    this._heat.style.fontWeight = l.heating ? '500' : '400';
+    if (!l) this._heat.textContent = '';
+    else {
+      this._heat.textContent = l.text;
+      this._heat.style.color = tone[l.tone];
+      this._heat.style.fontWeight = l.tone === 'quiet' ? '400' : '500';
+    }
+    const zl = this._zoneLine, zs = lines ? lines.zones : [];
+    zl.style.display = zs.length ? '' : 'none';
+    zl.textContent = '';
+    zs.forEach(function (z, i) {
+      if (i) { const d = document.createElement('span'); d.style.color = tone.quiet; d.textContent = ' · '; zl.appendChild(d); }
+      const e = document.createElement('span');
+      e.style.color = tone[z.tone];
+      e.textContent = z.text;
+      zl.appendChild(e);
+    });
   }
 
   // The low and the high, with a new reading taken in.
