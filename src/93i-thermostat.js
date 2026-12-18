@@ -4,12 +4,15 @@
 // Rooms" with option 4's picture). One panel between Rooms and House Scenes. The room Climate cards
 // stay: this panel is the house controller, not a room (04-climate-source.js, ROLES).
 //
-//   left    the house temperature as the numeral, and the state word under it
+//   left    the house temperature as the numeral, and the state word under it. With no thermostat the
+//           numeral is the mean of the zones and says `avg`, and the word names what happens: "Upstairs
+//           heating", "Heating and cooling", "Resting" (A4, 93h-house.js)
 //   right   the readings: the target ("set to"), the hot water and the mode
 //   corner  the house plate at the top right, where the panel's light comes from (Law 05), so the
 //           light has a source you can see. No glyph in the eyebrow and no glow on the numeral:
 //           the plate is the light
-//   foot    one chip for each zone, when the config gives zones
+//   foot    one chip for each zone, when the config gives zones. A zone that heats or cools is a glowing
+//           chip, warm or cold (C6, A4 revision 7 and 9); the others are quiet and solid. No dots
 //
 // THE LIGHT. The accent family, as lamplight-waste: the fill in the state colour, at the full fill
 // while the device heats or cools, at `idle_fill` of it while it rests, and none when it is off.
@@ -27,6 +30,55 @@
 //   tap_action   { action: "navigate", navigation_path: "#heating" } opens the sheet. Default:
 //                more-info on the thermostat
 //   plus every key of the shell (20-shell.js). The card forces the accent family.
+
+// ---- The zone chip (C6 · Glowing Chip, A4 revisions 7 and 9) ----
+// The chip of the household's reference, rebuilt in CSS and fitted to it (design-docs/heating_a4/glowfit/).
+// Each chip is solid: a base in the panel's ground colour, so a chip covers the light of the chips above it.
+// A chip that heats or cools has, inside it: a light line and a light bloom on the bottom edge, faded out by
+// a mask from 4.5px to 19px under the chip; a see-through fill; a short sheen inside and under the edge. A
+// resting chip has the base and a 7% white fill. No chip has a border colour. The cold chip has the warm
+// chip's layers and strengths, in the blue of the stepper light (E2, equal in lightness and chroma).
+// Build traps: the 1px transparent border must stay (the layers are placed from inside it and the fade was
+// tuned with it); the mask needs a wrapper larger than the chip, or the blur is cut.
+const LAMP_CHIP_LIGHT = {
+  heating: { glow: '255,87,61', fill: '222,97,63,.36', sheen: '255,87,61' },
+  cooling: { glow: '78,152,255', fill: '69,140,239,.36', sheen: '78,152,255' }
+};
+const LAMP_CHIP_MASK = (function () {
+  const ms = 4.5, me = 19, n = 10, st = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, a = 1 - t * t * (3 - 2 * t);
+    st.push('rgba(0,0,0,' + a.toFixed(3) + ') calc(100% - ' + (40 - (ms + t * (me - ms))).toFixed(2) + 'px)');
+  }
+  return 'linear-gradient(to bottom, #000 calc(100% - ' + (40 - ms).toFixed(2) + 'px), ' + st.join(', ') + ')';
+})();
+
+// One chip as HTML. `state` is a zone's state (lampZoneState): heating and cooling glow.
+function lampZoneChip(name, reading, state) {
+  const L = LAMP_CHIP_LIGHT[state];
+  const layer = 'position:absolute;pointer-events:none;';
+  let inner = '';
+  if (L) {
+    inner =
+      '<span style="' + layer + 'z-index:-1;inset:-40px;-webkit-mask-image:' + LAMP_CHIP_MASK + ';mask-image:' + LAMP_CHIP_MASK + '">' +
+        '<span style="position:absolute;border-radius:50%;left:calc(12% + 30.4px);right:calc(12% + 30.4px);top:calc(100% - 40.37px);' +
+          'height:2.14px;background:rgba(' + L.glow + ',.80);filter:blur(2.62px)"></span>' +
+        '<span style="position:absolute;border-radius:50%;left:calc(11.5% + 30.8px);right:calc(11.5% + 30.8px);top:calc(100% - 43.21px);' +
+          'height:7.87px;background:rgba(' + L.glow + ',.43);filter:blur(9.6px)"></span>' +
+      '</span>' +
+      '<span style="' + layer + 'z-index:-1;inset:-1px;border-radius:inherit;background:radial-gradient(36% 1.7px at 50% 100%, rgba(' +
+        L.sheen + ',.12), rgba(' + L.sheen + ',.096) 40%, rgba(' + L.sheen + ',0) 100%), rgba(' + L.fill + ')"></span>' +
+      '<span style="' + layer + 'z-index:0;left:30%;right:30%;top:calc(100% + 1px);height:1.2px;filter:blur(.3px);' +
+        'background:linear-gradient(90deg, rgba(' + L.sheen + ',0), rgba(' + L.sheen + ',.17) 50%, rgba(' + L.sheen + ',0))"></span>';
+  } else {
+    inner = '<span style="' + layer + 'z-index:-1;inset:-1px;border-radius:inherit;background:rgba(255,255,255,.07)"></span>';
+  }
+  return '<span style="position:relative;isolation:isolate;overflow:visible;display:inline-flex;align-items:center;gap:0;' +
+    'font-size:var(--lamplight-t-state);color:' + (L ? 'rgba(255,255,255,.95)' : 'var(--lamplight-ink-mid)') + ';' +
+    'border:1px solid transparent;border-radius:999px;padding:4px 10px;background:' + LAMP_GROUND + '">' + inner +
+    lampEsc(name) + (reading ? '&nbsp;<b style="font-weight:500' + (L ? ';color:rgba(255,255,255,.95)' : '') + '">' + lampEsc(reading) + '</b>' : '') +
+    '</span>';
+}
 
 class LampThermostat extends LampShell {
 
@@ -61,9 +113,15 @@ class LampThermostat extends LampShell {
     this._st = { state: 'off', word: '' };
   }
 
+  // A zone's name: the configured name, else the entity's name with its area.
+  _zoneName(id) {
+    const c = this._zoneCfg.filter(function (x) { return x.entity === id; })[0] || {};
+    return lampEntityName(this._hass, id, c.name, [{ type: 'area' }]) || lampEntityName(this._hass, id, c.name);
+  }
+
   _read() {
     this._house = lampHeatingHouse(this._hass, this._houseCfg);
-    this._st = lampHouseState(this._house);
+    this._st = lampHouseState(this._house, this._zoneName.bind(this));
   }
 
   _accent() {
@@ -75,7 +133,7 @@ class LampThermostat extends LampShell {
   _fill(edge) {
     const full = super._fill(edge);
     const s = this._st.state;
-    return s === 'heating' || s === 'cooling' ? full : s === 'idle' ? full * this._idleFill : 0;
+    return lampHouseLit(s) ? full : s === 'idle' ? full * this._idleFill : 0;
   }
 
   _onHass() {
@@ -150,14 +208,8 @@ class LampThermostat extends LampShell {
       this._plate.src = LAMP_HOUSE_PLATES[st.state];
     }
 
-    // The numeral: the thermostat's own reading, else the mean of the zones.
-    let cur = t ? t.current : NaN;
-    if (isNaN(cur)) {
-      const list = h.zones.map(function (z) { return z.current; }).filter(function (v) { return !isNaN(v); });
-      if (list.length) cur = list.reduce(function (a, b) { return a + b; }, 0) / list.length;
-    }
-    const lit = st.state === 'heating' || st.state === 'cooling';
-    const wordColour = lit ? 'rgb(' + lampHouseColour(st.state, this._colours) + ')' : 'var(--lamplight-ink-soft)';
+    // The numeral: the thermostat's own reading, else the mean of the zones, which says `avg`.
+    const cur = h.temperature.value, avg = h.temperature.avg && !isNaN(cur);
 
     // The readings, each only when it has something to say.
     const rows = [];
@@ -177,18 +229,10 @@ class LampThermostat extends LampShell {
         lampEsc(r[2]) + '</span>';
     }).join('');
 
-    // The zones: a dot that lights while the zone heats, the name and its reading.
+    // The zones: a chip for each, glowing while the zone heats or cools.
     const self = this;
     const chips = h.zones.map(function (z) {
-      const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
-      const name = lampEntityName(self._hass, z.id, c.name, [{ type: 'area' }]) || lampEntityName(self._hass, z.id, c.name);
-      const on = z.heating === true;
-      return '<span style="display:inline-flex;align-items:center;gap:6px;font-size:var(--lamplight-t-state);' +
-        'color:var(--lamplight-ink-mid);border:1px solid rgba(255,255,255,0.10);border-radius:999px;padding:4px 10px">' +
-        '<i style="width:6px;height:6px;border-radius:50%;display:block;background:' +
-        (on ? 'rgb(' + self._colours.heating + ');box-shadow:0 0 6px rgba(' + self._colours.heating + ',0.8)' : 'rgba(255,255,255,0.25)') +
-        '"></i>' + lampEsc(name) + (isNaN(z.current) ? '' : ' <b style="font-weight:500">' + Math.round(z.current) + '°</b>') +
-        '</span>';
+      return lampZoneChip(self._zoneName(z.id), isNaN(z.current) ? '' : Math.round(z.current) + '°', lampZoneState(z));
     }).join('');
 
     this._content.innerHTML =
@@ -197,9 +241,11 @@ class LampThermostat extends LampShell {
           '<div style="font-size:var(--lamplight-t-display);font-weight:300;letter-spacing:-0.02em;line-height:1;' +
           'white-space:nowrap;color:rgba(255,255,255,0.95);font-variant-numeric:tabular-nums">' + this._fmt(cur) +
           '<i style="font-style:normal;font-size:14px;font-weight:400;letter-spacing:0;color:var(--lamplight-ink-soft);' +
-          'margin-left:3px;vertical-align:top">°</i></div>' +
-          '<div style="font-size:var(--lamplight-t-state);font-weight:500;margin-top:8px;white-space:nowrap;color:' +
-          wordColour + '">' + lampEsc(st.word) + '</div>' +
+          'margin-left:3px;vertical-align:top">°</i>' +
+          (avg ? '<i style="font-style:normal;font-size:var(--lamplight-t-caption);font-weight:500;letter-spacing:.04em;' +
+            'color:var(--lamplight-ink-quiet);margin-left:4px">avg</i>' : '') + '</div>' +
+          '<div style="font-size:var(--lamplight-t-state);font-weight:500;margin-top:8px;white-space:nowrap">' +
+          lampHouseWordHtml(st, this._colours) + '</div>' +
         '</div>' +
         '<div style="display:grid;grid-template-columns:20px auto auto;column-gap:10px;row-gap:7px;align-items:center">' +
           read + '</div>' +
