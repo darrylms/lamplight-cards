@@ -9,6 +9,8 @@
 // the config:
 //   house controller   lamplight-heating `thermostat:`   the boiler for the whole house
 //   zone or device     a room's `climate:`               the target for that room
+//   shared zone        a room's `zone:`                  one zone that covers several rooms
+//                                                        (phase 14 step A4; see "Zones" below)
 //   reading only       a room's `temperature:`           a climate entity there gives its
 //                                                        current_temperature, never its target
 // The rule: a target shows only where a change to it acts. A house thermostat in the hallway
@@ -238,14 +240,99 @@ function lampCombineTargets(devices) {
   return { kind: 'mixed', value: NaN, low: lo, high: hi, ids: ids };
 }
 
-// The model of one room. `config` holds the room's keys: temperature, humidity and climate.
-//   temperature  { value, source }   source 'sensor' (the `temperature:` key), 'device' (the mean
-//                                    of the climate devices' current_temperature) or 'none'
+// ---- Zones (phase 14 step A4) ----
+// The decision: design-docs/heating_a4_design.html, 6 and 18 Dec 2026. A zone (Tado, evohome, Hive
+// Multizone) is one climate entity that can cover several rooms. A room names it with `zone:`, a key
+// of its own, apart from `climate:` (the room's valves). The state is READ from hvac_action, never
+// worked out.
+
+// The state of one zone record, for the votes:
+//   unavailable  the entity is unavailable or unknown
+//   off          the HVAC mode is off
+//   heating, cooling   hvac_action says so (preheating counts as heating)
+//   resting      on, and not heating or cooling (idle, or no hvac_action)
+function lampZoneState(d) {
+  if (!d || !d.ok) return 'unavailable';
+  if (d.mode === 'off') return 'off';
+  if (LAMP_HEAT_ACTIONS.indexOf(d.action) >= 0) return 'heating';
+  if (d.action === 'cooling') return 'cooling';
+  return 'resting';
+}
+
+// The rank of a state when a room in two zones picks its leading zone: heating or cooling first,
+// then resting, then off, then unavailable.
+const LAMP_ZONE_RANK = { heating: 0, cooling: 0, resting: 1, off: 2, unavailable: 3 };
+
+// What a list of zones says together (the rules table of the A4 document). An unavailable zone is
+// left out of the vote.
+//   mix   'heating'  one or more heat, none cools
+//         'cooling'  one or more cool, none heats
+//         'both'     some heat and some cool
+//         'resting'  every voting zone is on and does neither
+//         'off'      every voting zone is off
+//         'none'     no zone, or none available
+//   a mix of zones that rest and zones that are off is 'resting': something is on
+function lampZoneMix(zones) {
+  const st = zones.map(lampZoneState);
+  const heating_ids = [], cooling_ids = [];
+  st.forEach(function (s, i) {
+    if (s === 'heating') heating_ids.push(zones[i].id);
+    if (s === 'cooling') cooling_ids.push(zones[i].id);
+  });
+  const voting = st.filter(function (s) { return s !== 'unavailable'; });
+  let mix = 'none';
+  if (heating_ids.length && cooling_ids.length) mix = 'both';
+  else if (heating_ids.length) mix = 'heating';
+  else if (cooling_ids.length) mix = 'cooling';
+  else if (voting.length) mix = voting.some(function (s) { return s === 'resting'; }) ? 'resting' : 'off';
+  return { mix: mix, heating_ids: heating_ids, cooling_ids: cooling_ids, states: st };
+}
+
+// The leading zone of a room: the zone whose state ranks first. On a tie, the zone listed first in
+// the room's config leads (the household lists the main zone first). null with no zone.
+function lampZoneLead(zones) {
+  let best = null, rank = 99;
+  zones.forEach(function (d) {
+    const r = LAMP_ZONE_RANK[lampZoneState(d)];
+    if (r < rank) { best = d; rank = r; }
+  });
+  return best;
+}
+
+// The state of one valve's row in the room sheet's valve list, by what its heat source reports.
+// `source` is the room's zone, else the house thermostat (a device record), or null.
+//   heating   the valve is open and the source heats; or no source is configured, or the source
+//             is on and does not report hvac_action (nothing contradicts the valve)
+//   open      the valve is open and the source is idle or off: no heat arrives
+//   resting   the valve is closed
+// `source_state` says why a valve is only open: 'resting' or 'off' (see lampZoneState).
+function lampClimateValveState(valve, source) {
+  if (!valve || !valve.ok || LAMP_HEAT_ACTIONS.indexOf(valve.action) < 0) return { state: 'resting', source_state: null };
+  const known = source && source.ok && (source.action !== null || source.mode === 'off');
+  if (!known) return { state: 'heating', source_state: null };
+  const ss = lampZoneState(source);
+  return ss === 'heating' ? { state: 'heating', source_state: ss } : { state: 'open', source_state: ss };
+}
+
+// The model of one room. `config` holds the room's keys: temperature, humidity, climate and zone.
+//   temperature  { value, source, avg }   source 'sensor' (the `temperature:` key), 'device' (the
+//                                    mean of the valves' current_temperature), 'zone' (the reading of
+//                                    the room's leading zone) or 'none'. `avg` is true when the number
+//                                    is a mean of two valves or more: the cards write "avg" beside it.
+//                                    The order is the household's (A4 questions 4 and 11): the room's
+//                                    own sensor, else the valves' mean, else the zone.
 //   humidity     { value, source }   the same, from current_humidity
-//   devices      every climate device in `climate:` that exists, available or not
+//   devices      every climate device in `climate:` that exists, available or not (the valves)
 //   missing      the IDs in `climate:` that are not in hass.states
-//   target       see lampCombineTargets
-//   heating, action, heating_ids, reporting   see lampCombineActions
+//   zones        every zone in `zone:` that exists, in the config's order
+//   zone_missing the IDs in `zone:` that are not in hass.states
+//   lead         the leading zone (lampZoneLead), or null
+//   zone_mix     what the room's zones say together (lampZoneMix), or null with no zone
+//   source       'valves' when the room has valves with a target or a report, else 'zone', else
+//                'none'. The valves lead; the zone is a quiet line (A4 question 5).
+//   target       see lampCombineTargets; from the source above
+//   heating, action, heating_ids, reporting   see lampCombineActions; from the source above
+//   cooling      true when a device of the source reports cooling, else false; null when none reports
 // The source says what is CONFIGURED, so a sensor that is unavailable now still gives 'sensor'
 // with NaN, and the card shows "--" in place of a different number.
 function lampClimateRoom(hass, config) {
@@ -256,12 +343,24 @@ function lampClimateRoom(hass, config) {
     const d = lampClimateDevice(hass, id);
     if (d) devices.push(d); else missing.push(id);
   });
+  const zones = [], zoneMissing = [];
+  lampIdList(c.zone).forEach(function (id) {
+    const d = lampClimateDevice(hass, id);
+    if (d) zones.push(d); else zoneMissing.push(id);
+  });
+  const lead = lampZoneLead(zones);
   const avail = devices.filter(function (d) { return d.ok; });
-  const temperature = c.temperature
-    ? { value: lampRoomReading(hass, c.temperature, 'temperature'), source: 'sensor' }
-    : (devices.some(function (d) { return d.ok ? !isNaN(d.current) : true; })
-      ? { value: lampMean(avail.map(function (d) { return d.current; })), source: 'device' }
-      : { value: NaN, source: 'none' });
+  const valveReadings = avail.filter(function (d) { return !isNaN(d.current); });
+  let temperature;
+  if (c.temperature) {
+    temperature = { value: lampRoomReading(hass, c.temperature, 'temperature'), source: 'sensor', avg: false };
+  } else if (devices.some(function (d) { return d.ok ? !isNaN(d.current) : true; })) {
+    temperature = { value: lampMean(avail.map(function (d) { return d.current; })), source: 'device', avg: valveReadings.length > 1 };
+  } else if (lead && lead.ok && !isNaN(lead.current)) {
+    temperature = { value: lead.current, source: 'zone', avg: false };
+  } else {
+    temperature = { value: NaN, source: 'none', avg: false };
+  }
   const humDevices = devices.filter(function (d) {
     const s = hass.states[d.id];
     return s && s.attributes && s.attributes.current_humidity !== undefined;
@@ -271,17 +370,27 @@ function lampClimateRoom(hass, config) {
     : (humDevices.length
       ? { value: lampMean(humDevices.filter(function (d) { return d.ok; }).map(function (d) { return d.humidity; })), source: 'device' }
       : { value: NaN, source: 'none' });
-  const act = lampCombineActions(devices);
+  const valveTarget = lampCombineTargets(devices);
+  const valvesLead = devices.length > 0 && (valveTarget.kind !== 'none' || devices.some(function (d) { return d.ok && d.action !== null; }));
+  const src = valvesLead ? devices : zones;
+  const act = lampCombineActions(src);
+  const coolingIds = src.filter(function (d) { return d.ok && d.action === 'cooling'; }).map(function (d) { return d.id; });
   return {
     temperature: temperature,
     humidity: humidity,
     devices: devices,
     missing: missing,
-    target: lampCombineTargets(devices),
+    zones: zones,
+    zone_missing: zoneMissing,
+    lead: lead,
+    zone_mix: zones.length ? lampZoneMix(zones) : null,
+    source: valvesLead ? 'valves' : (zones.length ? 'zone' : 'none'),
+    target: valvesLead ? valveTarget : lampCombineTargets(zones),
     heating: act.heating,
     action: act.action,
     heating_ids: act.heating_ids,
-    reporting: act.reporting
+    reporting: act.reporting,
+    cooling: act.reporting ? coolingIds.length > 0 : null
   };
 }
 
@@ -325,6 +434,13 @@ function lampClimateReadings(room, given) {
 //   calling      the IDs of the zones that heat now
 //   fraction     calling ÷ the zones that report hvac_action, or null. For the Law 05.1 choice of
 //                fill family; the design document for step A2 decides whether a card uses it.
+// Phase 14 step A4 adds:
+//   mix          what the house says: 'heating', 'cooling', 'both', 'resting', 'off' or 'none' (see
+//                lampZoneMix). A house thermostat that reports hvac_action decides alone, and the
+//                zones do not vote; else the zones vote.
+//   heating_ids, cooling_ids   the zones that heat and that cool now (the chips and rows to light)
+//   temperature  { value, source, avg } the thermostat's own reading ('thermostat'); else the mean of
+//                the zones ('zones'), with avg true when two zones or more give a reading
 function lampHeatingHouse(hass, config) {
   const c = config || {};
   const missing = [];
@@ -338,6 +454,15 @@ function lampHeatingHouse(hass, config) {
   });
   const z = lampCombineActions(zones);
   const own = thermostat && thermostat.ok && thermostat.action !== null ? thermostat.heating : null;
+  const zm = lampZoneMix(zones);
+  const decides = thermostat && thermostat.ok && thermostat.action !== null;
+  const tm = decides ? lampZoneMix([thermostat]) : null;
+  const readings = zones.filter(function (d) { return d.ok && !isNaN(d.current); });
+  const temperature = thermostat && thermostat.ok && !isNaN(thermostat.current)
+    ? { value: thermostat.current, source: 'thermostat', avg: false }
+    : (readings.length
+      ? { value: lampMean(readings.map(function (d) { return d.current; })), source: 'zones', avg: readings.length > 1 }
+      : { value: NaN, source: 'none', avg: false });
   return {
     thermostat: thermostat,
     hot_water: hotWater,
@@ -345,7 +470,11 @@ function lampHeatingHouse(hass, config) {
     missing: missing,
     heating: own !== null ? own : z.heating,
     calling: z.heating_ids,
-    fraction: z.reporting ? z.heating_ids.length / z.reporting : null
+    fraction: z.reporting ? z.heating_ids.length / z.reporting : null,
+    mix: (tm || zm).mix,
+    heating_ids: (tm || zm).heating_ids,
+    cooling_ids: (tm || zm).cooling_ids,
+    temperature: temperature
   };
 }
 
