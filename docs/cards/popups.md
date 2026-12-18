@@ -101,7 +101,8 @@ The popup has to be on the same view as the card that opens it.
 ### What it does
 
 This is the body of an air purifier's popup. The air quality is in large type, with a sentence in
-plain words beside it, and the modes are a row of buttons. Each filter has a meter that shows how
+plain words beside it, and the modes are a row of buttons. The mode that's on glows in the popup's
+accent color, with a bright edge at the top right. Each filter has a meter that shows how
 long it has until it needs cleaning or replacing.
 
 ### You need
