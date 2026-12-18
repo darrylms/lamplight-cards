@@ -12,7 +12,12 @@
 //   cooling   hvac_action cooling
 //   idle      the device is on and does not heat or cool now, or it reports no hvac_action
 //   off       the HVAC mode is off, or the device is not there
-// A house with no thermostat takes the zones' state from lampHeatingHouse.
+// A house with no thermostat takes the zones' state from lampHeatingHouse (mix), and has a fifth state:
+//   both      one zone heats while another cools. The plate shows the flame and the waves in one house (HC1,
+//             design-docs/heating_a4_design.html, A4 question 15)
+// With no thermostat the word names what happens (A4 question 1, Picture 3's names): one zone, "Upstairs
+// heating"; two, "Lounge and Study heating"; three or more, "3 zones heating"; all of them, "Heating
+// everywhere"; both kinds at once, "Heating and cooling" (L2); none, "Resting" or "Off".
 
 // The words in the household's language.
 const LAMP_HOUSE_MODE_WORDS = {
@@ -37,8 +42,30 @@ function lampHouseWord(map, v) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-// The state of the house, for the picture and the light. `house` is from lampHeatingHouse.
-function lampHouseState(house) {
+// Picture 3's names for the zones that heat (or cool). `nameOf(id)` gives a zone's name.
+function lampHouseActiveWord(house, mix, nameOf) {
+  const ids = mix === 'heating' ? house.heating_ids : house.cooling_ids;
+  const verb = mix === 'heating' ? 'heating' : 'cooling';
+  const total = house.zones.filter(function (z) { return z.ok; }).length;
+  const name = function (id) {
+    if (nameOf) return nameOf(id);
+    const z = house.zones.filter(function (d) { return d.id === id; })[0];
+    return z && z.name ? z.name : id;
+  };
+  if (ids.length === total && total > 1) return (mix === 'heating' ? 'Heating' : 'Cooling') + ' everywhere';
+  if (ids.length === 1) return name(ids[0]) + ' ' + verb;
+  if (ids.length === 2) return name(ids[0]) + ' and ' + name(ids[1]) + ' ' + verb;
+  return ids.length + ' zones ' + verb;
+}
+
+// Is the house lit: does a zone or the thermostat heat or cool now.
+function lampHouseLit(state) {
+  return state === 'heating' || state === 'cooling' || state === 'both';
+}
+
+// The state of the house, for the picture and the light. `house` is from lampHeatingHouse. `nameOf` is
+// optional: it gives a zone's name for Picture 3's names.
+function lampHouseState(house, nameOf) {
   const t = house && house.thermostat;
   if (t) {
     if (!t.ok) return { state: 'off', word: 'Unavailable', gone: true };
@@ -50,14 +77,28 @@ function lampHouseState(house) {
     if (a === null) return { state: 'idle', word: lampHouseWord(LAMP_HOUSE_MODE_WORDS, t.mode) };
     return { state: 'idle', word: lampHouseWord(LAMP_HOUSE_ACTION_WORDS, a) };
   }
-  if (house && house.heating === true) return { state: 'heating', word: 'Heating' };
-  if (house && house.heating === false) return { state: 'idle', word: 'Idle' };
-  return { state: 'off', word: house && house.zones.length ? 'Off' : 'Unavailable', gone: !(house && house.zones.length) };
+  const mix = house ? house.mix : 'none';
+  if (mix === 'both') return { state: 'both', word: 'Heating and cooling', parts: [['Heating', 'heat'], [' and ', 'quiet'], ['cooling', 'cool']] };
+  if (mix === 'heating' || mix === 'cooling') return { state: mix, word: lampHouseActiveWord(house, mix, nameOf) };
+  if (mix === 'resting') return { state: 'idle', word: 'Resting' };
+  if (mix === 'off') return { state: 'off', word: 'Off' };
+  return { state: 'off', word: 'Unavailable', gone: true };
+}
+
+// The word as HTML: one colour, or the parts of "Heating and cooling" in their own colours.
+function lampHouseWordHtml(st, colours) {
+  const one = function (txt, css) { return '<span style="color:' + css + '">' + lampEsc(txt) + '</span>'; };
+  if (st.parts) {
+    return st.parts.map(function (p) {
+      return one(p[0], p[1] === 'heat' ? 'rgb(' + colours.heating + ')' : p[1] === 'cool' ? 'rgb(' + colours.cooling + ')' : 'var(--lamplight-ink-quiet)');
+    }).join('');
+  }
+  return one(st.word, lampHouseLit(st.state) ? 'rgb(' + lampHouseColour(st.state, colours) + ')' : 'var(--lamplight-ink-soft)');
 }
 
 // The colour of a state: the word, the panel fill and the dial. Idle and off take the rest colour.
 function lampHouseColour(state, colours) {
-  return state === 'heating' ? colours.heating : state === 'cooling' ? colours.cooling : colours.idle;
+  return state === 'heating' || state === 'both' ? colours.heating : state === 'cooling' ? colours.cooling : colours.idle;
 }
 
 // The mode word: Boost when the boost preset is on, else the HVAC mode in household words.
@@ -76,7 +117,7 @@ function lampHeroHouse(o) {
   let g = '';
   if (o.from) g += img(o.from, 'lp-out');
   g += img(o.state, o.from ? 'lp-in' : '');
-  const lit = o.state === 'heating' || o.state === 'cooling';
+  const lit = lampHouseLit(o.state);
   // The glow behind the title stands on the flame: x 270 of 375, y 86.
   return { svg: '<svg width="' + o.W + '" height="220" viewBox="0 0 ' + o.W + ' 220">' + g + '</svg>',
     x: o.W - 105, y: 86, at: lit ? o.acc : '0,0,0' };

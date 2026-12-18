@@ -264,6 +264,7 @@ class LampPopup extends HTMLElement {
     if (this._arcEntity) this._paintArc();
     this._plugShown = null;                             // nothing moves when the sheet opens
     this._houseShown = null;
+    this._tlShown = null;
     if (this._hero) { this._heroFetch(); this._paintHero(); }
     this.$sheet.offsetHeight;
     this.$sheet.classList.remove('drag');
@@ -554,9 +555,19 @@ class LampPopup extends HTMLElement {
     } else if (h.form === 'house') {
       const c = this._cardsConfig[0];
       const zones = (c.zones || []).map((z) => typeof z === 'string' ? z : z && z.entity).filter(Boolean);
-      const state = lampHouseState(lampHeatingHouse(hass, { thermostat: c.thermostat, zones: zones })).state;
+      const house = lampHeatingHouse(hass, { thermostat: c.thermostat, zones: zones });
+      const zc = (c.zones || []).map((z) => typeof z === 'string' ? { entity: z } : z);
+      const nameOf = (id) => { const x = zc.filter((q) => q && q.entity === id)[0] || {};
+        return lampEntityName(hass, id, x.name, [{ type: 'area' }]) || lampEntityName(hass, id, x.name); };
+      const st = lampHouseState(house, nameOf), state = st.state;
       const col = (k) => lampColour(lampOpt('thermostat', c, k), 'deep');
-      const acc = lampTemper(lampHouseColour(state, { heating: col('heating_color'), cooling: col('cooling_color'), idle: col('idle_color') }), LAMP_HERO_CHROMA);
+      const cols = { heating: col('heating_color'), cooling: col('cooling_color'), idle: col('idle_color') };
+      const acc = lampTemper(lampHouseColour(state, cols), LAMP_HERO_CHROMA);
+      // The line under the title: with no house thermostat, which zone heats or cools (Picture 3's names).
+      // The dial says it when there is a thermostat. Nothing while the zones rest.
+      const line = !house.thermostat && lampHouseLit(state) ? lampHouseWordHtml(st, cols) : '';
+      if (line !== this._tlShown) { this._tlShown = line; this.$tl.innerHTML = line; this.$tl.classList.toggle('on', !!line); }
+      this.$tl.style.maxWidth = Math.max(0, W - LAMP_HOUSE_ROOM - 22) + 'px';
       const prev = this._houseShown;
       const from = prev && prev !== state ? prev : null;
       key = [W, 'house', state].join('|');
@@ -837,6 +848,11 @@ class LampPopup extends HTMLElement {
         .ttl { font-size: var(--lamplight-t-title); font-weight: 500; letter-spacing: -0.005em; line-height: 1.08;
                color: var(--lamplight-ink-strong); margin-top: 7px; overflow: hidden;
                text-overflow: ellipsis; white-space: nowrap; }
+        /* The line under the title (the #heating sheet with no house thermostat, A4 question 1): which zone
+           heats or cools. 14px, 500, in the state's colour; it ends before the house. */
+        .tl { display: none; font-size: var(--lamplight-t-body); font-weight: 500; line-height: 1.3; margin-top: 6px;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tl.on { display: block; }
         /* A long title takes two balanced lines at 22px (_fitTitle), never three. */
         .ttl.two { white-space: normal; text-wrap: balance; line-height: 1.12; display: -webkit-box;
                    -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -859,7 +875,7 @@ class LampPopup extends HTMLElement {
           <div class="scroller">
             <div class="hdrwrap">
               <div class="clip"><div class="glow"></div><div class="gw"></div></div>
-              <div class="hdrcontent"><div class="eb"></div><div class="ttl"></div></div>
+              <div class="hdrcontent"><div class="eb"></div><div class="ttl"></div><div class="tl"></div></div>
             </div>
             <div class="body"></div>
           </div>
@@ -877,6 +893,7 @@ class LampPopup extends HTMLElement {
     this.$hdrContent = r.querySelector('.hdrcontent');
     this.$eb = r.querySelector('.eb');
     this.$ttl = r.querySelector('.ttl');
+    this.$tl = r.querySelector('.tl');
     this.$x = r.querySelector('.x');
     this.$body = r.querySelector('.body');
     this.$body.addEventListener('lamp-glyph-state', this._onGlyph);
