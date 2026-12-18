@@ -405,7 +405,7 @@ function lampClimateRoom(hass, config) {
 const LAMP_CLIMATE_READINGS = ['humidity', 'target', 'high', 'low'];
 function lampClimateReadings(room, given) {
   const hasHum = room.humidity.source !== 'none';
-  const hasTarget = room.devices.some(function (d) { return d.features.target || d.features.range || d.kind !== 'none'; });
+  const hasTarget = room.devices.concat(room.zones).some(function (d) { return d.features.target || d.features.range || d.kind !== 'none'; });
   const can = function (r) {
     if (r === 'humidity') return hasHum;
     if (r === 'target') return hasTarget;
@@ -508,7 +508,7 @@ function lampClimateStepCall(device, n) {
 // The calls that set a room's target: one call for each active device with a single target, so
 // that all the room's valves get the same value. A room whose devices are all off gives no call.
 function lampClimateRoomSetCalls(room, v) {
-  return room.devices
+  return lampClimateControlDevices(room)
     .filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; })
     .map(function (d) { return lampClimateSetCall(d, v); });
 }
@@ -533,15 +533,86 @@ function lampClimateTargetText(v) {
 // The row's second line and the sheet's state, from a room model. null when the room says nothing
 // about heating: no device with a target, or every device off or unavailable.
 //   heating   true only when a device reports hvac_action heating (never worked out)
+//   cooling   true only when a device reports hvac_action cooling (step A4; cooling is read)
 //   value     "20.5" for one target, "19–21" for targets that differ or a range
-//   text      "Heating to 20.5°" or "Set to 20.5°"
+//   text      "Heating to 20.5°", "Cooling to 22°" or "Set to 20.5°"
 function lampClimateHeatLine(room) {
   const t = room && room.target;
   if (!t || t.kind === 'none' || t.kind === 'off') return null;
   const value = t.kind === 'one' ? lampClimateTargetText(t.value)
     : lampClimateTargetText(t.low) + '–' + lampClimateTargetText(t.high);
   const heating = room.heating === true;
-  return { heating: heating, value: value, text: (heating ? 'Heating to ' : 'Set to ') + value + '°' };
+  const cooling = !heating && room.cooling === true;
+  return { heating: heating, cooling: cooling, value: value, text: (heating ? 'Heating to ' : cooling ? 'Cooling to ' : 'Set to ') + value + '°' };
+}
+
+// The lines of a room's row (phase 14 step A4, Option 5 and Z1 of design-docs/heating_a4_design.html).
+//   first   { text, tone }   the heating line; tone 'heat', 'cool', 'quiet' or 'strong'. A room whose
+//                            zones heat and cool at once says "Heating and cooling" in strong ink.
+//                            null when the room says nothing about heating
+//   zones   [{ text, tone }] the name of each zone, for the line under the first. With one zone, the
+//                            name is quiet (question 2). With two, each name takes its own state's
+//                            colour (Z1): 'heat', 'cool' or 'quiet'. Empty with no zone.
+// `names` is { entity_id: name } from the config (lampIdNames); else the entity's own name.
+function lampClimateRowLines(hass, room, names) {
+  const l = lampClimateHeatLine(room);
+  let first = null;
+  if (l) {
+    const both = room.heating === true && room.cooling === true;
+    first = both ? { text: 'Heating and cooling', tone: 'strong' }
+      : { text: l.text, tone: l.heating ? 'heat' : l.cooling ? 'cool' : 'quiet' };
+  }
+  const many = room.zones.length > 1;
+  const zones = room.zones.map(function (d) {
+    const st = lampZoneState(d);
+    return { text: lampEntityName(hass, d.id, names && names[d.id]),
+      tone: many ? (st === 'heating' ? 'heat' : st === 'cooling' ? 'cool' : 'quiet') : 'quiet' };
+  });
+  return { first: first, zones: zones };
+}
+
+// The devices that a room's stepper drives: the valves, or the room's zone when it has no valves
+// with a target (A4: the stepper changes all of Upstairs).
+function lampClimateControlDevices(room) {
+  return room.source === 'zone' ? room.zones : room.devices;
+}
+
+// "W3, the state told straight" (A4 question 16). The room's valves want heat and report heating,
+// but the room's leading zone does not call: no heat comes. Returns null, or
+//   { zone, target, since }   since is when both had been true, from the devices' rows (the time of the
+//                             later of: the valves' heating spell began, the zone's idle run began)
+// The caller shows the note when now - since is at least the wait (2 minutes, the window note's).
+// `rows` is { id: [rows] } from lampClimateHistoryRows, for the valves and the zone. With no rows
+// there is no evidence of how long, and the answer is null.
+function lampClimateW3(room, rows) {
+  if (!room || room.source !== 'valves' || room.heating !== true || !room.lead) return null;
+  const z = room.lead, t = room.target;
+  if (!z.ok || z.mode === 'off') return null;
+  const tv = t.kind === 'one' ? t.value : t.kind === 'mixed' ? t.high : NaN;
+  const cur = room.temperature.value;
+  if (isNaN(tv) || isNaN(cur) || cur >= tv) return null;
+  // The zone does not call: it reports idle; with no hvac_action, its own target is met.
+  const idle = z.action !== null ? LAMP_HEAT_ACTIONS.indexOf(z.action) < 0 && z.action !== 'cooling'
+    : z.kind === 'single' && !isNaN(z.current) && z.current >= z.target;
+  if (!idle || !rows) return null;
+  const zrows = rows[z.id] || [];
+  if (!zrows.length) return null;
+  // The start of the zone's idle run: walk back from the newest row while the zone does not heat.
+  let since = null;
+  for (let i = zrows.length - 1; i >= 0; i--) {
+    const r = zrows[i];
+    if (r.mode === 'off' || LAMP_HEAT_ACTIONS.indexOf(r.action) >= 0 || r.action === 'cooling') break;
+    since = r.t;
+  }
+  if (since === null) return null;
+  // The start of the valves' heating spell: the last spell that is still open.
+  const vrows = {};
+  room.heating_ids.forEach(function (id) { if (rows[id]) vrows[id] = rows[id]; });
+  if (!Object.keys(vrows).length) return null;
+  const spells = lampClimateHeatSpells(vrows, Infinity);
+  const open = spells.length ? spells[spells.length - 1] : null;
+  if (!open || open.b !== Infinity) return null;
+  return { zone: z, target: tv, since: Math.max(since, open.a) };
 }
 
 // One record that the stepper and the dial can drive for a whole room, shaped as a device record
@@ -552,7 +623,7 @@ function lampClimateHeatLine(room) {
 //   step     the largest step of the active devices, so that each device can take the value
 //   min,max  the range that every active device accepts
 function lampClimateRoomControl(room) {
-  const active = room.devices.filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; });
+  const active = lampClimateControlDevices(room).filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; });
   const t = room.target;
   const base = { id: active.length ? active[0].id : null, ok: active.length > 0, mode: active.length ? 'heat' : 'off',
     current: room.temperature.value, low: t.low, high: t.high };
