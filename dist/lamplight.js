@@ -2402,6 +2402,201 @@ function lampEdgePaint(e, rgb, a) {
     : 'none';
 }
 
+/* ---- src/18-stepper.js ---- */
+// THE ONE STEPPER
+// Phase 14 step A4. The decision: design-docs/heating_a4_design.html (6 and 18 Dec 2026), from
+// "One Stepper" (Option 2 One Line, Option 4 core, F2 Common Baseline, M2 Lit Edge) and
+// "A Light for the Heat" (M2j zone rows, E2 colours, a 600ms fade).
+//
+// A target is set the same way in every place: the room sheet, the zone rows of #heating and the
+// dial. This file holds what they share. It draws no element of its own.
+//   rings        a 32px ring, 1px white 22%, no fill, a 20px glyph. Each tap target stays 44px
+//   figure F2    white toned 18% toward the state colour (lampStepTone)
+//   foot line    a line 12px under the figure's baseline, with light that rises from it. It shows
+//                only while a device heats or cools
+//   zone row     a hairline at the top (white 4% to 14%, toward the right). An active row has instead
+//                one smooth rise of light along the top, a wash from the top right and the foot line
+// The state colours are E2: warm 235,126,102 to 204,84,73; cold 102,163,247 to 64,127,219. The light
+// fades in and out over 600ms.
+//
+// THE FOOT LINE IS A LITTLE SOFT (18 Dec 2026, "a tiny bit too sharp, too sci-fi"): a Gaussian of
+// sigma 0.45px, 88% at its centre (it was a hard 1px line at 98%); the bright part of the glow where it
+// meets the line is 34% (it was 56%); the centre is 75% state colour (it was 60%). Its place, its width
+// and the wide glow are unchanged. A feathered line under an unreduced glow reads as a thick band.
+//
+// THE TOP LINE (18 Dec 2026): no groove (the 1px black lines above and below made it too prominent).
+// One smooth rise in luminance, s = .05 + .95 (x / (W - 30))^1.9, peak 97% of the state colour's
+// luminance, a 40px fade in and a 30px fade out. The opacity is worked out from the tint's own
+// luminance, so that the change of colour does not show as a dip.
+
+const LAMP_STEP_WARM = { p: [235, 126, 102], q: [204, 84, 73] };
+const LAMP_STEP_COLD = { p: [102, 163, 247], q: [64, 127, 219] };
+const LAMP_STEP_FADE_MS = 600;
+
+function lampStepSs(a, b, x) {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+function lampStepLum(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+
+// The colours of a tint: 'heat' or 'cool'. null for anything else.
+function lampStepColours(tint) {
+  return tint === 'heat' ? LAMP_STEP_WARM : tint === 'cool' ? LAMP_STEP_COLD : null;
+}
+
+// White toned toward the colour p by k, as a CSS colour (figure F2 is k = .18).
+function lampStepTone(p, k) {
+  const w = p.map(function (c) { return Math.round(255 * (1 - k) + c * k); });
+  return 'rgb(' + w.join(',') + ')';
+}
+
+// The CSS of the rings, for the buttons that match `sel`. The button keeps its 44px tap target and
+// draws the 32px ring inside it. `ring` is the pressed ring's background.
+function lampStepRingCss(sel) {
+  return sel + '{position:relative;border:1px solid transparent !important;background:none !important;color:rgba(255,255,255,.85);font-size:20px !important}' +
+    sel + '::before{content:"";position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;' +
+      'box-sizing:border-box;border:1px solid rgba(255,255,255,.22);pointer-events:none}' +
+    sel + ':active::before{background:rgba(255,255,255,.12)}';
+}
+
+// The layers of the light are drawn inside one wrapper per host, so that the wrapper can fade.
+function lampStepWrap(host, key) {
+  const k = '_lampStep' + key;
+  if (host[k]) return host[k];
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  host.style.isolation = 'isolate';
+  const w = document.createElement('div');
+  w.setAttribute('data-step-' + key.toLowerCase(), '');
+  w.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1;pointer-events:none;opacity:0;' +
+    'transition:opacity ' + LAMP_STEP_FADE_MS + 'ms ease';
+  host.prepend(w);
+  host[k] = w;
+  w._tint = null;
+  w._key = null;
+  return w;
+}
+
+function lampStepLayer(css, bg, z, mask) {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:absolute;pointer-events:none;z-index:' + z + ';' + css + ';background:' + bg;
+  if (mask) { d.style.webkitMaskImage = mask; d.style.maskImage = mask; }
+  return d;
+}
+
+// The foot line and the light that rises from it: [glow, line] for a line centred at fx, whose
+// top is y0. P and Q are the state's two colours.
+function lampStepFootEls(P, Q, fx, y0) {
+  const KC = 0.75;   // the centre of the line: 75% state colour on white
+  const mixc = function (k) { return [255, 255, 255].map(function (v, i) { return v + (P[i] - v) * k; }); };
+  const deep = function (k, t) { return mixc(k).map(function (v, i) { return Math.round(v + (Q[i] - v) * t); }); };
+  const fl = [], gm = [], gv = [];
+  for (let x = 0; x <= 200; x += 2) {
+    const g = Math.exp(-0.5 * Math.pow((x - 100) / 27, 2)), c = deep(KC + (1 - KC) * (1 - g), 0.5 * (1 - g));
+    fl.push('rgba(' + c.join(',') + ',' + Math.min(1, 0.88 * g + 0.03 * Math.exp(-0.5 * Math.pow((x - 100) / 60, 2))).toFixed(3) + ') ' + x + 'px');
+    gm.push('rgba(0,0,0,' + (Math.exp(-0.5 * Math.pow((x - 100) / 21, 2)) * lampStepSs(0, 10, x) * lampStepSs(0, 10, 200 - x)).toFixed(3) + ') ' + x + 'px');
+  }
+  for (let y = 0; y <= 16; y += 0.5) {
+    const d = 16 - y, c = deep(1, 0.35 * Math.min(1, d / 6));
+    gv.push('rgba(' + c.join(',') + ',' + Math.min(1, (0.34 * Math.exp(-d / 1.5) + 0.31 * Math.exp(-d / 7)) * lampStepSs(0, 3, y)).toFixed(3) + ') ' + y + 'px');
+  }
+  const glow = lampStepLayer('left:' + (fx - 100) + 'px;width:200px;top:' + (y0 - 16) + 'px;height:16px', 'linear-gradient(180deg, ' + gv.join(', ') + ')', -1,
+    'linear-gradient(90deg, ' + gm.join(', ') + ')');
+  // The line is 9px tall with a Gaussian vertical mask (sigma 0.45px), centred where a 1px line would lie.
+  const fe = [];
+  for (let y = 0; y <= 9; y += 0.25) fe.push('rgba(0,0,0,' + Math.max(0, Math.exp(-0.5 * Math.pow((y - 4.5) / 0.45, 2)) - 0.004).toFixed(3) + ') ' + y + 'px');
+  const line = lampStepLayer('left:' + (fx - 100) + 'px;width:200px;top:' + (y0 - 4) + 'px;height:9px', 'linear-gradient(90deg, ' + fl.join(', ') + ')', 0,
+    'linear-gradient(180deg, ' + fe.join(', ') + ')');
+  return [glow, line];
+}
+
+// The top of an active zone row: the wash from the top right, then the one smooth line. W and H are
+// the row's size; fx is the figure's centre.
+function lampStepTopEls(P, W, H, fx) {
+  const hx = W - 30, Yg = 22, PEAK = 0.97, POW = 1.9, SAT = 0.7;
+  const L = P.map(function (v) { return Math.round(v + (255 - v) * 0.30); });   // a light tone of the colour
+  const s = [];
+  for (let x = 0; x <= W; x += 2) {
+    // The tint starts 110px left of the figure and is the full state colour 20px left of it.
+    const t = lampStepSs(fx - 110, fx - 20, x);
+    const c0 = [255, 255, 255].map(function (v, i) { return Math.round(v + (P[i] - v) * t); });
+    const Y = lampStepLum(c0), c = c0.map(function (v) { return Math.round(Y + (v - Y) * SAT); });   // 70% saturation, same luminance
+    const a = Math.min(1, PEAK * (lampStepLum(P) - Yg) / (Y - Yg) * (0.05 + 0.95 * Math.pow(Math.min(1.1, x / hx), POW)) *
+      lampStepSs(0, 40, x) * lampStepSs(0, 30, W - x));
+    s.push('rgba(' + c.join(',') + ',' + a.toFixed(3) + ') ' + x + 'px');
+  }
+  const wc = [255, 255, 255].map(function (v, i) { return Math.round(v + (L[i] - v) * 0.35); }), v = [], m = [];
+  for (let y = 0; y <= H; y += 2) v.push('rgba(' + wc.join(',') + ',' + (0.085 * (1 - 0.7 * y / H) * lampStepSs(0, 16, H - y)).toFixed(4) + ') ' + y + 'px');
+  for (let x = 0; x <= W; x += 3) m.push('rgba(0,0,0,' + (Math.pow(lampStepSs(0.30 * W, 0.88 * W, x), 1.4) * lampStepSs(0, 40, W - x)).toFixed(3) + ') ' + x + 'px');
+  const wash = lampStepLayer('left:0;width:' + W + 'px;top:1px;height:' + (H - 1) + 'px', 'linear-gradient(180deg, ' + v.join(', ') + ')', -1,
+    'linear-gradient(90deg, ' + m.join(', ') + ')');
+  const line = lampStepLayer('left:0;width:' + W + 'px;top:0;height:1px', 'linear-gradient(90deg, ' + s.join(', ') + ')', 0);
+  return [wash, line];
+}
+
+// The quiet hairline at the top of every zone row: white 4% to 14% toward the right.
+function lampStepHairEl(W) {
+  const s = [];
+  for (let x = 0; x <= W; x += 3) {
+    const a = (0.04 + 0.10 * Math.pow(x / W, 1.6)) * lampStepSs(0, 40, x) * lampStepSs(0, 18, W - x);
+    s.push('rgba(255,255,255,' + a.toFixed(3) + ') ' + x + 'px');
+  }
+  return lampStepLayer('left:0;width:' + W + 'px;top:0;height:1px', 'linear-gradient(90deg, ' + s.join(', ') + ')', 0);
+}
+
+// Show the layers of `wrap` for a tint, with the fade. `build` makes the elements; it runs again when
+// the size or the tint changes. A null tint fades the light out and leaves it in place.
+function lampStepShow(wrap, tint, geom, build) {
+  if (!tint) {
+    if (wrap.style.opacity !== '0') wrap.style.opacity = '0';
+    wrap._tint = null;
+    return;
+  }
+  if (!geom) return;
+  const key = geom.join('|') + '|' + tint, fresh = wrap._tint !== tint;
+  if (wrap._key === key) { if (wrap.style.opacity !== '1') wrap.style.opacity = '1'; return; }
+  wrap._key = key;
+  wrap.textContent = '';
+  build().forEach(function (e) { wrap.appendChild(e); });
+  wrap._tint = tint;
+  if (fresh) {
+    wrap.style.transition = 'none';
+    wrap.style.opacity = '0';
+    void wrap.offsetWidth;
+    wrap.style.transition = 'opacity ' + LAMP_STEP_FADE_MS + 'ms ease';
+  }
+  wrap.style.opacity = '1';
+}
+
+// The figure's centre and baseline, in the host's own coordinates. The figure has line-height 1, so
+// its baseline lies at 0.8415 of its font size (Roboto) from its top.
+function lampStepFigure(host, fig) {
+  const hb = host.getBoundingClientRect(), fb = fig.getBoundingClientRect();
+  if (!hb.width || !fb.width) return null;
+  const fs = parseFloat(getComputedStyle(fig).fontSize) || 18;
+  return { fx: fb.left + fb.width / 2 - hb.left, base: fb.top - hb.top + 0.8415 * fs, w: hb.width, h: hb.height };
+}
+
+// A zone row: the hairline, and for a heating or cooling row the top line, the wash and the foot
+// line. `fig` is the element that holds the target. tint is 'heat', 'cool' or null.
+function lampStepRow(row, fig, tint) {
+  const hair = lampStepWrap(row, 'Hair'), act = lampStepWrap(row, 'Act'), g = lampStepFigure(row, fig);
+  const c = lampStepColours(tint);
+  if (g) {
+    lampStepShow(hair, tint ? null : 'quiet', [Math.round(g.w)], function () { return [lampStepHairEl(g.w)]; });
+    lampStepShow(act, tint, [Math.round(g.w), Math.round(g.h), Math.round(g.fx)], function () {
+      return lampStepTopEls(c.p, g.w, g.h, g.fx).concat(lampStepFootEls(c.p, c.q, g.fx, g.base + 12));
+    });
+  }
+}
+
+// One foot line under a figure, in a host such as the room sheet's stepper or the dial.
+function lampStepFoot(host, fig, tint) {
+  const act = lampStepWrap(host, 'Act'), g = lampStepFigure(host, fig), c = lampStepColours(tint);
+  if (g) lampStepShow(act, tint, [Math.round(g.w), Math.round(g.fx), Math.round(g.base)], function () {
+    return lampStepFootEls(c.p, c.q, g.fx, g.base + 12);
+  });
+}
+
 /* ---- src/20-shell.js ---- */
 // LampShell. What every Lamplight card stands on.
 //
@@ -12773,8 +12968,8 @@ window.customCards.push({
 // A ROOM'S OWN HEATING (4 Dec 2026, design-docs/heating_rooms_options.html rev 4, sheet option A "The
 // Stepper", option C "The Dial, If You Want It"; master design rows 204 and 205). With `climate:` (the
 // room's zone or valves):
-//   Heating        between Now and How it's been. The eyebrow says "heating now" in ember while a
-//                  device REPORTS heating. The state ("Heating to 20.5°" in ember, "Set to 20.5°" at
+//   Heating        between Now and How it's been. The one stepper (A4; 18-stepper.js): a light under the
+//                  target while a device REPORTS heating or cooling, in place of "heating now". The state ("Heating to 20.5°" in ember, "Set to 20.5°" at
 //                  rest) and the target between two 44px buttons. A press moves one step (the largest
 //                  step of the valves, else 0.5°); the card sends `send_delay_ms` after the last press,
 //                  to every active valve (lampClimateRoomSetCalls). `control: dial` puts the #heating
@@ -12793,7 +12988,7 @@ window.customCards.push({
 //   valves + zone  the valves lead; under "two radiators" one quiet line says what the zone does
 //                  ("Upstairs is heating"). W3: when the valves want heat and report heating but the zone
 //                  does not call, for `open_window_minutes` (2), the state says "Set to 21°" in strong ink
-//                  without "heating now", and the zone line says why in ember ("Upstairs is set to 20°, so
+//                  with no light under the target, and the zone line says why in ember ("Upstairs is set to 20°, so
 //                  it isn't heating"). A zone that cools says so in the cooling colour
 //   TRVs           the valves list has no dots: heating (the valve is open and its zone heats, or it has
 //                  no zone), open ("open · Upstairs resting": the valve is open, no heat arrives) or resting
@@ -13205,16 +13400,15 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-look::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 2px 2px 0;background:var(--k)}' +
   '.cd-look b{display:block;font-size:var(--lamplight-t-name);font-weight:500;color:var(--lamplight-ink-strong);margin-bottom:3px}' +
   '.cd-look span{display:block;font-size:var(--lamplight-t-body);line-height:1.45;color:var(--lamplight-ink-mid)}' +
-  '.cd-eb .cd-hot{color:var(--k);font-weight:500}' +
   '.cd-heat{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 2px}' +
   '.cd-heat-st{min-width:0;line-height:1.25}' +
   '.cd-heat-st b{display:block;font-size:var(--lamplight-t-name);font-weight:500;white-space:nowrap}' +
   '.cd-heat-st span{display:block;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet)}' +
   '.cd-step{display:flex;align-items:center;gap:6px;flex:none;user-select:none;-webkit-user-select:none}' +
-  '.cd-btn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);' +
+  '.cd-btn{width:44px;height:44px;border-radius:50%;' +
     'color:var(--lamplight-ink-strong);font:300 24px/1 var(--primary-font-family, Roboto, sans-serif);display:flex;align-items:center;' +
     'justify-content:center;cursor:pointer;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
-  '.cd-btn:active{background:rgba(255,255,255,.12)}' +
+  lampStepRingCss('.cd-btn') +
   '.cd-btn[disabled]{opacity:.35;cursor:default}' +
   '.cd-val{min-width:66px;text-align:center;font-size:var(--lamplight-t-title);font-weight:300;letter-spacing:-.02em;line-height:1;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums}' +
   '.cd-val i{font-style:normal;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft);vertical-align:top;margin-left:1px}' +
@@ -13320,7 +13514,7 @@ class LampClimateDetail extends HTMLElement {
     if (this._heated) {
       this._heatEl = document.createElement('div');
       this._heatEl.style.setProperty('--k', 'rgb(' + this._heatRgb + ')');
-      this._heatEl.innerHTML = '<div class="cd-eb">Heating<span class="cd-hot" data-hot></span></div>';
+      this._heatEl.innerHTML = '<div class="cd-eb">Heating</div>';
       if (this._dialMode) {
         const c = this._config, dial = document.createElement('lamplight-thermostat-detail');
         dial.setConfig({ climate: c.climate, temperature: this._temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
@@ -13345,6 +13539,8 @@ class LampClimateDetail extends HTMLElement {
     this._ro = new ResizeObserver(() => {
       const w = Math.round(this._ioEl.clientWidth);
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
+      // The foot line under the target is placed in pixels: draw it again at a new width.
+      if (this._heatEl && this._hass && !this._dialMode) this._paintHeat();
     });
     this._ro.observe(this._ioEl);
     // The nights line, the radiators, then Worth a look.
@@ -13719,8 +13915,7 @@ class LampClimateDetail extends HTMLElement {
   _paintHeat() {
     const el = this._heatEl, room = this._room;
     if (!el || !room) return;
-    const hot = el.querySelector('[data-hot]'), w3 = this._w3;
-    hot.textContent = room.heating === true && !w3 ? 'heating now' : '';
+    const w3 = this._w3;
     if (this._dialMode) return;
     const line = lampClimateHeatLine(room), ctl = lampClimateRoomControl(room);
     this._ctl = ctl;
@@ -13731,6 +13926,11 @@ class LampClimateDetail extends HTMLElement {
     st.textContent = w3 && line ? 'Set to ' + line.value + '°' : line ? line.text : room.target.kind === 'off' ? 'Off' : anyOk ? 'No target' : 'Not answering';
     st.style.color = w3 ? 'var(--lamplight-ink-strong)' : line && line.heating ? 'rgb(' + this._heatRgb + ')'
       : line && line.cooling ? 'rgb(' + this._coolRgb + ')' : 'var(--lamplight-ink-soft)';
+    // The one stepper (A4): figure F2 and the foot line under it while a device heats or cools. W3 shows
+    // no light, because no heat comes.
+    const tint = w3 || !line ? null : line.heating ? 'heat' : line.cooling ? 'cool' : null, sc = lampStepColours(tint);
+    val.style.color = sc ? lampStepTone(sc.p, 0.18) : '';
+    this._tint = tint;
     const n = room.devices.length;
     const parts = [];
     if (room.source === 'zone' && zone) parts.push(esc('for all of ' + this._zoneName(zone)));
@@ -13752,7 +13952,10 @@ class LampClimateDetail extends HTMLElement {
     const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
     val.innerHTML = live ? fmt(this._pending ? this._pending.v : ctl.target) + '<i>°</i>'
       : ctl.kind === 'range' ? fmt(ctl.low) + '–' + fmt(ctl.high) + '<i>°</i>' : '—';
+    const unit = val.querySelector('i');
+    if (unit) { unit.style.color = sc ? val.style.color : ''; unit.style.opacity = sc ? '.8' : ''; }
     el.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = !live; });
+    lampStepFoot(el.querySelector('.cd-heat'), val, tint);
   }
 
   // TRVs: only with more than one device. No dots (A4 question 5): each valve is heating (it is open and
@@ -19463,7 +19666,15 @@ window.customCards.push({
 //                 Boost when the thermostat has a `boost` preset
 //   hot water     only with a `hot_water` entity. Its own modes as buttons; "Tank 52°" only when
 //                 it reports a current temperature
-//   zones         one row for each zone, when the config gives zones
+//   zones         one row for each zone, when the config gives zones: the name, the reading and a
+//                 stepper that sets that zone's target (phase 14 step A4)
+//
+// THE ONE STEPPER (A4, design-docs/heating_a4_design.html, 6 and 18 Dec 2026; 18-stepper.js). The dial's
+// − and + take the 32px rings, the target takes figure F2, and under the target lies the foot line, lit
+// while the house heats or cools. A zone row is M2j: a hairline at the top; while the zone heats or cools,
+// one smooth line of light along the top, a wash from the top right and the foot line under its figure.
+// The name and the reading sit on the figure's baseline (F2 Common Baseline). The mode buttons have the
+// lit edge. The light fades in and out over 600ms.
 //
 // THE STATE IS READ, NEVER CALCULATED. While a new target waits to be sent, the word in the
 // middle stays what the device reports; the device tells the card when it starts to heat.
@@ -19494,34 +19705,53 @@ const LAMP_TSD_CSS = '<style>' +
   '.td{font-family:var(--primary-font-family, Roboto, Noto, sans-serif);color:#fff;line-height:1.25}' +
   '.td-ctl{display:flex;justify-content:center;padding:4px 0 0;user-select:none;-webkit-user-select:none}' +
   '.td-dial{position:relative;width:268px;height:268px;touch-action:none}' +
-  '.td-dial svg{position:absolute;inset:0}' +
+  '.td-dial svg{position:absolute;inset:0;overflow:visible}' +
   '.td-dial[data-off] svg{opacity:.4}' +
   '.td-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none}' +
   '.td-state{font-size:var(--lamplight-t-name);font-weight:500;min-height:20px}' +
   '.td-target{font-size:var(--lamplight-t-reading);font-weight:300;letter-spacing:-0.02em;line-height:1;color:rgba(255,255,255,.95);font-variant-numeric:tabular-nums}' +
   '.td-target i{font-style:normal;font-size:var(--lamplight-t-title);color:var(--lamplight-ink-soft);vertical-align:top;margin-left:2px}' +
-  '.td-now{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft)}' +
+  '.td-now{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft);margin-top:10px}' +
   '.td-btns{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:28px}' +
-  '.td-btn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);' +
+  '.td-btn{width:44px;height:44px;border-radius:50%;' +
     'color:var(--lamplight-ink-strong);font:300 24px/1 var(--primary-font-family, Roboto, sans-serif);display:flex;align-items:center;' +
-    'justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}' +
-  '.td-btn:active{background:rgba(255,255,255,.12)}' +
+    'justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+  lampStepRingCss('.td-btn') +
   '.td-btn[disabled]{opacity:.35;cursor:default}' +
   '.td-lbl{font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet);padding:22px 2px 10px;line-height:1}' +
   '.td-hw{display:flex;justify-content:space-between;align-items:baseline}' +
   '.td-hw span{font-size:var(--lamplight-t-state);font-weight:400;letter-spacing:0;text-transform:none;color:var(--lamplight-ink-soft);padding-right:2px}' +
   '.td-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}' +
-  '.td-mode{box-sizing:border-box;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;' +
-    'font-size:var(--lamplight-t-body);font-weight:500;color:var(--lamplight-ink-mid);background:rgba(255,255,255,.05);' +
-    'border:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}' +
-  '.td-mode[aria-pressed=true]{color:#fff;background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.16)}' +
+  // M2 Lit Edge: the plates' edge, brighter at the top right (17-edge.js). Pressed: white 15% and a bright
+  // edge; the others: white 5%, a faint edge, text 56%.
+  '.td-mode{position:relative;box-sizing:border-box;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;' +
+    'font-size:var(--lamplight-t-body);font-weight:500;color:rgba(255,255,255,.56);background:rgba(255,255,255,.05);' +
+    'border:0;padding:1px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}' +
+  '.td-mode::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding:1px;border-radius:12px;pointer-events:none;' +
+    'background:linear-gradient(225deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 58%,rgba(255,255,255,.02));' +
+    '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;' +
+    'mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}' +
+  '.td-mode[aria-pressed=true]{color:#fff;background:rgba(255,255,255,.15)}' +
+  '.td-mode[aria-pressed=true]::after{background:linear-gradient(225deg,rgba(255,255,255,.55),rgba(255,255,255,.16) 58%,rgba(255,255,255,.02))}' +
   '.td-mode[aria-disabled=true]{opacity:.4;cursor:default}' +
   '.td-mode:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:2px}' +
-  '.td-zone{display:grid;grid-template-columns:8px 1fr auto;align-items:center;gap:10px;padding:6px 2px;min-height:40px;box-sizing:border-box}' +
-  '.td-zone i{width:6px;height:6px;border-radius:50%;display:block}' +
-  '.td-zone .nm{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-  '.td-zone .vv{font-size:var(--lamplight-t-body);font-variant-numeric:tabular-nums;color:var(--lamplight-ink-strong);white-space:nowrap}' +
-  '.td-zone .vv b{font-weight:400;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);margin-left:6px}' +
+  // The hot water line, when the tank has no modes: one reading.
+  '.td-zone-one{display:grid;grid-template-columns:1fr;align-items:center;padding:6px 2px;min-height:40px;box-sizing:border-box}' +
+  '.td-zone-one .vv{font-size:var(--lamplight-t-body);font-variant-numeric:tabular-nums;color:var(--lamplight-ink-strong);white-space:nowrap}' +
+  // A zone row (M2j): the name, the reading and a stepper, 58px tall. The name and the reading sit 1.7px
+  // lower, on the figure's baseline (F2 Common Baseline).
+  '.td-zr{position:relative;display:grid;grid-template-columns:1fr auto auto;align-items:center;height:58px;box-sizing:border-box;padding:0 2px}' +
+  '.td-zr .nm{position:relative;top:1.7px;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '.td-zr .rd{position:relative;top:1.7px;margin-left:10px;font-size:var(--lamplight-t-body);font-variant-numeric:tabular-nums;color:var(--lamplight-ink-strong);white-space:nowrap}' +
+  '.td-zr .rd b{font-weight:400;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);margin-left:6px}' +
+  '.td-zr .zs{display:flex;align-items:center;gap:4px;margin-left:10px;user-select:none;-webkit-user-select:none}' +
+  '.td-zb{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;' +
+    'font:300 20px/1 var(--primary-font-family, Roboto, sans-serif);-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+  lampStepRingCss('.td-zb') +
+  '.td-zb[disabled]{opacity:.35;cursor:default}' +
+  '.td-zv{min-width:48px;text-align:center;font-size:18px;font-weight:300;line-height:1;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums;white-space:nowrap}' +
+  '.td-zv i{font-style:normal;font-size:var(--lamplight-t-state);opacity:.8;vertical-align:top;margin-left:1px}' +
+  '.td-zq{font-size:13px;line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
   '</style>';
 
 // The dial: 268 x 268, the ring at r 112, 270 degrees clockwise from 135 (the bottom left).
@@ -19529,8 +19759,9 @@ const LAMP_TSD_DIAL = { size: 268, c: 134, r: 112, a0: 135, span: 270 };
 // The colour of the house temperature dot on the track.
 const LAMP_TSD_NOW_RGB = '120,190,255';
 // The halo: [blur in px, opacity] for the close copy and the wide copy (option 6, matched to the
-// household's reference picture).
-const LAMP_TSD_HALO = [[3, 0.45], [10, 0.6]];
+// household's reference picture, then A Dial With Depth's halo halved).
+// 18 Dec 2026: half the bloom (it was 3px 45% and 10px 60%); the svg no longer clips it.
+const LAMP_TSD_HALO = [[3, 0.45], [8, 0.30]];
 // One arc of the fill for each this many degrees.
 const LAMP_TSD_STEP = 2;
 
@@ -19580,6 +19811,9 @@ class LampThermostatDetail extends HTMLElement {
     };
     this._delay = lampOpt('thermostat', config, 'send_delay_ms');
     this._pending = null;       // { v, sent, at } while a new target waits or is on its way
+    this._zp = {};              // the same for each zone's stepper, by entity ID
+    this._zt = {};              // each zone's send timer
+    this._zrows = {};           // each zone's row, kept between redraws so that its light can fade
     this._key = null;
     this._render();
   }
@@ -19591,9 +19825,22 @@ class LampThermostatDetail extends HTMLElement {
   disconnectedCallback() {
     // A target that waits is sent now: closing the sheet must not lose it.
     if (this._timer) { clearTimeout(this._timer); this._timer = null; this._send(); }
+    const self = this;
+    Object.keys(this._zt).forEach(function (id) { if (self._zt[id]) { clearTimeout(self._zt[id]); self._zt[id] = null; self._zSend(id); } });
+    if (this._ro) { this._ro.disconnect(); this._ro = null; }
+  }
+
+  connectedCallback() {
+    // The sheet opens hidden, with no width: draw the light again when it has one.
+    if (this._ro || !this._dial || typeof ResizeObserver !== 'function') return;
+    const self = this;
+    this._ro = new ResizeObserver(function () { self._paintLights(); });
+    this._ro.observe(this._dial);
+    this._ro.observe(this._zonesEl);
   }
 
   _render() {
+    if (this._ro) { this._ro.disconnect(); this._ro = null; }
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = '';
     const card = document.createElement('ha-card');
@@ -19626,14 +19873,17 @@ class LampThermostatDetail extends HTMLElement {
         "<div class='td-btns'><button class='td-btn' data-step='-1' aria-label='Lower'>−</button>" +
           "<button class='td-btn' data-step='1' aria-label='Raise'>+</button></div>" +
       '</div></div>' +
-      "<div data-rest></div>";
+      "<div data-rest></div><div data-zones></div>";
     card.appendChild(body);
     this.shadowRoot.innerHTML = LAMP_TSD_CSS;
     this.shadowRoot.appendChild(card);
     this._dial = body.querySelector('.td-dial');
     this._rest = body.querySelector('[data-rest]');
+    this._zonesEl = body.querySelector('[data-zones]');
+    this._zrows = {};
     this._dial.querySelector('[data-track]').setAttribute('d', this._arc(D.a0, D.a0 + D.span));
     this._wire(body);
+    if (this.isConnected) this.connectedCallback();
   }
 
   // ---- the dial ------------------------------------------------------------
@@ -19819,13 +20069,16 @@ class LampThermostatDetail extends HTMLElement {
     this._w = house.hot_water;
     // The device has the new target: the wait is over.
     if (this._pending && this._pending.sent && this._t && this._t.target === this._pending.v) this._pending = null;
+    const zp = this._zp;
+    house.zones.forEach(function (z) { if (zp[z.id] && zp[z.id].sent && z.target === zp[z.id].v) delete zp[z.id]; });
     const t = this._t, w = this._w;
     const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
-      w && [w.ok, w.mode, w.modes, w.current], house.zones.map(function (z) { return [z.id, z.ok, z.action, z.current, z.target]; })]);
+      w && [w.ok, w.mode, w.modes, w.current], house.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.min, z.max]; })]);
     if (key === this._key) return;
     this._key = key;
     this._drawDial();
     this._rest.innerHTML = this._html();
+    this._paintZones();
   }
 
   _drawDial() {
@@ -19853,6 +20106,14 @@ class LampThermostatDetail extends HTMLElement {
       fill.style.display = 'none';
       tgt.innerHTML = t && t.kind === 'range' ? fmt(t.low) + '–' + fmt(t.high) + '<i>°</i>' : '—';
     }
+    // Figure F2 and the foot line (18-stepper.js): lit while the house heats or cools.
+    const tint = st.state === 'heating' ? 'heat' : st.state === 'cooling' ? 'cool' : null, sc = lampStepColours(tint);
+    const f2 = sc ? lampStepTone(sc.p, 0.18) : '';
+    tgt.style.color = f2;
+    const unit = tgt.querySelector('i');
+    if (unit) { unit.style.color = f2; unit.style.opacity = f2 ? '.8' : ''; }
+    this._tint = tint;
+    lampStepFoot(d, tgt, tint);
     if (t && !isNaN(t.current)) {
       const c = this._pt(this._ang(t, t.current));
       cur.setAttribute('cx', c[0].toFixed(2)); cur.setAttribute('cy', c[1].toFixed(2));
@@ -19863,6 +20124,123 @@ class LampThermostatDetail extends HTMLElement {
       cur.style.display = 'none';
       now.textContent = '';
     }
+  }
+
+  // ---- the zones: a stepper for each zone (A4) ---------------------------------
+
+  // A zone's row is made once and kept, so that its light can fade in and out. The rows follow the
+  // house's zone list.
+  _paintZones() {
+    const el = this._zonesEl;
+    if (!el) return;
+    const zones = this._roomCfg ? [] : this._house.zones, self = this, hass = this._hass;
+    if (!zones.length) { if (el.firstChild) { el.textContent = ''; this._zrows = {}; } return; }
+    if (!this._zlabel) {
+      this._zlabel = document.createElement('div');
+      this._zlabel.className = 'td-lbl';
+      this._zlabel.textContent = 'Zones';
+      this._zrowsEl = document.createElement('div');
+      this._zq = document.createElement('div');
+      this._zq.className = 'td-zq';
+      this._zq.textContent = 'Each zone heats when the house thermostat calls.';
+      el.appendChild(this._zlabel); el.appendChild(this._zrowsEl); el.appendChild(this._zq);
+    }
+    // The quiet line says how a zone works under a house thermostat (kind 1).
+    this._zq.style.display = this._house.thermostat ? '' : 'none';
+    const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
+    zones.forEach(function (z, i) {
+      let r = self._zrows[z.id];
+      if (!r) {
+        const row = document.createElement('div');
+        row.className = 'td-zr';
+        row.innerHTML = "<div class='nm'></div><div class='rd'></div><div class='zs'><button class='td-zb' data-n='-1' aria-label='Lower'>−</button>" +
+          "<div class='td-zv'></div><button class='td-zb' data-n='1' aria-label='Raise'>+</button></div>";
+        r = self._zrows[z.id] = { row: row, nm: row.querySelector('.nm'), rd: row.querySelector('.rd'), zv: row.querySelector('.td-zv'),
+          btns: row.querySelectorAll('.td-zb') };
+        self._wireZone(r, z.id);
+      }
+      if (self._zrowsEl.children[i] !== r.row) self._zrowsEl.insertBefore(r.row, self._zrowsEl.children[i] || null);
+      const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
+      const live = z.ok && z.mode !== 'off' && z.kind === 'single', st = lampZoneState(z);
+      const tint = st === 'heating' ? 'heat' : st === 'cooling' ? 'cool' : null, sc = lampStepColours(tint);
+      r.nm.textContent = lampEntityName(hass, z.id, c.name, [{ type: 'area' }]);
+      r.nm.style.color = tint ? 'rgba(255,255,255,.95)' : '';
+      r.rd.innerHTML = isNaN(z.current) ? '—' : fmt(z.current) + '°';
+      const p = self._zp[z.id];
+      r.zv.innerHTML = live ? fmt(p ? p.v : z.target) + '<i>°</i>' : z.mode === 'off' ? 'Off' : z.kind === 'range' ? fmt(z.low) + '–' + fmt(z.high) + '<i>°</i>' : '—';
+      r.zv.style.color = sc ? lampStepTone(sc.p, 0.18) : '';
+      r.btns.forEach(function (b) { b.disabled = !live; });
+      r.tint = tint;
+    });
+    Object.keys(this._zrows).forEach(function (id) {
+      if (!zones.some(function (z) { return z.id === id; })) { self._zrows[id].row.remove(); delete self._zrows[id]; }
+    });
+    this._paintLights();
+  }
+
+  // The light of every zone row and of the dial: drawn again when the size changes.
+  _paintLights() {
+    const self = this;
+    Object.keys(this._zrows).forEach(function (id) {
+      const r = self._zrows[id];
+      lampStepRow(r.row, r.zv, r.tint || null);
+    });
+    if (this._dial && this._tint !== undefined) lampStepFoot(this._dial, this._dial.querySelector('[data-target]'), this._tint);
+  }
+
+  _zone(id) {
+    return this._house && this._house.zones.filter(function (z) { return z.id === id; })[0] || null;
+  }
+
+  _wireZone(r, id) {
+    const self = this;
+    r.btns.forEach(function (b) {
+      const n = Number(b.dataset.n);
+      let hold = null;
+      const stop = function () { clearTimeout(hold); hold = null; };
+      b.addEventListener('pointerdown', function (e) {
+        if (b.disabled) return;
+        e.preventDefault();
+        self._zNudge(id, n);
+        hold = setTimeout(function rep() { self._zNudge(id, n); hold = setTimeout(rep, 140); }, 450);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, stop); });
+      b.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self._zNudge(id, n); }
+      });
+    });
+  }
+
+  _zNudge(id, n) {
+    const z = this._zone(id);
+    if (!z || !z.ok || z.mode === 'off' || z.kind !== 'single') return;
+    const p = this._zp[id];
+    this._zWant(id, (p ? p.v : z.target) + n * z.step);
+  }
+
+  // A new target for one zone: show it at once, send it when the presses stop.
+  _zWant(id, v) {
+    const z = this._zone(id);
+    if (!z) return;
+    const x = lampClimateSnap(z, v), p = this._zp[id];
+    if (p && !p.sent && p.v === x) return;
+    this._zp[id] = { v: x, sent: false };
+    clearTimeout(this._zt[id]);
+    const self = this;
+    this._zt[id] = setTimeout(function () { self._zt[id] = null; self._zSend(id); }, this._delay);
+    this._paintZones();
+  }
+
+  _zSend(id) {
+    const p = this._zp[id], z = this._zone(id);
+    if (!p || p.sent || !this._hass || !z) return;
+    p.sent = true;
+    if (p.v === z.target) { delete this._zp[id]; this._paintZones(); return; }
+    const call = lampClimateSetCall(z, p.v);
+    if (call) this._hass.callService(call.domain, call.service, call.data);
+    // If the zone does not report the new target in 5 s, the stepper goes back to what it reports.
+    const self = this;
+    setTimeout(function () { if (self._zp[id] === p) { delete self._zp[id]; self._paintZones(); } }, 5000);
   }
 
   _html() {
@@ -19893,21 +20271,9 @@ class LampThermostatDetail extends HTMLElement {
           return btn('water', m, lampHouseWord(LAMP_HOUSE_WATER_WORDS, m), w.mode === m, !w.ok);
         }).join('') + '</div>';
       } else {
-        s += "<div class='td-zone' style='grid-template-columns:1fr'><div class='vv'>" +
+        s += "<div class='td-zone-one'><div class='vv'>" +
           lampEsc(w.ok ? lampHouseWord(LAMP_HOUSE_WATER_WORDS, w.mode) : 'Not answering') + '</div></div>';
       }
-    }
-    const zones = this._house.zones;
-    if (zones.length) {
-      s += "<div class='td-lbl'>Zones</div>" + zones.map(function (z) {
-        const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
-        const name = lampEntityName(self._hass, z.id, c.name, [{ type: 'area' }]);
-        const on = z.heating === true;
-        const dot = on ? 'rgb(' + self._colours.heating + ');box-shadow:0 0 6px rgba(' + self._colours.heating + ',0.8)' : 'rgba(255,255,255,0.25)';
-        const set = z.kind === 'single' && z.mode !== 'off' ? '<b>set ' + (Math.round(z.target * 10) / 10) + '°</b>' : (z.mode === 'off' ? '<b>off</b>' : '');
-        return "<div class='td-zone'><i style='background:" + dot + "'></i><div class='nm'>" + lampEsc(name) + '</div>' +
-          "<div class='vv'>" + (isNaN(z.current) ? '—' : (Math.round(z.current * 10) / 10) + '°') + set + '</div></div>';
-      }).join('');
     }
     return s;
   }
