@@ -492,7 +492,8 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-rad{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;min-height:40px;padding:0 2px}' +
   '.cd-rad .nm{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
   '.cd-rad .nm em{font-style:normal;margin-left:8px;font-size:var(--lamplight-t-caption)}' +
-  '.cd-rad .vv{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums;white-space:nowrap}' +
+  '.cd-rad .vv{display:flex;align-items:baseline;justify-content:flex-end;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums;white-space:nowrap}' +
+  '.cd-rad .vv .rd{line-height:1}' +
   '.cd-rad .vv b{font-weight:400;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);margin-left:6px}' +
   '.cd-graph-wrap{position:relative;margin-top:4px}' +
   '.cd-bands{position:absolute;inset:0;width:100%;height:100%;z-index:0}' +
@@ -618,6 +619,7 @@ class LampClimateDetail extends HTMLElement {
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
       // The foot line under the target is placed in pixels: draw it again at a new width.
       if (this._heatEl && this._hass && !this._dialMode) this._paintHeat();
+      if (this._radEl && this._radHtml) this._radLights();
     });
     this._ro.observe(this._ioEl);
     // The nights line, the radiators, then Worth a look.
@@ -1045,7 +1047,7 @@ class LampClimateDetail extends HTMLElement {
     const hass = this._hass, names = this._names, self = this;
     const low = lampDefault('batteries', 'thresholds').replace_soon, alert = LAMP_MEANINGS.battery.alert;
     const one = function (v) { return lampDisplayNum(hass, v, Math.round(v * 10) % 10 ? 1 : 0); };
-    const f2 = this._heatRgb.split(',').map(function (c, i) { return Math.round(255 * 0.82 + Number(c) * 0.18); }).join(',');
+    const f2 = lampStepTone(lampStepColours('heat').p, 0.18);
     // "TRVs": the heading is upper case, so the small s sits in its own element.
     const html = '<div class="cd-eb"><b style="font-weight:inherit">TRV<i style="font-style:normal;text-transform:none">s</i></b></div>' + room.devices.map(function (d) {
       const name = lampEntityName(hass, d.id, names[d.id]);
@@ -1057,10 +1059,20 @@ class LampClimateDetail extends HTMLElement {
         (vs.source_state === 'off' ? 'off' : 'resting') + '</em>' : '';
       return '<div class="cd-rad"><div class="nm"' + (vs.state === 'resting' ? '' : ' style="color:rgba(255,255,255,.95)"') + '>' + lampEsc(name) + open +
         (bat !== null && bat <= low ? '<em style="color:rgb(' + alert + ')">battery low</em>' : '') + '</div>' +
-        '<div class="vv"' + (vs.state === 'heating' ? ' style="color:rgb(' + f2 + ')"' : '') + '>' +
-        (isNaN(d.current) ? '—' : lampDisplayNum(hass, d.current, 1) + '°') + (set ? '<b>' + set + '</b>' : '') + '</div></div>';
+        '<div class="vv"' + (vs.state === 'heating' ? ' data-heat="1"' : '') + '><span class="rd"' + (vs.state === 'heating' ? ' style="color:' + f2 + '"' : '') + '>' +
+        (isNaN(d.current) ? '—' : lampDisplayNum(hass, d.current, 1) + '°') + '</span>' + (set ? '<b>' + set + '</b>' : '') + '</div></div>';
     }).join('');
     if (html !== this._radHtml) { this._radHtml = html; this._radEl.innerHTML = html; }
+    this._radLights();
+  }
+
+  // The foot line under the reading of a valve that lets heat in (R3, A4 question 5): the stepper's own
+  // light, small, so a valve that heats and a stepper that asks for heat read as one sign. It needs the
+  // sheet's width, so a ResizeObserver calls this again when the sheet opens.
+  _radLights() {
+    this._radEl.querySelectorAll('.vv').forEach(function (vv) {
+      lampStepFoot(vv, vv.querySelector('.rd'), vv.hasAttribute('data-heat') ? 'heat' : null);
+    });
   }
 
   // ---- the optional graph slot -------------------------------------------------
