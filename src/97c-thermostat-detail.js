@@ -18,8 +18,8 @@
 // − and + take the 32px rings, the target takes figure F2, and under the target lies the foot line, lit
 // while the house heats or cools. A zone row is M2j: a hairline at the top; while the zone heats or cools,
 // one smooth line of light along the top, a wash from the top right and the foot line under its figure.
-// The name and the reading sit on the figure's baseline (F2 Common Baseline). The mode buttons have the
-// lit edge. The light fades in and out over 600ms.
+// The name and the reading sit on the figure's baseline (F2 Common Baseline). The light fades
+// in and out over 600ms. The selected mode button looks slightly raised (19-mode-button.js).
 //
 // THE STATE IS READ, NEVER CALCULATED. While a new target waits to be sent, the word in the
 // middle stays what the device reports; the device tells the card when it starts to heat.
@@ -67,19 +67,8 @@ const LAMP_TSD_CSS = '<style>' +
   '.td-hw{display:flex;justify-content:space-between;align-items:baseline}' +
   '.td-hw span{font-size:var(--lamplight-t-state);font-weight:400;letter-spacing:0;text-transform:none;color:var(--lamplight-ink-soft);padding-right:2px}' +
   '.td-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}' +
-  // M2 Lit Edge: the plates' edge, brighter at the top right (17-edge.js). Pressed: white 15% and a bright
-  // edge; the others: white 5%, a faint edge, text 56%.
-  '.td-mode{position:relative;box-sizing:border-box;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;' +
-    'font-size:var(--lamplight-t-body);font-weight:500;color:rgba(255,255,255,.56);background:rgba(255,255,255,.05);' +
-    'border:0;padding:1px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}' +
-  '.td-mode::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding:1px;border-radius:12px;pointer-events:none;' +
-    'background:linear-gradient(225deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 58%,rgba(255,255,255,.02));' +
-    '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;' +
-    'mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}' +
-  '.td-mode[aria-pressed=true]{color:#fff;background:rgba(255,255,255,.15)}' +
-  '.td-mode[aria-pressed=true]::after{background:linear-gradient(225deg,rgba(255,255,255,.55),rgba(255,255,255,.16) 58%,rgba(255,255,255,.02))}' +
-  '.td-mode[aria-disabled=true]{opacity:.4;cursor:default}' +
-  '.td-mode:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:2px}' +
+  // Soft Raise: the selected mode is raised, the others are flat (19-mode-button.js).
+  lampModeCss('.td-mode', '255,255,255', LAMP_MODE.white) +
   // The hot water line, when the tank has no modes: one reading.
   '.td-zone-one{display:grid;grid-template-columns:1fr;align-items:center;padding:6px 2px;min-height:40px;box-sizing:border-box}' +
   '.td-zone-one .vv{font-size:var(--lamplight-t-body);font-variant-numeric:tabular-nums;color:var(--lamplight-ink-strong);white-space:nowrap}' +
@@ -330,6 +319,7 @@ class LampThermostatDetail extends HTMLElement {
     };
     this._rest.addEventListener('click', act);
     this._rest.addEventListener('keydown', act);
+    lampModePress(this._rest, '.td-mode');
   }
 
   // True when the dial can set a target now.
