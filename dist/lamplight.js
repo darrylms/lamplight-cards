@@ -13417,7 +13417,8 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-rad{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;min-height:40px;padding:0 2px}' +
   '.cd-rad .nm{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
   '.cd-rad .nm em{font-style:normal;margin-left:8px;font-size:var(--lamplight-t-caption)}' +
-  '.cd-rad .vv{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums;white-space:nowrap}' +
+  '.cd-rad .vv{display:flex;align-items:baseline;justify-content:flex-end;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums;white-space:nowrap}' +
+  '.cd-rad .vv .rd{line-height:1}' +
   '.cd-rad .vv b{font-weight:400;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);margin-left:6px}' +
   '.cd-graph-wrap{position:relative;margin-top:4px}' +
   '.cd-bands{position:absolute;inset:0;width:100%;height:100%;z-index:0}' +
@@ -13543,6 +13544,7 @@ class LampClimateDetail extends HTMLElement {
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
       // The foot line under the target is placed in pixels: draw it again at a new width.
       if (this._heatEl && this._hass && !this._dialMode) this._paintHeat();
+      if (this._radEl && this._radHtml) this._radLights();
     });
     this._ro.observe(this._ioEl);
     // The nights line, the radiators, then Worth a look.
@@ -13970,7 +13972,7 @@ class LampClimateDetail extends HTMLElement {
     const hass = this._hass, names = this._names, self = this;
     const low = lampDefault('batteries', 'thresholds').replace_soon, alert = LAMP_MEANINGS.battery.alert;
     const one = function (v) { return lampDisplayNum(hass, v, Math.round(v * 10) % 10 ? 1 : 0); };
-    const f2 = this._heatRgb.split(',').map(function (c, i) { return Math.round(255 * 0.82 + Number(c) * 0.18); }).join(',');
+    const f2 = lampStepTone(lampStepColours('heat').p, 0.18);
     // "TRVs": the heading is upper case, so the small s sits in its own element.
     const html = '<div class="cd-eb"><b style="font-weight:inherit">TRV<i style="font-style:normal;text-transform:none">s</i></b></div>' + room.devices.map(function (d) {
       const name = lampEntityName(hass, d.id, names[d.id]);
@@ -13982,10 +13984,20 @@ class LampClimateDetail extends HTMLElement {
         (vs.source_state === 'off' ? 'off' : 'resting') + '</em>' : '';
       return '<div class="cd-rad"><div class="nm"' + (vs.state === 'resting' ? '' : ' style="color:rgba(255,255,255,.95)"') + '>' + lampEsc(name) + open +
         (bat !== null && bat <= low ? '<em style="color:rgb(' + alert + ')">battery low</em>' : '') + '</div>' +
-        '<div class="vv"' + (vs.state === 'heating' ? ' style="color:rgb(' + f2 + ')"' : '') + '>' +
-        (isNaN(d.current) ? '—' : lampDisplayNum(hass, d.current, 1) + '°') + (set ? '<b>' + set + '</b>' : '') + '</div></div>';
+        '<div class="vv"' + (vs.state === 'heating' ? ' data-heat="1"' : '') + '><span class="rd"' + (vs.state === 'heating' ? ' style="color:' + f2 + '"' : '') + '>' +
+        (isNaN(d.current) ? '—' : lampDisplayNum(hass, d.current, 1) + '°') + '</span>' + (set ? '<b>' + set + '</b>' : '') + '</div></div>';
     }).join('');
     if (html !== this._radHtml) { this._radHtml = html; this._radEl.innerHTML = html; }
+    this._radLights();
+  }
+
+  // The foot line under the reading of a valve that lets heat in (R3, A4 question 5): the stepper's own
+  // light, small, so a valve that heats and a stepper that asks for heat read as one sign. It needs the
+  // sheet's width, so a ResizeObserver calls this again when the sheet opens.
+  _radLights() {
+    this._radEl.querySelectorAll('.vv').forEach(function (vv) {
+      lampStepFoot(vv, vv.querySelector('.rd'), vv.hasAttribute('data-heat') ? 'heat' : null);
+    });
   }
 
   // ---- the optional graph slot -------------------------------------------------
@@ -16943,6 +16955,7 @@ class LampPopup extends HTMLElement {
     if (this._arcEntity) this._paintArc();
     this._plugShown = null;                             // nothing moves when the sheet opens
     this._houseShown = null;
+    this._tlShown = null;
     if (this._hero) { this._heroFetch(); this._paintHero(); }
     this.$sheet.offsetHeight;
     this.$sheet.classList.remove('drag');
@@ -19603,9 +19616,17 @@ const LAMP_PUR_CSS = '<style>' +
   '.pu-lead b{font-weight:500;color:var(--lamplight-ink-strong)}' +
   '.pu-lbl{font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet);padding:26px 2px 10px;line-height:1}' +
   '.pu-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}' +
-  '.pu-mode{box-sizing:border-box;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;' +
-    'font-size:var(--lamplight-t-body);font-weight:500;color:var(--lamplight-ink-mid);background:rgba(255,255,255,.05);' +
-    'border:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}' +
+  // The lit edge (A4, One Stepper, M2): the plates' edge, brightest at the top right. A mode that is on takes
+  // the sheet's accent: fill .22 and an accent edge. The others: white 5% fill, a faint edge.
+  '.pu-mode{position:relative;box-sizing:border-box;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;' +
+    'font-size:var(--lamplight-t-body);font-weight:500;color:rgba(255,255,255,.56);background:rgba(255,255,255,.05);' +
+    'border:0;padding:1px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}' +
+  '.pu-mode::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding:1px;border-radius:12px;pointer-events:none;' +
+    'background:linear-gradient(225deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 58%,rgba(255,255,255,.02));' +
+    '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;' +
+    'mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}' +
+  '.pu-mode[aria-pressed=true]{color:#fff;background:var(--pu-on-bg)}' +
+  '.pu-mode[aria-pressed=true]::after{background:var(--pu-on-edge)}' +
   '.pu-mode:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:2px}' +
   '.pu-mode[aria-disabled=true]{opacity:.4;cursor:default}' +
   '.pu-row{display:grid;grid-template-columns:1fr 84px 40px;align-items:center;gap:12px;padding:6px 2px;min-height:46px;box-sizing:border-box}' +
@@ -19662,7 +19683,7 @@ class LampPurifierDetail extends HTMLElement {
     this._body.className = 'pu';
     // The selected mode takes the sheet's accent, at the tile's fill and border alphas x 2.
     this._body.style.setProperty('--pu-on-bg', 'rgba(' + this._accent + ',0.22)');
-    this._body.style.setProperty('--pu-on-bd', 'rgba(' + this._accent + ',0.5)');
+    this._body.style.setProperty('--pu-on-edge', 'linear-gradient(225deg,rgba(' + this._accent + ',.85),rgba(' + this._accent + ',.28) 58%,rgba(' + this._accent + ',.04))');
     card.appendChild(this._body);
     this.shadowRoot.innerHTML = LAMP_PUR_CSS;
     this.shadowRoot.appendChild(card);
@@ -19719,7 +19740,6 @@ class LampPurifierDetail extends HTMLElement {
     const btn = function (mode, label) {
       return "<div class='pu-mode' role='button' tabindex='0' data-mode='" + lampEsc(mode) + "'" +
         (gone ? " aria-disabled='true'" : '') + " aria-pressed='" + (cur === mode) + "'" +
-        (cur === mode ? " style='color:#fff;background:var(--pu-on-bg);border-color:var(--pu-on-bd)'" : '') +
         '>' + lampEsc(label) + '</div>';
     };
     const modes = "<div class='pu-lbl'>Mode</div><div class='pu-modes' style='grid-template-columns:repeat(" +
