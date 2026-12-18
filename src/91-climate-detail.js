@@ -1017,7 +1017,8 @@ class LampClimateDetail extends HTMLElement {
       const col = w3 ? 'rgb(' + this._heatRgb + ')' : zs === 'cooling' ? 'rgb(' + this._coolRgb + ')' : 'var(--lamplight-ink-quiet)';
       parts.push('<span class="cd-zone" style="color:' + col + '">' + text + '</span>');
     }
-    const html = parts.join('<br>');
+    // The zone line is a block of its own, so only the first part needs a break before it.
+    const html = parts.join('');
     if (sub.innerHTML !== html) sub.innerHTML = html;
     const live = this._live();
     const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
