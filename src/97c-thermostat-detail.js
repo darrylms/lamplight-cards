@@ -11,7 +11,15 @@
 //                 Boost when the thermostat has a `boost` preset
 //   hot water     only with a `hot_water` entity. Its own modes as buttons; "Tank 52°" only when
 //                 it reports a current temperature
-//   zones         one row for each zone, when the config gives zones
+//   zones         one row for each zone, when the config gives zones: the name, the reading and a
+//                 stepper that sets that zone's target (phase 14 step A4)
+//
+// THE ONE STEPPER (A4, design-docs/heating_a4_design.html, 6 and 18 Dec 2026; 18-stepper.js). The dial's
+// − and + take the 32px rings, the target takes figure F2, and under the target lies the foot line, lit
+// while the house heats or cools. A zone row is M2j: a hairline at the top; while the zone heats or cools,
+// one smooth line of light along the top, a wash from the top right and the foot line under its figure.
+// The name and the reading sit on the figure's baseline (F2 Common Baseline). The mode buttons have the
+// lit edge. The light fades in and out over 600ms.
 //
 // THE STATE IS READ, NEVER CALCULATED. While a new target waits to be sent, the word in the
 // middle stays what the device reports; the device tells the card when it starts to heat.
@@ -42,34 +50,53 @@ const LAMP_TSD_CSS = '<style>' +
   '.td{font-family:var(--primary-font-family, Roboto, Noto, sans-serif);color:#fff;line-height:1.25}' +
   '.td-ctl{display:flex;justify-content:center;padding:4px 0 0;user-select:none;-webkit-user-select:none}' +
   '.td-dial{position:relative;width:268px;height:268px;touch-action:none}' +
-  '.td-dial svg{position:absolute;inset:0}' +
+  '.td-dial svg{position:absolute;inset:0;overflow:visible}' +
   '.td-dial[data-off] svg{opacity:.4}' +
   '.td-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none}' +
   '.td-state{font-size:var(--lamplight-t-name);font-weight:500;min-height:20px}' +
   '.td-target{font-size:var(--lamplight-t-reading);font-weight:300;letter-spacing:-0.02em;line-height:1;color:rgba(255,255,255,.95);font-variant-numeric:tabular-nums}' +
   '.td-target i{font-style:normal;font-size:var(--lamplight-t-title);color:var(--lamplight-ink-soft);vertical-align:top;margin-left:2px}' +
-  '.td-now{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft)}' +
+  '.td-now{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft);margin-top:10px}' +
   '.td-btns{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:28px}' +
-  '.td-btn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);' +
+  '.td-btn{width:44px;height:44px;border-radius:50%;' +
     'color:var(--lamplight-ink-strong);font:300 24px/1 var(--primary-font-family, Roboto, sans-serif);display:flex;align-items:center;' +
-    'justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}' +
-  '.td-btn:active{background:rgba(255,255,255,.12)}' +
+    'justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+  lampStepRingCss('.td-btn') +
   '.td-btn[disabled]{opacity:.35;cursor:default}' +
   '.td-lbl{font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet);padding:22px 2px 10px;line-height:1}' +
   '.td-hw{display:flex;justify-content:space-between;align-items:baseline}' +
   '.td-hw span{font-size:var(--lamplight-t-state);font-weight:400;letter-spacing:0;text-transform:none;color:var(--lamplight-ink-soft);padding-right:2px}' +
   '.td-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}' +
-  '.td-mode{box-sizing:border-box;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;' +
-    'font-size:var(--lamplight-t-body);font-weight:500;color:var(--lamplight-ink-mid);background:rgba(255,255,255,.05);' +
-    'border:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}' +
-  '.td-mode[aria-pressed=true]{color:#fff;background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.16)}' +
+  // M2 Lit Edge: the plates' edge, brighter at the top right (17-edge.js). Pressed: white 15% and a bright
+  // edge; the others: white 5%, a faint edge, text 56%.
+  '.td-mode{position:relative;box-sizing:border-box;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;' +
+    'font-size:var(--lamplight-t-body);font-weight:500;color:rgba(255,255,255,.56);background:rgba(255,255,255,.05);' +
+    'border:0;padding:1px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}' +
+  '.td-mode::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding:1px;border-radius:12px;pointer-events:none;' +
+    'background:linear-gradient(225deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 58%,rgba(255,255,255,.02));' +
+    '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;' +
+    'mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}' +
+  '.td-mode[aria-pressed=true]{color:#fff;background:rgba(255,255,255,.15)}' +
+  '.td-mode[aria-pressed=true]::after{background:linear-gradient(225deg,rgba(255,255,255,.55),rgba(255,255,255,.16) 58%,rgba(255,255,255,.02))}' +
   '.td-mode[aria-disabled=true]{opacity:.4;cursor:default}' +
   '.td-mode:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:2px}' +
-  '.td-zone{display:grid;grid-template-columns:8px 1fr auto;align-items:center;gap:10px;padding:6px 2px;min-height:40px;box-sizing:border-box}' +
-  '.td-zone i{width:6px;height:6px;border-radius:50%;display:block}' +
-  '.td-zone .nm{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-  '.td-zone .vv{font-size:var(--lamplight-t-body);font-variant-numeric:tabular-nums;color:var(--lamplight-ink-strong);white-space:nowrap}' +
-  '.td-zone .vv b{font-weight:400;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);margin-left:6px}' +
+  // The hot water line, when the tank has no modes: one reading.
+  '.td-zone-one{display:grid;grid-template-columns:1fr;align-items:center;padding:6px 2px;min-height:40px;box-sizing:border-box}' +
+  '.td-zone-one .vv{font-size:var(--lamplight-t-body);font-variant-numeric:tabular-nums;color:var(--lamplight-ink-strong);white-space:nowrap}' +
+  // A zone row (M2j): the name, the reading and a stepper, 58px tall. The name and the reading sit 1.7px
+  // lower, on the figure's baseline (F2 Common Baseline).
+  '.td-zr{position:relative;display:grid;grid-template-columns:1fr auto auto;align-items:center;height:58px;box-sizing:border-box;padding:0 2px}' +
+  '.td-zr .nm{position:relative;top:1.7px;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '.td-zr .rd{position:relative;top:1.7px;margin-left:10px;font-size:var(--lamplight-t-body);font-variant-numeric:tabular-nums;color:var(--lamplight-ink-strong);white-space:nowrap}' +
+  '.td-zr .rd b{font-weight:400;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);margin-left:6px}' +
+  '.td-zr .zs{display:flex;align-items:center;gap:4px;margin-left:10px;user-select:none;-webkit-user-select:none}' +
+  '.td-zb{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;' +
+    'font:300 20px/1 var(--primary-font-family, Roboto, sans-serif);-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+  lampStepRingCss('.td-zb') +
+  '.td-zb[disabled]{opacity:.35;cursor:default}' +
+  '.td-zv{min-width:48px;text-align:center;font-size:18px;font-weight:300;line-height:1;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums;white-space:nowrap}' +
+  '.td-zv i{font-style:normal;font-size:var(--lamplight-t-state);opacity:.8;vertical-align:top;margin-left:1px}' +
+  '.td-zq{font-size:13px;line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
   '</style>';
 
 // The dial: 268 x 268, the ring at r 112, 270 degrees clockwise from 135 (the bottom left).
@@ -77,8 +104,9 @@ const LAMP_TSD_DIAL = { size: 268, c: 134, r: 112, a0: 135, span: 270 };
 // The colour of the house temperature dot on the track.
 const LAMP_TSD_NOW_RGB = '120,190,255';
 // The halo: [blur in px, opacity] for the close copy and the wide copy (option 6, matched to the
-// household's reference picture).
-const LAMP_TSD_HALO = [[3, 0.45], [10, 0.6]];
+// household's reference picture, then A Dial With Depth's halo halved).
+// 18 Dec 2026: half the bloom (it was 3px 45% and 10px 60%); the svg no longer clips it.
+const LAMP_TSD_HALO = [[3, 0.45], [8, 0.30]];
 // One arc of the fill for each this many degrees.
 const LAMP_TSD_STEP = 2;
 
@@ -128,6 +156,9 @@ class LampThermostatDetail extends HTMLElement {
     };
     this._delay = lampOpt('thermostat', config, 'send_delay_ms');
     this._pending = null;       // { v, sent, at } while a new target waits or is on its way
+    this._zp = {};              // the same for each zone's stepper, by entity ID
+    this._zt = {};              // each zone's send timer
+    this._zrows = {};           // each zone's row, kept between redraws so that its light can fade
     this._key = null;
     this._render();
   }
@@ -139,9 +170,22 @@ class LampThermostatDetail extends HTMLElement {
   disconnectedCallback() {
     // A target that waits is sent now: closing the sheet must not lose it.
     if (this._timer) { clearTimeout(this._timer); this._timer = null; this._send(); }
+    const self = this;
+    Object.keys(this._zt).forEach(function (id) { if (self._zt[id]) { clearTimeout(self._zt[id]); self._zt[id] = null; self._zSend(id); } });
+    if (this._ro) { this._ro.disconnect(); this._ro = null; }
+  }
+
+  connectedCallback() {
+    // The sheet opens hidden, with no width: draw the light again when it has one.
+    if (this._ro || !this._dial || typeof ResizeObserver !== 'function') return;
+    const self = this;
+    this._ro = new ResizeObserver(function () { self._paintLights(); });
+    this._ro.observe(this._dial);
+    this._ro.observe(this._zonesEl);
   }
 
   _render() {
+    if (this._ro) { this._ro.disconnect(); this._ro = null; }
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = '';
     const card = document.createElement('ha-card');
@@ -174,14 +218,17 @@ class LampThermostatDetail extends HTMLElement {
         "<div class='td-btns'><button class='td-btn' data-step='-1' aria-label='Lower'>−</button>" +
           "<button class='td-btn' data-step='1' aria-label='Raise'>+</button></div>" +
       '</div></div>' +
-      "<div data-rest></div>";
+      "<div data-rest></div><div data-zones></div>";
     card.appendChild(body);
     this.shadowRoot.innerHTML = LAMP_TSD_CSS;
     this.shadowRoot.appendChild(card);
     this._dial = body.querySelector('.td-dial');
     this._rest = body.querySelector('[data-rest]');
+    this._zonesEl = body.querySelector('[data-zones]');
+    this._zrows = {};
     this._dial.querySelector('[data-track]').setAttribute('d', this._arc(D.a0, D.a0 + D.span));
     this._wire(body);
+    if (this.isConnected) this.connectedCallback();
   }
 
   // ---- the dial ------------------------------------------------------------
@@ -367,13 +414,16 @@ class LampThermostatDetail extends HTMLElement {
     this._w = house.hot_water;
     // The device has the new target: the wait is over.
     if (this._pending && this._pending.sent && this._t && this._t.target === this._pending.v) this._pending = null;
+    const zp = this._zp;
+    house.zones.forEach(function (z) { if (zp[z.id] && zp[z.id].sent && z.target === zp[z.id].v) delete zp[z.id]; });
     const t = this._t, w = this._w;
     const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
-      w && [w.ok, w.mode, w.modes, w.current], house.zones.map(function (z) { return [z.id, z.ok, z.action, z.current, z.target]; })]);
+      w && [w.ok, w.mode, w.modes, w.current], house.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.min, z.max]; })]);
     if (key === this._key) return;
     this._key = key;
     this._drawDial();
     this._rest.innerHTML = this._html();
+    this._paintZones();
   }
 
   _drawDial() {
@@ -401,6 +451,14 @@ class LampThermostatDetail extends HTMLElement {
       fill.style.display = 'none';
       tgt.innerHTML = t && t.kind === 'range' ? fmt(t.low) + '–' + fmt(t.high) + '<i>°</i>' : '—';
     }
+    // Figure F2 and the foot line (18-stepper.js): lit while the house heats or cools.
+    const tint = st.state === 'heating' ? 'heat' : st.state === 'cooling' ? 'cool' : null, sc = lampStepColours(tint);
+    const f2 = sc ? lampStepTone(sc.p, 0.18) : '';
+    tgt.style.color = f2;
+    const unit = tgt.querySelector('i');
+    if (unit) { unit.style.color = f2; unit.style.opacity = f2 ? '.8' : ''; }
+    this._tint = tint;
+    lampStepFoot(d, tgt, tint);
     if (t && !isNaN(t.current)) {
       const c = this._pt(this._ang(t, t.current));
       cur.setAttribute('cx', c[0].toFixed(2)); cur.setAttribute('cy', c[1].toFixed(2));
@@ -411,6 +469,123 @@ class LampThermostatDetail extends HTMLElement {
       cur.style.display = 'none';
       now.textContent = '';
     }
+  }
+
+  // ---- the zones: a stepper for each zone (A4) ---------------------------------
+
+  // A zone's row is made once and kept, so that its light can fade in and out. The rows follow the
+  // house's zone list.
+  _paintZones() {
+    const el = this._zonesEl;
+    if (!el) return;
+    const zones = this._roomCfg ? [] : this._house.zones, self = this, hass = this._hass;
+    if (!zones.length) { if (el.firstChild) { el.textContent = ''; this._zrows = {}; } return; }
+    if (!this._zlabel) {
+      this._zlabel = document.createElement('div');
+      this._zlabel.className = 'td-lbl';
+      this._zlabel.textContent = 'Zones';
+      this._zrowsEl = document.createElement('div');
+      this._zq = document.createElement('div');
+      this._zq.className = 'td-zq';
+      this._zq.textContent = 'Each zone heats when the house thermostat calls.';
+      el.appendChild(this._zlabel); el.appendChild(this._zrowsEl); el.appendChild(this._zq);
+    }
+    // The quiet line says how a zone works under a house thermostat (kind 1).
+    this._zq.style.display = this._house.thermostat ? '' : 'none';
+    const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
+    zones.forEach(function (z, i) {
+      let r = self._zrows[z.id];
+      if (!r) {
+        const row = document.createElement('div');
+        row.className = 'td-zr';
+        row.innerHTML = "<div class='nm'></div><div class='rd'></div><div class='zs'><button class='td-zb' data-n='-1' aria-label='Lower'>−</button>" +
+          "<div class='td-zv'></div><button class='td-zb' data-n='1' aria-label='Raise'>+</button></div>";
+        r = self._zrows[z.id] = { row: row, nm: row.querySelector('.nm'), rd: row.querySelector('.rd'), zv: row.querySelector('.td-zv'),
+          btns: row.querySelectorAll('.td-zb') };
+        self._wireZone(r, z.id);
+      }
+      if (self._zrowsEl.children[i] !== r.row) self._zrowsEl.insertBefore(r.row, self._zrowsEl.children[i] || null);
+      const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
+      const live = z.ok && z.mode !== 'off' && z.kind === 'single', st = lampZoneState(z);
+      const tint = st === 'heating' ? 'heat' : st === 'cooling' ? 'cool' : null, sc = lampStepColours(tint);
+      r.nm.textContent = lampEntityName(hass, z.id, c.name, [{ type: 'area' }]);
+      r.nm.style.color = tint ? 'rgba(255,255,255,.95)' : '';
+      r.rd.innerHTML = isNaN(z.current) ? '—' : fmt(z.current) + '°';
+      const p = self._zp[z.id];
+      r.zv.innerHTML = live ? fmt(p ? p.v : z.target) + '<i>°</i>' : z.mode === 'off' ? 'Off' : z.kind === 'range' ? fmt(z.low) + '–' + fmt(z.high) + '<i>°</i>' : '—';
+      r.zv.style.color = sc ? lampStepTone(sc.p, 0.18) : '';
+      r.btns.forEach(function (b) { b.disabled = !live; });
+      r.tint = tint;
+    });
+    Object.keys(this._zrows).forEach(function (id) {
+      if (!zones.some(function (z) { return z.id === id; })) { self._zrows[id].row.remove(); delete self._zrows[id]; }
+    });
+    this._paintLights();
+  }
+
+  // The light of every zone row and of the dial: drawn again when the size changes.
+  _paintLights() {
+    const self = this;
+    Object.keys(this._zrows).forEach(function (id) {
+      const r = self._zrows[id];
+      lampStepRow(r.row, r.zv, r.tint || null);
+    });
+    if (this._dial && this._tint !== undefined) lampStepFoot(this._dial, this._dial.querySelector('[data-target]'), this._tint);
+  }
+
+  _zone(id) {
+    return this._house && this._house.zones.filter(function (z) { return z.id === id; })[0] || null;
+  }
+
+  _wireZone(r, id) {
+    const self = this;
+    r.btns.forEach(function (b) {
+      const n = Number(b.dataset.n);
+      let hold = null;
+      const stop = function () { clearTimeout(hold); hold = null; };
+      b.addEventListener('pointerdown', function (e) {
+        if (b.disabled) return;
+        e.preventDefault();
+        self._zNudge(id, n);
+        hold = setTimeout(function rep() { self._zNudge(id, n); hold = setTimeout(rep, 140); }, 450);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, stop); });
+      b.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self._zNudge(id, n); }
+      });
+    });
+  }
+
+  _zNudge(id, n) {
+    const z = this._zone(id);
+    if (!z || !z.ok || z.mode === 'off' || z.kind !== 'single') return;
+    const p = this._zp[id];
+    this._zWant(id, (p ? p.v : z.target) + n * z.step);
+  }
+
+  // A new target for one zone: show it at once, send it when the presses stop.
+  _zWant(id, v) {
+    const z = this._zone(id);
+    if (!z) return;
+    const x = lampClimateSnap(z, v), p = this._zp[id];
+    if (p && !p.sent && p.v === x) return;
+    this._zp[id] = { v: x, sent: false };
+    clearTimeout(this._zt[id]);
+    const self = this;
+    this._zt[id] = setTimeout(function () { self._zt[id] = null; self._zSend(id); }, this._delay);
+    this._paintZones();
+  }
+
+  _zSend(id) {
+    const p = this._zp[id], z = this._zone(id);
+    if (!p || p.sent || !this._hass || !z) return;
+    p.sent = true;
+    if (p.v === z.target) { delete this._zp[id]; this._paintZones(); return; }
+    const call = lampClimateSetCall(z, p.v);
+    if (call) this._hass.callService(call.domain, call.service, call.data);
+    // If the zone does not report the new target in 5 s, the stepper goes back to what it reports.
+    const self = this;
+    setTimeout(function () { if (self._zp[id] === p) { delete self._zp[id]; self._paintZones(); } }, 5000);
   }
 
   _html() {
@@ -441,21 +616,9 @@ class LampThermostatDetail extends HTMLElement {
           return btn('water', m, lampHouseWord(LAMP_HOUSE_WATER_WORDS, m), w.mode === m, !w.ok);
         }).join('') + '</div>';
       } else {
-        s += "<div class='td-zone' style='grid-template-columns:1fr'><div class='vv'>" +
+        s += "<div class='td-zone-one'><div class='vv'>" +
           lampEsc(w.ok ? lampHouseWord(LAMP_HOUSE_WATER_WORDS, w.mode) : 'Not answering') + '</div></div>';
       }
-    }
-    const zones = this._house.zones;
-    if (zones.length) {
-      s += "<div class='td-lbl'>Zones</div>" + zones.map(function (z) {
-        const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
-        const name = lampEntityName(self._hass, z.id, c.name, [{ type: 'area' }]);
-        const on = z.heating === true;
-        const dot = on ? 'rgb(' + self._colours.heating + ');box-shadow:0 0 6px rgba(' + self._colours.heating + ',0.8)' : 'rgba(255,255,255,0.25)';
-        const set = z.kind === 'single' && z.mode !== 'off' ? '<b>set ' + (Math.round(z.target * 10) / 10) + '°</b>' : (z.mode === 'off' ? '<b>off</b>' : '');
-        return "<div class='td-zone'><i style='background:" + dot + "'></i><div class='nm'>" + lampEsc(name) + '</div>' +
-          "<div class='vv'>" + (isNaN(z.current) ? '—' : (Math.round(z.current * 10) / 10) + '°') + set + '</div></div>';
-      }).join('');
     }
     return s;
   }
