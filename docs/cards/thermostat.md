@@ -7,6 +7,19 @@ heating is running right now and what it's set to. Its popup has a dial for chan
 
 [← Back to the README](../../README.md)
 
+## First, what kind of home is it?
+
+Both cards need to know how your home is heated, so every config starts with `system:`.
+
+| `system:` | Your home | You give | You can add |
+|---|---|---|---|
+| `thermostat` | One thermostat runs the whole house | `thermostat` | `zones`, `hot_water` |
+| `zones` | A few zones such as Upstairs and Downstairs, and no thermostat above them | `zones` | `modes`, `hot_water` |
+| `rooms` | Every room has its own heating | `rooms` | `modes`, `hot_water` |
+
+A key that doesn't fit your `system` is an error, and the card tells you which key and what to do
+about it. It also catches near misses. Type `hotwater` and it asks if you meant `hot_water`.
+
 <p align="center">
   <img src="../images/thermostat.png" alt="The heating panel at 19.4 degrees, reading Heating, with a lit flame in the small house in its corner" width="375">
 </p>
@@ -17,7 +30,12 @@ heating is running right now and what it's set to. Its popup has a dial for chan
 
 A panel for your home page. The big number on the left is the temperature your thermostat reads,
 and under it is what the heating is doing: "Heating", "Idle" or "Off". On the right you'll find the
-target ("set to"), the hot water and the mode, such as "Schedule".
+target ("set to") and the hot water.
+
+The mode only gets a line when something is different from usual. While the thermostat follows its
+schedule there's just a small clock beside "set to". Switch it to "On" or "Boost" and that mode shows
+up with its own icon. A thermostat that only knows on and off has no schedule to leave, so it never
+shows a mode.
 
 In the top right corner is a small house, and it shows what the heating is up to. There's a flame
 inside it while the heating runs. When the heating is on but resting you get three small champagne
@@ -51,6 +69,7 @@ here and not on the hallway's climate panel. Your room climate cards stay as the
 
 ```yaml
 type: custom:lamplight-thermostat
+system: thermostat
 thermostat: climate.house
 hot_water: water_heater.hot_water
 light_from: top-edge
@@ -70,9 +89,12 @@ edge, like the climate panels.
 
 | Key | Default | What it does |
 |---|---|---|
-| `thermostat` | required, unless you give `zones` | The thermostat for the whole house |
+| `system` | required | `thermostat`, `zones` or `rooms` |
+| `thermostat` | none | The thermostat for the whole house. Needed with `system: thermostat` |
 | `hot_water` | none | The hot water. Adds a "hot water" line |
 | `zones` | none | A list of zones. Each one is an entity, or `{ entity, name }` if you want your own name. Each zone gets a small chip at the foot |
+| `rooms` | none | The same kind of list, for `system: rooms` |
+| `modes` | none | The entity that holds your house modes. A `climate`, `select` or `input_select`. Works with `zones` and `rooms` |
 | `heading` | `{ label: Heating }` | The heading text. It says "Heating & cooling" if the thermostat can cool |
 | `heating_color` | `232,88,72` (ember) | The color of the light and the word while the house heats |
 | `cooling_color` | `110,170,255` | The same while it cools |
@@ -87,35 +109,63 @@ The panel also takes the [panel's own options](panel.md), such as `light_from`.
 ### Without the extras
 
 - Without `hot_water`, there's no hot water line.
-- Without `zones`, there are no chips at the foot.
+- Without `zones` or `rooms`, there are no chips at the foot.
 - When the heating is off, the "set to" line goes away. There's no target to show.
 - If your thermostat works with a range instead of one number, the line reads like "set to 19–23°".
 
-### Zones
+### Zones and rooms
 
 Some houses have zones instead of one thermostat. Upstairs and Downstairs are the usual pair, and
-Hive Multizone, Tado and evohome all work this way. Give the panel `zones` and leave out `thermostat`.
-The big number is then the average of the zones, with a small "avg" beside it.
+Hive Multizone, Tado and evohome can all work this way. Others give every room its own heating.
 
-The word under the number says which zones are doing something:
+```yaml
+type: custom:lamplight-thermostat
+system: rooms
+rooms:
+  - climate.lounge
+  - climate.study
+  - { entity: climate.bedroom_radiator, name: Bedroom }
+modes: climate.controller
+```
 
-- One zone heats: "Upstairs heating".
-- Two zones heat: "Lounge and Study heating".
-- Three or more: "3 zones heating".
-- Every zone heats: "Heating everywhere". Cooling works the same way.
-- One zone heats and another cools: "Heating and cooling", and the little house shows a flame and
-  waves together.
-- Nothing's running: "Resting", or "Off" if every zone is off.
+For zones it's the same with `system: zones` and a `zones` list. Either way the big number is the
+average, with a small "avg" beside it.
 
-With a `thermostat` as well, the thermostat decides. It says what the house is doing, and the zones
-don't get a vote.
+The word under the number says who is doing something:
 
-Each zone gets a chip at the foot with its name and its temperature. A zone that's heating glows
-ember along the bottom edge. One that's cooling glows blue. Zones that are resting stay plain. The
-chips have no dots.
+- One heats: "Upstairs heating".
+- Two heat: "Lounge and Study heating".
+- Three or more: "3 rooms heating" (or "3 zones heating").
+- All of them heat: "Heating everywhere". Cooling works the same way.
+- One heats while another cools: "Heating and cooling", and the little house shows a flame and waves
+  together.
+- Nothing's running: "Resting", or "Off" if everything is off.
 
-Each zone uses its area's name if it has one. To pick your own, write
-`zones: [{ entity: climate.upstairs, name: Upstairs }]`.
+With `system: thermostat` the thermostat decides. It says what the house is doing and the zones don't
+get a vote.
+
+Each one gets a chip at the foot with its name and temperature. A chip that's heating glows ember
+along the bottom edge and a cooling one glows blue. Resting chips stay plain.
+
+Chips never take more than two lines. If there are too many, resting ones drop off the end of your
+list and a count takes their place, like "+3 resting". Anything heating or cooling always stays. So
+put the rooms you care about first. A tap on the panel opens the popup, which lists them all.
+
+Names come from the area if it has one. To pick your own, write
+`{ entity: climate.upstairs, name: Upstairs }`.
+
+### House modes
+
+`modes` points at the one entity that holds your whole-house mode. The panel shows the mode only when
+it isn't on the schedule, so "Away" on the right always means something.
+
+Lamplight knows the usual names: auto, schedule, eco, away, home, comfort, sleep, boost, activity,
+day off, custom, manual, heat and off (AutoWithEco and HeatingOff too). Capitals, spaces and
+underscores don't matter. Each gets a tidy word and an icon.
+
+Anything else is shown exactly as it is with a plain dot. That includes a helper you made yourself
+with your own words. The card can't tell which of them means "schedule", so it'll show the word all
+the time. If you're making an `input_select`, name the options `schedule`, `away`, `eco` and so on.
 
 ## lamplight-thermostat-detail
 
@@ -124,7 +174,7 @@ Each zone uses its area's name if it has one. To pick your own, write
 This is the body of the heating popup. At the top is the same little house as on the panel, only
 bigger, and it's lit by whatever the heating is doing right now.
 
-Below it is a dial, if you gave a `thermostat`. The bright knob is the target. Drag it around the ring, or tap the − and +
+Below it is a dial, if you have `system: thermostat`. The bright knob is the target. Drag it around the ring, or tap the − and +
 rings. The card waits a second after your last change before it sends anything, so three quick
 taps on + turn into one change for the thermostat. The small blue dot on the ring is the
 temperature now. The lit part of the ring goes from deep to light on its way to the knob. It's ember
@@ -137,28 +187,31 @@ jump to "Heating" the moment you turn the target up.
 </p>
 
 Under the dial are the thermostat's own modes as buttons, in plain words: "Schedule", "On" and
-"Off". The mode that's on has a bright edge at the top right, and the others have a faint one. If
+"Off". The mode that's on looks slightly raised, and the others stay flat. If
 your thermostat has a boost mode, a "Boost" button joins them. With `hot_water` you also get the hot
 water modes. If your tank reports its temperature, you'll see that too, like "Tank 52°".
 
-With `zones`, each zone gets its own row. You'll see its name, its temperature and its target between
+With `modes`, the house modes sit in a row of buttons above everything else. Mode buttons take two
+rows at most. If there are more than that, a "More" button holds the rest, and the mode that's on
+always stays in view. The button sizes follow the words, so long names get the room they need.
+
+With `zones` or `rooms`, each one gets its own row. You'll see its name, its temperature and its target between
 a − and a + button. Tap a button and the card sends that zone's new target a second later. While a
 zone heats, its row has a soft ember line along the top and a glow under the target. A cooling zone
 gets the same in blue. A resting zone has just a thin line above it. A zone that's off says "Off" and
-has no buttons. With a `thermostat`, a quiet note under the zones reminds you that each zone heats
+has no buttons. With a thermostat, a quiet note under the zones reminds you that each zone heats
 when the house thermostat calls.
 
-If you leave out `thermostat`, there's no dial. A house of zones has no single target. Under the
-popup's title a line says which zones are running, in the same words as the panel: "Upstairs heating"
-or "Heating and cooling". When every zone is resting, the line goes away.
+With `system: zones` or `system: rooms` there's no dial, because there's no single target. Under the
+popup's title a line says which ones are running, in the same words as the panel: "Upstairs heating"
+or "Heating and cooling". When everything is resting, the line goes away.
 
 The target under the dial and in the zone rows is a little warmer than white while the house heats,
 with a soft glow under it. It fades in and out. Cooling gets a blue one.
 
 ### You need
 
-- The same thermostat as the panel.
-- Optional: the same `hot_water` and `zones`.
+- The same `system` and entities as the panel.
 
 ### Quick start
 
@@ -174,6 +227,7 @@ accent: '232,88,72'
 header_art: live
 cards:
   - type: custom:lamplight-thermostat-detail
+    system: thermostat
     thermostat: climate.house
     hot_water: water_heater.hot_water
 ```
@@ -187,9 +241,8 @@ With `header_art: live` the popup draws the house at the top for you.
 
 | Key | Default | What it does |
 |---|---|---|
-| `thermostat` | required, unless you give `zones` | The thermostat for the whole house |
+| `system`, `thermostat`, `zones`, `rooms`, `modes` | as the panel | Give the popup the same ones |
 | `hot_water` | none | The hot water. Adds its mode buttons |
-| `zones` | none | The same list as on the panel |
 | `heating_color`, `cooling_color`, `idle_color` | as the panel | The color of the word. While the house cools, the ring uses `cooling_color` too |
 | `dial_heating_colors` | six colors, ember to amber | The ring's colors while the house heats, from the start of the ring to the knob. Give two or more, as `r,g,b` or palette names |
 | `dial_idle_colors` | six colors, sky blue | The ring's colors the rest of the time |
@@ -199,8 +252,8 @@ With `header_art: live` the popup draws the house at the top for you.
 
 ### Without the extras
 
-Without `hot_water` or `zones`, the popup ends after the mode buttons. Without a `thermostat`, it
-has no dial and no mode buttons, only the zones.
+With just a thermostat, the popup ends after its mode buttons. With zones or rooms it has no dial,
+only your house modes (if you gave `modes`) and the rows.
 
 A few things aren't here yet. If your thermostat works with a range, the dial is missing, and the
 middle just shows the range. Change it from the thermostat's own details for now. You can't set

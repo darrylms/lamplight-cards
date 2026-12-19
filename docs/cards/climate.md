@@ -56,6 +56,8 @@ The row then shows the zone's name on its own quiet line under the heating line.
 takes its target and its state from the zone. If it has valves as well, the valves lead and the zone is
 just the heat source. With no room sensor the number comes from the valves, then from the zone.
 
+Don't put the same entity in both `climate` and `zone`. The card will tell you to pick one.
+
 A room can be in more than one zone, and several rooms can share a zone. If a room has two, the row
 shows the one that's busiest: heating or cooling first, then resting, then off. If two zones tie, the
 one you listed first wins. So list the main zone first.
