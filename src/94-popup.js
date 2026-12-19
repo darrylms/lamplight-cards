@@ -451,7 +451,7 @@ class LampPopup extends HTMLElement {
     if (t === 'lamplight-purifier-detail' && c.air_sensor) return { form: 'trace', kind: 'purifier', eid: c.air_sensor };
     // The #heating sheet draws the house, lit by what the house does now (4 Dec 2026, design-docs/
     // heating_panel_options.html): one set of plates for every device class.
-    if (t === 'lamplight-thermostat-detail' && (c.thermostat || c.zones)) return { form: 'house' };
+    if (t === 'lamplight-thermostat-detail' && (c.thermostat || c.zones || c.rooms)) return { form: 'house' };
     if (t === 'lamplight-batteries') return { form: 'skyline' };
     if (t === 'lamplight-windows-detail' && Array.isArray(c.windows) && c.windows.length) return { form: 'panes' };
     if (t === 'lamplight-windows-detail' && Array.isArray(c.rooms) && c.rooms.length) return { form: 'sun' };
@@ -554,9 +554,11 @@ class LampPopup extends HTMLElement {
       };
     } else if (h.form === 'house') {
       const c = this._cardsConfig[0];
-      const zones = (c.zones || []).map((z) => typeof z === 'string' ? z : z && z.entity).filter(Boolean);
-      const house = lampHeatingHouse(hass, { thermostat: c.thermostat, zones: zones });
-      const zc = (c.zones || []).map((z) => typeof z === 'string' ? { entity: z } : z);
+      // A config that the sheet's body refuses draws the header from what it can read.
+      const list = (c.system === 'rooms' ? c.rooms : c.zones) || [];
+      const zc = (Array.isArray(list) ? list : [list]).map((z) => typeof z === 'string' ? { entity: z } : z);
+      const zones = zc.map((z) => z && z.entity).filter(Boolean);
+      const house = lampHeatingHouse(hass, { thermostat: c.thermostat, zones: zones, noun: c.system === 'rooms' ? 'rooms' : 'zones' });
       const nameOf = (id) => { const x = zc.filter((q) => q && q.entity === id)[0] || {};
         return lampEntityName(hass, id, x.name, [{ type: 'area' }]) || lampEntityName(hass, id, x.name); };
       const st = lampHouseState(house, nameOf), state = st.state, plate = lampHousePlate(st);

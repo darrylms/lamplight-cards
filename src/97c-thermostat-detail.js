@@ -11,8 +11,11 @@
 //                 Boost when the thermostat has a `boost` preset
 //   hot water     only with a `hot_water` entity. Its own modes as buttons; "Tank 52°" only when
 //                 it reports a current temperature
-//   zones         one row for each zone, when the config gives zones: the name, the reading and a
-//                 stepper that sets that zone's target (phase 14 step A4)
+//   house modes   only with a `modes` entity (kinds 2 and 3), above the rows
+//   zones         one row for each zone or room, when the config gives them: the name, the reading and
+//                 a stepper that sets its target (phase 14 step A4)
+//
+// The mode buttons take two rows at most, then More (L4, 19-mode-button.js).
 //
 // THE ONE STEPPER (A4, design-docs/heating_a4_design.html, 6 and 18 Dec 2026; 18-stepper.js). The dial's
 // − and + take the 32px rings, the target takes figure F2, and under the target lies the foot line, lit
@@ -40,7 +43,8 @@
 // A soft halo lies on both sides of the stroke in every state: two blurred copies of the fill, a close
 // one and a wide one, so that the light falls away with no edge.
 //
-// Configuration: the same `thermostat`, `hot_water` and `zones` as lamplight-thermostat, and
+// Configuration: the same `system`, `thermostat`, `hot_water`, `zones`, `rooms` and `modes` as
+// lamplight-thermostat (05-heating.js), and
 //   climate         a room's zone or valves (one entity or a list), in place of `thermostat`
 //   temperature     with `climate`: the room sensor, for the dot on the track
 //   heating_color, cooling_color, idle_color, send_delay_ms,
@@ -66,9 +70,9 @@ const LAMP_TSD_CSS = '<style>' +
   '.td-lbl{font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet);padding:22px 2px 10px;line-height:1}' +
   '.td-hw{display:flex;justify-content:space-between;align-items:baseline}' +
   '.td-hw span{font-size:var(--lamplight-t-state);font-weight:400;letter-spacing:0;text-transform:none;color:var(--lamplight-ink-soft);padding-right:2px}' +
-  '.td-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}' +
   // Soft Raise: the selected mode is raised, the others are flat (19-mode-button.js).
   lampModeCss('.td-mode', '255,255,255', LAMP_MODE.white) +
+  lampModeFlowCss('.td-seg', '.td-mode') +
   // The hot water line, when the tank has no modes: one reading.
   '.td-zone-one{display:grid;grid-template-columns:1fr;align-items:center;padding:6px 2px;min-height:40px;box-sizing:border-box}' +
   '.td-zone-one .vv{font-size:var(--lamplight-t-body);font-variant-numeric:tabular-nums;color:var(--lamplight-ink-strong);white-space:nowrap}' +
@@ -112,25 +116,25 @@ function lampTsdAlong(list, k) {
 class LampThermostatDetail extends HTMLElement {
 
   static getStubConfig() {
-    return { thermostat: '' };
+    return { system: 'thermostat', thermostat: '' };
   }
 
   setConfig(config) {
+    // The room dial is made by the room sheet with `climate`: it has no `system`.
     const roomIds = config ? lampIdList(config.climate) : [];
-    if (!config || (!config.thermostat && !roomIds.length && !(Array.isArray(config.zones) && config.zones.length))) {
-      throw new Error('lamplight-thermostat-detail needs a `thermostat`, `zones` or `climate`');
-    }
+    const heating = roomIds.length ? null : lampHeatingConfig(config);
     this._config = config;
     // The room dial: a room's own devices, not the house.
     this._roomCfg = roomIds.length ? { climate: roomIds, temperature: config.temperature || null } : null;
-    this._zoneCfg = (config.zones || []).map(function (z) {
-      return typeof z === 'string' ? { entity: z } : z;
-    }).filter(function (z) { return z && z.entity; });
+    this._zoneCfg = heating ? heating.zones : [];
+    this._modesId = heating ? heating.modes : null;
     this._houseCfg = {
-      thermostat: config.thermostat || null,
+      thermostat: heating ? heating.thermostat : null,
       hot_water: config.hot_water || null,
-      zones: this._zoneCfg.map(function (z) { return z.entity; })
+      zones: this._zoneCfg.map(function (z) { return z.entity; }),
+      noun: heating ? heating.noun : 'zones'
     };
+    this._moreOpen = {};        // each button group that More has opened, by name
     this._colours = {
       heating: lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep'),
       cooling: lampColour(lampOpt('thermostat', config, 'cooling_color'), 'deep'),
@@ -171,9 +175,10 @@ class LampThermostatDetail extends HTMLElement {
     // The sheet opens hidden, with no width: draw the light again when it has one.
     if (this._ro || !this._dial || typeof ResizeObserver !== 'function') return;
     const self = this;
-    this._ro = new ResizeObserver(function () { self._paintLights(); });
+    this._ro = new ResizeObserver(function () { self._layoutModes(false); self._paintLights(); });
     this._ro.observe(this._dial);
     this._ro.observe(this._zonesEl);
+    this._ro.observe(this._rest);
   }
 
   _render() {
@@ -369,7 +374,13 @@ class LampThermostatDetail extends HTMLElement {
 
   _press(kind, v) {
     const t = this._t, w = this._w, h = this._hass;
-    if (kind === 'mode' && t) {
+    if (kind === 'more') {
+      this._moreOpen[v] = !this._moreOpen[v];
+      this._layoutModes(true);
+    } else if (kind === 'house') {
+      const call = lampModeSetCall(this._modes, v);
+      if (call) h.callService(call.domain, call.service, call.data);
+    } else if (kind === 'mode' && t) {
       const call = lampClimateModeCall(t, v);
       if (call) h.callService(call.domain, call.service, call.data);
     } else if (kind === 'boost' && t) {
@@ -406,6 +417,7 @@ class LampThermostatDetail extends HTMLElement {
     }
     this._house = house;
     this._w = house.hot_water;
+    this._modes = this._modesId ? lampModeSource(this._hass, this._modesId) : null;
     // No dial without a house thermostat (A4: a home of zones has a stepper for each zone, not a house target).
     this._ctlEl.style.display = this._roomCfg || house.thermostat ? '' : 'none';
     // The device has the new target: the wait is over.
@@ -414,12 +426,20 @@ class LampThermostatDetail extends HTMLElement {
     house.zones.forEach(function (z) { if (zp[z.id] && zp[z.id].sent && z.target === zp[z.id].v) delete zp[z.id]; });
     const t = this._t, w = this._w;
     const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
-      w && [w.ok, w.mode, w.modes, w.current], house.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.min, z.max]; })]);
+      w && [w.ok, w.mode, w.modes, w.current], house.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.min, z.max]; }),
+      this._modes && [this._modes.ok, this._modes.current, this._modes.options]]);
     if (key === this._key) return;
     this._key = key;
     this._drawDial();
     this._rest.innerHTML = this._html();
+    this._layoutModes(false);
     this._paintZones();
+  }
+
+  // Puts each group of mode buttons into its rows (19-mode-button.js, L4).
+  _layoutModes(force) {
+    const open = this._moreOpen;
+    this._rest.querySelectorAll('.td-seg').forEach(function (seg) { lampModeLayout(seg, !!open[seg.dataset.group], force); });
   }
 
   _drawDial() {
@@ -479,13 +499,13 @@ class LampThermostatDetail extends HTMLElement {
     if (!this._zlabel) {
       this._zlabel = document.createElement('div');
       this._zlabel.className = 'td-lbl';
-      this._zlabel.textContent = 'Zones';
       this._zrowsEl = document.createElement('div');
       this._zq = document.createElement('div');
       this._zq.className = 'td-zq';
       this._zq.textContent = 'Each zone heats when the house thermostat calls.';
       el.appendChild(this._zlabel); el.appendChild(this._zrowsEl); el.appendChild(this._zq);
     }
+    this._zlabel.textContent = this._houseCfg.noun === 'rooms' ? 'Rooms' : 'Zones';
     // The quiet line says how a zone works under a house thermostat (kind 1).
     this._zq.style.display = this._house.thermostat ? '' : 'none';
     const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
@@ -591,7 +611,15 @@ class LampThermostatDetail extends HTMLElement {
       return "<div class='td-mode' role='button' tabindex='0' data-kind='" + kind + "' data-v='" + lampEsc(v) + "'" +
         " aria-pressed='" + !!on + "'" + (off ? " aria-disabled='true'" : '') + '>' + lampEsc(label) + '</div>';
     };
+    const group = function (name, buttons) { return "<div class='td-seg' data-group='" + name + "'>" + buttons + '</div>'; };
     let s = '';
+    // The house modes of a home with no thermostat (`modes:`), in the entity's own order.
+    const hm = this._modes;
+    if (hm && hm.options.length) {
+      s += "<div class='td-lbl'>Mode</div>" + group('house', hm.options.map(function (m) {
+        return btn('house', m, lampModeInfo(m).word, hm.current === m, !hm.ok);
+      }).join(''));
+    }
     if (t) {
       // The thermostat's own modes, in the order of LAMP_HOUSE_MODE_WORDS.
       const order = Object.keys(LAMP_HOUSE_MODE_WORDS);
@@ -600,17 +628,17 @@ class LampThermostatDetail extends HTMLElement {
         return (i < 0 ? 99 : i) - (j < 0 ? 99 : j);
       });
       const boost = t.presets.indexOf('boost') >= 0;
-      s += "<div class='td-lbl'>Mode</div><div class='td-seg'>" +
+      s += "<div class='td-lbl'>Mode</div>" + group('mode',
         modes.map(function (m) { return btn('mode', m, lampHouseWord(LAMP_HOUSE_MODE_WORDS, m), t.mode === m && t.preset !== 'boost', !t.ok); }).join('') +
-        (boost ? btn('boost', 'boost', 'Boost', t.preset === 'boost', !t.ok || t.mode === 'off') : '') + '</div>';
+        (boost ? btn('boost', 'boost', 'Boost', t.preset === 'boost', !t.ok || t.mode === 'off') : ''));
     }
     if (w) {
       const tank = !isNaN(w.current) ? '<span>Tank ' + Math.round(w.current) + '°</span>' : '';
       s += "<div class='td-lbl td-hw'>Hot water" + tank + '</div>';
       if (w.modes.length && w.features.operation) {
-        s += "<div class='td-seg'>" + w.modes.map(function (m) {
+        s += group('water', w.modes.map(function (m) {
           return btn('water', m, lampHouseWord(LAMP_HOUSE_WATER_WORDS, m), w.mode === m, !w.ok);
-        }).join('') + '</div>';
+        }).join(''));
       } else {
         s += "<div class='td-zone-one'><div class='vv'>" +
           lampEsc(w.ok ? lampHouseWord(LAMP_HOUSE_WATER_WORDS, w.mode) : 'Not answering') + '</div></div>';

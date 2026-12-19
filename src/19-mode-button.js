@@ -61,3 +61,128 @@ function lampModePress(host, sel) {
     ends.forEach(function (n) { window.addEventListener(n, end); });
   });
 }
+
+// ---- L4 · Two Rows, Then More (A4 revision 12, 19 December 2026) ----
+// The words decide the rows, not a count of columns, because the words are longer in other languages.
+// A button is its word plus 12px on each side, and never under 44px. One row if everything fits, else
+// two, as even as they can be, in order. The buttons of a row are equal when its widest word allows.
+// More than two rows: "More" takes the last place of the second row and hides at least two modes.
+// The selected mode is always in view. The card measures the words on the device.
+const LAMP_MODE_FLOW = { pad: 12, gap: 6, min: 44 };
+
+// The CSS of a group of mode buttons (.td-seg and the like) and of its rows.
+function lampModeFlowCss(seg, button) {
+  const F = LAMP_MODE_FLOW;
+  return seg + '{display:flex;flex-direction:column;gap:' + F.gap + 'px}' +
+    seg + ' .md-row{display:flex;gap:' + F.gap + 'px}' +
+    button + '{flex:1 1 auto;white-space:nowrap;min-width:' + F.min + 'px;padding:1px ' + F.pad + 'px}' +
+    button + ' ha-icon{--mdc-icon-size:16px;width:16px;height:16px;line-height:0;margin:0 -4px 0 3px;flex:none}';
+}
+
+// Splits the buttons of widths `w` into r rows, in order. Every row fits in W. The most even counts
+// win, then the longer first row. Each row is a list of indexes. null when r rows cannot hold them.
+function lampModeSplit(w, W, r, gap) {
+  let best = null;
+  const fits = function (row) { return row.reduce(function (s, i) { return s + w[i]; }, 0) + gap * (row.length - 1) <= W + 0.5; };
+  const go = function (from, rows) {
+    if (rows.length === r - 1) {
+      const last = [];
+      for (let i = from; i < w.length; i++) last.push(i);
+      if (!last.length || !fits(last)) return;
+      const all = rows.concat([last]), n = all.map(function (x) { return x.length; });
+      const score = (Math.max.apply(null, n) - Math.min.apply(null, n)) * 100 - n[0];
+      if (!best || score < best.score) best = { score: score, rows: all };
+      return;
+    }
+    const row = [];
+    for (let i = from; i < w.length; i++) {
+      row.push(i);
+      if (!fits(row)) break;
+      go(i + 1, rows.concat([row.slice()]));
+    }
+  };
+  go(0, []);
+  return best && best.rows;
+}
+
+// The rows of one group. In a row, -1 is More (or Less, when open).
+//   w        the natural width of each button      moreW    of the More button
+//   active   the selected index, or -1             open     More was pressed
+// Returns { rows, hidden }. hidden is the number of modes that More holds.
+function lampModePlan(w, moreW, W, active, open, gap) {
+  const n = w.length, all = w.map(function (x, i) { return i; });
+  const place = function (ids, max) {
+    const widths = ids.map(function (i) { return i < 0 ? moreW : w[i]; });
+    for (let r = 1; r <= max; r++) {
+      const p = lampModeSplit(widths, W, r, gap);
+      if (p) return p.map(function (row) { return row.map(function (k) { return ids[k]; }); });
+    }
+    return null;
+  };
+  const plain = place(all, 2);
+  if (plain) return { rows: plain, hidden: 0 };
+  // One button to a row when nothing else fits.
+  const column = all.map(function (i) { return [i]; });
+  if (open) return { rows: place(all.concat([-1]), n + 1) || column.concat([[-1]]), hidden: n };
+  for (let v = n - 2; v >= 1; v--) {
+    const ids = all.slice(0, v);
+    if (active >= v) ids[v - 1] = active;
+    const p = place(ids.concat([-1]), 2);
+    if (p) return { rows: p, hidden: n - v };
+  }
+  return { rows: column, hidden: 0 };
+}
+
+// Puts the buttons of one group (`seg`) into rows. The buttons are seg's own children when this is
+// first called; it keeps them, so that it can be called again when the width changes. `open` is true
+// after More; `force` draws again at the same width. Nothing happens while seg has no width.
+function lampModeLayout(seg, open, force) {
+  if (!seg._btns) seg._btns = [].slice.call(seg.children);
+  const F = LAMP_MODE_FLOW, W = seg.clientWidth;
+  if (!W || (!force && seg._w === W)) return;
+  seg._w = W;
+  if (!seg._more) {
+    const m = document.createElement('div');
+    m.className = seg._btns[0].className;
+    m.setAttribute('role', 'button');
+    m.setAttribute('tabindex', '0');
+    m.setAttribute('aria-pressed', 'false');
+    m.dataset.kind = 'more';
+    m.dataset.v = seg.dataset.group;
+    seg._more = m;
+  }
+  const more = seg._more;
+  more.setAttribute('aria-expanded', String(!!open));
+  more.textContent = open ? 'Less' : 'More';
+  const icon = document.createElement('ha-icon');
+  icon.setAttribute('icon', open ? 'mdi:chevron-up' : 'mdi:chevron-down');
+  more.appendChild(icon);
+  // The natural widths: each button alone, as wide as its word.
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;visibility:hidden;display:flex';
+  seg.textContent = '';
+  seg.appendChild(probe);
+  const natural = function (b) {
+    b.style.flex = 'none';
+    probe.appendChild(b);
+    const v = Math.max(F.min, b.offsetWidth + 0.5);
+    b.remove();
+    b.style.flex = '';
+    return v;
+  };
+  const w = seg._btns.map(natural), moreW = natural(more);
+  probe.remove();
+  const active = seg._btns.map(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).indexOf(true);
+  lampModePlan(w, moreW, W, active, open, F.gap).rows.forEach(function (ids) {
+    const row = document.createElement('div');
+    row.className = 'md-row';
+    const widest = Math.max.apply(null, ids.map(function (i) { return i < 0 ? moreW : w[i]; }));
+    const equal = widest <= (W - F.gap * (ids.length - 1)) / ids.length;
+    ids.forEach(function (i) {
+      const b = i < 0 ? more : seg._btns[i];
+      b.style.flex = equal ? '1 1 0' : '1 1 auto';
+      row.appendChild(b);
+    });
+    seg.appendChild(row);
+  });
+}
