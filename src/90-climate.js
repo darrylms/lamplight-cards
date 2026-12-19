@@ -529,6 +529,7 @@ class LampClimate extends HTMLElement {
   }
 
   setConfig(config) {
+    lampHeatingRoomCheck(config);
     if (!config) throw new Error('no configuration');
     this._climateIds = lampIdList(config.climate);
     // A4 (design-docs/heating_a4_design.html): `zone:` names the shared zone that heats this room.

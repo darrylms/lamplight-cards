@@ -474,7 +474,8 @@ function lampHeatingHouse(hass, config) {
     mix: (tm || zm).mix,
     heating_ids: (tm || zm).heating_ids,
     cooling_ids: (tm || zm).cooling_ids,
-    temperature: temperature
+    temperature: temperature,
+    noun: c.noun || 'zones'
   };
 }
 

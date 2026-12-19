@@ -17,7 +17,7 @@
 //   both      one zone heats while another cools. The plate shows the flame and the waves in one house (HC1,
 //             design-docs/heating_a4_design.html, A4 question 15)
 // With no thermostat the word names what happens (A4 question 1, Picture 3's names): one zone, "Upstairs
-// heating"; two, "Lounge and Study heating"; three or more, "3 zones heating"; all of them, "Heating
+// heating"; two, "Lounge and Study heating"; three or more, "3 zones heating" (or "3 rooms heating"); all of them, "Heating
 // everywhere"; both kinds at once, "Heating and cooling" (L2); none, "Resting" or "Off".
 
 // The words in the household's language.
@@ -56,7 +56,7 @@ function lampHouseActiveWord(house, mix, nameOf) {
   if (ids.length === total && total > 1) return (mix === 'heating' ? 'Heating' : 'Cooling') + ' everywhere';
   if (ids.length === 1) return name(ids[0]) + ' ' + verb;
   if (ids.length === 2) return name(ids[0]) + ' and ' + name(ids[1]) + ' ' + verb;
-  return ids.length + ' zones ' + verb;
+  return ids.length + ' ' + (house.noun || 'zones') + ' ' + verb;
 }
 
 // Is the house lit: does a zone or the thermostat heat or cool now.
@@ -103,13 +103,6 @@ function lampHouseWordHtml(st, colours) {
 // The colour of a state: the word, the panel fill and the dial. Idle and off take the rest colour.
 function lampHouseColour(state, colours) {
   return state === 'heating' || state === 'both' ? colours.heating : state === 'cooling' ? colours.cooling : colours.idle;
-}
-
-// The mode word: Boost when the boost preset is on, else the HVAC mode in household words.
-function lampHouseModeWord(t) {
-  if (!t || !t.ok) return '';
-  if (t.preset === 'boost') return 'Boost';
-  return lampHouseWord(LAMP_HOUSE_MODE_WORDS, t.mode);
 }
 
 // The sheet header: the plate at the right, laid with plus-lighter. A change while the sheet is

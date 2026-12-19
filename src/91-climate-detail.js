@@ -509,6 +509,7 @@ class LampClimateDetail extends HTMLElement {
   }
 
   setConfig(config) {
+    lampHeatingRoomCheck(config);
     if (!config) throw new Error('no configuration');
     this._climateIds = lampIdList(config.climate);
     this._zoneIds = lampIdList(config.zone);
