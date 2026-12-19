@@ -17015,7 +17015,9 @@ class LampThermostat extends LampShell {
     this._body.appendChild(this._content);
     // A new width: fit the chips again.
     if (typeof ResizeObserver === 'function') {
-      new ResizeObserver(function () { if (self._content.clientWidth && self._chipW !== self._content.clientWidth - 32) self._fitChips(); })
+      new ResizeObserver(function () { requestAnimationFrame(function () {
+        if (self._content.clientWidth && self._chipW !== self._content.clientWidth - 32) self._fitChips();
+      }); })
         .observe(this._content);
     }
 
@@ -20961,7 +20963,7 @@ class LampThermostatDetail extends HTMLElement {
     // The sheet opens hidden, with no width: draw the light again when it has one.
     if (this._ro || !this._dial || typeof ResizeObserver !== 'function') return;
     const self = this;
-    this._ro = new ResizeObserver(function () { self._layoutModes(false); self._paintLights(); });
+    this._ro = new ResizeObserver(function () { requestAnimationFrame(function () { self._layoutModes(false); self._paintLights(); }); });
     this._ro.observe(this._dial);
     this._ro.observe(this._zonesEl);
     this._ro.observe(this._rest);

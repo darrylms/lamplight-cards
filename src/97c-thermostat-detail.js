@@ -175,7 +175,7 @@ class LampThermostatDetail extends HTMLElement {
     // The sheet opens hidden, with no width: draw the light again when it has one.
     if (this._ro || !this._dial || typeof ResizeObserver !== 'function') return;
     const self = this;
-    this._ro = new ResizeObserver(function () { self._layoutModes(false); self._paintLights(); });
+    this._ro = new ResizeObserver(function () { requestAnimationFrame(function () { self._layoutModes(false); self._paintLights(); }); });
     this._ro.observe(this._dial);
     this._ro.observe(this._zonesEl);
     this._ro.observe(this._rest);

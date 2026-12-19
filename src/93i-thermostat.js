@@ -211,7 +211,9 @@ class LampThermostat extends LampShell {
     this._body.appendChild(this._content);
     // A new width: fit the chips again.
     if (typeof ResizeObserver === 'function') {
-      new ResizeObserver(function () { if (self._content.clientWidth && self._chipW !== self._content.clientWidth - 32) self._fitChips(); })
+      new ResizeObserver(function () { requestAnimationFrame(function () {
+        if (self._content.clientWidth && self._chipW !== self._content.clientWidth - 32) self._fitChips();
+      }); })
         .observe(this._content);
     }
 
