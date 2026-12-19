@@ -314,6 +314,20 @@ function lampClimateValveState(valve, source) {
   return ss === 'heating' ? { state: 'heating', source_state: ss } : { state: 'open', source_state: ss };
 }
 
+// The heating mark of a room on the rooms card (step A5, design-docs/heating_rooms_card_options.html):
+// 'heating', 'cooling' or null. It says that heat or cold arrives in the room now.
+//   valves lead   one valve heats, by lampClimateValveState. A valve that is open while its zone
+//                 rests gets no mark, because no heat arrives. Else 'cooling' when a device cools
+//   a zone leads  the state of the leading zone
+function lampClimateRoomMark(room) {
+  if (room.source === 'zone') {
+    const s = lampZoneState(room.lead);
+    return s === 'heating' || s === 'cooling' ? s : null;
+  }
+  if (room.devices.some(function (d) { return lampClimateValveState(d, room.lead).state === 'heating'; })) return 'heating';
+  return room.cooling === true ? 'cooling' : null;
+}
+
 // The model of one room. `config` holds the room's keys: temperature, humidity, climate and zone.
 //   temperature  { value, source, avg }   source 'sensor' (the `temperature:` key), 'device' (the
 //                                    mean of the valves' current_temperature), 'zone' (the reading of
