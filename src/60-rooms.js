@@ -31,6 +31,14 @@
 // because the conic arc stepped at DPR 1 and showed a second circle there
 // (design-docs/brightness_ring_low_dpi_options.html, option 3).
 //
+// THE HEATING MARK
+// A room with `climate:` or `zone:` (phase 14 step A5) shows a 14px flame in ember to the left of
+// the temperature while heat arrives, and a snowflake in cooling blue while the room cools. It
+// shows nothing at rest. With no `temperature:`, the number comes from the valves, then the zone.
+// The card does not write "avg" beside a mean of valves and does not show the target: the
+// household keeps this row short (design-docs/heating_rooms_card_options.html, option 2,
+// 19 December 2026). The room's Climate row says both.
+//
 // THE LEFT RAIL
 // A 3px bar down the left edge of the row in the room's accent, at alpha 0.22
 // when the room is dark and 0.60 when a light is on. master_design.html
@@ -50,6 +58,10 @@
 //                              the toggle, and they move the wash
 //                 temperature  a sensor. Omitted shows "--"
 //                 humidity     a sensor. Omitted shows "--"
+//                 climate      the room's valves or its own heating device: an entity or a
+//                              list. The heating mark, and the readings that have no sensor
+//                 zone         the shared zone that heats the room: an entity or a list. A
+//                              room can have both; the valves lead (04-climate-source.js)
 //                 tap_action   default { action: navigate, navigation_path: ... }
 //                              is NOT supplied; give one or the row does not tap
 //                 chip_color   the tile fill and border. Default: accent
@@ -101,6 +113,12 @@ const LAMP_ROOM_COLORS = LAMP_MEANINGS.humidity.ramp;
 // decisions to explain and nobody has needed the first one.
 const LAMP_ROOM_BREAK = 0.55;
 
+// The heating mark: the glyph and the colour. The blue is the cold chip's (LAMP_CHIP_LIGHT).
+const LAMP_ROOM_MARKS = {
+  heating: { icon: 'mdi:fire', color: '232,88,72' },
+  cooling: { icon: 'mdi:snowflake', color: '78,152,255' }
+};
+
 class LampRooms extends LampShell {
 
   static getStubConfig() {
@@ -120,6 +138,7 @@ class LampRooms extends LampShell {
       if (!r.name) throw new Error('every room needs a name');
       if (!r.light) throw new Error('every room needs a light: ' + r.name);
       if (!r.accent) throw new Error('every room needs an accent: ' + r.name);
+      lampHeatingRoomCheck(r);
       const accent = lampColour(r.accent, 'soft');
       const chip = r.chip_color ? lampColour(r.chip_color, 'soft') : accent;
       return {
@@ -133,6 +152,8 @@ class LampRooms extends LampShell {
         extra: r.extra_lights || [],
         temperature: r.temperature || null,
         humidity: r.humidity || null,
+        climate: lampIdList(r.climate),
+        zone: lampIdList(r.zone),
         tap: r.tap_action || null,
         ramp: r.humidity_range || ramp,
         colors: r.humidity_colors || colors,
@@ -228,6 +249,18 @@ class LampRooms extends LampShell {
     return isNaN(v) ? null : v;
   }
 
+  // What a row reads: { t, h, mark }. t and h are null with no reading. A room with no `climate:`
+  // and no `zone:` reads its two sensors and has no mark.
+  _readings(room) {
+    if (!room.climate.length && !room.zone.length) {
+      return { t: room.temperature ? this._temp(room.temperature) : null,
+               h: room.humidity ? this._number(room.humidity) : null, mark: null };
+    }
+    const m = lampClimateRoom(this._hass, room);
+    const num = function (v) { return isNaN(v) ? null : v; };
+    return { t: num(m.temperature.value), h: num(m.humidity.value), mark: lampClimateRoomMark(m) };
+  }
+
   // The humidity colour. Two straight lines through three stops, with the
   // middle stop at LAMP_ROOM_BREAK of the ramp.
   _humidityColour(h, room) {
@@ -251,8 +284,7 @@ class LampRooms extends LampShell {
         self._lit(r),
         s ? s.attributes.brightness : null,
         s ? s.state : null,
-        r.temperature ? self._temp(r.temperature) : null,
-        r.humidity ? self._number(r.humidity) : null,
+        self._readings(r),
         r.chips.map(function (c) {
           return c.entities.filter(function (e) {
             const st = self._hass && self._hass.states[e];
@@ -336,13 +368,15 @@ class LampRooms extends LampShell {
     // n - the name
     const name = document.createElement('div');
     // The name clips with an ellipsis, the way button-card's .ellipsis wrapper
-    // did. Without it a long room name pushes the temperature off a 375px
-    // phone. It also clips one antialiasing pixel off the right of the word,
+    // did. Two rules make it work: max-width, because a justify-self:start grid
+    // item with nowrap does not shrink below its text, and display:block,
+    // because text-overflow has no effect on a flex box. Without them a long
+    // name ran over the temperature (19 December 2026). It also clips one antialiasing pixel off the right of the word,
     // which is how the difference was found.
     name.style.cssText = 'grid-area:n;justify-self:start;align-self:baseline;' +
-      'display:flex;align-items:center;font-size:var(--lamplight-t-name);font-weight:600;' +
+      'display:block;font-size:var(--lamplight-t-name);font-weight:600;' +
       'letter-spacing:-0.01em;color:#ffffff;line-height:1.25;' +
-      'min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+      'min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
     name.textContent = room.name;
     row.appendChild(name);
 
@@ -385,6 +419,11 @@ class LampRooms extends LampShell {
       'display:flex;align-items:baseline;justify-content:flex-end;' +
       'font-size:var(--lamplight-t-inline);font-weight:500;letter-spacing:-0.01em;color:#ffffff;' +
       'font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap';
+    // The heating mark. It has no text, so the box keeps the baseline of its digits.
+    const mark = document.createElement('ha-icon');
+    mark.style.cssText = '--mdc-icon-size:14px;width:14px;height:14px;margin:0 4px 0 0;' +
+      'display:none;align-items:center;justify-content:center;line-height:0;align-self:center';
+    temp.appendChild(mark);
     const tempValue = document.createTextNode('');
     const degree = document.createElement('i');
     degree.textContent = '°';
@@ -455,7 +494,7 @@ class LampRooms extends LampShell {
     });
 
     this._body.appendChild(row);
-    return { row: row, rail: rail, summary: summary, chips: chips, tempValue: tempValue,
+    return { row: row, rail: rail, summary: summary, chips: chips, mark: mark, tempValue: tempValue,
              hum: hum, humValue: humValue, toggle: toggle, ring: ring,
              toggleIcon: toggleIcon };
   }
@@ -499,10 +538,15 @@ class LampRooms extends LampShell {
       p.chips[i].el.style.display = n > 0 ? 'flex' : 'none';
     }, this);
 
-    const t = room.temperature ? this._temp(room.temperature) : null;
+    const read = this._readings(room);
+    const t = read.t, h = read.h, k = LAMP_ROOM_MARKS[read.mark];
+    p.mark.style.display = k ? 'flex' : 'none';
+    if (k) {
+      p.mark.setAttribute('icon', k.icon);
+      p.mark.style.color = 'rgb(' + k.color + ')';
+    }
     p.tempValue.textContent = t === null ? '--' : lampDisplayNum(this._hass, t, 1);
 
-    const h = room.humidity ? this._number(room.humidity) : null;
     if (h === null) {
       p.humValue.textContent = '--';
       p.hum.style.color = 'rgba(255,255,255,0.30)';
