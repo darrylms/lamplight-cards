@@ -16906,11 +16906,12 @@ function lampHeroHouse(o) {
 // a mask from 4.5px to 19px under the chip; a see-through fill; a short sheen inside and under the edge. A
 // resting chip has the base and a 7% white fill. No chip has a border colour. The cold chip has the warm
 // chip's layers and strengths, in the blue of the stepper light (E2, equal in lightness and chroma).
+// Both fills have 12% more chroma than the fit, at the same lightness (19 Dec 2026).
 // Build traps: the 1px transparent border must stay (the layers are placed from inside it and the fade was
 // tuned with it); the mask needs a wrapper larger than the chip, or the blur is cut.
 const LAMP_CHIP_LIGHT = {
-  heating: { glow: '255,87,61', fill: '222,97,63,.36', sheen: '255,87,61' },
-  cooling: { glow: '78,152,255', fill: '69,140,239,.36', sheen: '78,152,255' }
+  heating: { glow: '255,87,61', fill: '230,89,55,.36', sheen: '255,87,61' },
+  cooling: { glow: '78,152,255', fill: '58,139,252,.36', sheen: '78,152,255' }
 };
 const LAMP_CHIP_MASK = (function () {
   const ms = 4.5, me = 19, n = 10, st = [];
