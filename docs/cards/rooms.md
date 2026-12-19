@@ -47,6 +47,7 @@ half off.
 
 - A light or a light group for each room.
 - Optional: a temperature and a humidity sensor for each room.
+- Optional: the room's radiator valves, or the heating zone it's in.
 
 ### Quick start
 
@@ -108,7 +109,9 @@ Each room:
 | `icon` | required | The room's icon |
 | `accent` | required | The room's color |
 | `extra_lights` | none | More lights that are not in the group. They count too |
-| `temperature`, `humidity` | none | The room's sensors. Without them, the row shows "--" |
+| `temperature`, `humidity` | none | The room's sensors. Without them, the row uses what `climate` or `zone` can tell it, or shows "--" |
+| `climate` | none | The room's own valves or thermostat: one entity or a list |
+| `zone` | none | The shared heating zone the room is in: one entity or a list. Don't put the same entity in both |
 | `tap_action` | none | What a tap does. Without it, the row doesn't respond to a tap |
 | `chips` | none | Small counters on the lights line. See the example below |
 | `chip_color`, `glow_color`, `side_bar_color` | the room's accent | Fine-tune the room's colors |
@@ -135,6 +138,35 @@ rooms:
 ```
 
 If you don't set a `color`, the chip is orange, which means "needs a look".
+
+### Example: show which rooms are heating
+
+Does a room have its own valves or thermostat? Add them with `climate`. If it shares a heating zone
+with other rooms, name the zone with `zone`. Both work as they do on the
+[Climate row](climate.md#a-room-with-its-own-heating).
+
+```yaml
+rooms:
+  - name: Bedroom
+    icon: mdi:bed-outline
+    accent: rose
+    light: light.bedroom
+    humidity: sensor.bedroom_humidity
+    climate:
+      - climate.bedroom_radiator
+    zone: climate.upstairs
+```
+
+You'll see a small flame next to the temperature while the room is heating, or a blue snowflake while
+it's cooling. The rest of the time there's no mark at all. A valve can also be open while its zone is
+resting. No heat is reaching the room then, so you won't see a flame.
+
+There's no `temperature` in this example, so the number comes from the valve. With two or more valves
+you get their average, and a room with only a `zone` shows the zone's reading. It's better to add a room
+sensor if you have one though. A valve sits right on the radiator and can read a degree or three high
+while it's hot.
+
+The target isn't on this card. Tap the row and you'll find it on the room's page.
 
 ### Tips
 
