@@ -7,24 +7,30 @@
 //   left    the house temperature as the numeral, and the state word under it. With no thermostat the
 //           numeral is the mean of the zones and says `avg`, and the word names what happens: "Upstairs
 //           heating", "Heating and cooling", "Resting" (A4, 93h-house.js)
-//   right   the readings: the target ("set to"), the hot water and the mode
+//   right   the readings: the target ("set to"), the hot water, and the mode only off the schedule,
+//           with its own icon and no caption. On the schedule a small clock stands beside "set to"
+//           (A4 revision 12, M4 and S2). Zones and rooms show nothing on the schedule (S3)
 //   corner  the house plate at the top right, where the panel's light comes from (Law 05), so the
 //           light has a source you can see. No glyph in the eyebrow and no glow on the numeral:
 //           the plate is the light
-//   foot    one chip for each zone, when the config gives zones. A zone that heats or cools is a glowing
-//           chip, warm or cold (C6, A4 revision 7 and 9); the others are quiet and solid. No dots
+//   foot    one chip for each zone or room, when the config gives them. One that heats or cools is a
+//           glowing chip, warm or cold (C6, A4 revision 7 and 9); the others are quiet and solid. No
+//           dots. Two lines at most: then resting chips give way from the end to a count (C3)
 //
 // THE LIGHT. The accent family, as lamplight-waste: the fill in the state colour, at the full fill
 // while the device heats or cools, at `idle_fill` of it while it rests, and none when it is off.
 //
 // THE FIT. The readings stop 52px short of the right edge, to clear the house. At 375px, 38px is
 // left between the numeral and the readings; the household's phone draws text about 15% wider,
-// which leaves about 3px. So the readings must not grow: "Schedule" is the longest word they hold.
+// which leaves about 3px. So the readings must not grow: that is why the schedule has no row.
 //
 // Configuration:
-//   thermostat   the house controller, a climate entity. Required unless `zones` is given
+//   system       thermostat, zones or rooms. Required. It says which keys are valid (05-heating.js)
+//   thermostat   the house controller, a climate entity. `system: thermostat`
 //   hot_water    a water_heater entity. Optional: without it there is no hot water reading
-//   zones        a list of climate entities, or of { entity, name }. Optional
+//   zones        a list of climate entities, or of { entity, name }. `zones`, or optional with `thermostat`
+//   rooms        the same, for `system: rooms`
+//   modes        the entity that holds the house modes: a climate, select or input_select
 //   heading      { label }. Default "Heating", or "Heating & cooling" when the thermostat can cool
 //   heating_color, cooling_color, idle_color, idle_fill   see 01-defaults.js
 //   tap_action   { action: "navigate", navigation_path: "#heating" } opens the sheet. Default:
@@ -56,6 +62,8 @@ const LAMP_CHIP_MASK = (function () {
 // One chip as HTML. `state` is a zone's state (lampZoneState): heating and cooling glow.
 function lampZoneChip(name, reading, state) {
   const L = LAMP_CHIP_LIGHT[state];
+  // What C3 needs: a chip that heats, cools or does not answer never gives way.
+  const data = ' data-keep="' + (L || state === 'unavailable' ? 1 : 0) + '" data-off="' + (state === 'off' ? 1 : 0) + '"';
   const layer = 'position:absolute;pointer-events:none;';
   let inner = '';
   if (L) {
@@ -73,7 +81,7 @@ function lampZoneChip(name, reading, state) {
   } else {
     inner = '<span style="' + layer + 'z-index:-1;inset:-1px;border-radius:inherit;background:rgba(255,255,255,.07)"></span>';
   }
-  return '<span style="position:relative;isolation:isolate;overflow:visible;display:inline-flex;align-items:center;gap:0;' +
+  return '<span' + data + ' style="position:relative;isolation:isolate;overflow:visible;display:inline-flex;align-items:center;gap:0;' +
     'font-size:var(--lamplight-t-state);color:' + (L ? 'rgba(255,255,255,.95)' : 'var(--lamplight-ink-mid)') + ';' +
     'border:1px solid transparent;border-radius:999px;padding:4px 10px;background:' + LAMP_GROUND + '">' + inner +
     lampEsc(name) + (reading ? '&nbsp;<b style="font-weight:500' + (L ? ';color:rgba(255,255,255,.95)' : '') + '">' + lampEsc(reading) + '</b>' : '') +
@@ -83,7 +91,7 @@ function lampZoneChip(name, reading, state) {
 class LampThermostat extends LampShell {
 
   static getStubConfig() {
-    return { thermostat: '', heading: { label: 'Heating' } };
+    return { system: 'thermostat', thermostat: '', heading: { label: 'Heating' } };
   }
 
   setConfig(config) {
@@ -91,16 +99,14 @@ class LampThermostat extends LampShell {
   }
 
   _setup(config) {
-    if (!config.thermostat && !(Array.isArray(config.zones) && config.zones.length)) {
-      throw new Error('lamplight-thermostat needs a `thermostat` or `zones`');
-    }
-    this._zoneCfg = (config.zones || []).map(function (z) {
-      return typeof z === 'string' ? { entity: z } : z;
-    }).filter(function (z) { return z && z.entity; });
+    const heating = lampHeatingConfig(config);
+    this._zoneCfg = heating.zones;
+    this._modesId = heating.modes;
     this._houseCfg = {
-      thermostat: config.thermostat || null,
-      hot_water: config.hot_water || null,
-      zones: this._zoneCfg.map(function (z) { return z.entity; })
+      thermostat: heating.thermostat,
+      hot_water: heating.hot_water,
+      zones: this._zoneCfg.map(function (z) { return z.entity; }),
+      noun: heating.noun
     };
     this._colours = {
       heating: lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep'),
@@ -141,10 +147,47 @@ class LampThermostat extends LampShell {
     if (!this._content) return;
     const h = this._house, t = h.thermostat, w = h.hot_water;
     const sig = JSON.stringify([this._st, t && [t.ok, t.mode, t.current, t.target, t.low, t.high, t.preset, t.modes.length],
-      w && [w.ok, w.mode], h.zones.map(function (z) { return [z.id, z.ok, z.action, z.current]; })]);
+      w && [w.ok, w.mode], h.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current]; }), this._modeNow()]);
     if (sig === this._sig) return;
     this._sig = sig;
     this._draw();
+  }
+
+  // The house mode of zones and rooms (`modes:`), as the entity reports it. null with none.
+  _modeNow() {
+    const m = this._modesId ? lampModeSource(this._hass, this._modesId) : null;
+    return m ? m.current : null;
+  }
+
+  // Two lines of chips at most, then a count (C3, 05-heating.js lampChipPlan).
+  _fitChips() {
+    const host = this._content && this._content.querySelector('.lamp-chips');
+    if (!host || !host.clientWidth) return;
+    this._chipW = host.clientWidth;
+    const old = host.querySelector('.lamp-more');
+    if (old) old.remove();
+    const chips = [].slice.call(host.children);
+    chips.forEach(function (c) { c.style.display = 'inline-flex'; });
+    const keep = chips.map(function (c) { return c.dataset.keep === '1'; });
+    const count = document.createElement('span');
+    count.className = 'lamp-more';
+    count.style.cssText = 'display:inline-flex;align-items:center;padding:0 4px;font-size:var(--lamplight-t-state);' +
+      'white-space:nowrap;color:var(--lamplight-ink-quiet)';
+    const label = function (hide) {
+      const off = hide.every(function (i) { return chips[i].dataset.off === '1'; });
+      return '+' + hide.length + (off ? ' off' : ' resting');
+    };
+    // The width of the count: measured once, with the longest word it can hold.
+    count.textContent = '+' + chips.length + ' resting';
+    host.appendChild(count);
+    const countW = count.offsetWidth;
+    count.remove();
+    const hide = lampChipPlan(chips.map(function (c) { return c.offsetWidth; }), keep,
+      function () { return countW; }, host.clientWidth, 6);
+    if (!hide.length) return;
+    hide.forEach(function (i) { chips[i].style.display = 'none'; });
+    count.textContent = label(hide);
+    host.appendChild(count);
   }
 
   // ---- the card ----------------------------------------------------------
@@ -166,6 +209,11 @@ class LampThermostat extends LampShell {
       this._eyebrow.addEventListener('click', go);
     }
     this._body.appendChild(this._content);
+    // A new width: fit the chips again.
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(function () { if (self._content.clientWidth && self._chipW !== self._content.clientWidth - 32) self._fitChips(); })
+        .observe(this._content);
+    }
 
     // The house, 105 x 59: the full plate at 0.53. Its right 17px are past the panel edge. The
     // mask fades the horizon out before the edge (the live probe of 4 Dec 2026 showed the line
@@ -212,14 +260,21 @@ class LampThermostat extends LampShell {
     // The numeral: the thermostat's own reading, else the mean of the zones, which says `avg`.
     const cur = h.temperature.value, avg = h.temperature.avg && !isNaN(cur);
 
-    // The readings, each only when it has something to say.
-    const rows = [];
+    // The readings, each only when it has something to say. The mode has a row only off the schedule.
+    const rows = [], mode = lampThermostatMode(t);
     if (t && t.ok && t.mode !== 'off') {
       if (t.kind === 'single') rows.push(['mdi:thermostat', this._fmtSet(t.target), 'set to']);
       else if (t.kind === 'range') rows.push(['mdi:thermostat', this._fmtSet(t.low) + '–' + this._fmtSet(t.high), 'set to']);
     }
     if (w) rows.push(['mdi:water-boiler', w.ok ? lampHouseWord(LAMP_HOUSE_WATER_WORDS, w.mode) : '—', 'hot water']);
-    if (t && t.ok) rows.push(['mdi:calendar-clock', lampHouseModeWord(t), 'mode']);
+    let house = mode.row;
+    if (!t && this._modeNow() !== null) {
+      const info = lampModeInfo(this._modeNow());
+      if (!info.schedule) house = info;
+    }
+    if (house) rows.push([house.icon, house.word, '']);
+    const clock = '<ha-icon icon="mdi:clock-outline" style="--mdc-icon-size:14px;width:14px;height:14px;line-height:0;' +
+      'display:inline-flex;vertical-align:-2px;margin-left:5px;color:var(--lamplight-ink-soft)"></ha-icon>';
 
     const read = rows.map(function (r) {
       return '<ha-icon icon="' + r[0] + '" style="--mdc-icon-size:18px;width:18px;height:18px;line-height:0;' +
@@ -227,10 +282,10 @@ class LampThermostat extends LampShell {
         '<span style="font-size:var(--lamplight-t-name);font-weight:400;line-height:18px;text-align:right;' +
         'font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--lamplight-ink-strong)">' + lampEsc(r[1]) + '</span>' +
         '<span style="font-size:var(--lamplight-t-caption);line-height:14px;white-space:nowrap;color:var(--lamplight-ink-quiet)">' +
-        lampEsc(r[2]) + '</span>';
+        lampEsc(r[2]) + (mode.clock && r[2] === 'set to' ? clock : '') + '</span>';
     }).join('');
 
-    // The zones: a chip for each, glowing while the zone heats or cools.
+    // The zones or rooms: a chip for each, glowing while it heats or cools.
     const self = this;
     const chips = h.zones.map(function (z) {
       return lampZoneChip(self._zoneName(z.id), isNaN(z.current) ? '' : Math.round(z.current) + '°', lampZoneState(z));
@@ -251,8 +306,9 @@ class LampThermostat extends LampShell {
         '<div style="display:grid;grid-template-columns:20px auto auto;column-gap:10px;row-gap:7px;align-items:center">' +
           read + '</div>' +
       '</div>' +
-      (chips ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;padding-top:12px;' +
+      (chips ? '<div class="lamp-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;padding-top:12px;' +
         'border-top:1px solid rgba(255,255,255,0.06)">' + chips + '</div>' : '');
+    this._fitChips();
   }
 
   _fmtSet(v) {
