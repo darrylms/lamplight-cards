@@ -13560,8 +13560,9 @@ window.customCards.push({
 //                  does not call, for `open_window_minutes` (2), the state says "Set to 21°" in strong ink
 //                  with no light under the target, and the zone line says why in ember ("Upstairs is set to 20°, so
 //                  it isn't heating"). A zone that cools says so in the cooling colour
-//   two zones      the leading zone gives the target and the state (heating or cooling first, then the
-//                  order of the config). The stepper changes only that zone, the one it names
+//   two zones      a row for each zone, in the order of the config, with its state and its own stepper
+//                  (option F, 20 Dec 2026; the rows of lamplight-thermostat-detail). With valves the one
+//                  stepper stays, and each zone has its quiet line. The chart's target is the leading zone's
 //   TRVs           heating (the valve is open and its zone heats, or it has
 //                  no zone), open ("open · Upstairs resting": the valve is open, no heat arrives) or resting
 // Without `temperature`, the reading, the chart and the week come from the mean of the devices'
@@ -14027,6 +14028,8 @@ class LampClimateDetail extends HTMLElement {
     this._windows = lampIdList(config.windows);
     this._winMin = lampOpt('climate-detail', config, 'open_window_minutes');
     this._dialMode = this._climateIds.length > 0 && !this._zoneIds.length && lampOpt('climate-detail', config, 'control') === 'dial';
+    // A room in two zones and no valves: a row for each zone in place of the one stepper.
+    this._rowsMode = this._zoneIds.length > 1 && !this._climateIds.length;
     this._heatRgb = lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep');
     this._coolRgb = lampColour(lampOpt('thermostat', config, 'cooling_color'), 'deep');
     this._delay = lampOpt('thermostat', config, 'send_delay_ms');
@@ -14104,6 +14107,12 @@ class LampClimateDetail extends HTMLElement {
         dial.setConfig({ climate: c.climate, temperature: this._temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
         this._heatEl.appendChild(dial);
         this._dialEl = dial;
+      } else if (this._rowsMode) {
+        const c = this._config, names = this._zoneNames, rows = document.createElement('lamplight-thermostat-detail');
+        rows.setConfig({ system: 'zones', room_zones: true, heating_color: c.heating_color, cooling_color: c.cooling_color, send_delay_ms: c.send_delay_ms,
+          zones: this._zoneIds.map(function (id) { return names[id] ? { entity: id, name: names[id] } : { entity: id }; }) });
+        this._heatEl.appendChild(rows);
+        this._dialEl = rows;
       } else {
         const row = document.createElement('div');
         row.className = 'cd-heat';
@@ -14124,7 +14133,7 @@ class LampClimateDetail extends HTMLElement {
       const w = Math.round(this._ioEl.clientWidth);
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
       // The foot line under the target is placed in pixels: draw it again at a new width.
-      if (this._heatEl && this._hass && !this._dialMode) this._paintHeat();
+      if (this._heatEl && this._hass) this._paintHeat();
     });
     this._ro.observe(this._ioEl);
     // The nights line, the radiators, then Worth a look.
@@ -14509,7 +14518,7 @@ class LampClimateDetail extends HTMLElement {
     const el = this._heatEl, room = this._room;
     if (!el || !room) return;
     const w3 = this._w3;
-    if (this._dialMode) return;
+    if (this._dialEl) return;   // the dial and the zone rows draw themselves
     const line = lampClimateHeatLine(room), ctl = lampClimateRoomControl(room);
     this._ctl = ctl;
     const st = el.querySelector('[data-st]'), sub = el.querySelector('[data-sub]'), val = el.querySelector('[data-val]');
@@ -14542,14 +14551,17 @@ class LampClimateDetail extends HTMLElement {
     if (room.source === 'zone' && zone) parts.push(esc('for all of ' + this._zoneName(zone)));
     else if (n > 1) parts.push((['', '', 'two', 'three', 'four', 'five', 'six'][n] || n) + ' radiators');
     if (room.source === 'valves' && zone) {
-      // The zone is one quiet line; W3 turns it into the reason, in ember.
-      const nm = esc(this._zoneName(zone)), zs = lampZoneState(zone);
+      // Each zone is one quiet line; W3 turns the leading zone's into the reason, in ember.
+      const self = this;
       const fmt1 = function (v) { return lampDisplayNum(hass, v, Math.round(v * 10) % 10 ? 1 : 0); };
-      const text = w3 ? nm + (zone.kind === 'single' ? ' is set to ' + fmt1(zone.target) + '°, so it isn’t heating' : ' isn’t heating')
-        : zs === 'heating' ? nm + ' is heating' : zs === 'cooling' ? nm + ' is cooling' : zs === 'off' ? nm + ' is off'
-        : zs === 'unavailable' ? nm + ' unavailable' : nm + ' is resting';
-      const col = w3 ? 'rgb(' + this._heatRgb + ')' : zs === 'cooling' ? 'rgb(' + this._coolRgb + ')' : 'var(--lamplight-ink-quiet)';
-      parts.push('<span class="cd-zone" style="color:' + col + '">' + text + '</span>');
+      room.zones.forEach(function (z) {
+        const nm = esc(self._zoneName(z)), zs = lampZoneState(z), why = w3 && z.id === zone.id;
+        const text = why ? nm + (zone.kind === 'single' ? ' is set to ' + fmt1(zone.target) + '°, so it isn’t heating' : ' isn’t heating')
+          : zs === 'heating' ? nm + ' is heating' : zs === 'cooling' ? nm + ' is cooling' : zs === 'off' ? nm + ' is off'
+          : zs === 'unavailable' ? nm + ' unavailable' : nm + ' is resting';
+        const col = why ? 'rgb(' + self._heatRgb + ')' : zs === 'cooling' ? 'rgb(' + self._coolRgb + ')' : 'var(--lamplight-ink-quiet)';
+        parts.push('<span class="cd-zone" style="color:' + col + '">' + text + '</span>');
+      });
     }
     // The zone line is a block of its own, so only the first part needs a break before it.
     const html = parts.join('');
@@ -21038,6 +21050,12 @@ window.customCards.push({
 // The dial sets every active valve to one target (lampClimateRoomSetCalls). The middle has no house
 // or room line, because the sheet's Now already gives the reading, and there are no mode buttons.
 //
+// THE ROWS OF A ROOM IN TWO ZONES (20 Dec 2026, design-docs/heating_zone_names_options.html, option F "A
+// Row for Each Zone"). With `room_zones: true`, which only lamplight-climate-detail sets, the card is just
+// its zone rows, in the order of the config. Each row says what its zone does under the name (the flame and
+// "Heating", "Resting", "Off", "Not answering") in place of the reading, and a quiet line under the rows
+// says that a change is for the whole zone. A name that does not fit wraps.
+//
 // THE FILL (4 Dec 2026, design-docs/dial_gradient_options.html rev 5, option 6 "Ember to Amber, Blue to
 // Sky, Soft Halo"; Law 02.2 names the dial's fill as an exception). The fill is a gradient along its
 // length, from the start to the knob: ember to amber while it heats, sky blue to light blue otherwise.
@@ -21091,6 +21109,10 @@ const LAMP_TSD_CSS = '<style>' +
   '.td-zb[disabled]{opacity:.35;cursor:default}' +
   '.td-zv{min-width:48px;text-align:center;font-size:18px;font-weight:300;line-height:1;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums;white-space:nowrap}' +
   '.td-zv i{font-style:normal;font-size:var(--lamplight-t-state);opacity:.8;vertical-align:top;margin-left:1px}' +
+  // The rows of a room in two zones: two lines of text, and text wraps.
+  '.td[data-room] .td-zr{height:auto;min-height:58px;padding:5px 2px;grid-template-columns:minmax(0,1fr) auto auto}' +
+  '.td[data-room] .td-zr .nm{white-space:normal;overflow:visible;line-height:1.3}' +
+  '.td-zst{display:flex;align-items:flex-start;margin-top:1px;font-size:var(--lamplight-t-state);line-height:1.35;color:var(--lamplight-ink-quiet)}' +
   '.td-zq{font-size:13px;line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
   '</style>';
 
@@ -21129,6 +21151,7 @@ class LampThermostatDetail extends HTMLElement {
     // The room dial: a room's own devices, not the house.
     this._roomCfg = roomIds.length ? { climate: roomIds, temperature: config.temperature || null } : null;
     this._zoneCfg = heating ? heating.zones : [];
+    this._roomZones = config.room_zones === true;   // the rows of a room in two zones (option F)
     this._modesId = heating ? heating.modes : null;
     this._houseCfg = {
       thermostat: heating ? heating.thermostat : null,
@@ -21196,9 +21219,11 @@ class LampThermostatDetail extends HTMLElement {
     card.style.boxSizing = 'border-box';
     card.style.display = 'block';
     card.style.textAlign = 'left';
+    if (this._roomZones) card.style.padding = '0';   // the rows start where the sheet's eyebrow starts
     const D = LAMP_TSD_DIAL, P = LAMP_TSD_HALO_PAD;
     const body = document.createElement('div');
     body.className = 'td';
+    if (this._roomZones) body.dataset.room = '';
     body.innerHTML =
       "<div class='td-ctl'><div class='td-dial'>" +
         "<svg viewBox='0 0 " + D.size + ' ' + D.size + "' width='" + D.size + "' height='" + D.size + "'>" +
@@ -21507,12 +21532,13 @@ class LampThermostatDetail extends HTMLElement {
       this._zrowsEl = document.createElement('div');
       this._zq = document.createElement('div');
       this._zq.className = 'td-zq';
-      this._zq.textContent = 'Each zone heats when the house thermostat calls.';
+      this._zq.textContent = this._roomZones ? 'Each change is for the whole zone.' : 'Each zone heats when the house thermostat calls.';
+      if (this._roomZones) { this._zlabel.style.display = 'none'; this._zq.style.paddingTop = '6px'; }
       el.appendChild(this._zlabel); el.appendChild(this._zrowsEl); el.appendChild(this._zq);
     }
     this._zlabel.textContent = this._houseCfg.noun === 'rooms' ? 'Rooms' : 'Zones';
     // The quiet line says how a zone works under a house thermostat (kind 1).
-    this._zq.style.display = this._house.thermostat ? '' : 'none';
+    this._zq.style.display = this._house.thermostat || this._roomZones ? '' : 'none';
     const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
     zones.forEach(function (z, i) {
       let r = self._zrows[z.id];
@@ -21529,11 +21555,12 @@ class LampThermostatDetail extends HTMLElement {
       const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
       const live = z.ok && z.mode !== 'off' && z.kind === 'single', st = lampZoneState(z);
       const tint = st === 'heating' ? 'heat' : st === 'cooling' ? 'cool' : null, sc = lampStepColours(tint);
-      r.nm.textContent = lampEntityName(hass, z.id, c.name, [{ type: 'area' }]);
+      if (self._roomZones) self._paintRoomZone(r, z, c, st);
+      else r.nm.textContent = lampEntityName(hass, z.id, c.name, [{ type: 'area' }]);
       r.nm.style.color = tint ? 'rgba(255,255,255,.95)' : '';
       r.rd.innerHTML = isNaN(z.current) ? '—' : fmt(z.current) + '°';
       const p = self._zp[z.id];
-      r.zv.innerHTML = live ? fmt(p ? p.v : z.target) + '<i>°</i>' : z.mode === 'off' ? 'Off' : z.kind === 'range' ? fmt(z.low) + '–' + fmt(z.high) + '<i>°</i>' : '—';
+      r.zv.innerHTML = live ? fmt(p ? p.v : z.target) + '<i>°</i>' : z.mode === 'off' ? (self._roomZones ? '—' : 'Off') : z.kind === 'range' ? fmt(z.low) + '–' + fmt(z.high) + '<i>°</i>' : '—';
       r.zv.style.color = sc ? lampStepTone(sc.p, 0.18) : '';
       r.btns.forEach(function (b) { b.disabled = !live; });
       r.tint = tint;
@@ -21542,6 +21569,19 @@ class LampThermostatDetail extends HTMLElement {
       if (!zones.some(function (z) { return z.id === id; })) { self._zrows[id].row.remove(); delete self._zrows[id]; }
     });
     this._paintLights();
+  }
+
+  // The name of a row in a room with two zones, and under it what the zone does. The mark gets a new ID each
+  // time it is drawn, so the row is written only when its words change.
+  _paintRoomZone(r, z, c, st) {
+    const name = lampEntityName(this._hass, z.id, c.name), on = st === 'heating' || st === 'cooling', key = name + '|' + st;
+    if (r.key === key) return;
+    r.key = key;
+    r.rd.style.display = 'none';
+    r.nm.innerHTML = lampEsc(name) + '<div class="td-zst">' + (on
+      ? lampHeatLine([st], 14, [{ text: st === 'heating' ? 'Heating' : 'Cooling', css: 'color:rgb(' + this._colours[st] + ')' }])
+      : st === 'off' ? 'Off' : st === 'unavailable' ? 'Not answering' : 'Resting') + '</div>';
+    r.btns.forEach(function (b) { b.setAttribute('aria-label', (b.dataset.n < 0 ? 'Lower ' : 'Raise ') + name); });
   }
 
   // The light of every zone row and of the dial: drawn again when the size changes.
