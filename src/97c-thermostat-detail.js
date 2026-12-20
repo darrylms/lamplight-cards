@@ -347,7 +347,9 @@ class LampThermostatDetail extends HTMLElement {
     const t = this._t;
     const x = lampClimateSnap(t, v);
     if (this._pending && !this._pending.sent && this._pending.v === x) return;
-    this._pending = { v: x, sent: false, at: Date.now() };
+    // The room dial keeps the zone that was pressed in the lead while the target waits (lampClimateRoomLead).
+    const zone = this._roomCfg && this._room && this._room.source === 'zone' && this._room.lead ? this._room.lead.id : null;
+    this._pending = { v: x, sent: false, at: Date.now(), zone: zone };
     clearTimeout(this._timer);
     const self = this;
     this._timer = setTimeout(function () { self._timer = null; self._send(); }, this._delay);
@@ -401,14 +403,15 @@ class LampThermostatDetail extends HTMLElement {
       // The room dial: one record for all the room's valves, and a house record with that record as
       // its thermostat, so that lampHouseState gives the word. The mode is 'off' only when every
       // device with a target is off.
-      const room = lampClimateRoom(this._hass, this._roomCfg);
+      let room = lampClimateRoom(this._hass, this._roomCfg);
+      if (this._pending && this._pending.zone) room = lampClimateRoomLead(room, this._pending.zone);
       this._room = room;
       const rec = lampClimateRoomControl(room);
       rec.action = room.action;
       rec.modes = [];
       rec.presets = [];
       rec.preset = null;
-      house = { thermostat: Object.assign({}, rec, { ok: room.devices.some(function (d) { return d.ok; }),
+      house = { thermostat: Object.assign({}, rec, { ok: lampClimateControlDevices(room).some(function (d) { return d.ok; }),
         mode: room.target.kind === 'off' ? 'off' : 'heat' }), hot_water: null, zones: [], heating: room.heating };
       this._t = rec;
     } else {
