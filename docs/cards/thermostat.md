@@ -97,7 +97,7 @@ edge, like the climate panels.
 | `modes` | none | The entity that holds your house modes. A `climate`, `select` or `input_select`. Works with `zones` and `rooms` |
 | `heading` | `{ label: Heating }` | The heading text. It says "Heating & cooling" if the thermostat can cool |
 | `heating_color` | `232,88,72` (ember) | The color of the light and the word while the house heats |
-| `cooling_color` | `110,170,255` | The same while it cools |
+| `cooling_color` | `78,152,255` | The same while it cools |
 | `idle_color` | `panel-rest` | The color while it rests or is off |
 | `idle_fill` | `0.35` | How strong the light is while it rests, as a share of full strength |
 | `tap_action` | open the thermostat's details | Any Home Assistant action. Point it at `#heating` to open the popup |

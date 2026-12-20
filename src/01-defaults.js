@@ -40,7 +40,7 @@ const LAMP_DEFAULTS = {
   // lamplight-thermostat and its sheet (design-docs/heating_panel_options.html, 4 Dec 2026).
   thermostat: {
     heating_color: '232,88,72',     // ember: the panel fill, the word and the dial while it heats
-    cooling_color: '110,170,255',   // provisional until phase B
+    cooling_color: '78,152,255',    // one blue for cooling: the cold chip's and the snowflake's (20 Dec 2026)
     idle_color: 'panel-rest',
     idle_fill: 0.35,                // the share of the fill while the device is on and resting
     // The dial's fill, from its start to the knob (design-docs/dial_gradient_options.html option 6).
