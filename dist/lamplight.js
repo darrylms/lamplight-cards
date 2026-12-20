@@ -2620,7 +2620,7 @@ function lampEdgePaint(e, rgb, a) {
 //   rings        a 32px ring, 1px white 22%, no fill, a 20px glyph. Each tap target stays 44px
 //   figure F2    white toned 18% toward the state colour (lampStepTone)
 //   foot line    a line 12px under the figure's baseline, with light that rises from it. It shows
-//                only while a device heats or cools
+//                only while a device heats or cools. In a zone row it is 17px under the baseline
 //   zone row     a hairline at the top (white 4% to 14%, toward the right). An active row has instead
 //                one smooth rise of light along the top, a wash from the top right and the foot line
 // The state colours are E2: warm 235,126,102 to 204,84,73; cold 102,163,247 to 64,127,219. The light
@@ -2639,6 +2639,12 @@ function lampEdgePaint(e, rgb, a) {
 const LAMP_STEP_WARM = { p: [235, 126, 102], q: [204, 84, 73] };
 const LAMP_STEP_COLD = { p: [102, 163, 247], q: [64, 127, 219] };
 const LAMP_STEP_FADE_MS = 600;
+// How far the foot line lies under the figure's baseline. A zone row has a lit line at its top, 12.5px
+// above the rings. At 12px the foot line was only 2.6px below them, and the stepper looked low in its
+// light (20 Dec 2026). 17px puts it 7.6px below the rings and 5px above the next row's line. At 19px
+// the two lines look like one double line.
+const LAMP_STEP_FOOT = 12;
+const LAMP_STEP_ROW_FOOT = 17;
 
 function lampStepSs(a, b, x) {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -2793,7 +2799,7 @@ function lampStepRow(row, fig, tint) {
   if (g) {
     lampStepShow(hair, tint ? null : 'quiet', [Math.round(g.w)], function () { return [lampStepHairEl(g.w)]; });
     lampStepShow(act, tint, [Math.round(g.w), Math.round(g.h), Math.round(g.fx)], function () {
-      return lampStepTopEls(c.p, g.w, g.h, g.fx).concat(lampStepFootEls(c.p, c.q, g.fx, g.base + 12));
+      return lampStepTopEls(c.p, g.w, g.h, g.fx).concat(lampStepFootEls(c.p, c.q, g.fx, g.base + LAMP_STEP_ROW_FOOT));
     });
   }
 }
@@ -2802,7 +2808,7 @@ function lampStepRow(row, fig, tint) {
 function lampStepFoot(host, fig, tint) {
   const act = lampStepWrap(host, 'Act'), g = lampStepFigure(host, fig), c = lampStepColours(tint);
   if (g) lampStepShow(act, tint, [Math.round(g.w), Math.round(g.fx), Math.round(g.base)], function () {
-    return lampStepFootEls(c.p, c.q, g.fx, g.base + 12);
+    return lampStepFootEls(c.p, c.q, g.fx, g.base + LAMP_STEP_FOOT);
   });
 }
 
