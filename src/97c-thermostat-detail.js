@@ -27,8 +27,21 @@
 // THE STATE IS READ, NEVER CALCULATED. While a new target waits to be sent, the word in the
 // middle stays what the device reports; the device tells the card when it starts to heat.
 //
-// WHAT IT LEAVES OUT. A range target (heat_cool) has no dial yet: the middle shows the range and
-// the mode buttons change it. The tank target is not set here. Both wait for phase B.
+// TWO TARGETS (phase 14 step B, design-docs/heating_range_options.html rev 5, 20 Dec 2026; 18b-range.js).
+// A thermostat in a range mode (heat_cool) has two knobs on the ring, and the fill lies between them in the
+// state's colours (option 1 "The Band"). The selected knob is white, the other grey. The middle has two
+// figures, "Heat to" and "Cool to": a tap selects one, and − and + change it. A drag moves the knob nearer
+// to the finger. The two stop 1.5° apart (3°F) and never push each other. A zone in a range mode has the
+// same two figures in its row, "Heat" and "Cool", and the reading moves under the name (the row is 64px).
+// The light of the two figures is 5E, 5H and 5J (18b-range.js).
+//
+// THE GLOW FROM THE MIDDLE (option 1B "From the Middle"). While the house heats or cools, a soft glow
+// in the state's colour lies in the middle of the dial, behind the words, with one target or two: a
+// Gaussian, 212px wide, 20% at its centre. It fades in and out over 600ms.
+//
+// THE TANK TARGET (question D). When the tank takes a target, a row under the hot water buttons sets it:
+// "Tank", the reading and a stepper. It has no light: a tank does not report when it heats. The tank's
+// own limits apply.
 //
 // THE ROOM DIAL (4 Dec 2026, design-docs/heating_rooms_options.html rev 4, option C "The Dial, If You
 // Want It"; master design row 205). With `climate:` in place of `thermostat:`, the card drives a
@@ -100,6 +113,16 @@ const LAMP_TSD_CSS = '<style>' +
   '.td[data-room] .td-zr .nm{white-space:normal;overflow:visible;line-height:1.3}' +
   '.td-zst{display:flex;align-items:flex-start;margin-top:1px;font-size:var(--lamplight-t-state);line-height:1.35;color:var(--lamplight-ink-quiet)}' +
   '.td-zq{font-size:13px;line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
+  // Two targets (step B): the two figures, and a zone row with the reading under the name, 64px tall.
+  lampRangeCss() +
+  // A long name takes a second line, hyphenated (text may wrap, d-225): the row grows.
+  '.td-zr[data-range]{height:auto;min-height:64px;padding:5px 2px;grid-template-columns:minmax(0,1fr) auto auto}' +
+  '.td-zr[data-range] .nm{top:0;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}' +
+  '.td-zr[data-range] .rd{display:none}' +
+  '.td-zr[data-range] .zs{gap:2px;margin-left:8px}' +
+  '.td-zrd{font-size:var(--lamplight-t-state);color:var(--lamplight-ink-soft);font-variant-numeric:tabular-nums}' +
+  '.td-glow{position:absolute;left:28px;top:28px;width:212px;height:212px;pointer-events:none;opacity:0;transition:opacity ' + LAMP_RANGE_FADE_MS + 'ms ease}' +
+  '.td-tank{margin-top:8px}' +
   '</style>';
 
 // The dial: 268 x 268, the ring at r 112, 270 degrees clockwise from 135 (the bottom left).
@@ -115,6 +138,19 @@ const LAMP_TSD_HALO = [[3, 0.45], [8, 0.30]];
 const LAMP_TSD_HALO_PAD = 32;
 // One arc of the fill for each this many degrees.
 const LAMP_TSD_STEP = 2;
+// The glow from the middle (1B): its peak alpha. The dial knob that is not selected.
+const LAMP_TSD_GLOW = 0.20;
+const LAMP_TSD_KNOB_DIM = 'rgb(176,178,186)';
+
+// The glow from the middle: a Gaussian on a 212px disc that ends at 0 at the disc's edge.
+function lampTsdGlow(rgb) {
+  const s = [], z = Math.exp(-4);
+  for (let i = 0; i <= 24; i++) {
+    const x = i / 24, g = (Math.exp(-4 * x * x) - z) / (1 - z);
+    s.push('rgba(' + rgb + ',' + (LAMP_TSD_GLOW * g).toFixed(4) + ') ' + (x * 100).toFixed(1) + '%');
+  }
+  return 'radial-gradient(closest-side ellipse, ' + s.join(', ') + ')';
+}
 
 // A colour on a list of colours spaced evenly from 0 to 1. Each colour is [r, g, b].
 function lampTsdAlong(list, k) {
@@ -166,6 +202,14 @@ class LampThermostatDetail extends HTMLElement {
     this._zp = {};              // the same for each zone's stepper, by entity ID
     this._zt = {};              // each zone's send timer
     this._zrows = {};           // each zone's row, kept between redraws so that its light can fade
+    this._wp = null;            // the tank's new target while it waits or is on its way
+    const self = this;
+    // The dial's two targets (step B): the selected figure and the values that wait.
+    this._rc = new LampRangeCtl({ delay: this._delay, dev: function () { return self._t; }, paint: function () { self._drawDial(); },
+      send: function (lo, hi) {
+        const calls = self._roomCfg ? lampClimateRoomRangeCalls(self._room, lo, hi) : [lampClimateRangeCall(self._t, lo, hi)];
+        calls.forEach(function (c) { if (c) self._hass.callService(c.domain, c.service, c.data); });
+      } });
     this._key = null;
     this._render();
   }
@@ -179,6 +223,9 @@ class LampThermostatDetail extends HTMLElement {
     if (this._timer) { clearTimeout(this._timer); this._timer = null; this._send(); }
     const self = this;
     Object.keys(this._zt).forEach(function (id) { if (self._zt[id]) { clearTimeout(self._zt[id]); self._zt[id] = null; self._zSend(id); } });
+    this._rc.flush();
+    Object.keys(this._zrows).forEach(function (id) { if (self._zrows[id].rc) self._zrows[id].rc.flush(); });
+    if (this._wt) { clearTimeout(this._wt); this._wt = null; this._wSend(); }
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
   }
 
@@ -213,6 +260,8 @@ class LampThermostatDetail extends HTMLElement {
     body.innerHTML =
       // The mark keeps a drag on the dial from pulling the pop-up down (94-popup.js).
       "<div class='td-ctl'><div class='td-dial' data-lamp-own-touch>" +
+        "<div class='td-glow' data-glow='heating' style='background:" + lampTsdGlow(this._colours.heating) + "'></div>" +
+        "<div class='td-glow' data-glow='cooling' style='background:" + lampTsdGlow(this._colours.cooling) + "'></div>" +
         "<svg viewBox='0 0 " + D.size + ' ' + D.size + "' width='" + D.size + "' height='" + D.size + "'>" +
           "<path data-track fill='none' stroke='rgba(255,255,255,.09)' stroke-width='10' stroke-linecap='round'/>" +
           "<defs>" + LAMP_TSD_HALO.map(function (h, i) {
@@ -223,8 +272,9 @@ class LampThermostatDetail extends HTMLElement {
           }).join('') +
           "<g id='tsd-fill' data-fill><circle r='5'/></g>" +
           "<circle data-cur r='3.5' fill='rgb(" + LAMP_TSD_NOW_RGB + ")'/>" +
-          "<circle data-knob r='13' fill='#fff' stroke='rgba(0,0,0,.25)' stroke-width='2'/></svg>" +
-        "<div class='td-mid'><div class='td-state' data-state></div><div class='td-target' data-target></div>" +
+          "<circle data-knob r='13' fill='#fff' stroke='rgba(0,0,0,.25)' stroke-width='2'/>" +
+          "<circle data-knob2 r='13' fill='" + LAMP_TSD_KNOB_DIM + "' stroke='rgba(0,0,0,.25)' stroke-width='2' style='display:none'/></svg>" +
+        "<div class='td-mid'><div class='td-state' data-state></div><div class='td-target' data-target></div><div data-range style='display:none'></div>" +
           "<div class='td-now' data-now></div></div>" +
         "<div class='td-btns'><button class='td-btn' data-step='-1' aria-label='Lower'>−</button>" +
           "<button class='td-btn' data-step='1' aria-label='Raise'>+</button></div>" +
@@ -238,6 +288,11 @@ class LampThermostatDetail extends HTMLElement {
     this._zonesEl = body.querySelector('[data-zones]');
     this._ctlEl = body.querySelector('.td-ctl');
     this._zrows = {};
+    this._tank = null;
+    const self = this;
+    this._lrEl = body.querySelector('[data-range]');
+    lampRangeBuild(this._lrEl, true, ['Heat to', 'Cool to'], { lo: this._colours.heating, hi: this._colours.cooling },
+      function (end) { if (self._live()) self._rc.pick(end); });
     this._dial.querySelector('[data-track]').setAttribute('d', this._arc(D.a0, D.a0 + D.span));
     this._wire(body);
     if (this.isConnected) this.connectedCallback();
@@ -260,13 +315,17 @@ class LampThermostatDetail extends HTMLElement {
 
   // The fill from the start to angle a, in short arcs: each arc takes its colour from where it lies on
   // the fill. The arcs are kept and reused, so a drag only changes their attributes.
-  _paintFill(a, state) {
+  // With `from`, the fill is the band of two targets, from one knob to the other: the knobs cover its
+  // ends, so it has no round cap.
+  _paintFill(a, state, from) {
     const D = LAMP_TSD_DIAL, g = this._dial.querySelector('[data-fill]'), list = this._grads[state] || this._grads.idle;
-    const span = Math.max(0.01, a - D.a0), n = Math.max(1, Math.ceil(span / LAMP_TSD_STEP));
+    const a0 = from === undefined ? D.a0 : from;
+    const span = Math.max(0.01, a - a0), n = Math.max(1, Math.ceil(span / LAMP_TSD_STEP));
     const rgb = function (c) { return 'rgb(' + c.join(',') + ')'; };
-    const cap = g.firstChild, p0 = this._pt(D.a0);
+    const cap = g.firstChild, p0 = this._pt(a0);
     cap.setAttribute('cx', p0[0].toFixed(2)); cap.setAttribute('cy', p0[1].toFixed(2));
     cap.setAttribute('fill', rgb(lampTsdAlong(list, 0)));
+    cap.style.display = from === undefined ? '' : 'none';
     while (g.childNodes.length < n + 1) {
       const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       p.setAttribute('fill', 'none'); p.setAttribute('stroke-width', '10'); p.setAttribute('stroke-linecap', 'butt');
@@ -275,9 +334,9 @@ class LampThermostatDetail extends HTMLElement {
     for (let i = 1; i < g.childNodes.length; i++) {
       const p = g.childNodes[i];
       if (i > n) { p.style.display = 'none'; continue; }
-      const s = D.a0 + span * (i - 1) / n, e = D.a0 + span * i / n;
+      const s = a0 + span * (i - 1) / n, e = a0 + span * i / n;
       // Each arc reaches a little into the next, so no seam shows between them.
-      p.setAttribute('d', this._arc(s, Math.min(D.a0 + span, e + 0.4)));
+      p.setAttribute('d', this._arc(s, Math.min(a0 + span, e + 0.4)));
       p.setAttribute('stroke', rgb(lampTsdAlong(list, (i - 0.5) / n)));
       p.style.display = '';
     }
@@ -313,8 +372,14 @@ class LampThermostatDetail extends HTMLElement {
       if (a < 90) a += 360;
       if (a > D.a0 + D.span + 20 || a < D.a0 - 20) return;
       a = Math.min(D.a0 + D.span, Math.max(D.a0, a));
-      const lo = isNaN(t.min) ? 7 : t.min, hi = isNaN(t.max) ? 30 : t.max;
-      self._want(lo + (a - D.a0) / D.span * (hi - lo));
+      const lo = isNaN(t.min) ? 7 : t.min, hi = isNaN(t.max) ? 30 : t.max, v = lo + (a - D.a0) / D.span * (hi - lo);
+      if (t.kind !== 'range') { self._want(v); return; }
+      // Two targets: the drag moves the knob that was nearer when it began.
+      if (!self._dragEnd) {
+        const s = self._rc.shown(t);
+        self._dragEnd = Math.abs(a - self._ang(t, s[0])) <= Math.abs(a - self._ang(t, s[1])) ? 'lo' : 'hi';
+      }
+      self._rc.want(t, self._dragEnd, v);
     };
     dial.addEventListener('pointerdown', function (e) {
       if (e.target.closest('button') || !self._live()) return;
@@ -322,6 +387,7 @@ class LampThermostatDetail extends HTMLElement {
       const d = Math.hypot(x, y) * D.size / b.width;
       if (d < D.r - 34 || d > D.r + 26) return;
       drag = true;
+      self._dragEnd = null;
       dial.setPointerCapture(e.pointerId);
       at(e);
     });
@@ -344,7 +410,7 @@ class LampThermostatDetail extends HTMLElement {
   // True when the dial can set a target now.
   _live() {
     const t = this._t;
-    return !!t && t.ok && t.mode !== 'off' && t.kind === 'single';
+    return !!t && t.ok && t.mode !== 'off' && (t.kind === 'single' || t.kind === 'range');
   }
 
   _shown() {
@@ -353,6 +419,7 @@ class LampThermostatDetail extends HTMLElement {
 
   _nudge(n) {
     if (!this._live()) return;
+    if (this._t.kind === 'range') { this._rc.nudge(this._t, lampRangeWork(lampHouseState(this._house).state), n); return; }
     this._want(this._shown() + n * this._t.step);
   }
 
@@ -439,16 +506,19 @@ class LampThermostatDetail extends HTMLElement {
     this._ctlEl.style.display = this._roomCfg || house.thermostat ? '' : 'none';
     // The device has the new target: the wait is over.
     if (this._pending && this._pending.sent && this._t && this._t.target === this._pending.v) this._pending = null;
+    this._rc.sync(this._t);
+    if (this._wp && this._wp.sent && this._w && this._w.target === this._wp.v) this._wp = null;
     const zp = this._zp;
     house.zones.forEach(function (z) { if (zp[z.id] && zp[z.id].sent && z.target === zp[z.id].v) delete zp[z.id]; });
     const t = this._t, w = this._w;
     const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
-      w && [w.ok, w.mode, w.modes, w.current], house.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.min, z.max]; }),
+      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], house.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.low, z.high, z.min, z.max]; }),
       this._modes && [this._modes.ok, this._modes.current, this._modes.options]]);
     if (key === this._key) return;
     this._key = key;
     this._drawDial();
     this._rest.innerHTML = this._html();
+    this._paintTank();
     this._layoutModes(false);
     this._paintZones();
   }
@@ -468,30 +538,58 @@ class LampThermostatDetail extends HTMLElement {
     const live = this._live();
     d.toggleAttribute('data-off', !live);
     d.querySelectorAll('.td-btn').forEach(function (b) { b.disabled = !live; });
-    const fill = d.querySelector('[data-fill]'), knob = d.querySelector('[data-knob]'), cur = d.querySelector('[data-cur]');
-    const tgt = d.querySelector('[data-target]'), now = d.querySelector('[data-now]');
+    // 1B: the glow from the middle, while the house heats or cools.
+    d.querySelectorAll('[data-glow]').forEach(function (g) { g.style.opacity = g.dataset.glow === st.state ? '1' : '0'; });
+    const fill = d.querySelector('[data-fill]'), knob = d.querySelector('[data-knob]'), knob2 = d.querySelector('[data-knob2]'), cur = d.querySelector('[data-cur]');
+    const tgt = d.querySelector('[data-target]'), now = d.querySelector('[data-now]'), lr = this._lrEl;
     const fmt = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
+    const self = this, place = function (k, a) { const p = self._pt(a); k.setAttribute('cx', p[0].toFixed(2)); k.setAttribute('cy', p[1].toFixed(2)); k.style.display = ''; };
+    const range = !!t && t.kind === 'range';
+    this._foot = { fig: tgt, off: undefined };
+    this._white = null;
+    tgt.style.display = range ? 'none' : '';
+    lr.style.display = range ? '' : 'none';
+    now.style.marginTop = range ? '12px' : '';
+    knob2.style.display = 'none';
+    knob.setAttribute('fill', '#fff');
     if (t && t.kind === 'single') {
-      const v = this._shown(), a = this._ang(t, v), D = LAMP_TSD_DIAL;
+      const v = this._shown(), a = this._ang(t, v);
       this._paintFill(a, lit ? st.state : 'idle');
-      const k = this._pt(a);
-      knob.setAttribute('cx', k[0].toFixed(2)); knob.setAttribute('cy', k[1].toFixed(2));
-      knob.style.display = '';
+      place(knob, a);
       fill.style.display = '';
       tgt.innerHTML = fmt(v) + '<i>°</i>';
+    } else if (range) {
+      // The band between the two knobs; the selected knob is white (option 1, 5E).
+      const s = this._rc.shown(t), a1 = this._ang(t, s[0]), a2 = this._ang(t, s[1]);
+      const work = lampRangeWork(st.state), sel = this._rc.end(work);
+      this._paintFill(a2, lit ? st.state : 'idle', a1);
+      fill.style.display = '';
+      place(knob, a1);
+      place(knob2, a2);
+      knob.setAttribute('fill', sel === 'lo' ? '#fff' : LAMP_TSD_KNOB_DIM);
+      knob2.setAttribute('fill', sel === 'hi' ? '#fff' : LAMP_TSD_KNOB_DIM);
+      // The selected knob lies over the other where they meet.
+      const top = sel === 'lo' ? knob : knob2;
+      if (top.parentNode.lastChild !== top) top.parentNode.appendChild(top);
+      const o = { lo: s[0], hi: s[1], sel: sel, work: live ? work : null, edit: this._rc.edits(), fmt: fmt };
+      lampRangePaint(lr, o);
+      this._foot = { fig: lr._lr[work || 'lo'].v, off: LAMP_RANGE_FOOT };
+      this._white = live ? lampRangeWhite(lr, o) : null;
     } else {
       knob.style.display = 'none';
       fill.style.display = 'none';
-      tgt.innerHTML = t && t.kind === 'range' ? fmt(t.low) + '–' + fmt(t.high) + '<i>°</i>' : '—';
+      tgt.innerHTML = '—';
     }
-    // Figure F2 and the foot line (18-stepper.js): lit while the house heats or cools.
+    // Figure F2 and the foot line (18-stepper.js): lit while the house heats or cools. Two figures keep
+    // their own colours (5E): the light under the working figure says the state.
     const tint = st.state === 'heating' ? 'heat' : st.state === 'cooling' ? 'cool' : null, sc = lampStepColours(tint);
-    const f2 = sc ? lampStepTone(sc.p, 0.18) : '';
+    const f2 = sc && !range ? lampStepTone(sc.p, 0.18) : '';
     tgt.style.color = f2;
     const unit = tgt.querySelector('i');
     if (unit) { unit.style.color = f2; unit.style.opacity = f2 ? '.8' : ''; }
     this._tint = tint;
-    lampStepFoot(d, tgt, tint);
+    lampStepFoot(d, this._foot.fig, tint, this._foot.off);
+    lampStepSel(d, this._white, LAMP_RANGE_FOOT);
     if (t && !isNaN(t.current)) {
       const c = this._pt(this._ang(t, t.current));
       cur.setAttribute('cx', c[0].toFixed(2)); cur.setAttribute('cy', c[1].toFixed(2));
@@ -540,15 +638,37 @@ class LampThermostatDetail extends HTMLElement {
       }
       if (self._zrowsEl.children[i] !== r.row) self._zrowsEl.insertBefore(r.row, self._zrowsEl.children[i] || null);
       const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
-      const live = z.ok && z.mode !== 'off' && z.kind === 'single', st = lampZoneState(z);
+      const range = z.ok && z.mode !== 'off' && z.kind === 'range';
+      const live = z.ok && z.mode !== 'off' && (z.kind === 'single' || range), st = lampZoneState(z);
       const tint = st === 'heating' ? 'heat' : st === 'cooling' ? 'cool' : null, sc = lampStepColours(tint);
+      const name = self._roomZones ? null : lampEntityName(hass, z.id, c.name, [{ type: 'area' }]);
+      const reading = isNaN(z.current) ? '—' : fmt(z.current) + '°';
+      r.row.toggleAttribute('data-range', range);
       if (self._roomZones) self._paintRoomZone(r, z, c, st);
-      else r.nm.textContent = lampEntityName(hass, z.id, c.name, [{ type: 'area' }]);
+      else if (range) r.nm.innerHTML = "<span lang='en'>" + lampEsc(name) + "</span><div class='td-zrd'>" + reading + '</div>';   // the reading under the name
+      else r.nm.textContent = name;
       r.nm.style.color = tint ? 'rgba(255,255,255,.95)' : '';
-      r.rd.innerHTML = isNaN(z.current) ? '—' : fmt(z.current) + '°';
+      r.rd.innerHTML = reading;
       const p = self._zp[z.id];
-      r.zv.innerHTML = live ? fmt(p ? p.v : z.target) + '<i>°</i>' : z.mode === 'off' ? (self._roomZones ? '—' : 'Off') : z.kind === 'range' ? fmt(z.low) + '–' + fmt(z.high) + '<i>°</i>' : '—';
-      r.zv.style.color = sc ? lampStepTone(sc.p, 0.18) : '';
+      r.zv.style.display = range ? 'none' : '';
+      r.fig = r.zv;
+      r.foot = undefined;
+      r.white = null;
+      if (range) {
+        // Two targets (step B): the two figures between − and +.
+        if (!r.rc) self._rangeRow(r, z.id);
+        r.rc.sync(z);
+        const sh = r.rc.shown(z), work = lampRangeWork(st), o = { lo: sh[0], hi: sh[1], sel: r.rc.end(work), work: work, edit: r.rc.edits(), fmt: fmt,
+          name: name || lampEntityName(hass, z.id, c.name) };
+        lampRangePaint(r.lr, o);
+        r.fig = r.lr._lr[work || 'lo'].v;
+        r.foot = LAMP_RANGE_FOOT;
+        r.white = lampRangeWhite(r.lr, o);
+      } else {
+        r.zv.innerHTML = live ? fmt(p ? p.v : z.target) + '<i>°</i>' : z.mode === 'off' ? (self._roomZones ? '—' : 'Off') : '—';
+        r.zv.style.color = sc ? lampStepTone(sc.p, 0.18) : '';
+      }
+      if (r.lr) r.lr.style.display = range ? '' : 'none';
       r.btns.forEach(function (b) { b.disabled = !live; });
       r.tint = tint;
     });
@@ -571,14 +691,29 @@ class LampThermostatDetail extends HTMLElement {
     r.btns.forEach(function (b) { b.setAttribute('aria-label', (b.dataset.n < 0 ? 'Lower ' : 'Raise ') + name); });
   }
 
+  // The two figures of a zone in a range mode, made once (step B).
+  _rangeRow(r, id) {
+    const self = this;
+    r.lr = document.createElement('div');
+    r.zv.after(r.lr);
+    lampRangeBuild(r.lr, false, ['Heat', 'Cool'], { lo: this._colours.heating, hi: this._colours.cooling }, function (end) { r.rc.pick(end); });
+    r.rc = new LampRangeCtl({ delay: this._delay, dev: function () { return self._zone(id); }, paint: function () { self._paintZones(); },
+      send: function (lo, hi) { const c = lampClimateRangeCall(self._zone(id), lo, hi); if (c) self._hass.callService(c.domain, c.service, c.data); } });
+  }
+
   // The light of every zone row and of the dial: drawn again when the size changes.
   _paintLights() {
     const self = this;
     Object.keys(this._zrows).forEach(function (id) {
       const r = self._zrows[id];
-      lampStepRow(r.row, r.zv, r.tint || null);
+      lampStepRow(r.row, r.fig || r.zv, r.tint || null, r.foot);
+      lampStepSel(r.row, r.white || null, LAMP_RANGE_FOOT);
     });
-    if (this._dial && this._tint !== undefined) lampStepFoot(this._dial, this._dial.querySelector('[data-target]'), this._tint);
+    if (this._tank && this._tank.row.isConnected) lampStepRow(this._tank.row, this._tank.zv, null);
+    if (this._dial && this._tint !== undefined && this._foot) {
+      lampStepFoot(this._dial, this._foot.fig, this._tint, this._foot.off);
+      lampStepSel(this._dial, this._white, LAMP_RANGE_FOOT);
+    }
   }
 
   _zone(id) {
@@ -605,7 +740,8 @@ class LampThermostatDetail extends HTMLElement {
   }
 
   _zNudge(id, n) {
-    const z = this._zone(id);
+    const z = this._zone(id), r = this._zrows[id];
+    if (z && z.ok && z.mode !== 'off' && z.kind === 'range' && r && r.rc) { r.rc.nudge(z, lampRangeWork(lampZoneState(z)), n); return; }
     if (!z || !z.ok || z.mode === 'off' || z.kind !== 'single') return;
     const p = this._zp[id];
     this._zWant(id, (p ? p.v : z.target) + n * z.step);
@@ -636,6 +772,67 @@ class LampThermostatDetail extends HTMLElement {
     setTimeout(function () { if (self._zp[id] === p) { delete self._zp[id]; self._paintZones(); } }, 5000);
   }
 
+  // ---- the tank target (step B, question D) ----------------------------------
+
+  // True when the tank takes a target that the card can set.
+  _tankOn() {
+    const w = this._w;
+    return !!w && w.ok && w.features.target && !isNaN(w.target);
+  }
+
+  // The tank row, made once and put after the hot water buttons each time they are drawn.
+  _paintTank() {
+    if (this._roomCfg || !this._tankOn()) return;
+    const w = this._w, hass = this._hass, self = this;
+    if (!this._tank) {
+      const row = document.createElement('div');
+      row.className = 'td-zr td-tank';
+      row.innerHTML = "<div class='nm'>Tank</div><div class='rd'></div><div class='zs'><button class='td-zb' data-n='-1' aria-label='Lower the tank target'>−</button>" +
+        "<div class='td-zv'></div><button class='td-zb' data-n='1' aria-label='Raise the tank target'>+</button></div>";
+      this._tank = { row: row, rd: row.querySelector('.rd'), zv: row.querySelector('.td-zv') };
+      row.querySelectorAll('.td-zb').forEach(function (b) {
+        const n = Number(b.dataset.n);
+        let hold = null;
+        const stop = function () { clearTimeout(hold); hold = null; };
+        b.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          self._wNudge(n);
+          hold = setTimeout(function rep() { self._wNudge(n); hold = setTimeout(rep, 140); }, 450);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, stop); });
+        b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self._wNudge(n); } });
+      });
+    }
+    const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
+    this._tank.rd.textContent = isNaN(w.current) ? '' : fmt(w.current) + '°';
+    this._tank.zv.innerHTML = fmt(this._wp ? this._wp.v : w.target) + '<i>°</i>';
+    if (this._tank.row.parentNode !== this._rest) this._rest.appendChild(this._tank.row);
+    lampStepRow(this._tank.row, this._tank.zv, null);
+  }
+
+  _wNudge(n) {
+    const w = this._w;
+    if (!this._tankOn()) return;
+    const x = lampClimateSnap(w, (this._wp ? this._wp.v : w.target) + n * w.step);
+    if (this._wp && !this._wp.sent && this._wp.v === x) return;
+    this._wp = { v: x, sent: false };
+    clearTimeout(this._wt);
+    const self = this;
+    this._wt = setTimeout(function () { self._wt = null; self._wSend(); }, this._delay);
+    this._paintTank();
+  }
+
+  _wSend() {
+    const p = this._wp, w = this._w, self = this;
+    if (!p || p.sent || !this._hass || !w) return;
+    p.sent = true;
+    if (p.v === w.target) { this._wp = null; this._paintTank(); return; }
+    const call = lampWaterSetCall(w, p.v);
+    if (call) this._hass.callService(call.domain, call.service, call.data);
+    // If the tank does not report the new target in 5 s, the row goes back to what it reports.
+    setTimeout(function () { if (self._wp === p) { self._wp = null; self._paintTank(); } }, 5000);
+  }
+
   _html() {
     if (this._roomCfg) return '';
     const t = this._t, w = this._w, self = this;
@@ -653,19 +850,16 @@ class LampThermostatDetail extends HTMLElement {
       }).join(''));
     }
     if (t) {
-      // The thermostat's own modes, in the order of LAMP_HOUSE_MODE_WORDS.
-      const order = Object.keys(LAMP_HOUSE_MODE_WORDS);
-      const modes = t.modes.slice().sort(function (a, b) {
-        const i = order.indexOf(a), j = order.indexOf(b);
-        return (i < 0 ? 99 : i) - (j < 0 ? 99 : j);
-      });
+      // The thermostat's own modes (lampThermostatModes: Off last when it can cool).
+      const modes = lampThermostatModes(t);
       const boost = t.presets.indexOf('boost') >= 0;
       s += "<div class='td-lbl'>Mode</div>" + group('mode',
-        modes.map(function (m) { return btn('mode', m, lampHouseWord(LAMP_HOUSE_MODE_WORDS, m), t.mode === m && t.preset !== 'boost', !t.ok); }).join('') +
+        modes.map(function (m) { return btn('mode', m, lampThermostatModeWord(t, m), t.mode === m && t.preset !== 'boost', !t.ok); }).join('') +
         (boost ? btn('boost', 'boost', 'Boost', t.preset === 'boost', !t.ok || t.mode === 'off') : ''));
     }
     if (w) {
-      const tank = !isNaN(w.current) ? '<span>Tank ' + Math.round(w.current) + '°</span>' : '';
+      // With a tank row, the reading moves into the row.
+      const tank = !isNaN(w.current) && !this._tankOn() ? '<span>Tank ' + Math.round(w.current) + '°</span>' : '';
       s += "<div class='td-lbl td-hw'>Hot water" + tank + '</div>';
       if (w.modes.length && w.features.operation) {
         s += group('water', w.modes.map(function (m) {

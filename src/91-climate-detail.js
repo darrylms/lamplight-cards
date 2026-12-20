@@ -495,6 +495,8 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-btn[disabled]{opacity:.35;cursor:default}' +
   '.cd-val{min-width:66px;text-align:center;font-size:var(--lamplight-t-title);font-weight:300;letter-spacing:-.02em;line-height:1;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums}' +
   '.cd-val i{font-style:normal;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft);vertical-align:top;margin-left:1px}' +
+  // Two targets (phase 14 step B): "Heat" and "Cool" between − and + (18b-range.js).
+  lampRangeCss() +
   // The TRVs list is one grid: name, flame, reading, target. Each row takes its columns from the list, so
   // the flames and the readings line up when the targets have different widths. A browser with no subgrid
   // gives each row columns of its own.
@@ -544,6 +546,10 @@ class LampClimateDetail extends HTMLElement {
     this._coolRgb = lampColour(lampOpt('thermostat', config, 'cooling_color'), 'deep');
     this._delay = lampOpt('thermostat', config, 'send_delay_ms');
     this._pending = null;
+    const self = this;
+    // Two targets (step B): the selected figure and the values that wait.
+    this._rc = new LampRangeCtl({ delay: this._delay, dev: function () { return self._ctl; }, paint: function () { self._paintHeat(); },
+      send: function (lo, hi) { lampClimateRoomRangeCalls(self._room, lo, hi).forEach(function (c) { if (c) self._hass.callService(c.domain, c.service, c.data); }); } });
     this._w3 = null;
     this._w3Rows = null;
     this._room = null;
@@ -576,6 +582,7 @@ class LampClimateDetail extends HTMLElement {
     this._stopStats();
     // A target that waits is sent now: closing the sheet must not lose it.
     if (this._timer) { clearTimeout(this._timer); this._timer = null; this._send(); }
+    this._rc.flush();
   }
 
   getCardSize() { return this._graph ? 7 : 5; }
@@ -631,6 +638,11 @@ class LampClimateDetail extends HTMLElement {
           '<div class="cd-val" data-val></div><button class="cd-btn" data-n="1" aria-label="Raise">+</button></div>';
         this._heatEl.appendChild(row);
         this._wireStepper(row);
+        const lr = document.createElement('div'), self = this;
+        lr.style.display = 'none';
+        row.querySelector('[data-val]').after(lr);
+        lampRangeBuild(lr, false, ['Heat', 'Cool'], { lo: this._heatRgb, hi: this._coolRgb }, function (end) { if (self._live()) self._rc.pick(end); });
+        this._lrEl = lr;
       }
       sheet.appendChild(this._heatEl);
     }
@@ -988,11 +1000,12 @@ class LampClimateDetail extends HTMLElement {
 
   _live() {
     const c = this._ctl;
-    return !!c && c.ok && c.kind === 'single';
+    return !!c && c.ok && (c.kind === 'single' || c.kind === 'range');
   }
 
   _nudge(n) {
     if (!this._live()) return;
+    if (this._ctl.kind === 'range') { this._rc.nudge(this._ctl, this._work, n); return; }
     this._want((this._pending ? this._pending.v : this._ctl.target) + n * this._ctl.step);
   }
 
@@ -1031,6 +1044,7 @@ class LampClimateDetail extends HTMLElement {
     if (this._dialEl) return;   // the dial and the zone rows draw themselves
     const line = lampClimateHeatLine(room), ctl = lampClimateRoomControl(room);
     this._ctl = ctl;
+    this._rc.sync(ctl);
     const st = el.querySelector('[data-st]'), sub = el.querySelector('[data-sub]'), val = el.querySelector('[data-val]');
     const hass = this._hass, esc = lampEsc, zone = room.lead;
     const devs = lampClimateControlDevices(room);
@@ -1045,7 +1059,8 @@ class LampClimateDetail extends HTMLElement {
     if (key !== this._stKey) {
       this._stKey = key;
       const ink = 'color:rgb(' + (line && line.heating ? this._heatRgb : this._coolRgb) + ')';
-      if (!word) st.textContent = text;
+      // A value does not break at its dash: "Set to" / "20–24°" (text may wrap, d-225). U+2060 joins.
+      if (!word) st.textContent = text.replace('–', '\u2060–\u2060');
       else st.innerHTML = lampHeatLine([line.heating ? 'heating' : 'cooling'], 20, range
         ? [{ text: range, whole: true, css: ink + ';margin-right:2px' }, { text: word, css: 'color:var(--lamplight-ink-quiet);font-weight:400' }]
         : [{ text: word, css: ink }]);
@@ -1078,12 +1093,27 @@ class LampClimateDetail extends HTMLElement {
     if (sub.innerHTML !== html) sub.innerHTML = html;
     const live = this._live();
     const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
-    val.innerHTML = live ? fmt(this._pending ? this._pending.v : ctl.target) + '<i>°</i>'
-      : ctl.kind === 'range' ? fmt(ctl.low) + '–' + fmt(ctl.high) + '<i>°</i>' : '—';
-    const unit = val.querySelector('i');
-    if (unit) { unit.style.color = sc ? val.style.color : ''; unit.style.opacity = sc ? '.8' : ''; }
+    const two = live && ctl.kind === 'range', lr = this._lrEl, host = el.querySelector('.cd-heat');
+    val.style.display = two ? 'none' : '';
+    lr.style.display = two ? '' : 'none';
+    let fig = val, foot, white = null;
+    this._work = tint === 'heat' ? 'lo' : tint === 'cool' ? 'hi' : null;
+    if (two) {
+      // Two targets (step B, question A): the two figures, 5E with 5H and 5J.
+      const s = this._rc.shown(ctl), o = { lo: s[0], hi: s[1], sel: this._rc.end(this._work), work: this._work, edit: this._rc.edits(), fmt: fmt };
+      lampRangePaint(lr, o);
+      fig = lr._lr[this._work || 'lo'].v;
+      foot = LAMP_RANGE_FOOT;
+      white = lampRangeWhite(lr, o);
+    } else {
+      val.innerHTML = live ? fmt(this._pending ? this._pending.v : ctl.target) + '<i>°</i>'
+        : ctl.kind === 'range' ? fmt(ctl.low) + '–' + fmt(ctl.high) + '<i>°</i>' : '—';
+      const unit = val.querySelector('i');
+      if (unit) { unit.style.color = sc ? val.style.color : ''; unit.style.opacity = sc ? '.8' : ''; }
+    }
     el.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = !live; });
-    lampStepFoot(el.querySelector('.cd-heat'), val, tint);
+    lampStepFoot(host, fig, tint, foot);
+    lampStepSel(host, white, LAMP_RANGE_FOOT);
   }
 
   // TRVs: only with more than one device. Each valve is heating (it is open and its zone heats, or it has
