@@ -32,8 +32,9 @@
 // (design-docs/brightness_ring_low_dpi_options.html, option 3).
 //
 // THE HEATING MARK
-// A room with `climate:` or `zone:` (phase 14 step A5) shows a 14px flame in ember to the left of
-// the temperature while heat arrives, and a snowflake in cooling blue while the room cools. It
+// A room with `climate:` or `zone:` (phase 14 step A5) shows a 14px flame to the left of the
+// temperature while heat arrives, and a blue snowflake while the room cools. The Climate row shows the
+// same marks (19b-heat-mark.js). It
 // shows nothing at rest. With no `temperature:`, the number comes from the valves, then the zone.
 // The card does not write "avg" beside a mean of valves and does not show the target: the
 // household keeps this row short (design-docs/heating_rooms_card_options.html, option 2,
@@ -112,12 +113,6 @@ const LAMP_ROOM_COLORS = LAMP_MEANINGS.humidity.ramp;
 // and the value is not configurable, because a third stop that moves is two
 // decisions to explain and nobody has needed the first one.
 const LAMP_ROOM_BREAK = 0.55;
-
-// The heating mark: the glyph and the colour. The blue is the cold chip's (LAMP_CHIP_LIGHT).
-const LAMP_ROOM_MARKS = {
-  heating: { icon: 'mdi:fire', color: '232,88,72' },
-  cooling: { icon: 'mdi:snowflake', color: '78,152,255' }
-};
 
 class LampRooms extends LampShell {
 
@@ -420,9 +415,8 @@ class LampRooms extends LampShell {
       'font-size:var(--lamplight-t-inline);font-weight:500;letter-spacing:-0.01em;color:#ffffff;' +
       'font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap';
     // The heating mark. It has no text, so the box keeps the baseline of its digits.
-    const mark = document.createElement('ha-icon');
-    mark.style.cssText = '--mdc-icon-size:14px;width:14px;height:14px;margin:0 4px 0 0;' +
-      'display:none;align-items:center;justify-content:center;line-height:0;align-self:center';
+    const mark = document.createElement('span');
+    mark.style.cssText = 'width:14px;height:14px;margin:0 4px 0 0;flex:none;display:none;line-height:0;align-self:center';
     temp.appendChild(mark);
     const tempValue = document.createTextNode('');
     const degree = document.createElement('i');
@@ -539,11 +533,11 @@ class LampRooms extends LampShell {
     }, this);
 
     const read = this._readings(room);
-    const t = read.t, h = read.h, k = LAMP_ROOM_MARKS[read.mark];
-    p.mark.style.display = k ? 'flex' : 'none';
-    if (k) {
-      p.mark.setAttribute('icon', k.icon);
-      p.mark.style.color = 'rgb(' + k.color + ')';
+    const t = read.t, h = read.h, k = read.mark;
+    p.mark.style.display = k ? 'block' : 'none';
+    if (k && p.mark._lampState !== k) {
+      p.mark._lampState = k;
+      p.mark.innerHTML = lampHeatMark(k, 14);
     }
     p.tempValue.textContent = t === null ? '--' : lampDisplayNum(this._hass, t, 1);
 
