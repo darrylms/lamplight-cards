@@ -1378,6 +1378,12 @@ function lampClimateValveState(valve, source) {
   return ss === 'heating' ? { state: 'heating', source_state: ss } : { state: 'open', source_state: ss };
 }
 
+// True when heat arrives in a room whose valves lead: one valve heats, by lampClimateValveState. A valve
+// that is open while its zone rests lets no heat in.
+function lampClimateHeatArrives(room) {
+  return room.devices.some(function (d) { return lampClimateValveState(d, room.lead).state === 'heating'; });
+}
+
 // The heating mark of a room on the rooms card (step A5, design-docs/heating_rooms_card_options.html):
 // 'heating', 'cooling' or null. It says that heat or cold arrives in the room now.
 //   valves lead   one valve heats, by lampClimateValveState. A valve that is open while its zone
@@ -1388,7 +1394,7 @@ function lampClimateRoomMark(room) {
     const s = lampZoneState(room.lead);
     return s === 'heating' || s === 'cooling' ? s : null;
   }
-  if (room.devices.some(function (d) { return lampClimateValveState(d, room.lead).state === 'heating'; })) return 'heating';
+  if (lampClimateHeatArrives(room)) return 'heating';
   return room.cooling === true ? 'cooling' : null;
 }
 
@@ -1636,15 +1642,19 @@ function lampClimateHeatLine(room) {
 //   zones   [{ text, tone }] the name of each zone, for the line under the first. With one zone, the
 //                            name is quiet (question 2). With two, each name takes its own state's
 //                            colour (Z1): 'heat', 'cool' or 'quiet'. Empty with no zone.
+// No mark and no "Heating" while no heat arrives: valves that are open while their zone rests read
+// "Set to 20°" at once, as the Rooms card shows no flame (20 Dec 2026). The sheet says why (lampClimateW3).
 // `names` is { entity_id: name } from the config (lampIdNames); else the entity's own name.
 function lampClimateRowLines(hass, room, names) {
   const l = lampClimateHeatLine(room);
   let first = null;
   if (l) {
-    const both = room.heating === true && room.cooling === true;
-    first = both ? { marks: ['heating', 'cooling'], text: 'Heating and cooling', tone: 'strong' }
-      : l.word ? { marks: [l.heating ? 'heating' : 'cooling'], value: l.value, word: l.word, tone: l.heating ? 'heat' : 'cool' }
-      : { text: l.text, tone: 'quiet' };
+    const heats = l.heating && (room.source !== 'valves' || lampClimateHeatArrives(room));
+    const cools = room.cooling === true;
+    first = heats && cools ? { marks: ['heating', 'cooling'], text: 'Heating and cooling', tone: 'strong' }
+      : heats ? { marks: ['heating'], value: l.value, word: 'Heating', tone: 'heat' }
+      : cools ? { marks: ['cooling'], value: l.value, word: 'Cooling', tone: 'cool' }
+      : { text: 'Set to ' + l.value + '°', tone: 'quiet' };
   }
   const many = room.zones.length > 1;
   const zones = room.zones.map(function (d) {
