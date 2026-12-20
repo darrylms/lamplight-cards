@@ -179,23 +179,54 @@ function lampStepFigure(host, fig) {
   return { fx: fb.left + fb.width / 2 - hb.left, base: fb.top - hb.top + 0.8415 * fs, w: hb.width, h: hb.height };
 }
 
+// THE WHITE LIGHT OF A SELECTED FIGURE (phase 14 step B, option 5H "On the Light's Line",
+// design-docs/heating_range_options.html rev 4, 20 Dec 2026). Of two figures, the one that − and +
+// change has, while it does not work, the same light that rises from a working foot line: the same place
+// and shape, in white at 60% and with no line. When the figure starts to work, its light gets the state's
+// colour and its line. 18b-range.js says when it shows.
+const LAMP_STEP_SEL_K = 0.6;
+function lampStepSelEls(fx, y0) {
+  const gm = [], gv = [];
+  for (let x = 0; x <= 200; x += 2) {
+    gm.push('rgba(0,0,0,' + (Math.exp(-0.5 * Math.pow((x - 100) / 21, 2)) * lampStepSs(0, 10, x) * lampStepSs(0, 10, 200 - x)).toFixed(3) + ') ' + x + 'px');
+  }
+  for (let y = 0; y <= 16; y += 0.5) {
+    const d = 16 - y;
+    gv.push('rgba(255,255,255,' + (LAMP_STEP_SEL_K * Math.min(1, (0.34 * Math.exp(-d / 1.5) + 0.31 * Math.exp(-d / 7)) * lampStepSs(0, 3, y))).toFixed(3) + ') ' + y + 'px');
+  }
+  return [lampStepLayer('left:' + (fx - 100) + 'px;width:200px;top:' + (y0 - 16) + 'px;height:16px', 'linear-gradient(180deg, ' + gv.join(', ') + ')', -1,
+    'linear-gradient(90deg, ' + gm.join(', ') + ')')];
+}
+
+// The white light under `fig`, `foot` px under its baseline; a null fig fades it out.
+function lampStepSel(host, fig, foot) {
+  const w = lampStepWrap(host, 'Sel');
+  if (!fig) { lampStepShow(w, null); return; }
+  const g = lampStepFigure(host, fig);
+  if (g) lampStepShow(w, 'white', [Math.round(g.w), Math.round(g.fx), Math.round(g.base)], function () {
+    return lampStepSelEls(g.fx, g.base + foot);
+  });
+}
+
 // A zone row: the hairline, and for a heating or cooling row the top line, the wash and the foot
-// line. `fig` is the element that holds the target. tint is 'heat', 'cool' or null.
-function lampStepRow(row, fig, tint) {
+// line. `fig` is the element that holds the target. tint is 'heat', 'cool' or null. `foot` is the foot
+// line's distance under the baseline, LAMP_STEP_ROW_FOOT when it is not given.
+function lampStepRow(row, fig, tint, foot) {
   const hair = lampStepWrap(row, 'Hair'), act = lampStepWrap(row, 'Act'), g = lampStepFigure(row, fig);
   const c = lampStepColours(tint);
   if (g) {
     lampStepShow(hair, tint ? null : 'quiet', [Math.round(g.w)], function () { return [lampStepHairEl(g.w)]; });
     lampStepShow(act, tint, [Math.round(g.w), Math.round(g.h), Math.round(g.fx)], function () {
-      return lampStepTopEls(c.p, g.w, g.h, g.fx).concat(lampStepFootEls(c.p, c.q, g.fx, g.base + LAMP_STEP_ROW_FOOT));
+      return lampStepTopEls(c.p, g.w, g.h, g.fx).concat(lampStepFootEls(c.p, c.q, g.fx, g.base + (foot === undefined ? LAMP_STEP_ROW_FOOT : foot)));
     });
   }
 }
 
-// One foot line under a figure, in a host such as the room sheet's stepper or the dial.
-function lampStepFoot(host, fig, tint) {
+// One foot line under a figure, in a host such as the room sheet's stepper or the dial. `foot` as in
+// lampStepRow, LAMP_STEP_FOOT when it is not given.
+function lampStepFoot(host, fig, tint, foot) {
   const act = lampStepWrap(host, 'Act'), g = lampStepFigure(host, fig), c = lampStepColours(tint);
-  if (g) lampStepShow(act, tint, [Math.round(g.w), Math.round(g.fx), Math.round(g.base)], function () {
-    return lampStepFootEls(c.p, c.q, g.fx, g.base + LAMP_STEP_FOOT);
+  if (g) lampStepShow(act, tint, [Math.round(g.w), Math.round(g.fx), Math.round(g.base), foot || 0], function () {
+    return lampStepFootEls(c.p, c.q, g.fx, g.base + (foot === undefined ? LAMP_STEP_FOOT : foot));
   });
 }
