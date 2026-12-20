@@ -3,7 +3,7 @@
 `lamplight-thermostat` · `lamplight-thermostat-detail`
 
 These cards are for your home's heating. The panel tells you how warm the house is, whether the
-heating is running right now and what it's set to. Its popup has a dial for changing the target.
+heating is running right now and what it's set to. The popup is where you change the target.
 
 [← Back to the README](../../README.md)
 
@@ -16,6 +16,22 @@ Both cards need to know how your home is heated, so every config starts with `sy
 | `thermostat` | One thermostat runs the whole house | `thermostat` | `zones`, `hot_water` |
 | `zones` | A few zones such as Upstairs and Downstairs, and no thermostat above them | `zones` | `modes`, `hot_water` |
 | `rooms` | Every room has its own heating | `rooms` | `modes`, `hot_water` |
+
+Your choice also decides what the popup looks like:
+
+- `thermostat`: a dial for the whole house. If you list your zones, they sit underneath and each has
+  its own − and + buttons.
+- `zones`: a row for each zone with its own − and + buttons. There's no dial, because no single
+  target covers the house.
+- `rooms`: the same kind of rows, one for each room. Add `modes` and buttons like Schedule and Away
+  go above them.
+
+Not sure which one you have? Look at your `climate` entities in Home Assistant. If one of them sets
+the target for the whole house, it's `thermostat`. If they're named after floors or parts of the house,
+it's probably `zones`. One for nearly every room means `rooms`.
+
+The [room cards](climate.md#a-room-with-its-own-heating) don't use `system:`. There you give a room its
+own heating with `climate`, or the zone it shares with `zone`.
 
 A key that doesn't fit your `system` is an error, and the card tells you which key and what to do
 about it. It also catches near misses. Type `hotwater` and it asks if you meant `hot_water`.
