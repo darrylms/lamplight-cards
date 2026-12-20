@@ -92,6 +92,9 @@
 // is still too strong, lower this factor to 0.55.
 const LAMP_HERO_CHROMA = 0.62;
 
+// How far a finger goes before it pulls the sheet, in px.
+const LAMP_POPUP_SLOP = 10;
+
 class LampPopup extends HTMLElement {
 
   static getStubConfig() {
@@ -909,31 +912,52 @@ class LampPopup extends HTMLElement {
     if (this._weatherEntity && this._hass) { this._wxKey = null; this._paintWeatherGlyph(); }
   }
 
+  // Pull the sheet down to close it. The pull starts from the handle, or from anywhere on the sheet
+  // when the content is at its top. Two rules keep it away from the controls:
+  // - A touch that starts inside [data-lamp-own-touch] never pulls. The thermostat dial has this mark.
+  // - The sheet moves only after LAMP_POPUP_SLOP px, and only if the finger went more down than sideways.
   _swipe() {
-    let y0 = null, dy = 0, fromHead = false;
+    let x0 = 0, y0 = null, far = false, pulling = false, fromHead = false;
     const sheet = this.$sheet, grab = this.$sheet.querySelector('.grab'), x = this.$sheet.querySelector('.x');
     sheet.addEventListener('touchstart', (e) => {
-      y0 = e.touches[0].clientY; dy = 0;
-      const p = e.composedPath()[0];
+      if (pulling) return;
+      const path = e.composedPath(), p = path[0];
+      far = false;
+      y0 = null;
+      if (path.some((n) => n.hasAttribute && n.hasAttribute('data-lamp-own-touch'))) return;
+      x0 = e.touches[0].clientX;
+      y0 = e.touches[0].clientY;
       fromHead = grab.contains(p) || x.contains(p);
     }, { passive: true });
     sheet.addEventListener('touchmove', (e) => {
       if (y0 === null) return;
-      const d = e.touches[0].clientY - y0;
-      if (d > 0 && (fromHead || this.$scroller.scrollTop <= 0)) {
-        e.preventDefault();
-        dy = d;
+      const tx = e.touches[0].clientX, ty = e.touches[0].clientY;
+      if (!pulling) {
+        // The content scrolls first. The pull is measured from where the scroll reached the top.
+        if (!fromHead && this.$scroller.scrollTop > 0) { x0 = tx; y0 = ty; return; }
+        const dx = Math.abs(tx - x0), d = ty - y0;
+        if (dx >= LAMP_POPUP_SLOP && dx >= Math.abs(d)) { y0 = null; return; }
+        if (d <= 0 || d <= dx) return;
+        // Stop the browser's own scroll now. If it starts, the later moves cannot be stopped.
+        if (e.cancelable) e.preventDefault();
+        if (d < LAMP_POPUP_SLOP) return;
+        pulling = true;
         sheet.classList.add('drag');
-        sheet.style.transform = `translateY(${dy}px)`;
       }
+      if (e.cancelable) e.preventDefault();
+      far = ty - y0 > 90;
+      sheet.style.transform = `translateY(${Math.max(0, ty - y0 - LAMP_POPUP_SLOP)}px)`;
     }, { passive: false });
-    sheet.addEventListener('touchend', () => {
-      sheet.classList.remove('drag');
-      const far = dy > 90;
+    const end = (close) => {
       y0 = null;
+      if (!pulling) return;
+      pulling = false;
+      sheet.classList.remove('drag');
       sheet.style.transform = '';
-      if (far) this.close('swipe');
-    });
+      if (close && far) this.close('swipe');
+    };
+    sheet.addEventListener('touchend', () => end(true));
+    sheet.addEventListener('touchcancel', () => end(false));
   }
 }
 

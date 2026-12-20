@@ -211,7 +211,8 @@ class LampThermostatDetail extends HTMLElement {
     body.className = 'td';
     if (this._roomZones) body.dataset.room = '';
     body.innerHTML =
-      "<div class='td-ctl'><div class='td-dial'>" +
+      // The mark keeps a drag on the dial from pulling the pop-up down (94-popup.js).
+      "<div class='td-ctl'><div class='td-dial' data-lamp-own-touch>" +
         "<svg viewBox='0 0 " + D.size + ' ' + D.size + "' width='" + D.size + "' height='" + D.size + "'>" +
           "<path data-track fill='none' stroke='rgba(255,255,255,.09)' stroke-width='10' stroke-linecap='round'/>" +
           "<defs>" + LAMP_TSD_HALO.map(function (h, i) {
