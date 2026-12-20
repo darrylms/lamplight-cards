@@ -36,6 +36,21 @@ const LAMP_HOUSE_HERO = { w: 199, h: 112, top: 24 };
 // The title must end this far from the right edge of the header: the left eave is at W - 143.
 const LAMP_HOUSE_ROOM = 143;
 
+// A thermostat that can also cool (phase 14 step B, question C, 20 Dec 2026): "On" does not say that it
+// means heating, so `heat` is "Heat", and Off goes last. A thermostat that only heats keeps "On".
+function lampThermostatCools(t) {
+  return !!t && (t.modes.indexOf('cool') >= 0 || t.modes.indexOf('heat_cool') >= 0);
+}
+function lampThermostatModeWord(t, m) {
+  return m === 'heat' && lampThermostatCools(t) ? 'Heat' : lampHouseWord(LAMP_HOUSE_MODE_WORDS, m);
+}
+// The thermostat's modes in the order of LAMP_HOUSE_MODE_WORDS; Off last when it can cool.
+function lampThermostatModes(t) {
+  const order = Object.keys(LAMP_HOUSE_MODE_WORDS), cools = lampThermostatCools(t);
+  const rank = function (m) { const i = order.indexOf(m); return cools && m === 'off' ? 100 : cools && m === 'heat_cool' ? 0.5 : i < 0 ? 99 : i; };
+  return t.modes.slice().sort(function (a, b) { return rank(a) - rank(b); });
+}
+
 function lampHouseWord(map, v) {
   if (v === null || v === undefined) return '';
   if (map[v]) return map[v];
@@ -78,7 +93,7 @@ function lampHouseState(house, nameOf) {
     if (a === 'heating' || a === 'preheating') return { state: 'heating', word: lampHouseWord(LAMP_HOUSE_ACTION_WORDS, a) };
     if (a === 'cooling') return { state: 'cooling', word: 'Cooling' };
     if (a === 'off') return { state: 'off', word: 'Off' };
-    if (a === null) return { state: 'idle', word: lampHouseWord(LAMP_HOUSE_MODE_WORDS, t.mode) };
+    if (a === null) return { state: 'idle', word: lampThermostatModeWord(t, t.mode) };
     return { state: 'idle', word: lampHouseWord(LAMP_HOUSE_ACTION_WORDS, a) };
   }
   const mix = house ? house.mix : 'none';

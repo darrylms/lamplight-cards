@@ -41,6 +41,12 @@ const LAMP_CLIMATE_FEATURES = {
   turn_off: 128, turn_on: 256, swing_horizontal: 512
 };
 const LAMP_WATER_FEATURES = { target: 1, operation: 2, away: 4, on_off: 8 };
+// THE GAP BETWEEN TWO TARGETS (phase 14 step B, design-docs/heating_range_options.html question E, 20 Dec
+// 2026). The low and the high target of a range never cross. The cards keep them this far apart: below
+// about 1.4° the two knobs of the dial overlap. When one end reaches the other it stops; it does not push.
+// A device that already reports a smaller gap is shown as it is. A device that wants a wider gap of its own
+// refuses the change, and the card goes back to what the device reports.
+const LAMP_CLIMATE_RANGE_GAP = { C: 1.5, F: 3 };
 // The hvac_action values that mean the device makes heat now.
 const LAMP_HEAT_ACTIONS = ['heating', 'preheating'];
 // The order in which one room's actions combine: the first that one device reports wins.
@@ -74,6 +80,8 @@ function lampClimateClean(v) {
 //   low, high   the range targets (heat_cool); NaN when there are none
 //   kind        'single', 'range' or 'none': which target the device uses now
 //   step        target_temp_step; else 0.5 in °C and 1 in °F, as HA's own cards use
+//   gap         the smallest gap that the cards keep between low and high: 1.5° (3°F). See
+//               LAMP_CLIMATE_RANGE_GAP
 function lampClimateDevice(hass, id) {
   const s = hass && hass.states && hass.states[id];
   if (!s) return null;
@@ -103,6 +111,7 @@ function lampClimateDevice(hass, id) {
     min: lampClimateAttr(hass, s, 'min_temp'),
     max: lampClimateAttr(hass, s, 'max_temp'),
     step: !isNaN(stepAttr) && stepAttr > 0 ? stepAttr : (lampSysTempUnit(hass) === '°F' ? 1 : 0.5),
+    gap: lampSysTempUnit(hass) === '°F' ? LAMP_CLIMATE_RANGE_GAP.F : LAMP_CLIMATE_RANGE_GAP.C,
     preset: typeof a.preset_mode === 'string' ? a.preset_mode : null,
     presets: Array.isArray(a.preset_modes) ? a.preset_modes.slice() : [],
     features: {
@@ -140,6 +149,7 @@ function lampWaterHeater(hass, id) {
     target: lampClimateAttr(hass, s, 'temperature'),
     min: lampClimateAttr(hass, s, 'min_temp'),
     max: lampClimateAttr(hass, s, 'max_temp'),
+    step: lampFinite(a.target_temp_step) > 0 ? lampFinite(a.target_temp_step) : (lampSysTempUnit(hass) === '°F' ? 1 : 0.5),
     features: {
       target: (f & LAMP_WATER_FEATURES.target) === LAMP_WATER_FEATURES.target,
       operation: (f & LAMP_WATER_FEATURES.operation) === LAMP_WATER_FEATURES.operation,
@@ -539,6 +549,34 @@ function lampClimateSetCall(device, v) {
   return { domain: 'climate', service: 'set_temperature', data: { entity_id: device.id, temperature: lampClimateSnap(device, v) } };
 }
 
+// A pair of targets that HA accepts, after the household moved one end (`end` is 'lo' or 'hi') to v.
+// Both are snapped (lampClimateSnap). The end that moved stops `gap` from the other: it never pushes
+// the other end. Returns [low, high].
+function lampClimateRangeFit(device, low, high, end, v) {
+  const gap = device.gap > 0 ? device.gap : LAMP_CLIMATE_RANGE_GAP.C;
+  let lo = lampClimateSnap(device, end === 'lo' ? v : low), hi = lampClimateSnap(device, end === 'hi' ? v : high);
+  // The stop is on the step: 20 + 1.5 with a step of 1 is 22, not 21.5.
+  const step = device.step > 0 ? device.step : 0.5, room = Math.ceil(lampClimateClean(gap / step)) * step;
+  // Past the stop the end stays at the stop; an end that is already closer does not move closer.
+  const lo0 = lampClimateSnap(device, low), hi0 = lampClimateSnap(device, high);
+  if (end === 'lo' && lo > hi - room) lo = Math.max(lampClimateClean(hi - room), Math.min(lo0, lo));
+  if (end === 'hi' && hi < lo + room) hi = Math.min(lampClimateClean(lo + room), Math.max(hi0, hi));
+  return [lo, hi];
+}
+
+// The call that sets one device's two targets. null when the device has no range now.
+function lampClimateRangeCall(device, low, high) {
+  if (!device || !device.ok || device.kind !== 'range') return null;
+  return { domain: 'climate', service: 'set_temperature',
+    data: { entity_id: device.id, target_temp_low: lampClimateSnap(device, low), target_temp_high: lampClimateSnap(device, high) } };
+}
+
+// The call that sets a tank's target (phase 14 step B, question D). null when the tank takes no target.
+function lampWaterSetCall(w, v) {
+  if (!w || !w.ok || !w.features.target || isNaN(w.target)) return null;
+  return { domain: 'water_heater', service: 'set_temperature', data: { entity_id: w.id, temperature: lampClimateSnap(w, v) } };
+}
+
 // The call that moves one device's target by n steps (n = 1 up, n = -1 down).
 function lampClimateStepCall(device, n) {
   if (!device || device.kind !== 'single') return null;
@@ -551,6 +589,13 @@ function lampClimateRoomSetCalls(room, v) {
   return lampClimateControlDevices(room)
     .filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; })
     .map(function (d) { return lampClimateSetCall(d, v); });
+}
+
+// The calls that set a room's two targets: one call for each active device with a range.
+function lampClimateRoomRangeCalls(room, low, high) {
+  return lampClimateControlDevices(room)
+    .filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'range'; })
+    .map(function (d) { return lampClimateRangeCall(d, low, high); });
 }
 
 // The call that sets the HVAC mode, when the device lists that mode. Else null.
@@ -571,7 +616,12 @@ function lampClimateTargetText(v) {
 }
 
 // A combined target (lampCombineTargets) as the cards write it: "20.5", or "19–21" for a range.
-function lampClimateValueText(t) {
+// With `work` ('heat' or 'cool'), a range gives only the end that works now (phase 14 step B, question B,
+// 20 Dec 2026): a house that heats to 20° in a range of 20–24° is not heating to 24°. Targets that only
+// differ ('mixed') keep both ends.
+function lampClimateValueText(t, work) {
+  if (t.kind === 'range' && work === 'heat') return lampClimateTargetText(t.low);
+  if (t.kind === 'range' && work === 'cool') return lampClimateTargetText(t.high);
   return t.kind === 'one' ? lampClimateTargetText(t.value) : lampClimateTargetText(t.low) + '–' + lampClimateTargetText(t.high);
 }
 
@@ -579,15 +629,16 @@ function lampClimateValueText(t) {
 // about heating: no device with a target, or every device off or unavailable.
 //   heating   true only when a device reports hvac_action heating (never worked out)
 //   cooling   true only when a device reports hvac_action cooling (step A4; cooling is read)
-//   value     "20.5" for one target, "19–21" for targets that differ or a range
+//   value     "20.5" for one target, "19–21" for targets that differ or a range at rest; of a range
+//             that heats or cools, only the end that works
 //   word      'Heating' or 'Cooling', the word after the target; null at rest
 //   text      the line as one sentence: "Heating to 20.5°", "Cooling to 22°" or "Set to 20.5°"
 function lampClimateHeatLine(room) {
   const t = room && room.target;
   if (!t || t.kind === 'none' || t.kind === 'off') return null;
-  const value = lampClimateValueText(t);
   const heating = room.heating === true;
   const cooling = !heating && room.cooling === true;
+  const value = lampClimateValueText(t, heating ? 'heat' : cooling ? 'cool' : null);
   return { heating: heating, cooling: cooling, value: value, word: heating ? 'Heating' : cooling ? 'Cooling' : null, text: (heating ? 'Heating to ' : cooling ? 'Cooling to ' : 'Set to ') + value + '°' };
 }
 
@@ -627,7 +678,7 @@ function lampClimateRowLine(hass, room, names) {
   const work = heats ? hot : cold;
   // Two zones that work can have different targets: the range of the two.
   const t = ofZone ? lampCombineTargets(work) : room.target;
-  return { marks: [heats ? 'heating' : 'cooling'], value: lampClimateValueText(t),
+  return { marks: [heats ? 'heating' : 'cooling'], value: lampClimateValueText(t, heats ? 'heat' : 'cool'),
     word: lampClimateWhere(work.map(name), room.zones.length) || (heats ? 'Heating' : 'Cooling'), tone: heats ? 'heat' : 'cool' };
 }
 
@@ -686,26 +737,36 @@ function lampClimateW3(room, rows) {
 // One record that the stepper and the dial can drive for a whole room, shaped as a device record
 // (lampClimateDevice) so that lampClimateSnap works on it.
 //   kind     'single' when the active devices have one target, or targets that differ (the first
-//            press brings them to one value); 'range' or 'none' otherwise
+//            press brings them to one value); 'range' when every active device has a range (step B:
+//            low and high are the snapped means, and gap is the widest gap); 'none' otherwise
 //   target   the one target; for targets that differ, the mean, snapped
 //   step     the largest step of the active devices, so that each device can take the value
 //   min,max  the range that every active device accepts
 function lampClimateRoomControl(room) {
-  const active = lampClimateControlDevices(room).filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; });
+  const on = lampClimateControlDevices(room).filter(function (d) { return d.ok && d.mode !== 'off'; });
+  const singles = on.filter(function (d) { return d.kind === 'single'; }), ranges = on.filter(function (d) { return d.kind === 'range'; });
+  const isRange = ranges.length > 0 && !singles.length, active = isRange ? ranges : singles;
   const t = room.target;
   const base = { id: active.length ? active[0].id : null, ok: active.length > 0, mode: active.length ? 'heat' : 'off',
-    current: room.temperature.value, low: t.low, high: t.high };
-  if (!active.length || t.kind === 'range' || t.kind === 'none' || t.kind === 'off') {
-    return Object.assign(base, { kind: t.kind === 'range' ? 'range' : 'none', target: NaN, step: 0.5, min: NaN, max: NaN });
+    current: room.temperature.value, low: t.low, high: t.high, gap: LAMP_CLIMATE_RANGE_GAP.C };
+  if (!active.length || (!isRange && t.kind === 'range') || t.kind === 'none' || t.kind === 'off') {
+    return Object.assign(base, { kind: t.kind === 'range' ? 'range' : 'none', ok: false, target: NaN, step: 0.5, min: NaN, max: NaN });
   }
   const finite = function (a) { return a.filter(function (x) { return !isNaN(x); }); };
   const mins = finite(active.map(function (d) { return d.min; })), maxs = finite(active.map(function (d) { return d.max; }));
   const rec = Object.assign(base, {
-    kind: 'single',
+    kind: isRange ? 'range' : 'single',
     step: Math.max.apply(null, active.map(function (d) { return d.step; })),
+    gap: Math.max.apply(null, active.map(function (d) { return d.gap > 0 ? d.gap : LAMP_CLIMATE_RANGE_GAP.C; })),
     min: mins.length ? Math.max.apply(null, mins) : NaN,
     max: maxs.length ? Math.min.apply(null, maxs) : NaN
   });
+  if (isRange) {
+    rec.target = NaN;
+    rec.low = lampClimateSnap(rec, lampMean(active.map(function (d) { return d.low; })));
+    rec.high = lampClimateSnap(rec, lampMean(active.map(function (d) { return d.high; })));
+    return rec;
+  }
   rec.target = t.kind === 'one' ? t.value : lampClimateSnap(rec, lampMean(active.map(function (d) { return d.target; })));
   return rec;
 }
