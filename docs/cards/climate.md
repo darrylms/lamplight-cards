@@ -31,16 +31,17 @@ This is a row and not a panel, so put it inside a [`lamplight-panel`](panel.md).
 ### A room with its own heating
 
 If a room has its own heating zone (Tado, evohome, Wiser and the like) or smart radiator valves, add
-them with `climate`. A second small line then appears under the comfort word. While the room heats it
-says "Heating to 20.5°" in ember. If the room is cooling, it says "Cooling to 22°" in blue. When the
-heating is resting it says "Set to 20.5°" in grey. If every valve is off, the line goes away.
+them with `climate`. A second small line then appears under the comfort word. While the room heats
+you'll see a small flame and the target in ember, like "20.5° Heating". A cooling room gets a snowflake
+and the target in blue. When the heating is resting the line just says "Set to 20.5°" in grey, and if
+every valve is off it goes away.
 
 The comfort word doesn't change. It still tells you how the room feels, and the new line tells you what
-the heating is doing about it. Two valves set to different targets show both ends, like "Heating to
-19–21°".
+the heating is doing about it. Two valves set to different targets show both ends, like
+"19–21° Heating". A line that's too long for the row carries on underneath, so nothing gets cut off.
 
 <p align="center">
-  <img src="../images/climate-heating.png" alt="A Climate row with a second line under Comfortable that reads Heating to 20.5° in ember" width="375">
+  <img src="../images/climate-heating.png" alt="A Climate row with a second line under Comfortable: a small flame, 21.5° in ember and the word Heating" width="375">
 </p>
 
 #### A room in a shared zone
@@ -111,7 +112,7 @@ Give each row its room's color so that the wave matches the lights in that room.
 | `humidity` | none | The humidity sensor |
 | `climate` | none | The room's own heating zone or radiator valves: one entity or a list |
 | `zone` | none | The shared heating zone the room is in, such as Upstairs: one entity or a list. List the main zone first |
-| `heating_color` | ember, `232,88,72` | The color of "Heating to" |
+| `heating_color` | ember, `232,88,72` | The color of the target while the room heats. The flame keeps its own colors |
 | `accent` | `90,150,245` | The room's color, for the wave and the glow under the number |
 | `comfort_range` | `[18, 25]` °C (`[64.4, 77]` °F) | Below the first number is "Cool", above the second is "Warm". In your system units |
 | `dry_below` | `40` | Under this humidity the comfort word says dry (%) |
@@ -163,8 +164,9 @@ normal day.
 ### Heating in the popup
 
 Give the popup the same `climate` (or `zone`) as the row and it gets a Heating section between the
-temperature and the chart. It shows what the heating is doing ("Heating to 20.5°", "Cooling to 22°"
-or "Set to 20.5°") next to the target, with a minus and a plus ring either side. Each tap moves the
+temperature and the chart. It shows what the heating is doing next to the target, with a minus and a plus
+ring either side. You'll see a flame and "Heating", a snowflake and "Cooling", or "Set to 20.5°" when
+it's resting. If your valves have different targets, the range is there too. Each tap moves the
 target one step. The card waits a second after your last tap and then sends the new target to every
 valve in the room, so they all end up on the same number. If two valves were set differently, the
 first tap brings them together.
@@ -205,7 +207,7 @@ The study below has two radiators. One is heating, the one by the door has a low
 window has been open for six minutes.
 
 <p align="center">
-  <img src="../images/climate-heating-popup.png" alt="A study's climate popup with a Heating section showing Heating to 20.5° between minus and plus buttons, a chart with a dashed target line and ember heating marks, a Radiators list where By the door shows battery low, and a Window open while heating note" width="375">
+  <img src="../images/climate-heating-popup.png" alt="A study's climate popup with a Heating section showing a flame and the word Heating, with the target between minus and plus buttons, a chart with a dashed target line and ember heating marks, a Radiators list where By the door shows battery low, and a Window open while heating note" width="375">
 </p>
 
 The picture at the top of the popup is made from the room. Below 20.5° (69° F) it's a frost crystal, which
