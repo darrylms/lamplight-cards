@@ -482,7 +482,7 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-heat{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 2px}' +
   '.cd-heat-st{min-width:0;line-height:1.25}' +
   '.cd-heat-st b{display:flex;align-items:flex-start;font-size:var(--lamplight-t-name);font-weight:500}' +
-  '.cd-heat-st span{display:block;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet)}' +
+  '.cd-heat-st>span,.cd-heat-st .cd-zone{display:block;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet)}' +
   '.cd-step{display:flex;align-items:center;gap:6px;flex:none;user-select:none;-webkit-user-select:none}' +
   '.cd-btn{width:44px;height:44px;border-radius:50%;' +
     'color:var(--lamplight-ink-strong);font:300 24px/1 var(--primary-font-family, Roboto, sans-serif);display:flex;align-items:center;' +
