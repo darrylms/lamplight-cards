@@ -38,7 +38,9 @@ every valve is off it goes away.
 
 The comfort word doesn't change. It still tells you how the room feels, and the new line tells you what
 the heating is doing about it. Two valves set to different targets show both ends, like
-"19–21° Heating". A line that's too long for the row carries on underneath, so nothing gets cut off.
+"19–21° Heating". A heat pump or air conditioner that holds the room between two numbers only shows the one
+it's working to, like "20° Heating" or "24° Cooling". At rest you get both: "Set to 20–24°". A line that's
+too long for the row carries on underneath, so nothing gets cut off.
 
 <p align="center">
   <img src="../images/climate-heating.png" alt="A Climate row with a second line under Comfortable: a small flame, 21.5° in ember and the word Heating" width="375">
@@ -190,6 +192,12 @@ first tap brings them together.
 
 While the room heats, the target is a little warmer than white and has a soft ember glow under it. A
 cooling room gets a blue one. The glow fades in and out, and it's gone when the room rests.
+
+Some heat pumps and air conditioners hold the room between two numbers. They heat below the first one and
+cool above the second. For those the popup shows both, "Heat" and "Cool", between the minus and the plus.
+Tap a number to pick it and the buttons change that one. The number you've picked has a soft white light
+under it. While you change it, it glows in its own color (ember for Heat, blue for Cool) until the device
+confirms the new number. The two never get closer than 1.5° (3°F). When one reaches the other it just stops.
 
 A room with a `zone` and no valves sets the zone, and says so: "for all of Upstairs". Anything else
 in that zone changes too, so the line is worth reading. With valves and a zone, the

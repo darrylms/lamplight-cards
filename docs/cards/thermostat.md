@@ -195,16 +195,28 @@ taps on + turn into one change for the thermostat. The small blue dot on the rin
 temperature now. The lit part of the ring goes from deep to light on its way to the knob. It's ember
 warming to amber while the house heats and sky blue the rest of the time, with a soft glow around it. In the middle you'll see the target, the temperature now and what the thermostat
 says it's doing. That word only changes when the thermostat reports something new, so it won't
-jump to "Heating" the moment you turn the target up.
+jump to "Heating" the moment you turn the target up. While the house heats, a soft ember glow fills the
+middle of the dial too. It's blue while the house cools.
+
+Does your thermostat hold the house between two numbers? Home Assistant calls this heat/cool. Then the
+dial gets two knobs with the lit part of the ring between them, and the middle shows "Heat to" and "Cool
+to". Tap one to pick it and use − and +. Or drag, and the knob nearer your finger moves. The knob you've
+picked is white and the other is grey, and a soft white light sits under its number. While a number is
+changing it glows ember (Heat to) or blue (Cool to) until the thermostat confirms it. Then it fades back.
+The line under a number tells you which one the thermostat is working to right now. The two always stay
+at least 1.5° (3°F) apart.
 
 <p align="center">
   <img src="../images/thermostat-popup.png" alt="The heating popup: the lit house at the top, a dial set to 20.5 degrees with the house at 19.4, the mode buttons and the hot water buttons" width="375">
 </p>
 
 Under the dial are the thermostat's own modes as buttons, in plain words: "Schedule", "On" and
-"Off". The mode that's on looks slightly raised, and the others stay flat. If
+"Off". If your thermostat can cool too, "On" becomes "Heat" so you know what it means, and "Off" moves to
+the end. The mode that's on looks slightly raised, and the others stay flat. If
 your thermostat has a boost mode, a "Boost" button joins them. With `hot_water` you also get the hot
-water modes. If your tank reports its temperature, you'll see that too, like "Tank 52°".
+water modes. If your tank reports its temperature, you'll see that too, like "Tank 52°". If the tank lets
+you set its temperature, that reading moves into a "Tank" row with its own − and +. It's handy when the
+shower's running cool or guests are coming. The tank's own limits still apply.
 
 With `modes`, the house modes sit in a row of buttons above everything else. Mode buttons take two
 rows at most. If there are more than that, a "More" button holds the rest, and the mode that's on
@@ -214,7 +226,8 @@ With `zones` or `rooms`, each one gets its own row. You'll see its name, its tem
 a − and a + button. Tap a button and the card sends that zone's new target a second later. While a
 zone heats, its row has a soft ember line along the top and a glow under the target. A cooling zone
 gets the same in blue. A resting zone has just a thin line above it. A zone that's off says "Off" and
-has no buttons. With a thermostat, a quiet note under the zones reminds you that each zone heats
+has no buttons. A zone with two targets shows "Heat" and "Cool" between its buttons, just like the room
+popup, and its temperature moves under its name. With a thermostat, a quiet note under the zones reminds you that each zone heats
 when the house thermostat calls.
 
 With `system: zones` or `system: rooms` there's no dial, because there's no single target. Under the
@@ -257,7 +270,7 @@ With `header_art: live` the popup draws the house at the top for you.
 | Key | Default | What it does |
 |---|---|---|
 | `system`, `thermostat`, `zones`, `rooms`, `modes` | as the panel | Give the popup the same ones |
-| `hot_water` | none | The hot water. Adds its mode buttons |
+| `hot_water` | none | The hot water. Adds its mode buttons, and a Tank row if you can set the tank's temperature |
 | `heating_color`, `cooling_color`, `idle_color` | as the panel | The color of the word. While the house cools, the ring uses `cooling_color` too |
 | `dial_heating_colors` | six colors, ember to amber | The ring's colors while the house heats, from the start of the ring to the knob. Give two or more, as `r,g,b` or palette names |
 | `dial_idle_colors` | six colors, sky blue | The ring's colors the rest of the time |
@@ -269,7 +282,3 @@ With `header_art: live` the popup draws the house at the top for you.
 
 With just a thermostat, the popup ends after its mode buttons. With zones or rooms it has no dial,
 only your house modes (if you gave `modes`) and the rows.
-
-A few things aren't here yet. If your thermostat works with a range, the dial is missing, and the
-middle just shows the range. Change it from the thermostat's own details for now. You can't set
-the tank's target here either.
