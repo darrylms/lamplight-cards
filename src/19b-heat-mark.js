@@ -1,7 +1,7 @@
 // THE HEAT MARK
 // A flame while a device heats, a snowflake while it cools. The decision: option 2 "Target First" of
-// design-docs/climate_row_state_icon_options.html (20 December 2026). Three places share it: the
-// Climate row (16px), the room's sheet (20px) and the Rooms card (14px).
+// design-docs/climate_row_state_icon_options.html (20 December 2026). Four places share it: the
+// Climate row (16px), the room's sheet (20px), its TRVs list (14px) and the Rooms card (14px).
 //
 // It is drawn in code after the household's two pictures, whose folds are finer than a pixel at this
 // size. The flame goes from ember to amber, the colours of the dial, with a pale heart. The flake has
@@ -19,12 +19,13 @@ const LAMP_HEAT_MARK_LIFT = { heating: 1.6 / 16, cooling: 0.35 / 16 };
 let lampHeatMarkCount = 0;
 
 // The mark as HTML. `state` is 'heating' or 'cooling'; anything else gives ''. `size` is in px.
-function lampHeatMark(state, size) {
+// `label` is for a screen reader, where no word beside the mark says the state.
+function lampHeatMark(state, size, label) {
   const lift = LAMP_HEAT_MARK_LIFT[state];
   if (lift === undefined) return '';
   // A gradient needs an id of its own: some rows of the Rooms card show a mark at the same time.
   const id = 'lamp-heat-' + (++lampHeatMarkCount);
-  const open = '<svg viewBox="0 0 32 32" width="' + size + '" height="' + size + '" aria-hidden="true" ' +
+  const open = '<svg viewBox="0 0 32 32" width="' + size + '" height="' + size + '" ' + (label ? 'role="img" aria-label="' + lampEsc(label) + '" ' : 'aria-hidden="true" ') +
     'style="display:block;flex:none;overflow:visible;opacity:' + LAMP_HEAT_MARK_LIGHT +
     ';transform:translateY(' + (-lift * size).toFixed(2) + 'px)"><defs>';
   const stop = function (at, rgb, a) {
@@ -55,9 +56,10 @@ function lampHeatMark(state, size) {
 //
 // The line may run to a second line, because a translated word can be longer. Text is never cut. The
 // mark stays on the first line, and the second line starts under the text. A part with `whole` never
-// breaks: a temperature. The other parts drop whole when they fit on the next line.
-function lampHeatLine(states, size, parts) {
-  const marks = states.map(function (s) { return lampHeatMark(s, size); }).join('');
+// breaks: a temperature. The other parts drop whole when they fit on the next line. `labels`, when
+// given, holds the word of each mark for a screen reader.
+function lampHeatLine(states, size, parts, labels) {
+  const marks = states.map(function (s, i) { return lampHeatMark(s, size, labels && labels[i]); }).join('');
   return '<span style="flex:none;display:flex;align-items:center;gap:3px;height:1.25em;margin-right:5px">' + marks + '</span>' +
     '<span style="min-width:0">' + parts.map(function (p) {
       return '<span style="' + (p.whole ? 'white-space:nowrap' : 'display:inline-block') + ';' + p.css + '">' + lampEsc(p.text) + '</span>';

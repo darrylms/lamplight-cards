@@ -95,6 +95,8 @@
 //     (flame) 20.5° Heating   the target in ember, weight 500, the word quiet, while a device REPORTS
 //                             hvac_action heating. A snowflake and blue while it cools (19b-heat-mark.js,
 //                             option 2 of design-docs/climate_row_state_icon_options.html, 20 Dec 2026)
+//     (flame) 20.5° Upstairs  in a room with `zone:`: the name of the zone that heats, in place of the word
+//                             (option 2 of design-docs/heating_zone_names_options.html, 20 Dec 2026)
 //     Set to 20.5°       quiet ink, at rest, or when the device reports no action
 //     (nothing)          every device off or unavailable
 // Valves with different targets give a range ("19–21° Heating"). The readings and the comfort word
@@ -111,11 +113,11 @@
 //   heating_color   "r,g,b". The line while the room heats. Default the thermostat's ember
 //   cooling_color   "r,g,b". The line while a zone cools the room. Default the thermostat's cooling colour
 //   zone            optional (phase 14 step A4). A climate entity, or { entity, name }: the shared zone
-//                   that heats this room (Tado, evohome, Hive Multizone). The zone's name shows on its own
-//                   line, quiet. A room with both `zone` and `climate`: the valves lead the target and the
-//                   line; the zone's name still shows. Without `temperature` and with no valve reading,
-//                   the numeral is the zone's reading. A list of zones is read, but the first build
-//                   gives a room one
+//                   that heats this room (Tado, evohome, Hive Multizone). The zone's name shows
+//                   only while it heats or cools the room. A room with both `zone` and `climate`: the valves
+//                   lead the target and the line. Without `temperature` and with no valve reading, the
+//                   numeral is the zone's reading. A list gives a room two zones or more: the line names
+//                   the one that works, or "Both zones"
 //   humidity        optional. Omitted, the row has two readings
 //   accent          "r,g,b" | hex | rgb(). The colour of the wave and of the glow under the number. Give the accent that the room's
 //                   lamplight-light rows use (Bedroom 235,110,180). Default '90,150,245'
@@ -636,20 +638,15 @@ class LampClimate extends HTMLElement {
     this._word.style.cssText = 'position:relative;margin-top:' + (this._heated ? 8 : 10) + 'px;font-size:var(--lamplight-t-state);font-weight:500;line-height:1;white-space:nowrap';
     left.appendChild(this._word);
     // The second line, only with `climate:` (row 204). Measured at 375px: "20.5° Heating" with its mark is
-    // 96px of the 172px column. A range on the household's phone is 143px of 160. The line and the zone's
-    // name may run to a second line, for a longer word in another language; they are never cut. The
+    // 96px of the 172px column. A range on the household's phone is 143px of 160. The line may
+    // run to a second line, for a long zone name or a longer word in another language; it is never cut. The
     // margins take back what the line height of 1.25 adds, so one line keeps the row's height.
     this._heat = null;
     this._heatKey = null;
-    this._zoneLine = null;
     if (this._heated) {
       this._heat = document.createElement('div');
       this._heat.style.cssText = 'position:relative;margin:5.5px 0 -1.5px;font-size:var(--lamplight-t-state);line-height:1.25;align-items:flex-start';
       left.appendChild(this._heat);
-      // Option 5 (A4): the zone's name on its own line, under the heating line, in quiet ink.
-      this._zoneLine = document.createElement('div');
-      this._zoneLine.style.cssText = 'position:relative;margin:5.5px 0 -1.5px;font-size:var(--lamplight-t-state);line-height:1.25;overflow-wrap:anywhere';
-      left.appendChild(this._zoneLine);
     }
     grid.appendChild(left);
 
@@ -833,39 +830,30 @@ class LampClimate extends HTMLElement {
     this._word.style.color = lampClimateRgb(k.colour);
   }
 
-  // The second line: what the room's heating does now, as the devices report it. Then, under it, the
-  // name of the room's zone (A4, Option 5), quiet; with two zones each name takes its state's colour.
+  // The second line: what the room's heating does now, as the devices report it (lampClimateRowLine).
+  // The zone that works takes the place of the word "Heating": the flame already says it.
   _paintHeat() {
     if (!this._heat) return;
-    const lines = this._room ? lampClimateRowLines(this._hass, this._room, this._zoneNames) : null;
-    const l = lines && lines.first;
-    const tone = { heat: 'rgb(' + this._heatRgb + ')', cool: 'rgb(' + this._coolRgb + ')', strong: 'var(--lamplight-ink-strong)', quiet: 'var(--lamplight-ink-quiet)' };
-    this._heat.style.display = l ? 'flex' : 'none';
+    const l = this._room ? lampClimateRowLine(this._hass, this._room, this._zoneNames) : null;
     // Draw the line only when it says something new: a mark is an SVG with its own gradient.
     const key = JSON.stringify(l);
-    if (key !== this._heatKey) {
-      this._heatKey = key;
-      if (!l) this._heat.textContent = '';
-      else if (l.marks) {
-        this._heat.innerHTML = lampHeatLine(l.marks, 16, l.word
-          ? [{ text: l.value + '°', whole: true, css: 'color:' + tone[l.tone] + ';font-weight:500;margin-right:2px' },
-             { text: l.word, css: 'color:' + tone.quiet }]
-          : [{ text: l.text, css: 'color:' + tone[l.tone] + ';font-weight:500' }]);
-      } else {
-        this._heat.textContent = l.text;
-        this._heat.style.color = tone[l.tone];
-      }
-    }
-    const zl = this._zoneLine, zs = lines ? lines.zones : [];
-    zl.style.display = zs.length ? '' : 'none';
-    zl.textContent = '';
-    zs.forEach(function (z, i) {
-      if (i) { const d = document.createElement('span'); d.style.color = tone.quiet; d.textContent = ' · '; zl.appendChild(d); }
-      const e = document.createElement('span');
-      e.style.color = tone[z.tone];
-      e.textContent = z.text;
-      zl.appendChild(e);
+    if (key === this._heatKey) return;
+    this._heatKey = key;
+    this._heat.style.display = l ? 'flex' : 'none';
+    if (!l) { this._heat.textContent = ''; return; }
+    const tone = { heat: 'rgb(' + this._heatRgb + ')', cool: 'rgb(' + this._coolRgb + ')', strong: 'var(--lamplight-ink-strong)', quiet: 'var(--lamplight-ink-quiet)' };
+    if (!l.marks) { this._heat.textContent = l.text; this._heat.style.color = tone[l.tone]; return; }
+    const parts = [];
+    if (l.names) l.names.forEach(function (n, i) {
+      if (i) parts.push({ text: '·', css: 'color:' + tone.quiet });
+      parts.push({ text: n.text, css: 'color:' + tone[n.tone] + ';font-weight:500;overflow-wrap:anywhere' });
     });
+    else if (l.word) parts.push({ text: l.value + '°', whole: true, css: 'color:' + tone[l.tone] + ';font-weight:500;margin-right:2px' },
+      { text: l.word, css: 'color:' + tone.quiet + ';overflow-wrap:anywhere' });
+    else parts.push({ text: l.text, css: 'color:' + tone[l.tone] + ';font-weight:500' });
+    // A screen reader hears the state from the mark when the line has the zone's name in place of the word.
+    const said = !l.names && (!l.word || l.word === 'Heating' || l.word === 'Cooling');
+    this._heat.innerHTML = lampHeatLine(l.marks, 16, parts, said ? null : l.marks.map(function (m) { return m === 'heating' ? 'Heating' : 'Cooling'; }));
   }
 
   // The low and the high, with a new reading taken in.

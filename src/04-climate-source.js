@@ -334,6 +334,31 @@ function lampClimateRoomMark(room) {
   return room.cooling === true ? 'cooling' : null;
 }
 
+// What the source of a room reports: the devices that its stepper drives, their target and their state.
+function lampClimateRoomDrive(src) {
+  const act = lampCombineActions(src);
+  return {
+    target: lampCombineTargets(src),
+    heating: act.heating,
+    action: act.action,
+    heating_ids: act.heating_ids,
+    reporting: act.reporting,
+    cooling: act.reporting ? src.some(function (d) { return d.ok && d.action === 'cooling'; }) : null
+  };
+}
+
+// The same room with the zone `id` in the lead. The sheet uses it while a new target waits: a zone that
+// starts to heat in that second takes the lead, and the target must still go to the zone that the
+// household pressed. A room whose valves lead does not change.
+function lampClimateRoomLead(room, id) {
+  if (!room || room.source !== 'zone' || !room.lead || room.lead.id === id) return room;
+  const z = room.zones.filter(function (d) { return d.id === id; })[0];
+  if (!z) return room;
+  const out = Object.assign({}, room, { lead: z }, lampClimateRoomDrive([z]));
+  if (room.temperature.source === 'zone') out.temperature = { value: z.current, source: 'zone', avg: false };
+  return out;
+}
+
 // The model of one room. `config` holds the room's keys: temperature, humidity, climate and zone.
 //   temperature  { value, source, avg }   source 'sensor' (the `temperature:` key), 'device' (the
 //                                    mean of the valves' current_temperature), 'zone' (the reading of
@@ -350,7 +375,8 @@ function lampClimateRoomMark(room) {
 //   zone_mix     what the room's zones say together (lampZoneMix), or null with no zone
 //   source       'valves' when the room has valves with a target or a report, else 'zone', else
 //                'none'. The valves lead; the zone is a quiet line (A4 question 5).
-//   target       see lampCombineTargets; from the source above
+//   target       see lampCombineTargets; from the source above. A room in two zones or more, with no
+//                valves, takes the leading zone's own target and state (lampClimateRoomDrive)
 //   heating, action, heating_ids, reporting   see lampCombineActions; from the source above
 //   cooling      true when a device of the source reports cooling, else false; null when none reports
 // The source says what is CONFIGURED, so a sensor that is unavailable now still gives 'sensor'
@@ -392,10 +418,9 @@ function lampClimateRoom(hass, config) {
       : { value: NaN, source: 'none' });
   const valveTarget = lampCombineTargets(devices);
   const valvesLead = devices.length > 0 && (valveTarget.kind !== 'none' || devices.some(function (d) { return d.ok && d.action !== null; }));
-  const src = valvesLead ? devices : zones;
-  const act = lampCombineActions(src);
-  const coolingIds = src.filter(function (d) { return d.ok && d.action === 'cooling'; }).map(function (d) { return d.id; });
-  return {
+  // With no valves the leading zone speaks for the room (d-208): a zone that rests must not put its
+  // target beside the target of the zone that heats.
+  return Object.assign({
     temperature: temperature,
     humidity: humidity,
     devices: devices,
@@ -404,14 +429,8 @@ function lampClimateRoom(hass, config) {
     zone_missing: zoneMissing,
     lead: lead,
     zone_mix: zones.length ? lampZoneMix(zones) : null,
-    source: valvesLead ? 'valves' : (zones.length ? 'zone' : 'none'),
-    target: valvesLead ? valveTarget : lampCombineTargets(zones),
-    heating: act.heating,
-    action: act.action,
-    heating_ids: act.heating_ids,
-    reporting: act.reporting,
-    cooling: act.reporting ? coolingIds.length > 0 : null
-  };
+    source: valvesLead ? 'valves' : (zones.length ? 'zone' : 'none')
+  }, lampClimateRoomDrive(valvesLead ? devices : lead ? [lead] : []));
 }
 
 // The readings in the right-hand table of the climate row, from the top.
@@ -551,6 +570,11 @@ function lampClimateTargetText(v) {
   return isNaN(v) ? '—' : String(Math.round(v * 10) / 10);
 }
 
+// A combined target (lampCombineTargets) as the cards write it: "20.5", or "19–21" for a range.
+function lampClimateValueText(t) {
+  return t.kind === 'one' ? lampClimateTargetText(t.value) : lampClimateTargetText(t.low) + '–' + lampClimateTargetText(t.high);
+}
+
 // The row's second line and the sheet's state, from a room model. null when the room says nothing
 // about heating: no device with a target, or every device off or unavailable.
 //   heating   true only when a device reports hvac_action heating (never worked out)
@@ -561,50 +585,64 @@ function lampClimateTargetText(v) {
 function lampClimateHeatLine(room) {
   const t = room && room.target;
   if (!t || t.kind === 'none' || t.kind === 'off') return null;
-  const value = t.kind === 'one' ? lampClimateTargetText(t.value)
-    : lampClimateTargetText(t.low) + '–' + lampClimateTargetText(t.high);
+  const value = lampClimateValueText(t);
   const heating = room.heating === true;
   const cooling = !heating && room.cooling === true;
   return { heating: heating, cooling: cooling, value: value, word: heating ? 'Heating' : cooling ? 'Cooling' : null, text: (heating ? 'Heating to ' : cooling ? 'Cooling to ' : 'Set to ') + value + '°' };
 }
 
-// The lines of a room's row (phase 14 step A4, Option 5 and Z1 of design-docs/heating_a4_design.html).
-//   first   the heating line; tone 'heat', 'cool', 'quiet' or 'strong'. null when the room says nothing
-//           about heating
-//             { text, tone }                     at rest: "Set to 20.5°"
-//             { marks, value, word, tone }       while it heats or cools: a flame, 20.5, "Heating"
-//             { marks, text, tone }              zones that heat and cool at once: both marks, and
-//                                                "Heating and cooling" in strong ink
-//   zones   [{ text, tone }] the name of each zone, for the line under the first. With one zone, the
-//                            name is quiet (question 2). With two, each name takes its own state's
-//                            colour (Z1): 'heat', 'cool' or 'quiet'. Empty with no zone.
-// No mark and no "Heating" while no heat arrives: valves that are open while their zone rests read
-// "Set to 20°" at once, as the Rooms card shows no flame (20 Dec 2026). The sheet says why (lampClimateW3).
+// The heating line of a room's row ("The Flame Says Heating", option 2 of
+// design-docs/heating_zone_names_options.html, 20 Dec 2026). null when the room says nothing about
+// heating.
+//   { text, tone }                 at rest: "Set to 20.5°", with no zone
+//   { marks, value, word, tone }   while it heats or cools: a flame, 20.5, and where the heat comes from.
+//                                  `word` is the name of the one zone that works ("Upstairs"), "Both
+//                                  zones" or "3 zones" (lampClimateWhere), or "Heating" in a room with no
+//                                  zone
+//   { marks, names }               zones that heat and cool at once: both marks, and the name of each
+//                                  zone that works, [{ text, tone }], in the colour of its state
+//   { marks, text, tone }          the room's own devices heat and cool at once: "Heating and cooling"
+// A zone is named only while it heats or cools this room, so a zone at rest has no name here; the sheet
+// gives it. The value is the target of the zones that work. At rest it is the leading zone's.
+// No mark while no heat arrives: valves that are open while their zone rests read "Set to 20°" at once,
+// as the Rooms card shows no flame (20 Dec 2026). The sheet says why (lampClimateW3).
 // `names` is { entity_id: name } from the config (lampIdNames); else the entity's own name.
-function lampClimateRowLines(hass, room, names) {
+function lampClimateRowLine(hass, room, names) {
   const l = lampClimateHeatLine(room);
-  let first = null;
-  if (l) {
-    const heats = l.heating && (room.source !== 'valves' || lampClimateHeatArrives(room));
-    const cools = room.cooling === true;
-    first = heats && cools ? { marks: ['heating', 'cooling'], text: 'Heating and cooling', tone: 'strong' }
-      : heats ? { marks: ['heating'], value: l.value, word: 'Heating', tone: 'heat' }
-      : cools ? { marks: ['cooling'], value: l.value, word: 'Cooling', tone: 'cool' }
-      : { text: 'Set to ' + l.value + '°', tone: 'quiet' };
+  if (!l) return null;
+  const inState = function (s) { return room.zones.filter(function (d) { return lampZoneState(d) === s; }); };
+  const hot = inState('heating'), cold = inState('cooling');
+  const ofZone = room.source === 'zone';
+  const heats = ofZone ? hot.length > 0 : l.heating && (room.source !== 'valves' || lampClimateHeatArrives(room));
+  const cools = ofZone ? cold.length > 0 : room.cooling === true;
+  const name = function (d) { return lampEntityName(hass, d.id, names && names[d.id]); };
+  if (heats && cools) {
+    const marks = ['heating', 'cooling'];
+    if (!ofZone) return { marks: marks, text: 'Heating and cooling', tone: 'strong' };
+    return { marks: marks, names: hot.concat(cold).map(function (d) {
+      return { text: name(d), tone: hot.indexOf(d) >= 0 ? 'heat' : 'cool' };
+    }) };
   }
-  const many = room.zones.length > 1;
-  const zones = room.zones.map(function (d) {
-    const st = lampZoneState(d);
-    return { text: lampEntityName(hass, d.id, names && names[d.id]),
-      tone: many ? (st === 'heating' ? 'heat' : st === 'cooling' ? 'cool' : 'quiet') : 'quiet' };
-  });
-  return { first: first, zones: zones };
+  if (!heats && !cools) return { text: 'Set to ' + l.value + '°', tone: 'quiet' };
+  const work = heats ? hot : cold;
+  // Two zones that work can have different targets: the range of the two.
+  const t = ofZone ? lampCombineTargets(work) : room.target;
+  return { marks: [heats ? 'heating' : 'cooling'], value: lampClimateValueText(t),
+    word: lampClimateWhere(work.map(name), room.zones.length) || (heats ? 'Heating' : 'Cooling'), tone: heats ? 'heat' : 'cool' };
 }
 
-// The devices that a room's stepper drives: the valves, or the room's zone when it has no valves
-// with a target (A4: the stepper changes all of Upstairs).
+// Where the heat comes from, in few words: the zone's name, "Both zones" when the room has two and the
+// two work, else a count. '' with no zone. Two names take three lines on the household's phone.
+function lampClimateWhere(names, total) {
+  if (names.length < 2) return names[0] || '';
+  return names.length === 2 && total === 2 ? 'Both zones' : names.length + ' zones';
+}
+
+// The devices that a room's stepper drives: the valves, or the room's leading zone when it has no
+// valves with a target (A4: the stepper changes all of Upstairs). In a room with two zones the stepper
+// changes only the zone that the sheet names (20 Dec 2026); #heating sets the other.
 function lampClimateControlDevices(room) {
-  return room.source === 'zone' ? room.zones : room.devices;
+  return room.source === 'zone' ? (room.lead ? [room.lead] : []) : room.devices;
 }
 
 // "W3, the state told straight" (A4 question 16). The room's valves want heat and report heating,
