@@ -1398,6 +1398,31 @@ function lampClimateRoomMark(room) {
   return room.cooling === true ? 'cooling' : null;
 }
 
+// What the source of a room reports: the devices that its stepper drives, their target and their state.
+function lampClimateRoomDrive(src) {
+  const act = lampCombineActions(src);
+  return {
+    target: lampCombineTargets(src),
+    heating: act.heating,
+    action: act.action,
+    heating_ids: act.heating_ids,
+    reporting: act.reporting,
+    cooling: act.reporting ? src.some(function (d) { return d.ok && d.action === 'cooling'; }) : null
+  };
+}
+
+// The same room with the zone `id` in the lead. The sheet uses it while a new target waits: a zone that
+// starts to heat in that second takes the lead, and the target must still go to the zone that the
+// household pressed. A room whose valves lead does not change.
+function lampClimateRoomLead(room, id) {
+  if (!room || room.source !== 'zone' || !room.lead || room.lead.id === id) return room;
+  const z = room.zones.filter(function (d) { return d.id === id; })[0];
+  if (!z) return room;
+  const out = Object.assign({}, room, { lead: z }, lampClimateRoomDrive([z]));
+  if (room.temperature.source === 'zone') out.temperature = { value: z.current, source: 'zone', avg: false };
+  return out;
+}
+
 // The model of one room. `config` holds the room's keys: temperature, humidity, climate and zone.
 //   temperature  { value, source, avg }   source 'sensor' (the `temperature:` key), 'device' (the
 //                                    mean of the valves' current_temperature), 'zone' (the reading of
@@ -1414,7 +1439,8 @@ function lampClimateRoomMark(room) {
 //   zone_mix     what the room's zones say together (lampZoneMix), or null with no zone
 //   source       'valves' when the room has valves with a target or a report, else 'zone', else
 //                'none'. The valves lead; the zone is a quiet line (A4 question 5).
-//   target       see lampCombineTargets; from the source above
+//   target       see lampCombineTargets; from the source above. A room in two zones or more, with no
+//                valves, takes the leading zone's own target and state (lampClimateRoomDrive)
 //   heating, action, heating_ids, reporting   see lampCombineActions; from the source above
 //   cooling      true when a device of the source reports cooling, else false; null when none reports
 // The source says what is CONFIGURED, so a sensor that is unavailable now still gives 'sensor'
@@ -1456,10 +1482,9 @@ function lampClimateRoom(hass, config) {
       : { value: NaN, source: 'none' });
   const valveTarget = lampCombineTargets(devices);
   const valvesLead = devices.length > 0 && (valveTarget.kind !== 'none' || devices.some(function (d) { return d.ok && d.action !== null; }));
-  const src = valvesLead ? devices : zones;
-  const act = lampCombineActions(src);
-  const coolingIds = src.filter(function (d) { return d.ok && d.action === 'cooling'; }).map(function (d) { return d.id; });
-  return {
+  // With no valves the leading zone speaks for the room (d-208): a zone that rests must not put its
+  // target beside the target of the zone that heats.
+  return Object.assign({
     temperature: temperature,
     humidity: humidity,
     devices: devices,
@@ -1468,14 +1493,8 @@ function lampClimateRoom(hass, config) {
     zone_missing: zoneMissing,
     lead: lead,
     zone_mix: zones.length ? lampZoneMix(zones) : null,
-    source: valvesLead ? 'valves' : (zones.length ? 'zone' : 'none'),
-    target: valvesLead ? valveTarget : lampCombineTargets(zones),
-    heating: act.heating,
-    action: act.action,
-    heating_ids: act.heating_ids,
-    reporting: act.reporting,
-    cooling: act.reporting ? coolingIds.length > 0 : null
-  };
+    source: valvesLead ? 'valves' : (zones.length ? 'zone' : 'none')
+  }, lampClimateRoomDrive(valvesLead ? devices : lead ? [lead] : []));
 }
 
 // The readings in the right-hand table of the climate row, from the top.
@@ -1615,6 +1634,11 @@ function lampClimateTargetText(v) {
   return isNaN(v) ? '—' : String(Math.round(v * 10) / 10);
 }
 
+// A combined target (lampCombineTargets) as the cards write it: "20.5", or "19–21" for a range.
+function lampClimateValueText(t) {
+  return t.kind === 'one' ? lampClimateTargetText(t.value) : lampClimateTargetText(t.low) + '–' + lampClimateTargetText(t.high);
+}
+
 // The row's second line and the sheet's state, from a room model. null when the room says nothing
 // about heating: no device with a target, or every device off or unavailable.
 //   heating   true only when a device reports hvac_action heating (never worked out)
@@ -1625,50 +1649,64 @@ function lampClimateTargetText(v) {
 function lampClimateHeatLine(room) {
   const t = room && room.target;
   if (!t || t.kind === 'none' || t.kind === 'off') return null;
-  const value = t.kind === 'one' ? lampClimateTargetText(t.value)
-    : lampClimateTargetText(t.low) + '–' + lampClimateTargetText(t.high);
+  const value = lampClimateValueText(t);
   const heating = room.heating === true;
   const cooling = !heating && room.cooling === true;
   return { heating: heating, cooling: cooling, value: value, word: heating ? 'Heating' : cooling ? 'Cooling' : null, text: (heating ? 'Heating to ' : cooling ? 'Cooling to ' : 'Set to ') + value + '°' };
 }
 
-// The lines of a room's row (phase 14 step A4, Option 5 and Z1 of design-docs/heating_a4_design.html).
-//   first   the heating line; tone 'heat', 'cool', 'quiet' or 'strong'. null when the room says nothing
-//           about heating
-//             { text, tone }                     at rest: "Set to 20.5°"
-//             { marks, value, word, tone }       while it heats or cools: a flame, 20.5, "Heating"
-//             { marks, text, tone }              zones that heat and cool at once: both marks, and
-//                                                "Heating and cooling" in strong ink
-//   zones   [{ text, tone }] the name of each zone, for the line under the first. With one zone, the
-//                            name is quiet (question 2). With two, each name takes its own state's
-//                            colour (Z1): 'heat', 'cool' or 'quiet'. Empty with no zone.
-// No mark and no "Heating" while no heat arrives: valves that are open while their zone rests read
-// "Set to 20°" at once, as the Rooms card shows no flame (20 Dec 2026). The sheet says why (lampClimateW3).
+// The heating line of a room's row ("The Flame Says Heating", option 2 of
+// design-docs/heating_zone_names_options.html, 20 Dec 2026). null when the room says nothing about
+// heating.
+//   { text, tone }                 at rest: "Set to 20.5°", with no zone
+//   { marks, value, word, tone }   while it heats or cools: a flame, 20.5, and where the heat comes from.
+//                                  `word` is the name of the one zone that works ("Upstairs"), "Both
+//                                  zones" or "3 zones" (lampClimateWhere), or "Heating" in a room with no
+//                                  zone
+//   { marks, names }               zones that heat and cool at once: both marks, and the name of each
+//                                  zone that works, [{ text, tone }], in the colour of its state
+//   { marks, text, tone }          the room's own devices heat and cool at once: "Heating and cooling"
+// A zone is named only while it heats or cools this room, so a zone at rest has no name here; the sheet
+// gives it. The value is the target of the zones that work. At rest it is the leading zone's.
+// No mark while no heat arrives: valves that are open while their zone rests read "Set to 20°" at once,
+// as the Rooms card shows no flame (20 Dec 2026). The sheet says why (lampClimateW3).
 // `names` is { entity_id: name } from the config (lampIdNames); else the entity's own name.
-function lampClimateRowLines(hass, room, names) {
+function lampClimateRowLine(hass, room, names) {
   const l = lampClimateHeatLine(room);
-  let first = null;
-  if (l) {
-    const heats = l.heating && (room.source !== 'valves' || lampClimateHeatArrives(room));
-    const cools = room.cooling === true;
-    first = heats && cools ? { marks: ['heating', 'cooling'], text: 'Heating and cooling', tone: 'strong' }
-      : heats ? { marks: ['heating'], value: l.value, word: 'Heating', tone: 'heat' }
-      : cools ? { marks: ['cooling'], value: l.value, word: 'Cooling', tone: 'cool' }
-      : { text: 'Set to ' + l.value + '°', tone: 'quiet' };
+  if (!l) return null;
+  const inState = function (s) { return room.zones.filter(function (d) { return lampZoneState(d) === s; }); };
+  const hot = inState('heating'), cold = inState('cooling');
+  const ofZone = room.source === 'zone';
+  const heats = ofZone ? hot.length > 0 : l.heating && (room.source !== 'valves' || lampClimateHeatArrives(room));
+  const cools = ofZone ? cold.length > 0 : room.cooling === true;
+  const name = function (d) { return lampEntityName(hass, d.id, names && names[d.id]); };
+  if (heats && cools) {
+    const marks = ['heating', 'cooling'];
+    if (!ofZone) return { marks: marks, text: 'Heating and cooling', tone: 'strong' };
+    return { marks: marks, names: hot.concat(cold).map(function (d) {
+      return { text: name(d), tone: hot.indexOf(d) >= 0 ? 'heat' : 'cool' };
+    }) };
   }
-  const many = room.zones.length > 1;
-  const zones = room.zones.map(function (d) {
-    const st = lampZoneState(d);
-    return { text: lampEntityName(hass, d.id, names && names[d.id]),
-      tone: many ? (st === 'heating' ? 'heat' : st === 'cooling' ? 'cool' : 'quiet') : 'quiet' };
-  });
-  return { first: first, zones: zones };
+  if (!heats && !cools) return { text: 'Set to ' + l.value + '°', tone: 'quiet' };
+  const work = heats ? hot : cold;
+  // Two zones that work can have different targets: the range of the two.
+  const t = ofZone ? lampCombineTargets(work) : room.target;
+  return { marks: [heats ? 'heating' : 'cooling'], value: lampClimateValueText(t),
+    word: lampClimateWhere(work.map(name), room.zones.length) || (heats ? 'Heating' : 'Cooling'), tone: heats ? 'heat' : 'cool' };
 }
 
-// The devices that a room's stepper drives: the valves, or the room's zone when it has no valves
-// with a target (A4: the stepper changes all of Upstairs).
+// Where the heat comes from, in few words: the zone's name, "Both zones" when the room has two and the
+// two work, else a count. '' with no zone. Two names take three lines on the household's phone.
+function lampClimateWhere(names, total) {
+  if (names.length < 2) return names[0] || '';
+  return names.length === 2 && total === 2 ? 'Both zones' : names.length + ' zones';
+}
+
+// The devices that a room's stepper drives: the valves, or the room's leading zone when it has no
+// valves with a target (A4: the stepper changes all of Upstairs). In a room with two zones the stepper
+// changes only the zone that the sheet names (20 Dec 2026); #heating sets the other.
 function lampClimateControlDevices(room) {
-  return room.source === 'zone' ? room.zones : room.devices;
+  return room.source === 'zone' ? (room.lead ? [room.lead] : []) : room.devices;
 }
 
 // "W3, the state told straight" (A4 question 16). The room's valves want heat and report heating,
@@ -3020,8 +3058,8 @@ function lampModeLayout(seg, open, force) {
 /* ---- src/19b-heat-mark.js ---- */
 // THE HEAT MARK
 // A flame while a device heats, a snowflake while it cools. The decision: option 2 "Target First" of
-// design-docs/climate_row_state_icon_options.html (20 December 2026). Three places share it: the
-// Climate row (16px), the room's sheet (20px) and the Rooms card (14px).
+// design-docs/climate_row_state_icon_options.html (20 December 2026). Four places share it: the
+// Climate row (16px), the room's sheet (20px), its TRVs list (14px) and the Rooms card (14px).
 //
 // It is drawn in code after the household's two pictures, whose folds are finer than a pixel at this
 // size. The flame goes from ember to amber, the colours of the dial, with a pale heart. The flake has
@@ -3039,12 +3077,13 @@ const LAMP_HEAT_MARK_LIFT = { heating: 1.6 / 16, cooling: 0.35 / 16 };
 let lampHeatMarkCount = 0;
 
 // The mark as HTML. `state` is 'heating' or 'cooling'; anything else gives ''. `size` is in px.
-function lampHeatMark(state, size) {
+// `label` is for a screen reader, where no word beside the mark says the state.
+function lampHeatMark(state, size, label) {
   const lift = LAMP_HEAT_MARK_LIFT[state];
   if (lift === undefined) return '';
   // A gradient needs an id of its own: some rows of the Rooms card show a mark at the same time.
   const id = 'lamp-heat-' + (++lampHeatMarkCount);
-  const open = '<svg viewBox="0 0 32 32" width="' + size + '" height="' + size + '" aria-hidden="true" ' +
+  const open = '<svg viewBox="0 0 32 32" width="' + size + '" height="' + size + '" ' + (label ? 'role="img" aria-label="' + lampEsc(label) + '" ' : 'aria-hidden="true" ') +
     'style="display:block;flex:none;overflow:visible;opacity:' + LAMP_HEAT_MARK_LIGHT +
     ';transform:translateY(' + (-lift * size).toFixed(2) + 'px)"><defs>';
   const stop = function (at, rgb, a) {
@@ -3075,9 +3114,10 @@ function lampHeatMark(state, size) {
 //
 // The line may run to a second line, because a translated word can be longer. Text is never cut. The
 // mark stays on the first line, and the second line starts under the text. A part with `whole` never
-// breaks: a temperature. The other parts drop whole when they fit on the next line.
-function lampHeatLine(states, size, parts) {
-  const marks = states.map(function (s) { return lampHeatMark(s, size); }).join('');
+// breaks: a temperature. The other parts drop whole when they fit on the next line. `labels`, when
+// given, holds the word of each mark for a screen reader.
+function lampHeatLine(states, size, parts, labels) {
+  const marks = states.map(function (s, i) { return lampHeatMark(s, size, labels && labels[i]); }).join('');
   return '<span style="flex:none;display:flex;align-items:center;gap:3px;height:1.25em;margin-right:5px">' + marks + '</span>' +
     '<span style="min-width:0">' + parts.map(function (p) {
       return '<span style="' + (p.whole ? 'white-space:nowrap' : 'display:inline-block') + ';' + p.css + '">' + lampEsc(p.text) + '</span>';
@@ -12618,6 +12658,8 @@ window.customCards.push({
 //     (flame) 20.5° Heating   the target in ember, weight 500, the word quiet, while a device REPORTS
 //                             hvac_action heating. A snowflake and blue while it cools (19b-heat-mark.js,
 //                             option 2 of design-docs/climate_row_state_icon_options.html, 20 Dec 2026)
+//     (flame) 20.5° Upstairs  in a room with `zone:`: the name of the zone that heats, in place of the word
+//                             (option 2 of design-docs/heating_zone_names_options.html, 20 Dec 2026)
 //     Set to 20.5°       quiet ink, at rest, or when the device reports no action
 //     (nothing)          every device off or unavailable
 // Valves with different targets give a range ("19–21° Heating"). The readings and the comfort word
@@ -12634,11 +12676,11 @@ window.customCards.push({
 //   heating_color   "r,g,b". The line while the room heats. Default the thermostat's ember
 //   cooling_color   "r,g,b". The line while a zone cools the room. Default the thermostat's cooling colour
 //   zone            optional (phase 14 step A4). A climate entity, or { entity, name }: the shared zone
-//                   that heats this room (Tado, evohome, Hive Multizone). The zone's name shows on its own
-//                   line, quiet. A room with both `zone` and `climate`: the valves lead the target and the
-//                   line; the zone's name still shows. Without `temperature` and with no valve reading,
-//                   the numeral is the zone's reading. A list of zones is read, but the first build
-//                   gives a room one
+//                   that heats this room (Tado, evohome, Hive Multizone). The zone's name shows
+//                   only while it heats or cools the room. A room with both `zone` and `climate`: the valves
+//                   lead the target and the line. Without `temperature` and with no valve reading, the
+//                   numeral is the zone's reading. A list gives a room two zones or more: the line names
+//                   the one that works, or "Both zones"
 //   humidity        optional. Omitted, the row has two readings
 //   accent          "r,g,b" | hex | rgb(). The colour of the wave and of the glow under the number. Give the accent that the room's
 //                   lamplight-light rows use (Bedroom 235,110,180). Default '90,150,245'
@@ -13159,20 +13201,15 @@ class LampClimate extends HTMLElement {
     this._word.style.cssText = 'position:relative;margin-top:' + (this._heated ? 8 : 10) + 'px;font-size:var(--lamplight-t-state);font-weight:500;line-height:1;white-space:nowrap';
     left.appendChild(this._word);
     // The second line, only with `climate:` (row 204). Measured at 375px: "20.5° Heating" with its mark is
-    // 96px of the 172px column. A range on the household's phone is 143px of 160. The line and the zone's
-    // name may run to a second line, for a longer word in another language; they are never cut. The
+    // 96px of the 172px column. A range on the household's phone is 143px of 160. The line may
+    // run to a second line, for a long zone name or a longer word in another language; it is never cut. The
     // margins take back what the line height of 1.25 adds, so one line keeps the row's height.
     this._heat = null;
     this._heatKey = null;
-    this._zoneLine = null;
     if (this._heated) {
       this._heat = document.createElement('div');
       this._heat.style.cssText = 'position:relative;margin:5.5px 0 -1.5px;font-size:var(--lamplight-t-state);line-height:1.25;align-items:flex-start';
       left.appendChild(this._heat);
-      // Option 5 (A4): the zone's name on its own line, under the heating line, in quiet ink.
-      this._zoneLine = document.createElement('div');
-      this._zoneLine.style.cssText = 'position:relative;margin:5.5px 0 -1.5px;font-size:var(--lamplight-t-state);line-height:1.25;overflow-wrap:anywhere';
-      left.appendChild(this._zoneLine);
     }
     grid.appendChild(left);
 
@@ -13356,39 +13393,30 @@ class LampClimate extends HTMLElement {
     this._word.style.color = lampClimateRgb(k.colour);
   }
 
-  // The second line: what the room's heating does now, as the devices report it. Then, under it, the
-  // name of the room's zone (A4, Option 5), quiet; with two zones each name takes its state's colour.
+  // The second line: what the room's heating does now, as the devices report it (lampClimateRowLine).
+  // The zone that works takes the place of the word "Heating": the flame already says it.
   _paintHeat() {
     if (!this._heat) return;
-    const lines = this._room ? lampClimateRowLines(this._hass, this._room, this._zoneNames) : null;
-    const l = lines && lines.first;
-    const tone = { heat: 'rgb(' + this._heatRgb + ')', cool: 'rgb(' + this._coolRgb + ')', strong: 'var(--lamplight-ink-strong)', quiet: 'var(--lamplight-ink-quiet)' };
-    this._heat.style.display = l ? 'flex' : 'none';
+    const l = this._room ? lampClimateRowLine(this._hass, this._room, this._zoneNames) : null;
     // Draw the line only when it says something new: a mark is an SVG with its own gradient.
     const key = JSON.stringify(l);
-    if (key !== this._heatKey) {
-      this._heatKey = key;
-      if (!l) this._heat.textContent = '';
-      else if (l.marks) {
-        this._heat.innerHTML = lampHeatLine(l.marks, 16, l.word
-          ? [{ text: l.value + '°', whole: true, css: 'color:' + tone[l.tone] + ';font-weight:500;margin-right:2px' },
-             { text: l.word, css: 'color:' + tone.quiet }]
-          : [{ text: l.text, css: 'color:' + tone[l.tone] + ';font-weight:500' }]);
-      } else {
-        this._heat.textContent = l.text;
-        this._heat.style.color = tone[l.tone];
-      }
-    }
-    const zl = this._zoneLine, zs = lines ? lines.zones : [];
-    zl.style.display = zs.length ? '' : 'none';
-    zl.textContent = '';
-    zs.forEach(function (z, i) {
-      if (i) { const d = document.createElement('span'); d.style.color = tone.quiet; d.textContent = ' · '; zl.appendChild(d); }
-      const e = document.createElement('span');
-      e.style.color = tone[z.tone];
-      e.textContent = z.text;
-      zl.appendChild(e);
+    if (key === this._heatKey) return;
+    this._heatKey = key;
+    this._heat.style.display = l ? 'flex' : 'none';
+    if (!l) { this._heat.textContent = ''; return; }
+    const tone = { heat: 'rgb(' + this._heatRgb + ')', cool: 'rgb(' + this._coolRgb + ')', strong: 'var(--lamplight-ink-strong)', quiet: 'var(--lamplight-ink-quiet)' };
+    if (!l.marks) { this._heat.textContent = l.text; this._heat.style.color = tone[l.tone]; return; }
+    const parts = [];
+    if (l.names) l.names.forEach(function (n, i) {
+      if (i) parts.push({ text: '·', css: 'color:' + tone.quiet });
+      parts.push({ text: n.text, css: 'color:' + tone[n.tone] + ';font-weight:500;overflow-wrap:anywhere' });
     });
+    else if (l.word) parts.push({ text: l.value + '°', whole: true, css: 'color:' + tone[l.tone] + ';font-weight:500;margin-right:2px' },
+      { text: l.word, css: 'color:' + tone.quiet + ';overflow-wrap:anywhere' });
+    else parts.push({ text: l.text, css: 'color:' + tone[l.tone] + ';font-weight:500' });
+    // A screen reader hears the state from the mark when the line has the zone's name in place of the word.
+    const said = !l.names && (!l.word || l.word === 'Heating' || l.word === 'Cooling');
+    this._heat.innerHTML = lampHeatLine(l.marks, 16, parts, said ? null : l.marks.map(function (m) { return m === 'heating' ? 'Heating' : 'Cooling'; }));
   }
 
   // The low and the high, with a new reading taken in.
@@ -13517,9 +13545,10 @@ window.customCards.push({
 //                  dial here in place of the buttons (lamplight-thermostat-detail with `climate`)
 //   the chart      the target as a dashed step line in white 42%, "set 20.5°" where the day's step
 //                  begins, and each spell a device reported heating as an ember strip along the foot
-//   Radiators      only with more than one device, after the nights line: a dot (ember while that valve
-//                  heats), the name, the valve's own reading and its target. "battery low" beside the
-//                  name only at or under the batteries panel's replace_soon level (20%)
+//   TRVs           only with more than one device, after the nights line: the name, a flame while that
+//                  valve gives heat, the valve's own reading and its target, in columns that line up.
+//                  "battery low" beside the name only at or under the batteries panel's replace_soon
+//                  level (20%)
 //   Worth a look   "Window open while heating" (ember) when one of `windows` has been open
 //                  `open_window_minutes` (2) while a device heats
 // A SHARED ZONE (phase 14 step A4, design-docs/heating_a4_design.html; master design rows to come with
@@ -13531,7 +13560,9 @@ window.customCards.push({
 //                  does not call, for `open_window_minutes` (2), the state says "Set to 21°" in strong ink
 //                  with no light under the target, and the zone line says why in ember ("Upstairs is set to 20°, so
 //                  it isn't heating"). A zone that cools says so in the cooling colour
-//   TRVs           the valves list has no dots: heating (the valve is open and its zone heats, or it has
+//   two zones      the leading zone gives the target and the state (heating or cooling first, then the
+//                  order of the config). The stepper changes only that zone, the one it names
+//   TRVs           heating (the valve is open and its zone heats, or it has
 //                  no zone), open ("open · Upstairs resting": the valve is open, no heat arrives) or resting
 // Without `temperature`, the reading, the chart and the week come from the mean of the devices'
 // current_temperature, and Now says "measured at the radiators": a valve reads high while it heats.
@@ -13953,12 +13984,21 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-btn[disabled]{opacity:.35;cursor:default}' +
   '.cd-val{min-width:66px;text-align:center;font-size:var(--lamplight-t-title);font-weight:300;letter-spacing:-.02em;line-height:1;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums}' +
   '.cd-val i{font-style:normal;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft);vertical-align:top;margin-left:1px}' +
-  '.cd-rad{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;min-height:40px;padding:0 2px}' +
-  '.cd-rad .nm{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-  '.cd-rad .nm em{font-style:normal;margin-left:8px;font-size:var(--lamplight-t-caption)}' +
-  '.cd-rad .vv{display:flex;align-items:baseline;justify-content:flex-end;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums;white-space:nowrap}' +
-  '.cd-rad .vv .rd{line-height:1}' +
-  '.cd-rad .vv b{font-weight:400;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);margin-left:6px}' +
+  // The TRVs list is one grid: name, flame, reading, target. Each row takes its columns from the list, so
+  // the flames and the readings line up when the targets have different widths. A browser with no subgrid
+  // gives each row columns of its own.
+  '.cd-rads{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content max-content}' +
+  '.cd-rads>*{grid-column:1/-1}' +
+  '.cd-rad{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content max-content;grid-template-columns:subgrid;' +
+    'align-items:baseline;align-content:center;min-height:40px;padding:4px 2px;box-sizing:border-box}' +
+  '.cd-rad .nm{padding-right:10px;font-size:var(--lamplight-t-body);line-height:1.3;color:var(--lamplight-ink-mid);overflow-wrap:anywhere}' +
+  '.cd-rad .nm span,.cd-rad .nm em{display:inline-block;margin-right:8px}' +
+  '.cd-rad .nm em{font-style:normal;font-size:var(--lamplight-t-caption)}' +
+  '.cd-rad .fl{align-self:center;line-height:0}' +
+  '.cd-rad .fl svg{margin-right:5px}' +
+  '.cd-rad .rd{font-size:var(--lamplight-t-body);line-height:1;color:var(--lamplight-ink-strong);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}' +
+  '.cd-rad b{font-weight:400;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}' +
+  '.cd-rad b:not(:empty){margin-left:6px}' +
   '.cd-graph-wrap{position:relative;margin-top:4px}' +
   '.cd-bands{position:absolute;inset:0;width:100%;height:100%;z-index:0}' +
   '.cd-child{position:relative;z-index:1;display:block}' +
@@ -14085,13 +14125,13 @@ class LampClimateDetail extends HTMLElement {
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
       // The foot line under the target is placed in pixels: draw it again at a new width.
       if (this._heatEl && this._hass && !this._dialMode) this._paintHeat();
-      if (this._radEl && this._radHtml) this._radLights();
     });
     this._ro.observe(this._ioEl);
     // The nights line, the radiators, then Worth a look.
     this._sectionsEl = document.createElement('div');
     this._sleepEl = document.createElement('div');
     this._radEl = document.createElement('div');
+    this._radEl.className = 'cd-rads';
     this._looksEl = document.createElement('div');
     this._sectionsEl.appendChild(this._sleepEl);
     this._sectionsEl.appendChild(this._radEl);
@@ -14223,7 +14263,7 @@ class LampClimateDetail extends HTMLElement {
         const dr = {};
         ctl.forEach(function (id) { if (all[id]) dr[id] = all[id]; });
         const mean = lampClimateMeanSeries(dr);
-        dev = { target: lampClimateTargetSeries(dr), spells: lampClimateHeatSpells(dr, now), mean: mean.length ? mean : null };
+        dev = { rows: dr, spells: lampClimateHeatSpells(dr, now), mean: mean.length ? mean : null };
       }
       this._daySeries = { now: now, pin: this._temperature ? rows(this._temperature) : dev && dev.mean, pout: rows(this._outside), dev: dev };
     } catch (e) {
@@ -14276,19 +14316,22 @@ class LampClimateDetail extends HTMLElement {
 
   _update() {
     if (!this._hass || !this._body) return;
-    this._room = this._heated
+    const room = this._heated
       ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds, zone: this._zoneIds }) : null;
+    // While a new target waits, the zone that the household pressed keeps the lead (lampClimateRoomLead).
+    this._room = this._pending && this._pending.zone ? lampClimateRoomLead(room, this._pending.zone) : room;
     // W3: the valves want heat and the zone does not call. Shown after the window note's wait.
     const w3 = lampClimateW3(this._room, this._w3Rows);
     this._w3 = w3 && Date.now() - w3.since >= this._winMin * 60000 ? w3 : null;
     // The devices have the new target: the wait is over.
-    const p = this._pending, t = this._room && this._room.target;
-    if (p && p.sent && t && t.kind === 'one' && t.value === p.v) this._pending = null;
+    const p = this._pending;
+    let t = this._room && this._room.target;
+    if (p && p.sent && t && t.kind === 'one' && t.value === p.v) { this._pending = null; this._room = room; t = room.target; }
     // A new target or a new heating state: fetch the day again when the recorder has it (measured
     // 4 Dec 2026: more than 8 s late), so that the strip does not wait for the 5-minute tick. The step
     // line does not wait: _paintIO ends it at the live target.
     if (t && this._daySeries) {
-      const dk = [t.kind, t.value, t.low, t.high, this._room.heating].join(',');
+      const dk = [t.kind, t.value, t.low, t.high, this._room.heating, this._room.source === 'zone' && this._room.lead ? this._room.lead.id : ''].join(',');
       if (this._devKey !== undefined && dk !== this._devKey) {
         clearTimeout(this._refetch);
         this._refetch = setTimeout(() => this._fetchDay(), 30000);
@@ -14341,14 +14384,18 @@ class LampClimateDetail extends HTMLElement {
     const room = this._room;
     const live = room ? lampMean(lampClimateControlDevices(room).filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; })
       .map(function (d) { return d.target; })) : NaN;
-    const k = [tin, tout, ds.now, W, Math.floor(now / 60000), live].join('|');
+    // In a room with two zones the target line is the leading zone's, as the stepper is; the ember strip
+    // shows the heat of every zone.
+    const lead = room && room.source === 'zone' && room.lead ? room.lead.id : '';
+    const k = [tin, tout, ds.now, W, Math.floor(now / 60000), live, lead].join('|');
     if (k === this._ioKey) return;
     this._ioKey = k;
     // The newest reading closes each line at now.
     const pin = ds.pin.concat(tin !== null ? [[now, tin]] : []);
     const pout = ds.pout ? ds.pout.concat(tout !== null ? [[now, tout]] : []) : null;
     // The step line ends at the target the devices report now, if the history is behind it.
-    let target = ds.dev ? ds.dev.target : null;
+    const dr = ds.dev && ds.dev.rows;
+    let target = dr ? lampClimateTargetSeries(lead && dr[lead] ? { [lead]: dr[lead] } : dr) : null;
     if (target && target.length) {
       const last = target[target.length - 1][1];
       if (!(last === live || (isNaN(last) && isNaN(live)))) target = target.concat([[now, live]]);
@@ -14434,7 +14481,8 @@ class LampClimateDetail extends HTMLElement {
   _want(v) {
     const x = lampClimateSnap(this._ctl, v);
     if (this._pending && !this._pending.sent && this._pending.v === x) return;
-    this._pending = { v: x, sent: false };
+    const room = this._room;
+    this._pending = { v: x, sent: false, zone: room && room.source === 'zone' && room.lead ? room.lead.id : null };
     clearTimeout(this._timer);
     const self = this;
     this._timer = setTimeout(function () { self._timer = null; self._send(); }, this._delay);
@@ -14446,12 +14494,12 @@ class LampClimateDetail extends HTMLElement {
     if (!p || p.sent || !this._hass || !room) return;
     p.sent = true;
     // Valves with different targets get the value even when it is their mean.
-    if (p.v === this._ctl.target && room.target.kind !== 'mixed') { this._pending = null; this._paintHeat(); return; }
+    if (p.v === this._ctl.target && room.target.kind !== 'mixed') { this._pending = null; this._update(); return; }
     const h = this._hass;
     lampClimateRoomSetCalls(room, p.v).forEach(function (c) { if (c) h.callService(c.domain, c.service, c.data); });
     // If the devices do not report the new target in 5 s, the stepper goes back to what they report.
     const self = this;
-    setTimeout(function () { if (self._pending === p) { self._pending = null; self._paintHeat(); } }, 5000);
+    setTimeout(function () { if (self._pending === p) { self._pending = null; self._update(); } }, 5000);
   }
 
   // The eyebrow, the state and the stepper. The state is what the devices report: while a new target
@@ -14516,42 +14564,37 @@ class LampClimateDetail extends HTMLElement {
     lampStepFoot(el.querySelector('.cd-heat'), val, tint);
   }
 
-  // TRVs: only with more than one device. No dots (A4 question 5): each valve is heating (it is open and
-  // its zone heats, or it has no zone), open (it is open and no heat arrives: "open · Upstairs
-  // resting") or resting. The name is brighter and the reading is white toned toward the ember (F2)
-  // while heat arrives. A valve's own battery shows only when it is low.
+  // TRVs: only with more than one device. Each valve is heating (it is open and its zone heats, or it has
+  // no zone), open (it is open and no heat arrives: "open · Upstairs resting") or resting. While heat
+  // arrives the name is brighter and a flame stands left of the reading, as on the Rooms card (option E
+  // of design-docs/heating_zone_names_options.html, 20 Dec 2026). The notes stand beside the name, and
+  // one that does not fit goes under it: open, not answering, and battery low.
   _paintRadiators() {
     const room = this._room;
     if (!room || room.devices.length < 2) { if (this._radHtml) { this._radHtml = ''; this._radEl.innerHTML = ''; } return; }
     const hass = this._hass, names = this._names, self = this;
     const low = lampDefault('batteries', 'thresholds').replace_soon, alert = LAMP_MEANINGS.battery.alert;
     const one = function (v) { return lampDisplayNum(hass, v, Math.round(v * 10) % 10 ? 1 : 0); };
-    const f2 = lampStepTone(lampStepColours('heat').p, 0.18);
+    const note = function (text, colour) { return '<em style="color:' + colour + '">' + text + '</em>'; };
+    // A flame has an id of its own each time, so it goes in after the comparison.
+    const FLAME = '\u0000';
     // "TRVs": the heading is upper case, so the small s sits in its own element.
     const html = '<div class="cd-eb"><b style="font-weight:inherit">TRV<i style="font-style:normal;text-transform:none">s</i></b></div>' + room.devices.map(function (d) {
-      const name = lampEntityName(hass, d.id, names[d.id]);
       const bat = lampClimateValveBattery(hass, d.id);
       const vs = lampClimateValveState(d, room.lead);
-      const set = !d.ok ? 'not answering' : d.mode === 'off' ? 'off' : d.kind === 'single' ? 'set ' + one(d.target) + '°'
+      const set = !d.ok ? '' : d.mode === 'off' ? 'off' : d.kind === 'single' ? 'set ' + one(d.target) + '°'
         : d.kind === 'range' ? 'set ' + one(d.low) + '–' + one(d.high) + '°' : '';
-      const open = vs.state === 'open' && room.lead ? '<em style="color:var(--lamplight-ink-quiet)">open · ' + lampEsc(self._zoneName(room.lead)) + ' ' +
-        (vs.source_state === 'off' ? 'off' : 'resting') + '</em>' : '';
-      return '<div class="cd-rad"><div class="nm"' + (vs.state === 'resting' ? '' : ' style="color:rgba(255,255,255,.95)"') + '>' + lampEsc(name) + open +
-        (bat !== null && bat <= low ? '<em style="color:rgb(' + alert + ')">battery low</em>' : '') + '</div>' +
-        '<div class="vv"' + (vs.state === 'heating' ? ' data-heat="1"' : '') + '><span class="rd"' + (vs.state === 'heating' ? ' style="color:' + f2 + '"' : '') + '>' +
-        (isNaN(d.current) ? '—' : lampDisplayNum(hass, d.current, 1) + '°') + '</span>' + (set ? '<b>' + set + '</b>' : '') + '</div></div>';
+      return '<div class="cd-rad"><div class="nm"' + (vs.state === 'resting' ? '' : ' style="color:rgba(255,255,255,.95)"') + '>' +
+        '<span>' + lampEsc(lampEntityName(hass, d.id, names[d.id])) + '</span>' +
+        (vs.state === 'open' && room.lead ? note('open · ' + lampEsc(self._zoneName(room.lead)) + ' ' + (vs.source_state === 'off' ? 'off' : 'resting'), 'var(--lamplight-ink-quiet)') : '') +
+        (d.ok ? '' : note('not answering', 'var(--lamplight-ink-quiet)')) +
+        (bat !== null && bat <= low ? note('battery low', 'rgb(' + alert + ')') : '') + '</div>' +
+        '<span class="fl">' + (vs.state === 'heating' ? FLAME : '') + '</span>' +
+        '<span class="rd">' + (isNaN(d.current) ? '—' : lampDisplayNum(hass, d.current, 1) + '°') + '</span><b>' + set + '</b></div>';
     }).join('');
-    if (html !== this._radHtml) { this._radHtml = html; this._radEl.innerHTML = html; }
-    this._radLights();
-  }
-
-  // The foot line under the reading of a valve that lets heat in (R3, A4 question 5): the stepper's own
-  // light, small, so a valve that heats and a stepper that asks for heat read as one sign. It needs the
-  // sheet's width, so a ResizeObserver calls this again when the sheet opens.
-  _radLights() {
-    this._radEl.querySelectorAll('.vv').forEach(function (vv) {
-      lampStepFoot(vv, vv.querySelector('.rd'), vv.hasAttribute('data-heat') ? 'heat' : null);
-    });
+    if (html === this._radHtml) return;
+    this._radHtml = html;
+    this._radEl.innerHTML = html.split(FLAME).reduce(function (a, b) { return a + lampHeatMark('heating', 14, 'Heating') + b; });
   }
 
   // ---- the optional graph slot -------------------------------------------------
@@ -21306,7 +21349,9 @@ class LampThermostatDetail extends HTMLElement {
     const t = this._t;
     const x = lampClimateSnap(t, v);
     if (this._pending && !this._pending.sent && this._pending.v === x) return;
-    this._pending = { v: x, sent: false, at: Date.now() };
+    // The room dial keeps the zone that was pressed in the lead while the target waits (lampClimateRoomLead).
+    const zone = this._roomCfg && this._room && this._room.source === 'zone' && this._room.lead ? this._room.lead.id : null;
+    this._pending = { v: x, sent: false, at: Date.now(), zone: zone };
     clearTimeout(this._timer);
     const self = this;
     this._timer = setTimeout(function () { self._timer = null; self._send(); }, this._delay);
@@ -21360,14 +21405,15 @@ class LampThermostatDetail extends HTMLElement {
       // The room dial: one record for all the room's valves, and a house record with that record as
       // its thermostat, so that lampHouseState gives the word. The mode is 'off' only when every
       // device with a target is off.
-      const room = lampClimateRoom(this._hass, this._roomCfg);
+      let room = lampClimateRoom(this._hass, this._roomCfg);
+      if (this._pending && this._pending.zone) room = lampClimateRoomLead(room, this._pending.zone);
       this._room = room;
       const rec = lampClimateRoomControl(room);
       rec.action = room.action;
       rec.modes = [];
       rec.presets = [];
       rec.preset = null;
-      house = { thermostat: Object.assign({}, rec, { ok: room.devices.some(function (d) { return d.ok; }),
+      house = { thermostat: Object.assign({}, rec, { ok: lampClimateControlDevices(room).some(function (d) { return d.ok; }),
         mode: room.target.kind === 'off' ? 'off' : 'heat' }), hot_water: null, zones: [], heating: room.heating };
       this._t = rec;
     } else {
