@@ -183,7 +183,7 @@ const LAMP_DEFAULTS = {
   // lamplight-thermostat and its sheet (design-docs/heating_panel_options.html, 4 Dec 2026).
   thermostat: {
     heating_color: '232,88,72',     // ember: the panel fill, the word and the dial while it heats
-    cooling_color: '110,170,255',   // provisional until phase B
+    cooling_color: '78,152,255',    // one blue for cooling: the cold chip's and the snowflake's (20 Dec 2026)
     idle_color: 'panel-rest',
     idle_fill: 0.35,                // the share of the fill while the device is on and resting
     // The dial's fill, from its start to the knob (design-docs/dial_gradient_options.html option 6).
@@ -1614,7 +1614,8 @@ function lampClimateTargetText(v) {
 //   heating   true only when a device reports hvac_action heating (never worked out)
 //   cooling   true only when a device reports hvac_action cooling (step A4; cooling is read)
 //   value     "20.5" for one target, "19–21" for targets that differ or a range
-//   text      "Heating to 20.5°", "Cooling to 22°" or "Set to 20.5°"
+//   word      'Heating' or 'Cooling', the word after the target; null at rest
+//   text      the line as one sentence: "Heating to 20.5°", "Cooling to 22°" or "Set to 20.5°"
 function lampClimateHeatLine(room) {
   const t = room && room.target;
   if (!t || t.kind === 'none' || t.kind === 'off') return null;
@@ -1622,13 +1623,16 @@ function lampClimateHeatLine(room) {
     : lampClimateTargetText(t.low) + '–' + lampClimateTargetText(t.high);
   const heating = room.heating === true;
   const cooling = !heating && room.cooling === true;
-  return { heating: heating, cooling: cooling, value: value, text: (heating ? 'Heating to ' : cooling ? 'Cooling to ' : 'Set to ') + value + '°' };
+  return { heating: heating, cooling: cooling, value: value, word: heating ? 'Heating' : cooling ? 'Cooling' : null, text: (heating ? 'Heating to ' : cooling ? 'Cooling to ' : 'Set to ') + value + '°' };
 }
 
 // The lines of a room's row (phase 14 step A4, Option 5 and Z1 of design-docs/heating_a4_design.html).
-//   first   { text, tone }   the heating line; tone 'heat', 'cool', 'quiet' or 'strong'. A room whose
-//                            zones heat and cool at once says "Heating and cooling" in strong ink.
-//                            null when the room says nothing about heating
+//   first   the heating line; tone 'heat', 'cool', 'quiet' or 'strong'. null when the room says nothing
+//           about heating
+//             { text, tone }                     at rest: "Set to 20.5°"
+//             { marks, value, word, tone }       while it heats or cools: a flame, 20.5, "Heating"
+//             { marks, text, tone }              zones that heat and cool at once: both marks, and
+//                                                "Heating and cooling" in strong ink
 //   zones   [{ text, tone }] the name of each zone, for the line under the first. With one zone, the
 //                            name is quiet (question 2). With two, each name takes its own state's
 //                            colour (Z1): 'heat', 'cool' or 'quiet'. Empty with no zone.
@@ -1638,8 +1642,9 @@ function lampClimateRowLines(hass, room, names) {
   let first = null;
   if (l) {
     const both = room.heating === true && room.cooling === true;
-    first = both ? { text: 'Heating and cooling', tone: 'strong' }
-      : { text: l.text, tone: l.heating ? 'heat' : l.cooling ? 'cool' : 'quiet' };
+    first = both ? { marks: ['heating', 'cooling'], text: 'Heating and cooling', tone: 'strong' }
+      : l.word ? { marks: [l.heating ? 'heating' : 'cooling'], value: l.value, word: l.word, tone: l.heating ? 'heat' : 'cool' }
+      : { text: l.text, tone: 'quiet' };
   }
   const many = room.zones.length > 1;
   const zones = room.zones.map(function (d) {
@@ -3000,6 +3005,73 @@ function lampModeLayout(seg, open, force) {
     });
     seg.appendChild(row);
   });
+}
+
+/* ---- src/19b-heat-mark.js ---- */
+// THE HEAT MARK
+// A flame while a device heats, a snowflake while it cools. The decision: option 2 "Target First" of
+// design-docs/climate_row_state_icon_options.html (20 December 2026). Three places share it: the
+// Climate row (16px), the room's sheet (20px) and the Rooms card (14px).
+//
+// It is drawn in code after the household's two pictures, whose folds are finer than a pixel at this
+// size. The flame goes from ember to amber, the colours of the dial, with a pale heart. The flake has
+// round arms and a pale centre, so that it does not look like the thin grey frost of the day's low.
+// There is no glow: Law 02.2 does not name these places.
+//
+// THE LIFT
+// A mark in the centre of its line sits low, for two reasons. The centre of the digits is about half a
+// pixel above the centre of the line. The flame also has most of its area at the foot. So the flame
+// goes up by 1.6px and the flake by 0.35px at 16px, and in proportion at the other sizes.
+
+// How bright the mark is, 0 to 1, in all three places. The household will judge it on the phone.
+const LAMP_HEAT_MARK_LIGHT = 1;
+const LAMP_HEAT_MARK_LIFT = { heating: 1.6 / 16, cooling: 0.35 / 16 };
+let lampHeatMarkCount = 0;
+
+// The mark as HTML. `state` is 'heating' or 'cooling'; anything else gives ''. `size` is in px.
+function lampHeatMark(state, size) {
+  const lift = LAMP_HEAT_MARK_LIFT[state];
+  if (lift === undefined) return '';
+  // A gradient needs an id of its own: some rows of the Rooms card show a mark at the same time.
+  const id = 'lamp-heat-' + (++lampHeatMarkCount);
+  const open = '<svg viewBox="0 0 32 32" width="' + size + '" height="' + size + '" aria-hidden="true" ' +
+    'style="display:block;flex:none;overflow:visible;opacity:' + LAMP_HEAT_MARK_LIGHT +
+    ';transform:translateY(' + (-lift * size).toFixed(2) + 'px)"><defs>';
+  const stop = function (at, rgb, a) {
+    return '<stop offset="' + at + '" stop-color="rgb(' + rgb + ')"' + (a === undefined ? '' : ' stop-opacity="' + a + '"') + '/>';
+  };
+  if (state === 'cooling') {
+    let arms = '';
+    for (let k = 0; k < 6; k++) {
+      arms += '<path transform="rotate(' + (k * 60) + ' 16 16)" d="M16 16V2.6M16 8.6L11.9 5M16 8.6L20.1 5"/>';
+    }
+    return open + '<radialGradient id="' + id + '" gradientUnits="userSpaceOnUse" cx="16" cy="16" r="14.5">' +
+      stop(0, '176,214,255') + stop(0.55, '104,170,255') + stop(1, '78,152,255') + '</radialGradient></defs>' +
+      '<g fill="none" stroke="url(#' + id + ')" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">' + arms + '</g></svg>';
+  }
+  return open + '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
+      stop(0, '232,88,72') + stop(0.55, '240,122,78') + stop(1, '246,176,104') + '</linearGradient>' +
+    '<linearGradient id="' + id + 'h" x1="0" y1="0" x2="0" y2="1">' +
+      stop(0, '250,190,110', 0.2) + stop(1, '255,236,190') + '</linearGradient></defs>' +
+    '<path fill="url(#' + id + ')" d="M17.6 1.6C18.6 7.2 14.6 9.9 11 13.7 8.2 16.6 6.2 19.4 6.2 22.6 6.2 27.4 10.6 30.6 16 30.6' +
+      ' 21.6 30.6 25.8 27.2 25.8 21.9 25.8 18.6 24.2 16.2 22.8 13.7 20.8 10.2 21.4 5.6 17.6 1.6Z"/>' +
+    '<path fill="url(#' + id + 'h)" d="M18.2 13.2C18.6 17 15.6 18.4 13.6 20.8 12.4 22.2 11.6 23.6 11.6 25.2 11.6 28.2 13.6 30' +
+      ' 16.2 30 19 30 21 28.2 21 25.2 21 21 17.8 18.4 18.2 13.2Z"/></svg>';
+}
+
+// A line that a mark leads, as HTML for an element with `display:flex;align-items:flex-start;
+// line-height:1.25`. `states` is the list of marks: one, or two for a room that heats and cools at once.
+// `parts` is [{ text, css, whole }].
+//
+// The line may run to a second line, because a translated word can be longer. Text is never cut. The
+// mark stays on the first line, and the second line starts under the text. A part with `whole` never
+// breaks: a temperature. The other parts drop whole when they fit on the next line.
+function lampHeatLine(states, size, parts) {
+  const marks = states.map(function (s) { return lampHeatMark(s, size); }).join('');
+  return '<span style="flex:none;display:flex;align-items:center;gap:3px;height:1.25em;margin-right:5px">' + marks + '</span>' +
+    '<span style="min-width:0">' + parts.map(function (p) {
+      return '<span style="' + (p.whole ? 'white-space:nowrap' : 'display:inline-block') + ';' + p.css + '">' + lampEsc(p.text) + '</span>';
+    }).join(' ') + '</span>';
 }
 
 /* ---- src/20-shell.js ---- */
@@ -4808,8 +4880,9 @@ window.customCards.push({
 // (design-docs/brightness_ring_low_dpi_options.html, option 3).
 //
 // THE HEATING MARK
-// A room with `climate:` or `zone:` (phase 14 step A5) shows a 14px flame in ember to the left of
-// the temperature while heat arrives, and a snowflake in cooling blue while the room cools. It
+// A room with `climate:` or `zone:` (phase 14 step A5) shows a 14px flame to the left of the
+// temperature while heat arrives, and a blue snowflake while the room cools. The Climate row shows the
+// same marks (19b-heat-mark.js). It
 // shows nothing at rest. With no `temperature:`, the number comes from the valves, then the zone.
 // The card does not write "avg" beside a mean of valves and does not show the target: the
 // household keeps this row short (design-docs/heating_rooms_card_options.html, option 2,
@@ -4888,12 +4961,6 @@ const LAMP_ROOM_COLORS = LAMP_MEANINGS.humidity.ramp;
 // and the value is not configurable, because a third stop that moves is two
 // decisions to explain and nobody has needed the first one.
 const LAMP_ROOM_BREAK = 0.55;
-
-// The heating mark: the glyph and the colour. The blue is the cold chip's (LAMP_CHIP_LIGHT).
-const LAMP_ROOM_MARKS = {
-  heating: { icon: 'mdi:fire', color: '232,88,72' },
-  cooling: { icon: 'mdi:snowflake', color: '78,152,255' }
-};
 
 class LampRooms extends LampShell {
 
@@ -5196,9 +5263,8 @@ class LampRooms extends LampShell {
       'font-size:var(--lamplight-t-inline);font-weight:500;letter-spacing:-0.01em;color:#ffffff;' +
       'font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap';
     // The heating mark. It has no text, so the box keeps the baseline of its digits.
-    const mark = document.createElement('ha-icon');
-    mark.style.cssText = '--mdc-icon-size:14px;width:14px;height:14px;margin:0 4px 0 0;' +
-      'display:none;align-items:center;justify-content:center;line-height:0;align-self:center';
+    const mark = document.createElement('span');
+    mark.style.cssText = 'width:14px;height:14px;margin:0 4px 0 0;flex:none;display:none;line-height:0;align-self:center';
     temp.appendChild(mark);
     const tempValue = document.createTextNode('');
     const degree = document.createElement('i');
@@ -5315,11 +5381,11 @@ class LampRooms extends LampShell {
     }, this);
 
     const read = this._readings(room);
-    const t = read.t, h = read.h, k = LAMP_ROOM_MARKS[read.mark];
-    p.mark.style.display = k ? 'flex' : 'none';
-    if (k) {
-      p.mark.setAttribute('icon', k.icon);
-      p.mark.style.color = 'rgb(' + k.color + ')';
+    const t = read.t, h = read.h, k = read.mark;
+    p.mark.style.display = k ? 'block' : 'none';
+    if (k && p.mark._lampState !== k) {
+      p.mark._lampState = k;
+      p.mark.innerHTML = lampHeatMark(k, 14);
     }
     p.tempValue.textContent = t === null ? '--' : lampDisplayNum(this._hass, t, 1);
 
@@ -12539,10 +12605,12 @@ window.customCards.push({
 // A ROOM'S OWN HEATING (4 Dec 2026, design-docs/heating_rooms_options.html rev 4, row option 3 "A Second
 // Word"; master design row 204). With `climate:` (a zone, or the room's valves), a second line under
 // the comfort word, the word's size:
-//     Heating to 20.5°   ember, weight 500, while a device REPORTS hvac_action heating
+//     (flame) 20.5° Heating   the target in ember, weight 500, the word quiet, while a device REPORTS
+//                             hvac_action heating. A snowflake and blue while it cools (19b-heat-mark.js,
+//                             option 2 of design-docs/climate_row_state_icon_options.html, 20 Dec 2026)
 //     Set to 20.5°       quiet ink, at rest, or when the device reports no action
 //     (nothing)          every device off or unavailable
-// Valves with different targets give a range ("Heating to 19–21°"). The readings and the comfort word
+// Valves with different targets give a range ("19–21° Heating"). The readings and the comfort word
 // do not change: the word says how the room feels, the line says what the heating does about it.
 // The row has no control; a tap opens the sheet. Without `temperature`, the numeral, the word, the wave
 // and the high and low use the mean of the devices' current_temperature (a valve reads high while it
@@ -13080,18 +13148,20 @@ class LampClimate extends HTMLElement {
     this._word = document.createElement('div');
     this._word.style.cssText = 'position:relative;margin-top:' + (this._heated ? 8 : 10) + 'px;font-size:var(--lamplight-t-state);font-weight:500;line-height:1;white-space:nowrap';
     left.appendChild(this._word);
-    // The second line, only with `climate:` (row 204). Measured at 375px: "Heating to 20.5°" is about 85px of
-    // the 172px column, 98px on the household's phone; the row grows 3px.
+    // The second line, only with `climate:` (row 204). Measured at 375px: "20.5° Heating" with its mark is
+    // 96px of the 172px column. A range on the household's phone is 143px of 160. The line and the zone's
+    // name may run to a second line, for a longer word in another language; they are never cut. The
+    // margins take back what the line height of 1.25 adds, so one line keeps the row's height.
     this._heat = null;
+    this._heatKey = null;
     this._zoneLine = null;
     if (this._heated) {
       this._heat = document.createElement('div');
-      this._heat.style.cssText = 'position:relative;margin-top:7px;font-size:var(--lamplight-t-state);line-height:1;white-space:nowrap';
+      this._heat.style.cssText = 'position:relative;margin:5.5px 0 -1.5px;font-size:var(--lamplight-t-state);line-height:1.25;align-items:flex-start';
       left.appendChild(this._heat);
       // Option 5 (A4): the zone's name on its own line, under the heating line, in quiet ink.
       this._zoneLine = document.createElement('div');
-      this._zoneLine.style.cssText = 'position:relative;margin-top:7px;font-size:var(--lamplight-t-state);line-height:1;white-space:nowrap;' +
-        'overflow:hidden;text-overflow:ellipsis;max-width:100%';
+      this._zoneLine.style.cssText = 'position:relative;margin:5.5px 0 -1.5px;font-size:var(--lamplight-t-state);line-height:1.25;overflow-wrap:anywhere';
       left.appendChild(this._zoneLine);
     }
     grid.appendChild(left);
@@ -13283,12 +13353,21 @@ class LampClimate extends HTMLElement {
     const lines = this._room ? lampClimateRowLines(this._hass, this._room, this._zoneNames) : null;
     const l = lines && lines.first;
     const tone = { heat: 'rgb(' + this._heatRgb + ')', cool: 'rgb(' + this._coolRgb + ')', strong: 'var(--lamplight-ink-strong)', quiet: 'var(--lamplight-ink-quiet)' };
-    this._heat.style.display = l ? '' : 'none';
-    if (!l) this._heat.textContent = '';
-    else {
-      this._heat.textContent = l.text;
-      this._heat.style.color = tone[l.tone];
-      this._heat.style.fontWeight = l.tone === 'quiet' ? '400' : '500';
+    this._heat.style.display = l ? 'flex' : 'none';
+    // Draw the line only when it says something new: a mark is an SVG with its own gradient.
+    const key = JSON.stringify(l);
+    if (key !== this._heatKey) {
+      this._heatKey = key;
+      if (!l) this._heat.textContent = '';
+      else if (l.marks) {
+        this._heat.innerHTML = lampHeatLine(l.marks, 16, l.word
+          ? [{ text: l.value + '°', whole: true, css: 'color:' + tone[l.tone] + ';font-weight:500;margin-right:2px' },
+             { text: l.word, css: 'color:' + tone.quiet }]
+          : [{ text: l.text, css: 'color:' + tone[l.tone] + ';font-weight:500' }]);
+      } else {
+        this._heat.textContent = l.text;
+        this._heat.style.color = tone[l.tone];
+      }
     }
     const zl = this._zoneLine, zs = lines ? lines.zones : [];
     zl.style.display = zs.length ? '' : 'none';
@@ -13419,8 +13498,10 @@ window.customCards.push({
 // Stepper", option C "The Dial, If You Want It"; master design rows 204 and 205). With `climate:` (the
 // room's zone or valves):
 //   Heating        between Now and How it's been. The one stepper (A4; 18-stepper.js): a light under the
-//                  target while a device REPORTS heating or cooling, in place of "heating now". The state ("Heating to 20.5°" in ember, "Set to 20.5°" at
-//                  rest) and the target between two 44px buttons. A press moves one step (the largest
+//                  target while a device REPORTS heating or cooling, in place of "heating now". The state and the
+//                  target between two 44px buttons. The state is a flame and "Heating", or a
+//                  snowflake and "Cooling" (19b-heat-mark.js); the stepper is the target. Valves with
+//                  different targets add the range. At rest: "Set to 20.5°". A press moves one step (the largest
 //                  step of the valves, else 0.5°); the card sends `send_delay_ms` after the last press,
 //                  to every active valve (lampClimateRoomSetCalls). `control: dial` puts the #heating
 //                  dial here in place of the buttons (lamplight-thermostat-detail with `climate`)
@@ -13852,8 +13933,8 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-look span{display:block;font-size:var(--lamplight-t-body);line-height:1.45;color:var(--lamplight-ink-mid)}' +
   '.cd-heat{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 2px}' +
   '.cd-heat-st{min-width:0;line-height:1.25}' +
-  '.cd-heat-st b{display:block;font-size:var(--lamplight-t-name);font-weight:500;white-space:nowrap}' +
-  '.cd-heat-st span{display:block;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet)}' +
+  '.cd-heat-st b{display:flex;align-items:flex-start;font-size:var(--lamplight-t-name);font-weight:500}' +
+  '.cd-heat-st>span,.cd-heat-st .cd-zone{display:block;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet)}' +
   '.cd-step{display:flex;align-items:center;gap:6px;flex:none;user-select:none;-webkit-user-select:none}' +
   '.cd-btn{width:44px;height:44px;border-radius:50%;' +
     'color:var(--lamplight-ink-strong);font:300 24px/1 var(--primary-font-family, Roboto, sans-serif);display:flex;align-items:center;' +
@@ -13967,6 +14048,7 @@ class LampClimateDetail extends HTMLElement {
       this._heatEl = document.createElement('div');
       this._heatEl.style.setProperty('--k', 'rgb(' + this._heatRgb + ')');
       this._heatEl.innerHTML = '<div class="cd-eb">Heating</div>';
+      this._stKey = null;
       if (this._dialMode) {
         const c = this._config, dial = document.createElement('lamplight-thermostat-detail');
         dial.setConfig({ climate: c.climate, temperature: this._temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
@@ -14376,9 +14458,22 @@ class LampClimateDetail extends HTMLElement {
     const hass = this._hass, esc = lampEsc, zone = room.lead;
     const devs = lampClimateControlDevices(room);
     const anyOk = devs.some(function (d) { return d.ok; });
-    st.textContent = w3 && line ? 'Set to ' + line.value + '°' : line ? line.text : room.target.kind === 'off' ? 'Off' : anyOk ? 'No target' : 'Not answering';
-    st.style.color = w3 ? 'var(--lamplight-ink-strong)' : line && line.heating ? 'rgb(' + this._heatRgb + ')'
-      : line && line.cooling ? 'rgb(' + this._coolRgb + ')' : 'var(--lamplight-ink-soft)';
+    const word = !w3 && line ? line.word : null;
+    const text = w3 && line ? 'Set to ' + line.value + '°' : line ? line.text : room.target.kind === 'off' ? 'Off' : anyOk ? 'No target' : 'Not answering';
+    // While it heats or cools: the mark and the word (20 Dec 2026). The stepper beside it is the target,
+    // so the line does not say the number again. Valves with different targets are the exception: the
+    // stepper shows their mean, so the line gives the range.
+    const range = word && room.target.kind === 'mixed' ? line.value + '°' : '';
+    const key = [text, word, range].join('|');
+    if (key !== this._stKey) {
+      this._stKey = key;
+      const ink = 'color:rgb(' + (line && line.heating ? this._heatRgb : this._coolRgb) + ')';
+      if (!word) st.textContent = text;
+      else st.innerHTML = lampHeatLine([line.heating ? 'heating' : 'cooling'], 20, range
+        ? [{ text: range, whole: true, css: ink + ';margin-right:2px' }, { text: word, css: 'color:var(--lamplight-ink-quiet);font-weight:400' }]
+        : [{ text: word, css: ink }]);
+    }
+    st.style.color = w3 ? 'var(--lamplight-ink-strong)' : 'var(--lamplight-ink-soft)';
     // The one stepper (A4): figure F2 and the foot line under it while a device heats or cools. W3 shows
     // no light, because no heat comes.
     const tint = w3 || !line ? null : line.heating ? 'heat' : line.cooling ? 'cool' : null, sc = lampStepColours(tint);
