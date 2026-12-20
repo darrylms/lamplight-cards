@@ -53,17 +53,33 @@ zone with `zone`:
 zone: climate.upstairs
 ```
 
-The row then shows the zone's name on its own quiet line under the heating line. A room with no valves
-takes its target and its state from the zone. If it has valves as well, the valves lead and the zone is
-just the heat source. A valve can be open while the zone rests. No heat is coming then, so there's no
-flame and the line says "Set to 20°". With no room sensor the number comes from the valves, then from the zone.
+While the zone heats the room, its name takes the place of the word "Heating", so you'll see a flame and
+"20.5° Upstairs". That's the target, not how warm it is upstairs. Once the zone rests the name goes away
+and the line says "Set to 20.5°".
+
+A room with no valves takes its target and its state from the zone. If it has valves as well, the valves
+lead and the zone is just the heat source. A valve can be open while the zone rests. No heat is coming
+then, so there's no flame and the line says "Set to 20°". With no room sensor the number comes from the
+valves, then from the zone.
 
 Don't put the same entity in both `climate` and `zone`. The card will tell you to pick one.
 
-A room can be in more than one zone, and several rooms can share a zone. If a room has two, the row
-shows the one that's busiest: heating or cooling first, then resting, then off. If two zones tie, the
-one you listed first wins. So list the main zone first.
- You change the target in the room's popup, so a tap on the row still opens that.
+Several rooms can share a zone, and a room can be in more than one. Say your
+bathroom gets some of its heat from downstairs and some from upstairs. List both:
+
+```yaml
+zone:
+  - entity: climate.downstairs
+    name: Downstairs
+  - entity: climate.upstairs
+    name: Upstairs
+```
+
+The row only names the zone that's working. If they both heat it says "Both zones", with both targets
+when those differ, like "20–20.5°". When nothing is heating you get the target of the zone you listed
+first, so put the main one at the top.
+
+You change the target in the room's popup, so a tap on the row still opens that.
 
 ```yaml
 - type: custom:lamplight-climate
@@ -112,7 +128,7 @@ Give each row its room's color so that the wave matches the lights in that room.
 | `temperature` | required, unless you give `climate` | The temperature sensor |
 | `humidity` | none | The humidity sensor |
 | `climate` | none | The room's own heating zone or radiator valves: one entity or a list |
-| `zone` | none | The shared heating zone the room is in, such as Upstairs: one entity or a list. List the main zone first |
+| `zone` | none | The shared heating zone the room is in, such as Upstairs. One entity, `{ entity, name }` or a list with the main zone first. Its name shows while it heats |
 | `heating_color` | ember, `232,88,72` | The color of the target while the room heats. The flame keeps its own colors |
 | `accent` | `90,150,245` | The room's color, for the wave and the glow under the number |
 | `comfort_range` | `[18, 25]` °C (`[64.4, 77]` °F) | Below the first number is "Cool", above the second is "Warm". In your system units |
@@ -176,7 +192,9 @@ While the room heats, the target is a little warmer than white and has a soft em
 cooling room gets a blue one. The glow fades in and out, and it's gone when the room rests.
 
 A room with a `zone` and no valves sets the zone, and says so: "for all of Upstairs". Anything else
-in that zone changes too, so the line is worth reading. With valves and a zone, the valves lead and
+in that zone changes too, so the line is worth reading. Is the room in two zones? The buttons only change
+the one it names, which is the one that's heating, or the first in your list when both rest. You can set
+the other one in the [heating popup](thermostat.md). With valves and a zone, the valves lead and
 a quiet line tells you what the zone is doing, like "Upstairs is heating".
 
 #### When the valves and the zone disagree
@@ -194,11 +212,13 @@ target written where it last changed. A thin ember strip along the bottom marks 
 was on.
 
 With more than one valve you also get a TRVs list. Each valve has its own reading and its target. A
-valve that's letting heat in has a brighter name, a warmer reading and a small ember line under it.
-One that's open while its zone rests says "open · Upstairs resting". Otherwise it's plain. This is
-handy when a room won't warm up: if one radiator says 23° and the other says 19.8°, the second one
+valve that's letting heat in has a small flame next to its reading and a brighter name. One that's open
+while its zone rests says "open · Upstairs resting" and gets no flame. A valve that's dropped off the
+network says "not answering". This is handy when a room won't warm up: if one radiator says 23° and the other says 19.8°, the second one
 probably isn't working. If a valve's battery runs low (20% or less) you'll see "battery low" next to
-its name. The rest of the time there's nothing there.
+its name.
+
+The list is for reading only. The buttons above set every valve in the room to the same target.
 
 Add the room's window sensors with `windows` and you'll get a "Window open while heating" note when a
 window has been open for 2 minutes while the heating is on. You can change the wait with
