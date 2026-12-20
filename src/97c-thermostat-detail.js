@@ -547,6 +547,7 @@ class LampThermostatDetail extends HTMLElement {
     const range = !!t && t.kind === 'range';
     this._foot = { fig: tgt, off: undefined };
     this._white = null;
+    this._chg = null;
     tgt.style.display = range ? 'none' : '';
     lr.style.display = range ? '' : 'none';
     now.style.marginTop = range ? '12px' : '';
@@ -575,6 +576,7 @@ class LampThermostatDetail extends HTMLElement {
       lampRangePaint(lr, o);
       this._foot = { fig: lr._lr[work || 'lo'].v, off: LAMP_RANGE_FOOT };
       this._white = live ? lampRangeWhite(lr, o) : null;
+      this._chg = live ? lampRangeChange(lr, o) : null;
     } else {
       knob.style.display = 'none';
       fill.style.display = 'none';
@@ -590,6 +592,7 @@ class LampThermostatDetail extends HTMLElement {
     this._tint = tint;
     lampStepFoot(d, this._foot.fig, tint, this._foot.off);
     lampStepSel(d, this._white, LAMP_RANGE_FOOT);
+    lampStepChange(d, this._chg && this._chg.fig, this._chg && this._chg.tint, LAMP_RANGE_FOOT);
     if (t && !isNaN(t.current)) {
       const c = this._pt(this._ang(t, t.current));
       cur.setAttribute('cx', c[0].toFixed(2)); cur.setAttribute('cy', c[1].toFixed(2));
@@ -654,6 +657,7 @@ class LampThermostatDetail extends HTMLElement {
       r.fig = r.zv;
       r.foot = undefined;
       r.white = null;
+      r.chg = null;
       if (range) {
         // Two targets (step B): the two figures between − and +.
         if (!r.rc) self._rangeRow(r, z.id);
@@ -664,6 +668,7 @@ class LampThermostatDetail extends HTMLElement {
         r.fig = r.lr._lr[work || 'lo'].v;
         r.foot = LAMP_RANGE_FOOT;
         r.white = lampRangeWhite(r.lr, o);
+        r.chg = lampRangeChange(r.lr, o);
       } else {
         r.zv.innerHTML = live ? fmt(p ? p.v : z.target) + '<i>°</i>' : z.mode === 'off' ? (self._roomZones ? '—' : 'Off') : '—';
         r.zv.style.color = sc ? lampStepTone(sc.p, 0.18) : '';
@@ -708,11 +713,13 @@ class LampThermostatDetail extends HTMLElement {
       const r = self._zrows[id];
       lampStepRow(r.row, r.fig || r.zv, r.tint || null, r.foot);
       lampStepSel(r.row, r.white || null, LAMP_RANGE_FOOT);
+      lampStepChange(r.row, r.chg && r.chg.fig, r.chg && r.chg.tint, LAMP_RANGE_FOOT);
     });
     if (this._tank && this._tank.row.isConnected) lampStepRow(this._tank.row, this._tank.zv, null);
     if (this._dial && this._tint !== undefined && this._foot) {
       lampStepFoot(this._dial, this._foot.fig, this._tint, this._foot.off);
       lampStepSel(this._dial, this._white, LAMP_RANGE_FOOT);
+      lampStepChange(this._dial, this._chg && this._chg.fig, this._chg && this._chg.tint, LAMP_RANGE_FOOT);
     }
   }
 

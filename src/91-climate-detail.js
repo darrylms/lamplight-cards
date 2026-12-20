@@ -1096,7 +1096,7 @@ class LampClimateDetail extends HTMLElement {
     const two = live && ctl.kind === 'range', lr = this._lrEl, host = el.querySelector('.cd-heat');
     val.style.display = two ? 'none' : '';
     lr.style.display = two ? '' : 'none';
-    let fig = val, foot, white = null;
+    let fig = val, foot, white = null, chg = null;
     this._work = tint === 'heat' ? 'lo' : tint === 'cool' ? 'hi' : null;
     if (two) {
       // Two targets (step B, question A): the two figures, 5E with 5H and 5J.
@@ -1105,6 +1105,7 @@ class LampClimateDetail extends HTMLElement {
       fig = lr._lr[this._work || 'lo'].v;
       foot = LAMP_RANGE_FOOT;
       white = lampRangeWhite(lr, o);
+      chg = lampRangeChange(lr, o);
     } else {
       val.innerHTML = live ? fmt(this._pending ? this._pending.v : ctl.target) + '<i>°</i>'
         : ctl.kind === 'range' ? fmt(ctl.low) + '–' + fmt(ctl.high) + '<i>°</i>' : '—';
@@ -1114,6 +1115,7 @@ class LampClimateDetail extends HTMLElement {
     el.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = !live; });
     lampStepFoot(host, fig, tint, foot);
     lampStepSel(host, white, LAMP_RANGE_FOOT);
+    lampStepChange(host, chg && chg.fig, chg && chg.tint, LAMP_RANGE_FOOT);
   }
 
   // TRVs: only with more than one device. Each valve is heating (it is open and its zone heats, or it has

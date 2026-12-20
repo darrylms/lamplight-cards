@@ -100,7 +100,9 @@ function lampRangePaint(el, o) {
     if (f.v.innerHTML !== html) f.v.innerHTML = html;
     f.n.setAttribute('aria-pressed', String(on));
     f.n.setAttribute('aria-label', (o.name ? o.name + ', ' : '') + f.w.textContent + ' ' + f.v.textContent);
-    const round = (on && end === o.work) || !!(o.edit && o.edit[end]);
+    // The round glow: the selected figure while it works. A change to a figure that works keeps it; a
+    // change to one that does not work takes the white light's shape (lampRangeChange).
+    const round = on && end === o.work;
     f.g.style.opacity = round ? '1' : '0';
   });
 }
@@ -109,6 +111,13 @@ function lampRangePaint(el, o) {
 // when there is none.
 function lampRangeWhite(el, o) {
   return o.sel === o.work || (o.edit && o.edit[o.sel]) ? null : el._lr[o.sel].v;
+}
+
+// The figure whose change is on its way while it does not work, and the colour of its target:
+// { fig, tint } or null. It takes the place of the white light (lampStepChange, 18-stepper.js).
+function lampRangeChange(el, o) {
+  if (o.sel === o.work || !(o.edit && o.edit[o.sel])) return null;
+  return { fig: el._lr[o.sel].v, tint: o.sel === 'lo' ? 'heat' : 'cool' };
 }
 
 // The figure that works for a state: Heat while it heats, Cool while it cools.

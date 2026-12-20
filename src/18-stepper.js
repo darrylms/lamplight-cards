@@ -185,16 +185,20 @@ function lampStepFigure(host, fig) {
 // and shape, in white at 60% and with no line. When the figure starts to work, its light gets the state's
 // colour and its line. 18b-range.js says when it shows.
 const LAMP_STEP_SEL_K = 0.6;
-function lampStepSelEls(fx, y0) {
+// The light ends where the foot line's centre lies (0.5px under y0), with the line's own soft edge
+// under it (sigma 0.6px), so that its foot lies on the same line as a working figure's light.
+// P and Q: the colours of a change (5J) as in lampStepFootEls; none for white.
+function lampStepSelEls(fx, y0, P, Q) {
   const gm = [], gv = [];
   for (let x = 0; x <= 200; x += 2) {
     gm.push('rgba(0,0,0,' + (Math.exp(-0.5 * Math.pow((x - 100) / 21, 2)) * lampStepSs(0, 10, x) * lampStepSs(0, 10, 200 - x)).toFixed(3) + ') ' + x + 'px');
   }
-  for (let y = 0; y <= 16; y += 0.5) {
-    const d = 16 - y;
-    gv.push('rgba(255,255,255,' + (LAMP_STEP_SEL_K * Math.min(1, (0.34 * Math.exp(-d / 1.5) + 0.31 * Math.exp(-d / 7)) * lampStepSs(0, 3, y))).toFixed(3) + ') ' + y + 'px');
+  for (let y = 0; y <= 18; y += 0.5) {
+    const d = 16.5 - y, c = P ? [255, 255, 255].map(function (v, i) { return Math.round(P[i] + (Q[i] - P[i]) * 0.35 * Math.min(1, Math.max(0, d) / 6)); }) : [255, 255, 255];
+    const a = d >= 0 ? Math.min(1, (0.34 * Math.exp(-d / 1.5) + 0.31 * Math.exp(-d / 7)) * lampStepSs(0, 3, y)) : 0.65 * Math.exp(-0.5 * Math.pow(d / 0.6, 2));
+    gv.push('rgba(' + c.join(',') + ',' + (LAMP_STEP_SEL_K * a).toFixed(3) + ') ' + y + 'px');
   }
-  return [lampStepLayer('left:' + (fx - 100) + 'px;width:200px;top:' + (y0 - 16) + 'px;height:16px', 'linear-gradient(180deg, ' + gv.join(', ') + ')', -1,
+  return [lampStepLayer('left:' + (fx - 100) + 'px;width:200px;top:' + (y0 - 16) + 'px;height:18px', 'linear-gradient(180deg, ' + gv.join(', ') + ')', -1,
     'linear-gradient(90deg, ' + gm.join(', ') + ')')];
 }
 
@@ -205,6 +209,18 @@ function lampStepSel(host, fig, foot) {
   const g = lampStepFigure(host, fig);
   if (g) lampStepShow(w, 'white', [Math.round(g.w), Math.round(g.fx), Math.round(g.base)], function () {
     return lampStepSelEls(g.fx, g.base + foot);
+  });
+}
+
+// The light of a change (5J) under a figure that does not work: the white light's shape, in the colour
+// of the figure's target ('heat' or 'cool'). It has its own layer, so that it and the white light
+// fade into each other. A null fig fades it out.
+function lampStepChange(host, fig, tint, foot) {
+  const w = lampStepWrap(host, 'Chg');
+  if (!fig || !tint) { lampStepShow(w, null); return; }
+  const g = lampStepFigure(host, fig), c = lampStepColours(tint);
+  if (g) lampStepShow(w, tint, [Math.round(g.w), Math.round(g.fx), Math.round(g.base)], function () {
+    return lampStepSelEls(g.fx, g.base + foot, c.p, c.q);
   });
 }
 
