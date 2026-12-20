@@ -46,8 +46,10 @@
 // Stepper", option C "The Dial, If You Want It"; master design rows 204 and 205). With `climate:` (the
 // room's zone or valves):
 //   Heating        between Now and How it's been. The one stepper (A4; 18-stepper.js): a light under the
-//                  target while a device REPORTS heating or cooling, in place of "heating now". The state ("Heating to 20.5°" in ember, "Set to 20.5°" at
-//                  rest) and the target between two 44px buttons. A press moves one step (the largest
+//                  target while a device REPORTS heating or cooling, in place of "heating now". The state and the
+//                  target between two 44px buttons. The state is a flame and "Heating", or a
+//                  snowflake and "Cooling" (19b-heat-mark.js); the stepper is the target. Valves with
+//                  different targets add the range. At rest: "Set to 20.5°". A press moves one step (the largest
 //                  step of the valves, else 0.5°); the card sends `send_delay_ms` after the last press,
 //                  to every active valve (lampClimateRoomSetCalls). `control: dial` puts the #heating
 //                  dial here in place of the buttons (lamplight-thermostat-detail with `climate`)
@@ -479,7 +481,7 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-look span{display:block;font-size:var(--lamplight-t-body);line-height:1.45;color:var(--lamplight-ink-mid)}' +
   '.cd-heat{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 2px}' +
   '.cd-heat-st{min-width:0;line-height:1.25}' +
-  '.cd-heat-st b{display:block;font-size:var(--lamplight-t-name);font-weight:500;white-space:nowrap}' +
+  '.cd-heat-st b{display:flex;align-items:flex-start;font-size:var(--lamplight-t-name);font-weight:500}' +
   '.cd-heat-st span{display:block;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet)}' +
   '.cd-step{display:flex;align-items:center;gap:6px;flex:none;user-select:none;-webkit-user-select:none}' +
   '.cd-btn{width:44px;height:44px;border-radius:50%;' +
@@ -594,6 +596,7 @@ class LampClimateDetail extends HTMLElement {
       this._heatEl = document.createElement('div');
       this._heatEl.style.setProperty('--k', 'rgb(' + this._heatRgb + ')');
       this._heatEl.innerHTML = '<div class="cd-eb">Heating</div>';
+      this._stKey = null;
       if (this._dialMode) {
         const c = this._config, dial = document.createElement('lamplight-thermostat-detail');
         dial.setConfig({ climate: c.climate, temperature: this._temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
@@ -1003,9 +1006,22 @@ class LampClimateDetail extends HTMLElement {
     const hass = this._hass, esc = lampEsc, zone = room.lead;
     const devs = lampClimateControlDevices(room);
     const anyOk = devs.some(function (d) { return d.ok; });
-    st.textContent = w3 && line ? 'Set to ' + line.value + '°' : line ? line.text : room.target.kind === 'off' ? 'Off' : anyOk ? 'No target' : 'Not answering';
-    st.style.color = w3 ? 'var(--lamplight-ink-strong)' : line && line.heating ? 'rgb(' + this._heatRgb + ')'
-      : line && line.cooling ? 'rgb(' + this._coolRgb + ')' : 'var(--lamplight-ink-soft)';
+    const word = !w3 && line ? line.word : null;
+    const text = w3 && line ? 'Set to ' + line.value + '°' : line ? line.text : room.target.kind === 'off' ? 'Off' : anyOk ? 'No target' : 'Not answering';
+    // While it heats or cools: the mark and the word (20 Dec 2026). The stepper beside it is the target,
+    // so the line does not say the number again. Valves with different targets are the exception: the
+    // stepper shows their mean, so the line gives the range.
+    const range = word && room.target.kind === 'mixed' ? line.value + '°' : '';
+    const key = [text, word, range].join('|');
+    if (key !== this._stKey) {
+      this._stKey = key;
+      const ink = 'color:rgb(' + (line && line.heating ? this._heatRgb : this._coolRgb) + ')';
+      if (!word) st.textContent = text;
+      else st.innerHTML = lampHeatLine([line.heating ? 'heating' : 'cooling'], 20, range
+        ? [{ text: range, whole: true, css: ink + ';margin-right:2px' }, { text: word, css: 'color:var(--lamplight-ink-quiet);font-weight:400' }]
+        : [{ text: word, css: ink }]);
+    }
+    st.style.color = w3 ? 'var(--lamplight-ink-strong)' : 'var(--lamplight-ink-soft)';
     // The one stepper (A4): figure F2 and the foot line under it while a device heats or cools. W3 shows
     // no light, because no heat comes.
     const tint = w3 || !line ? null : line.heating ? 'heat' : line.cooling ? 'cool' : null, sc = lampStepColours(tint);
