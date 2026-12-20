@@ -192,10 +192,13 @@ While the room heats, the target is a little warmer than white and has a soft em
 cooling room gets a blue one. The glow fades in and out, and it's gone when the room rests.
 
 A room with a `zone` and no valves sets the zone, and says so: "for all of Upstairs". Anything else
-in that zone changes too, so the line is worth reading. Is the room in two zones? The buttons only change
-the one it names, which is the one that's heating, or the first in your list when both rest. You can set
-the other one in the [heating popup](thermostat.md). With valves and a zone, the valves lead and
-a quiet line tells you what the zone is doing, like "Upstairs is heating".
+in that zone changes too, so the line is worth reading. With valves and a zone, the
+valves lead and a quiet line tells you what the zone is doing, like "Upstairs is heating". Two zones get
+a line each.
+
+Is the room in two zones, with no valves? Then you get a row for each one, in the order you listed them.
+The row shows the zone's name, what it's doing ("Heating", "Cooling" or "Resting") and its own minus and
+plus, so you can turn up Upstairs and leave Downstairs alone. Other rooms in that zone change with it.
 
 #### When the valves and the zone disagree
 
