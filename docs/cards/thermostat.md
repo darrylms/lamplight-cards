@@ -19,8 +19,7 @@ Both cards need to know how your home is heated, so every config starts with `sy
 
 Your choice also decides what the popup looks like:
 
-- `thermostat`: a dial for the whole house. If you list your zones, they sit underneath and each has
-  its own − and + buttons.
+- `thermostat`: a dial for the whole house. If your heating system has zones they can be added here too. Each zone can be independently controlled.
 - `zones`: a row for each zone with its own − and + buttons. There's no dial, because no single
   target covers the house.
 - `rooms`: the same kind of rows, one for each room. Add `modes` and buttons like Schedule and Away
