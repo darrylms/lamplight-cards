@@ -550,7 +550,8 @@ function lampClimateTargetText(v) {
 //   heating   true only when a device reports hvac_action heating (never worked out)
 //   cooling   true only when a device reports hvac_action cooling (step A4; cooling is read)
 //   value     "20.5" for one target, "19–21" for targets that differ or a range
-//   text      "Heating to 20.5°", "Cooling to 22°" or "Set to 20.5°"
+//   word      'Heating' or 'Cooling', the word after the target; null at rest
+//   text      the line as one sentence: "Heating to 20.5°", "Cooling to 22°" or "Set to 20.5°"
 function lampClimateHeatLine(room) {
   const t = room && room.target;
   if (!t || t.kind === 'none' || t.kind === 'off') return null;
@@ -558,13 +559,16 @@ function lampClimateHeatLine(room) {
     : lampClimateTargetText(t.low) + '–' + lampClimateTargetText(t.high);
   const heating = room.heating === true;
   const cooling = !heating && room.cooling === true;
-  return { heating: heating, cooling: cooling, value: value, text: (heating ? 'Heating to ' : cooling ? 'Cooling to ' : 'Set to ') + value + '°' };
+  return { heating: heating, cooling: cooling, value: value, word: heating ? 'Heating' : cooling ? 'Cooling' : null, text: (heating ? 'Heating to ' : cooling ? 'Cooling to ' : 'Set to ') + value + '°' };
 }
 
 // The lines of a room's row (phase 14 step A4, Option 5 and Z1 of design-docs/heating_a4_design.html).
-//   first   { text, tone }   the heating line; tone 'heat', 'cool', 'quiet' or 'strong'. A room whose
-//                            zones heat and cool at once says "Heating and cooling" in strong ink.
-//                            null when the room says nothing about heating
+//   first   the heating line; tone 'heat', 'cool', 'quiet' or 'strong'. null when the room says nothing
+//           about heating
+//             { text, tone }                     at rest: "Set to 20.5°"
+//             { marks, value, word, tone }       while it heats or cools: a flame, 20.5, "Heating"
+//             { marks, text, tone }              zones that heat and cool at once: both marks, and
+//                                                "Heating and cooling" in strong ink
 //   zones   [{ text, tone }] the name of each zone, for the line under the first. With one zone, the
 //                            name is quiet (question 2). With two, each name takes its own state's
 //                            colour (Z1): 'heat', 'cool' or 'quiet'. Empty with no zone.
@@ -574,8 +578,9 @@ function lampClimateRowLines(hass, room, names) {
   let first = null;
   if (l) {
     const both = room.heating === true && room.cooling === true;
-    first = both ? { text: 'Heating and cooling', tone: 'strong' }
-      : { text: l.text, tone: l.heating ? 'heat' : l.cooling ? 'cool' : 'quiet' };
+    first = both ? { marks: ['heating', 'cooling'], text: 'Heating and cooling', tone: 'strong' }
+      : l.word ? { marks: [l.heating ? 'heating' : 'cooling'], value: l.value, word: l.word, tone: l.heating ? 'heat' : 'cool' }
+      : { text: l.text, tone: 'quiet' };
   }
   const many = room.zones.length > 1;
   const zones = room.zones.map(function (d) {

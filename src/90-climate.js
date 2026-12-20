@@ -92,10 +92,12 @@
 // A ROOM'S OWN HEATING (4 Dec 2026, design-docs/heating_rooms_options.html rev 4, row option 3 "A Second
 // Word"; master design row 204). With `climate:` (a zone, or the room's valves), a second line under
 // the comfort word, the word's size:
-//     Heating to 20.5°   ember, weight 500, while a device REPORTS hvac_action heating
+//     (flame) 20.5° Heating   the target in ember, weight 500, the word quiet, while a device REPORTS
+//                             hvac_action heating. A snowflake and blue while it cools (19b-heat-mark.js,
+//                             option 2 of design-docs/climate_row_state_icon_options.html, 20 Dec 2026)
 //     Set to 20.5°       quiet ink, at rest, or when the device reports no action
 //     (nothing)          every device off or unavailable
-// Valves with different targets give a range ("Heating to 19–21°"). The readings and the comfort word
+// Valves with different targets give a range ("19–21° Heating"). The readings and the comfort word
 // do not change: the word says how the room feels, the line says what the heating does about it.
 // The row has no control; a tap opens the sheet. Without `temperature`, the numeral, the word, the wave
 // and the high and low use the mean of the devices' current_temperature (a valve reads high while it
@@ -633,18 +635,20 @@ class LampClimate extends HTMLElement {
     this._word = document.createElement('div');
     this._word.style.cssText = 'position:relative;margin-top:' + (this._heated ? 8 : 10) + 'px;font-size:var(--lamplight-t-state);font-weight:500;line-height:1;white-space:nowrap';
     left.appendChild(this._word);
-    // The second line, only with `climate:` (row 204). Measured at 375px: "Heating to 20.5°" is about 85px of
-    // the 172px column, 98px on the household's phone; the row grows 3px.
+    // The second line, only with `climate:` (row 204). Measured at 375px: "20.5° Heating" with its mark is
+    // 96px of the 172px column. A range on the household's phone is 143px of 160. The line and the zone's
+    // name may run to a second line, for a longer word in another language; they are never cut. The
+    // margins take back what the line height of 1.25 adds, so one line keeps the row's height.
     this._heat = null;
+    this._heatKey = null;
     this._zoneLine = null;
     if (this._heated) {
       this._heat = document.createElement('div');
-      this._heat.style.cssText = 'position:relative;margin-top:7px;font-size:var(--lamplight-t-state);line-height:1;white-space:nowrap';
+      this._heat.style.cssText = 'position:relative;margin:5.5px 0 -1.5px;font-size:var(--lamplight-t-state);line-height:1.25;align-items:flex-start';
       left.appendChild(this._heat);
       // Option 5 (A4): the zone's name on its own line, under the heating line, in quiet ink.
       this._zoneLine = document.createElement('div');
-      this._zoneLine.style.cssText = 'position:relative;margin-top:7px;font-size:var(--lamplight-t-state);line-height:1;white-space:nowrap;' +
-        'overflow:hidden;text-overflow:ellipsis;max-width:100%';
+      this._zoneLine.style.cssText = 'position:relative;margin:5.5px 0 -1.5px;font-size:var(--lamplight-t-state);line-height:1.25;overflow-wrap:anywhere';
       left.appendChild(this._zoneLine);
     }
     grid.appendChild(left);
@@ -836,12 +840,21 @@ class LampClimate extends HTMLElement {
     const lines = this._room ? lampClimateRowLines(this._hass, this._room, this._zoneNames) : null;
     const l = lines && lines.first;
     const tone = { heat: 'rgb(' + this._heatRgb + ')', cool: 'rgb(' + this._coolRgb + ')', strong: 'var(--lamplight-ink-strong)', quiet: 'var(--lamplight-ink-quiet)' };
-    this._heat.style.display = l ? '' : 'none';
-    if (!l) this._heat.textContent = '';
-    else {
-      this._heat.textContent = l.text;
-      this._heat.style.color = tone[l.tone];
-      this._heat.style.fontWeight = l.tone === 'quiet' ? '400' : '500';
+    this._heat.style.display = l ? 'flex' : 'none';
+    // Draw the line only when it says something new: a mark is an SVG with its own gradient.
+    const key = JSON.stringify(l);
+    if (key !== this._heatKey) {
+      this._heatKey = key;
+      if (!l) this._heat.textContent = '';
+      else if (l.marks) {
+        this._heat.innerHTML = lampHeatLine(l.marks, 16, l.word
+          ? [{ text: l.value + '°', whole: true, css: 'color:' + tone[l.tone] + ';font-weight:500;margin-right:2px' },
+             { text: l.word, css: 'color:' + tone.quiet }]
+          : [{ text: l.text, css: 'color:' + tone[l.tone] + ';font-weight:500' }]);
+      } else {
+        this._heat.textContent = l.text;
+        this._heat.style.color = tone[l.tone];
+      }
     }
     const zl = this._zoneLine, zs = lines ? lines.zones : [];
     zl.style.display = zs.length ? '' : 'none';
