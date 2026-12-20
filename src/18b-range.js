@@ -14,8 +14,10 @@
 //   a round glow          behind the selected figure while it works, in the state's colour
 //   a white light         rising under the selected figure while it does not work (5H, 18-stepper.js)
 //   the colour of a change  while a figure's new value waits to be sent and until the device reports
-//                         it, its round glow shows in its own colour: ember for Heat, blue for Cool (5J).
-//                         Then the glow fades over 600ms to the white light, or stays if the figure works
+//                         it, its white light takes its own colour: ember for Heat, blue for Cool (5J).
+//                         Then it fades over 600ms back to white. A figure that works keeps its round
+//                         glow. (The household, 20 Dec 2026: a round glow in a resting row floated; the
+//                         change now lights the same shape, on the foot line, as the white light.)
 // So white means selected, the figure's own colour means a change is on its way or the figure works,
 // and the line under a figure means it works. The colours are the cards' heating_color and
 // cooling_color. The state of the house never takes the colour of a change: the dial's glow from the
