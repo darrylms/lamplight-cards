@@ -7,6 +7,8 @@
 //   box        the mode as a track, the fan speed as a stepper, then Swing and Preset, which open in place, one
 //              at a time. In Fan only the fan speed is not here: it has the place of the target in the sheet
 //   off_modes  the modes in view while the unit is off. To start it is then the one thing to do
+// In a room with two systems (`shared`) the heading is for both, so a power switch there does not say which one it
+// means. Off is then the last word of the mode track, and the box stays while the unit is off, with the modes alone.
 //
 // A press shows at once and is sent. The fan speed waits `delay` ms for more presses. When the unit does not
 // report the new value in 5 seconds, the control goes back to what the unit reports.
@@ -14,7 +16,7 @@
 const LAMP_AC_WAIT_MS = 5000;
 
 class LampAcControls {
-  // o: { title, delay, send(call), changed() }. `changed` runs when a control has a new value to show.
+  // o: { title, delay, shared, send(call), changed() }. `changed` runs when a control has a new value to show.
   constructor(o) {
     this._o = o;
     this._wants = {};
@@ -82,7 +84,7 @@ class LampAcControls {
 
   // ---- the parts
 
-  _mode(v) { this._want('mode', v, [lampClimateModeCall(this._unit, v)]); }
+  _mode(v) { this._want('mode', v, [lampClimateModeCall(this._unit, v) || (v === 'off' ? lampAcPowerCall(this._unit, false) : null)]); }
 
   _track(options, label, key, pick) {
     const t = lampTrackMake(options, label, pick);
@@ -123,7 +125,8 @@ class LampAcControls {
     if (modes.length > 1) first.appendChild(this._track(modes, 'Mode', 'mode', pickMode));
     body.appendChild(first);
     this._fan = null;
-    if (u.fan && u.fan.list.length > 1 && u.mode !== 'fan_only') {
+    const rows = u.mode !== 'off';
+    if (rows && u.fan && u.fan.list.length > 1 && u.mode !== 'fan_only') {
       const r = document.createElement('div');
       r.className = 'sb-r';
       r.innerHTML = '<div class="sb-l"><span>Fan speed</span><div class="cd-step"><button type="button" class="cd-btn" aria-label="Slower">−</button><div class="sb-w" aria-live="polite"></div>' +
@@ -134,8 +137,8 @@ class LampAcControls {
       this._fan = { word: r.querySelector('.sb-w'), down: b[0], up: b[1] };
       body.appendChild(r);
     }
-    if (u.swing && u.swing.choices.length > 1) body.appendChild(this._choice('swing', 'Swing', u.swing.choices, function (v) { self._want('swing', v, lampAcSwingCalls(self._unit, v)); }));
-    if (u.presets_now && u.presets_now.options.length > 1) {
+    if (rows && u.swing && u.swing.choices.length > 1) body.appendChild(this._choice('swing', 'Swing', u.swing.choices, function (v) { self._want('swing', v, lampAcSwingCalls(self._unit, v)); }));
+    if (rows && u.presets_now && u.presets_now.options.length > 1) {
       body.appendChild(this._choice('preset', 'Preset', u.presets_now.options.map(function (p) { return { value: p, word: lampAcWord(p) }; }),
         function (v) { self._want('preset', v, [lampAcPresetCall(self._unit, v)]); }));
     }
@@ -153,14 +156,15 @@ class LampAcControls {
       const w = self._wants[k];
       if (w.sent && w.v === self._reported(k)) { clearTimeout(w.timer); delete self._wants[k]; }
     });
-    const modes = lampAcModes(unit), on = unit.ok && unit.mode !== 'off';
-    const key = JSON.stringify([modes, unit.fan && unit.fan.list, unit.swing && unit.swing.choices, unit.presets_now && unit.presets_now.options, unit.mode === 'fan_only']);
+    const on = unit.ok && unit.mode !== 'off', shared = !!this._o.shared;
+    const modes = lampAcModes(unit).concat(shared ? [{ value: 'off', word: 'Off' }] : []);
+    const key = JSON.stringify([modes, unit.fan && unit.fan.list, unit.swing && unit.swing.choices, unit.presets_now && unit.presets_now.options, unit.mode === 'fan_only', unit.mode === 'off']);
     if (key !== this._key) { this._key = key; this._build(unit, modes); }
     this.power.setAttribute('aria-checked', String(!!this._shown('power')));
     this.power.style.display = unit.ok && lampAcPowerCall(unit, !on) ? '' : 'none';
-    this.box.el.style.display = on && this.has_box ? '' : 'none';
+    this.box.el.style.display = (on || (shared && unit.ok)) && this.has_box ? '' : 'none';
     this.off_modes.style.display = unit.ok && !on ? '' : 'none';
-    this.box.say(unit.quiet);
+    this.box.say(on ? unit.quiet : '');
     this._tracks.forEach(function (t) {
       // While the unit is off no mode is lit. A mode that was pressed is lit until the unit reports it.
       lampTrackSet(t, t._key === 'start' ? (self._wants.mode ? self._wants.mode.v : null) : self._shown(t._key));

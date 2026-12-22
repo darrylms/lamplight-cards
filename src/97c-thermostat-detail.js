@@ -111,6 +111,8 @@ const LAMP_TSD_CSS = '<style>' +
   // The rows of a room in two zones: two lines of text, and text wraps.
   '.td[data-room] .td-zr{height:auto;min-height:58px;padding:5px 2px;grid-template-columns:minmax(0,1fr) auto auto}' +
   '.td[data-room] .td-zr .nm{white-space:normal;overflow:visible;line-height:1.3}' +
+  // The fan speed in the place of the target: a word, that may wrap.
+  '.td-zv.td-zw{max-width:92px;font-size:var(--lamplight-t-body);font-weight:400;line-height:1.2;white-space:normal;overflow-wrap:break-word}' +
   '.td-zst{display:flex;align-items:flex-start;margin-top:1px;font-size:var(--lamplight-t-state);line-height:1.35;color:var(--lamplight-ink-quiet)}' +
   '.td-zq{font-size:13px;line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
   // Two targets (step B): the two figures, and a zone row with the reading under the name, 64px tall.
@@ -214,6 +216,8 @@ class LampThermostatDetail extends HTMLElement {
     this._render();
   }
 
+  // The room sheet of a room with two systems sets `systems` before each `hass`: the records of its two rows
+  // (lampTwoHeatRow, lampTwoAirRow), in place of the zones.
   set hass(hass) { this._hass = hass; this._update(); }
 
   getCardSize() { return 8; }
@@ -496,7 +500,7 @@ class LampThermostatDetail extends HTMLElement {
         mode: room.target.kind === 'off' ? 'off' : 'heat' }), hot_water: null, zones: [], heating: room.heating };
       this._t = rec;
     } else {
-      house = lampHeatingHouse(this._hass, this._houseCfg);
+      house = this.systems ? Object.assign(lampHeatingHouse(this._hass, {}), { zones: this.systems }) : lampHeatingHouse(this._hass, this._houseCfg);
       this._t = house.thermostat;
     }
     this._house = house;
@@ -509,10 +513,15 @@ class LampThermostatDetail extends HTMLElement {
     this._rc.sync(this._t);
     if (this._wp && this._wp.sent && this._w && this._w.target === this._wp.v) this._wp = null;
     const zp = this._zp;
-    house.zones.forEach(function (z) { if (zp[z.id] && zp[z.id].sent && z.target === zp[z.id].v) delete zp[z.id]; });
+    const zt = this._zt;
+    house.zones.forEach(function (z) {
+      if (zp[z.id] && zp[z.id].sent && z.target === zp[z.id].v) delete zp[z.id];
+      // A target of one kind does not wait for a mode that uses another kind.
+      if (zp[z.id] && zp[z.id].use !== z.use) { clearTimeout(zt[z.id]); zt[z.id] = null; delete zp[z.id]; }
+    });
     const t = this._t, w = this._w;
     const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
-      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], house.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.low, z.high, z.min, z.max]; }),
+      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], house.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct]; }),
       this._modes && [this._modes.ok, this._modes.current, this._modes.options]]);
     if (key === this._key) return;
     this._key = key;
@@ -626,7 +635,7 @@ class LampThermostatDetail extends HTMLElement {
     }
     this._zlabel.textContent = this._houseCfg.noun === 'rooms' ? 'Rooms' : 'Zones';
     // The quiet line says how a zone works under a house thermostat (kind 1).
-    this._zq.style.display = this._house.thermostat || this._roomZones ? '' : 'none';
+    this._zq.style.display = !this.systems && (this._house.thermostat || this._roomZones) ? '' : 'none';
     const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
     zones.forEach(function (z, i) {
       let r = self._zrows[z.id];
@@ -635,14 +644,14 @@ class LampThermostatDetail extends HTMLElement {
         row.className = 'td-zr';
         row.innerHTML = "<div class='nm'></div><div class='rd'></div><div class='zs'><button class='td-zb' data-n='-1' aria-label='Lower'>−</button>" +
           "<div class='td-zv'></div><button class='td-zb' data-n='1' aria-label='Raise'>+</button></div>";
-        r = self._zrows[z.id] = { row: row, nm: row.querySelector('.nm'), rd: row.querySelector('.rd'), zv: row.querySelector('.td-zv'),
+        r = self._zrows[z.id] = { row: row, nm: row.querySelector('.nm'), rd: row.querySelector('.rd'), zv: row.querySelector('.td-zv'), zs: row.querySelector('.zs'),
           btns: row.querySelectorAll('.td-zb') };
         self._wireZone(r, z.id);
       }
       if (self._zrowsEl.children[i] !== r.row) self._zrowsEl.insertBefore(r.row, self._zrowsEl.children[i] || null);
       const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
       const range = z.ok && z.mode !== 'off' && z.kind === 'range';
-      const live = z.ok && z.mode !== 'off' && (z.kind === 'single' || range), st = lampZoneState(z);
+      const live = z.ok && z.mode !== 'off' && (z.kind === 'single' || range || !!z.fan), st = lampZoneState(z);
       const tint = st === 'heating' ? 'heat' : st === 'cooling' ? 'cool' : null, sc = lampStepColours(tint);
       const name = self._roomZones ? null : lampEntityName(hass, z.id, c.name, [{ type: 'area' }]);
       const reading = isNaN(z.current) ? '—' : fmt(z.current) + '°';
@@ -670,11 +679,15 @@ class LampThermostatDetail extends HTMLElement {
         r.white = lampRangeWhite(r.lr, o);
         r.chg = lampRangeChange(r.lr, o);
       } else {
-        r.zv.innerHTML = live ? fmt(p ? p.v : z.target) + '<i>°</i>' : z.mode === 'off' ? (self._roomZones ? '—' : 'Off') : '—';
+        r.zv.classList.toggle('td-zw', !!z.fan);
+        if (z.fan) r.zv.textContent = z.fan.word;
+        else r.zv.innerHTML = live ? (z.pct ? Math.round(p ? p.v : z.target) + '<i>%</i>' : fmt(p ? p.v : z.target) + '<i>°</i>') : z.mode === 'off' ? (self._roomZones ? '—' : 'Off') : '—';
         r.zv.style.color = sc ? lampStepTone(sc.p, 0.18) : '';
       }
       if (r.lr) r.lr.style.display = range ? '' : 'none';
-      r.btns.forEach(function (b) { b.disabled = !live; });
+      r.btns.forEach(function (b) { b.disabled = z.fan ? !(b.dataset.n === '1' ? z.fan.up : z.fan.down) : !live; });
+      // A system with nothing to set has no stepper (d-202). It keeps its place: the row's line is drawn from it.
+      r.zs.style.visibility = self.systems && !live ? 'hidden' : '';
       r.tint = tint;
     });
     Object.keys(this._zrows).forEach(function (id) {
@@ -686,11 +699,12 @@ class LampThermostatDetail extends HTMLElement {
   // The name of a row in a room with two zones, and under it what the zone does. The mark gets a new ID each
   // time it is drawn, so the row is written only when its words change.
   _paintRoomZone(r, z, c, st) {
-    const name = lampEntityName(this._hass, z.id, c.name), on = st === 'heating' || st === 'cooling', key = name + '|' + st;
+    const name = z.name || lampEntityName(this._hass, z.id, c.name), on = st === 'heating' || st === 'cooling', key = JSON.stringify([name, st, z.say]);
     if (r.key === key) return;
     r.key = key;
     r.rd.style.display = 'none';
-    r.nm.innerHTML = lampEsc(name) + '<div class="td-zst">' + (on
+    const say = z.say, ink = say && this._colours[say.mark] ? 'color:rgb(' + this._colours[say.mark] + ')' : '';
+    r.nm.innerHTML = lampEsc(name) + '<div class="td-zst">' + (say ? say.mark ? lampHeatLine([say.mark], 14, [{ text: say.word, css: ink }], null, say.rgb) : lampEsc(say.word) : on
       ? lampHeatLine([st], 14, [{ text: st === 'heating' ? 'Heating' : 'Cooling', css: 'color:rgb(' + this._colours[st] + ')' }])
       : st === 'off' ? 'Off' : st === 'unavailable' ? 'Not answering' : 'Resting') + '</div>';
     r.btns.forEach(function (b) { b.setAttribute('aria-label', (b.dataset.n < 0 ? 'Lower ' : 'Raise ') + name); });
@@ -703,7 +717,7 @@ class LampThermostatDetail extends HTMLElement {
     r.zv.after(r.lr);
     lampRangeBuild(r.lr, false, ['Heat', 'Cool'], { lo: this._colours.heating, hi: this._colours.cooling }, function (end) { r.rc.pick(end); });
     r.rc = new LampRangeCtl({ delay: this._delay, dev: function () { return self._zone(id); }, paint: function () { self._paintZones(); },
-      send: function (lo, hi) { const c = lampClimateRangeCall(self._zone(id), lo, hi); if (c) self._hass.callService(c.domain, c.service, c.data); } });
+      send: function (lo, hi) { const z = self._zone(id); self._calls(z && z.range_calls ? z.range_calls(lo, hi) : [lampClimateRangeCall(z, lo, hi)]); } });
   }
 
   // The light of every zone row and of the dial: drawn again when the size changes.
@@ -748,6 +762,7 @@ class LampThermostatDetail extends HTMLElement {
 
   _zNudge(id, n) {
     const z = this._zone(id), r = this._zrows[id];
+    if (z && z.fan) { z.fan.nudge(n); return; }
     if (z && z.ok && z.mode !== 'off' && z.kind === 'range' && r && r.rc) { r.rc.nudge(z, lampRangeWork(lampZoneState(z)), n); return; }
     if (!z || !z.ok || z.mode === 'off' || z.kind !== 'single') return;
     const p = this._zp[id];
@@ -760,11 +775,16 @@ class LampThermostatDetail extends HTMLElement {
     if (!z) return;
     const x = lampClimateSnap(z, v), p = this._zp[id];
     if (p && !p.sent && p.v === x) return;
-    this._zp[id] = { v: x, sent: false };
+    this._zp[id] = { v: x, sent: false, use: z.use };
     clearTimeout(this._zt[id]);
     const self = this;
     this._zt[id] = setTimeout(function () { self._zt[id] = null; self._zSend(id); }, this._delay);
     this._paintZones();
+  }
+
+  _calls(list) {
+    const h = this._hass;
+    list.forEach(function (c) { if (c) h.callService(c.domain, c.service, c.data); });
   }
 
   _zSend(id) {
@@ -772,8 +792,7 @@ class LampThermostatDetail extends HTMLElement {
     if (!p || p.sent || !this._hass || !z) return;
     p.sent = true;
     if (p.v === z.target) { delete this._zp[id]; this._paintZones(); return; }
-    const call = lampClimateSetCall(z, p.v);
-    if (call) this._hass.callService(call.domain, call.service, call.data);
+    this._calls(z.calls ? z.calls(p.v) : [lampClimateSetCall(z, p.v)]);
     // If the zone does not report the new target in 5 s, the stepper goes back to what it reports.
     const self = this;
     setTimeout(function () { if (self._zp[id] === p) { delete self._zp[id]; self._paintZones(); } }, 5000);
