@@ -63,6 +63,8 @@
 //                              list. The heating mark, and the readings that have no sensor
 //                 zone         the shared zone that heats the room: an entity or a list. A
 //                              room can have both; the valves lead (04-climate-source.js)
+//                 air          the room's air conditioner. Beside `climate` or `zone`, the heating has
+//                              the mark first
 //                 tap_action   default { action: navigate, navigation_path: ... }
 //                              is NOT supplied; give one or the row does not tap
 //                 chip_color   the tile fill and border. Default: accent
@@ -149,6 +151,7 @@ class LampRooms extends LampShell {
         humidity: r.humidity || null,
         climate: lampIdList(r.climate),
         zone: lampIdList(r.zone),
+        air: r.air || null,
         tap: r.tap_action || null,
         ramp: r.humidity_range || ramp,
         colors: r.humidity_colors || colors,
@@ -244,16 +247,22 @@ class LampRooms extends LampShell {
     return isNaN(v) ? null : v;
   }
 
-  // What a row reads: { t, h, mark }. t and h are null with no reading. A room with no `climate:`
-  // and no `zone:` reads its two sensors and has no mark.
+  // What a row reads: { t, h, mark }. t and h are null with no reading. A room with no `climate:`, no `zone:`
+  // and no `air:` reads its two sensors and has no mark.
   _readings(room) {
-    if (!room.climate.length && !room.zone.length) {
+    if (!room.climate.length && !room.zone.length && !room.air) {
       return { t: room.temperature ? this._temp(room.temperature) : null,
                h: room.humidity ? this._number(room.humidity) : null, mark: null };
     }
     const m = lampClimateRoom(this._hass, room);
     const num = function (v) { return isNaN(v) ? null : v; };
-    return { t: num(m.temperature.value), h: num(m.humidity.value), mark: lampClimateRoomMark(m) };
+    return { t: num(m.temperature.value), h: num(m.humidity.value), mark: lampClimateRoomMark(m) || this._airMark(m) };
+  }
+
+  // With two systems the heating has the one place, and the air conditioner has it while the heating rests.
+  _airMark(m) {
+    const s = m.two && m.air ? lampZoneState(m.air) : null;
+    return s === 'heating' || s === 'cooling' ? s : null;
   }
 
   // The humidity colour. Two straight lines through three stops, with the
