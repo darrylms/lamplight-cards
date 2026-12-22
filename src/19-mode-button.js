@@ -138,7 +138,9 @@ function lampModePlan(w, moreW, W, active, open, gap) {
 // after More; `force` draws again at the same width. Nothing happens while seg has no width.
 function lampModeLayout(seg, open, force) {
   if (!seg._btns) seg._btns = [].slice.call(seg.children);
-  const F = LAMP_MODE_FLOW, W = seg.clientWidth;
+  // A track (19c-settings-box.js) has its own gap, and padding of its own.
+  const F = Object.assign({}, LAMP_MODE_FLOW, seg._flow), cs = getComputedStyle(seg);
+  const W = seg.clientWidth && seg.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
   if (!W || (!force && seg._w === W)) return;
   seg._w = W;
   if (!seg._more) {
