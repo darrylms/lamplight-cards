@@ -7,10 +7,11 @@
 //   thermostat   one thermostat runs the house     needs `thermostat`, allows `zones`
 //   zones        a few zones, no house target      needs `zones`, allows `modes`
 //   rooms        each room has its own heating     needs `rooms`, allows `modes`
-// `hot_water` is valid in all three. A wrong key is an error. A near miss of a heating key is an
-// error too. Other unknown keys pass, because Home Assistant and add-ons put keys of their own on a card.
+// `hot_water` and `air` (the air conditioners beside the heating, phase 14 step C) are valid in all three. A
+// wrong key is an error. A near miss of a heating key is an error too. Other unknown keys pass, because Home
+// Assistant and add-ons put keys of their own on a card.
 const LAMP_HEATING_SYSTEMS = ['thermostat', 'zones', 'rooms'];
-const LAMP_HEATING_KEYS = ['system', 'thermostat', 'hot_water', 'zones', 'rooms', 'modes'];
+const LAMP_HEATING_KEYS = ['system', 'thermostat', 'hot_water', 'zones', 'rooms', 'modes', 'air'];
 const LAMP_HEATING_MODE_DOMAINS = ['climate', 'select', 'input_select'];
 
 // True when one edit turns `a` into `b`: a letter more, less or changed, or two letters swapped.
@@ -32,6 +33,7 @@ function lampHasKey(config, key) {
 // The heating config of a house card, or an Error that names the key and says what to do.
 //   zones   the zones or the rooms, as { entity, name }
 //   noun    what the words call them: 'zones' or 'rooms'
+//   air     the air conditioners, as { entity, name, zone } (lampAcConfig)
 function lampHeatingConfig(config) {
   const c = config || {};
   const fail = function (text) { throw new Error(text); };
@@ -68,21 +70,30 @@ function lampHeatingConfig(config) {
   if (lampHasKey(c, 'modes') && (typeof c.modes !== 'string' || LAMP_HEATING_MODE_DOMAINS.indexOf(c.modes.split('.')[0]) < 0)) {
     fail('`modes` takes one entity: a climate, a select or an input_select.');
   }
+  const air = lampAcConfig(c.air), listed = list.map(function (z) { return z.entity; }).concat(c.thermostat || []);
+  air.forEach(function (x) {
+    if (listed.indexOf(x.entity) >= 0) fail('`' + x.entity + '` is in `air` and in the heating. Put it in one of them.');
+  });
   return {
     system: system,
     thermostat: system === 'thermostat' ? c.thermostat : null,
     hot_water: c.hot_water || null,
     zones: list,
     modes: c.modes || null,
+    air: air,
     noun: key
   };
 }
 
-// A room card: `climate` is the room's own heating and `zone` the zone it is in. One entity cannot be both.
+// A room card: `climate` is the room's own heating, `zone` the zone it is in, and `air` its air conditioner.
+// One entity has one of these places.
 function lampHeatingRoomCheck(config) {
   const own = lampIdList(config && config.climate);
   const both = lampIdList(config && config.zone).filter(function (id) { return own.indexOf(id) >= 0; })[0];
   if (both) throw new Error('`' + both + '` is in both `climate` and `zone`. Put it in one of them.');
+  lampAcConfig(config && config.air, true).forEach(function (x) {
+    if (own.concat(lampIdList(config.zone)).indexOf(x.entity) >= 0) throw new Error('`' + x.entity + '` is in `air` and in the room\'s heating. Put it in one of them.');
+  });
 }
 
 // ---- The modes (revisions 12 and 13) ----
