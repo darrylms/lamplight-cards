@@ -2692,7 +2692,7 @@ function lampAirState(records, clash, nameOf) {
   if (st.state !== 'idle') return st;
   const on = units.filter(function (u) { return u.ok && u.mode !== 'off'; });
   const silent = on.filter(function (u) { return u.action === null || lampAcSay(u).mark; });
-  if (silent.length) st.word = on.length === 1 ? nameOf(on[0].id) + ' · ' + lampAcSay(on[0]).word : on.length + ' rooms on';
+  if (silent.length) st.word = on.length === 1 ? nameOf(on[0].id) + ' on ' + (LAMP_AC_MODES[on[0].mode] || lampAcWord(on[0].mode)) : on.length + ' rooms on';
   return st;
 }
 
