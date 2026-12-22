@@ -16,14 +16,15 @@
 const LAMP_AC_WAIT_MS = 5000;
 
 class LampAcControls {
-  // o: { title, delay, shared, send(call), changed() }. `changed` runs when a control has a new value to show.
+  // o: { title, box, delay, shared, send(call), changed() }. `box` is a box that is there already (lampRowBoxMake).
+  // `changed` runs when a control has a new value to show.
   constructor(o) {
     this._o = o;
     this._wants = {};
     this._row = null;   // the row that is open: 'swing' or 'preset'
     const self = this;
     this.power = lampPowerMake('Power', function (on) { self._want('power', on, [lampAcPowerCall(self._unit, on)]); });
-    this.box = lampBoxMake(o.title, function () { self.size(); });
+    this.box = o.box || lampBoxMake(o.title, function () { self.size(); });
     this.off_modes = document.createElement('div');
     this.off_modes.style.marginTop = '4px';
     this._tracks = [];
@@ -162,7 +163,7 @@ class LampAcControls {
     if (key !== this._key) { this._key = key; this._build(unit, modes); }
     this.power.setAttribute('aria-checked', String(!!this._shown('power')));
     this.power.style.display = unit.ok && lampAcPowerCall(unit, !on) ? '' : 'none';
-    this.box.el.style.display = (on || (shared && unit.ok)) && this.has_box ? '' : 'none';
+    this.box.show((on || (shared && unit.ok)) && this.has_box);
     this.off_modes.style.display = unit.ok && !on ? '' : 'none';
     this.box.say(on ? unit.quiet : '');
     this._tracks.forEach(function (t) {

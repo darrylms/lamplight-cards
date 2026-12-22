@@ -494,20 +494,12 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-sleep{display:flex;gap:9px;align-items:center;font-size:var(--lamplight-t-body);line-height:1.35;color:var(--lamplight-ink-soft);margin:12px 2px 0}' +
   '.cd-sleep svg{flex:none}' +
   '.cd-sleep b{font-weight:500;color:var(--lamplight-ink-strong)}' +
-  '.cd-look{position:relative;border-radius:14px;background:rgba(255,255,255,.04);padding:13px 15px 14px 18px;margin:0 2px 8px}' +
-  '.cd-look::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 2px 2px 0;background:var(--k)}' +
-  '.cd-look b{display:block;font-size:var(--lamplight-t-name);font-weight:500;color:var(--lamplight-ink-strong);margin-bottom:3px}' +
-  '.cd-look span{display:block;font-size:var(--lamplight-t-body);line-height:1.45;color:var(--lamplight-ink-mid)}' +
+  lampLookCss() +
   '.cd-heat{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 2px}' +
   '.cd-heat-st{min-width:0;line-height:1.25}' +
   '.cd-heat-st b{display:flex;align-items:flex-start;font-size:var(--lamplight-t-name);font-weight:500}' +
   '.cd-heat-st>span,.cd-heat-st .cd-zone{display:block;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet)}' +
-  '.cd-step{display:flex;align-items:center;gap:6px;flex:none;user-select:none;-webkit-user-select:none}' +
-  '.cd-btn{width:44px;height:44px;border-radius:50%;' +
-    'color:var(--lamplight-ink-strong);font:300 24px/1 var(--primary-font-family, Roboto, sans-serif);display:flex;align-items:center;' +
-    'justify-content:center;cursor:pointer;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
-  lampStepRingCss('.cd-btn') +
-  '.cd-btn[disabled]{opacity:.35;cursor:default}' +
+  lampBoxStepCss() +
   '.cd-val{min-width:66px;text-align:center;font-size:var(--lamplight-t-title);font-weight:300;letter-spacing:-.02em;line-height:1;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums}' +
   '.cd-val i{font-style:normal;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft);vertical-align:top;margin-left:1px}' +
   // Two targets (phase 14 step B): "Heat" and "Cool" between − and + (18b-range.js).

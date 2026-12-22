@@ -12,6 +12,12 @@
 //   hot water     only with a `hot_water` entity. Its own modes as buttons; "Tank 52°" only when
 //                 it reports a current temperature
 //   house modes   only with a `modes` entity (kinds 2 and 3), above the rows
+//   settings      with `air:`, the mode, the hot water and the tank are in a box that is closed at first, to leave
+//                 room for the units (H1, 19c-settings-box.js)
+//   notes         a clash of one outdoor unit, and a unit that works against the heating of its room for 10
+//                 minutes: one note names all the rooms (V1)
+//   air           one row for each air conditioner, of `air:` or in `rooms:`. A tap on its name opens its settings in
+//                 the row, one at a time (U1, 19d-air-controls.js). All the boxes close with the pop-up
 //   zones         one row for each zone or room, when the config gives them: the name, the reading and
 //                 a stepper that sets its target (phase 14 step A4)
 //
@@ -62,10 +68,12 @@
 // A soft halo lies on both sides of the stroke in every state: two blurred copies of the fill, a close
 // one and a wide one, so that the light falls away with no edge.
 //
-// Configuration: the same `system`, `thermostat`, `hot_water`, `zones`, `rooms` and `modes` as
+// Configuration: the same `system`, `thermostat`, `hot_water`, `zones`, `rooms`, `modes`, `air` and `outdoor` as
 // lamplight-thermostat (05-heating.js), and
 //   climate         a room's zone or valves (one entity or a list), in place of `thermostat`
 //   temperature     with `climate`: the room sensor, for the dot on the track
+//   settings_title  the name of the box, with `air:`. Default "Heating settings", or "Thermostat settings" when the
+//                   thermostat can also cool
 //   heating_color, cooling_color, idle_color, send_delay_ms,
 //   dial_heating_colors, dial_idle_colors                     see 01-defaults.js
 
@@ -111,6 +119,14 @@ const LAMP_TSD_CSS = '<style>' +
   // The rows of a room in two zones: two lines of text, and text wraps.
   '.td[data-room] .td-zr{height:auto;min-height:58px;padding:5px 2px;grid-template-columns:minmax(0,1fr) auto auto}' +
   '.td[data-room] .td-zr .nm{white-space:normal;overflow:visible;line-height:1.3}' +
+  // An air conditioner in a house (U1): the name opens its settings. Text wraps, and the row grows.
+  '.td-zr[data-air]{height:auto;min-height:58px;padding:5px 2px;grid-template-columns:minmax(0,1fr) auto auto}' +
+  '.td-zr[data-air] .nm{white-space:normal;overflow:visible;line-height:1.3}' +
+  '.td-nb{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin:0;padding:0;border:0;background:none;font:inherit;line-height:1.3;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}' +
+  '.td-nb svg{flex:none;color:var(--lamplight-ink-quiet)}' +
+  '.td-nb:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:3px;border-radius:4px}' +
+  // The settings of the heating in their box (H1).
+  '.sb-b .td-lbl{padding:4px 2px 8px}.sb-b .sb-t+.td-lbl{padding-top:18px}.sb-b [data-rest]{padding-bottom:12px}.sb-b .td-tank{margin-top:14px;padding:0;margin-bottom:-12px}' +
   // The fan speed in the place of the target: a word, that may wrap.
   '.td-zv.td-zw{max-width:92px;font-size:var(--lamplight-t-body);font-weight:400;line-height:1.2;white-space:normal;overflow-wrap:break-word}' +
   '.td-zst{display:flex;align-items:flex-start;margin-top:1px;font-size:var(--lamplight-t-state);line-height:1.35;color:var(--lamplight-ink-quiet)}' +
@@ -181,8 +197,15 @@ class LampThermostatDetail extends HTMLElement {
       thermostat: heating ? heating.thermostat : null,
       hot_water: config.hot_water || null,
       zones: this._zoneCfg.map(function (z) { return z.entity; }),
-      noun: heating ? heating.noun : 'zones'
+      noun: heating ? heating.noun : 'zones',
+      entries: this._zoneCfg,
+      air: heating ? heating.air : [],
+      outdoor: heating ? heating.outdoor : []
     };
+    if (this._watch) this._watch.stop();
+    this._watch = new LampAirWatch(function () { self._key = null; self._update(); });
+    this._acs = {};             // the controls of each air conditioner, by entity ID
+    this._rows = [];
     this._moreOpen = {};        // each button group that More has opened, by name
     this._colours = {
       heating: lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep'),
@@ -199,13 +222,13 @@ class LampThermostatDetail extends HTMLElement {
       idle: rgbList('dial_idle_colors'),
       cooling: [cool, cool.map(function (v) { return Math.round(v + (255 - v) * 0.4); })]
     };
+    const self = this;
     this._delay = lampOpt('thermostat', config, 'send_delay_ms');
     this._pending = null;       // { v, sent, at } while a new target waits or is on its way
     this._zp = {};              // the same for each zone's stepper, by entity ID
     this._zt = {};              // each zone's send timer
     this._zrows = {};           // each zone's row, kept between redraws so that its light can fade
     this._wp = null;            // the tank's new target while it waits or is on its way
-    const self = this;
     // The dial's two targets (step B): the selected figure and the values that wait.
     this._rc = new LampRangeCtl({ delay: this._delay, dev: function () { return self._t; }, paint: function () { self._drawDial(); },
       send: function (lo, hi) {
@@ -230,6 +253,9 @@ class LampThermostatDetail extends HTMLElement {
     this._rc.flush();
     Object.keys(this._zrows).forEach(function (id) { if (self._zrows[id].rc) self._zrows[id].rc.flush(); });
     if (this._wt) { clearTimeout(this._wt); this._wt = null; this._wSend(); }
+    const acs = this._acs;
+    Object.keys(acs).forEach(function (id) { acs[id].flush(); });
+    this._watch.stop();
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
   }
 
@@ -237,13 +263,20 @@ class LampThermostatDetail extends HTMLElement {
     // The sheet opens hidden, with no width: draw the light again when it has one.
     if (this._ro || !this._dial || typeof ResizeObserver !== 'function') return;
     const self = this;
-    this._ro = new ResizeObserver(function () { requestAnimationFrame(function () { self._layoutModes(false); self._paintLights(); }); });
+    if (this._hass) { this._key = null; this._update(); }   // the watch starts again
+    this._ro = new ResizeObserver(function () {
+      // No width: the pop-up closed. It keeps its cards, so the boxes are closed here.
+      if (!self._body.clientWidth) { self._closeBoxes(); return; }
+      requestAnimationFrame(function () { self._layoutModes(false); self._sizeBoxes(); self._paintLights(); });
+    });
     this._ro.observe(this._dial);
     this._ro.observe(this._zonesEl);
     this._ro.observe(this._rest);
+    this._ro.observe(this._body);
   }
 
   _render() {
+    const self = this;
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = '';
@@ -283,17 +316,30 @@ class LampThermostatDetail extends HTMLElement {
         "<div class='td-btns'><button class='td-btn' data-step='-1' aria-label='Lower'>−</button>" +
           "<button class='td-btn' data-step='1' aria-label='Raise'>+</button></div>" +
       '</div></div>' +
-      "<div data-rest></div><div data-zones></div>";
+      "<div data-rest></div><div data-notes></div><div data-zones></div>";
     card.appendChild(body);
     this.shadowRoot.innerHTML = LAMP_TSD_CSS;
+    const units = this._houseCfg.air.length > 0, rooms = this._houseCfg.noun === 'rooms';
+    if (units || rooms) this.shadowRoot.innerHTML += '<style>' + lampLookCss() + lampBoxStepCss() + lampBoxCss() + '</style>';
     this.shadowRoot.appendChild(card);
     this._dial = body.querySelector('.td-dial');
     this._rest = body.querySelector('[data-rest]');
     this._zonesEl = body.querySelector('[data-zones]');
     this._ctlEl = body.querySelector('.td-ctl');
+    this._noteEl = body.querySelector('[data-notes]');
+    this._noteKey = '';
+    this._body = body;
     this._zrows = {};
+    this._lists = null;
+    this._box = null;
+    if (units) {
+      // One panel for both systems (H1): the heating's settings go into a box, to leave room for the units.
+      const box = this._box = lampBoxMake('', function () { self._sizeBoxes(); });
+      this._rest.before(box.el);
+      box.body.appendChild(this._rest);
+      this._boxKey = null;
+    }
     this._tank = null;
-    const self = this;
     this._lrEl = body.querySelector('[data-range]');
     lampRangeBuild(this._lrEl, true, ['Heat to', 'Cool to'], { lo: this._colours.heating, hi: this._colours.cooling },
       function (end) { if (self._live()) self._rc.pick(end); });
@@ -514,19 +560,21 @@ class LampThermostatDetail extends HTMLElement {
     if (this._wp && this._wp.sent && this._w && this._w.target === this._wp.v) this._wp = null;
     const zp = this._zp;
     const zt = this._zt;
-    house.zones.forEach(function (z) {
+    this._rows = this.systems ? house.zones : this._rowsOf(house);
+    this._paintNotes(house);
+    this._rows.forEach(function (z) {
       if (zp[z.id] && zp[z.id].sent && z.target === zp[z.id].v) delete zp[z.id];
       // A target of one kind does not wait for a mode that uses another kind.
       if (zp[z.id] && zp[z.id].use !== z.use) { clearTimeout(zt[z.id]); zt[z.id] = null; delete zp[z.id]; }
     });
     const t = this._t, w = this._w;
     const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
-      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], house.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct]; }),
+      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash]; }),
       this._modes && [this._modes.ok, this._modes.current, this._modes.options]]);
     if (key === this._key) return;
     this._key = key;
     this._drawDial();
-    this._rest.innerHTML = this._html();
+    if (this._box) this._paintBox(); else this._rest.innerHTML = this._html();
     this._paintTank();
     this._layoutModes(false);
     this._paintZones();
@@ -616,39 +664,24 @@ class LampThermostatDetail extends HTMLElement {
 
   // ---- the zones: a stepper for each zone (A4) ---------------------------------
 
-  // A zone's row is made once and kept, so that its light can fade in and out. The rows follow the
-  // house's zone list.
+  // A row is made once and kept, so that its light can fade in and out. The rows follow the config: the zones or
+  // the rooms, then the air conditioners of `air:`.
   _paintZones() {
-    const el = this._zonesEl;
-    if (!el) return;
-    const zones = this._roomCfg ? [] : this._house.zones, self = this, hass = this._hass;
-    if (!zones.length) { if (el.firstChild) { el.textContent = ''; this._zrows = {}; } return; }
-    if (!this._zlabel) {
-      this._zlabel = document.createElement('div');
-      this._zlabel.className = 'td-lbl';
-      this._zrowsEl = document.createElement('div');
-      this._zq = document.createElement('div');
-      this._zq.className = 'td-zq';
-      this._zq.textContent = this._roomZones ? 'Each change is for the whole zone.' : 'Each zone heats when the house thermostat calls.';
-      if (this._roomZones) { this._zlabel.style.display = 'none'; this._zq.style.paddingTop = '6px'; }
-      el.appendChild(this._zlabel); el.appendChild(this._zrowsEl); el.appendChild(this._zq);
-    }
-    this._zlabel.textContent = this._houseCfg.noun === 'rooms' ? 'Rooms' : 'Zones';
+    if (!this._zonesEl) return;
+    const zones = this._roomCfg ? [] : this._rows, self = this, hass = this._hass;
+    const lists = { zones: this._list('zones'), air: this._list('air') };
+    lists.zones.el.style.display = zones.some(function (z) { return z.list !== 'air'; }) ? '' : 'none';
+    lists.air.el.style.display = zones.some(function (z) { return z.list === 'air'; }) ? '' : 'none';
+    lists.zones.label.textContent = this._houseCfg.noun === 'rooms' ? 'Rooms' : 'Zones';
     // The quiet line says how a zone works under a house thermostat (kind 1).
-    this._zq.style.display = !this.systems && (this._house.thermostat || this._roomZones) ? '' : 'none';
+    lists.zones.quiet.style.display = !this.systems && (this._house.thermostat || this._roomZones) ? '' : 'none';
     const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
-    zones.forEach(function (z, i) {
-      let r = self._zrows[z.id];
-      if (!r) {
-        const row = document.createElement('div');
-        row.className = 'td-zr';
-        row.innerHTML = "<div class='nm'></div><div class='rd'></div><div class='zs'><button class='td-zb' data-n='-1' aria-label='Lower'>−</button>" +
-          "<div class='td-zv'></div><button class='td-zb' data-n='1' aria-label='Raise'>+</button></div>";
-        r = self._zrows[z.id] = { row: row, nm: row.querySelector('.nm'), rd: row.querySelector('.rd'), zv: row.querySelector('.td-zv'), zs: row.querySelector('.zs'),
-          btns: row.querySelectorAll('.td-zb') };
-        self._wireZone(r, z.id);
-      }
-      if (self._zrowsEl.children[i] !== r.row) self._zrowsEl.insertBefore(r.row, self._zrowsEl.children[i] || null);
+    const at = { zones: 0, air: 0 };
+    zones.forEach(function (z) {
+      const r = self._rowOf(z.id), name0 = z.list === 'air' ? 'air' : 'zones', host = lists[name0].rows, i = at[name0]++;
+      const el = z.air ? self._acs[z.id].box.el : r.row;
+      if (host.children[i] !== el) host.insertBefore(el, host.children[i] || null);
+      r.row.toggleAttribute('data-air', !!z.air);
       const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
       const range = z.ok && z.mode !== 'off' && z.kind === 'range';
       const live = z.ok && z.mode !== 'off' && (z.kind === 'single' || range || !!z.fan), st = lampZoneState(z);
@@ -657,6 +690,7 @@ class LampThermostatDetail extends HTMLElement {
       const reading = isNaN(z.current) ? '—' : fmt(z.current) + '°';
       r.row.toggleAttribute('data-range', range);
       if (self._roomZones) self._paintRoomZone(r, z, c, st);
+      else if (z.air) self._paintAirName(r, z, st, reading);
       else if (range) r.nm.innerHTML = "<span lang='en'>" + lampEsc(name) + "</span><div class='td-zrd'>" + reading + '</div>';   // the reading under the name
       else r.nm.textContent = name;
       r.nm.style.color = tint ? 'rgba(255,255,255,.95)' : '';
@@ -687,11 +721,14 @@ class LampThermostatDetail extends HTMLElement {
       if (r.lr) r.lr.style.display = range ? '' : 'none';
       r.btns.forEach(function (b) { b.disabled = z.fan ? !(b.dataset.n === '1' ? z.fan.up : z.fan.down) : !live; });
       // A system with nothing to set has no stepper (d-202). It keeps its place: the row's line is drawn from it.
-      r.zs.style.visibility = self.systems && !live ? 'hidden' : '';
+      r.zs.style.visibility = !live && (self.systems || (z.air && z.ok && z.mode !== 'off')) ? 'hidden' : '';
       r.tint = tint;
     });
     Object.keys(this._zrows).forEach(function (id) {
-      if (!zones.some(function (z) { return z.id === id; })) { self._zrows[id].row.remove(); delete self._zrows[id]; }
+      if (zones.some(function (z) { return z.id === id; })) return;
+      if (self._acs[id]) { self._acs[id].box.el.remove(); delete self._acs[id]; }
+      self._zrows[id].row.remove();
+      delete self._zrows[id];
     });
     this._paintLights();
   }
@@ -737,8 +774,193 @@ class LampThermostatDetail extends HTMLElement {
     }
   }
 
+  // The row of an entity, made once.
+  _rowOf(id) {
+    if (this._zrows[id]) return this._zrows[id];
+    const row = document.createElement('div');
+    row.className = 'td-zr';
+    row.innerHTML = "<div class='nm'></div><div class='rd'></div><div class='zs'><button class='td-zb' data-n='-1' aria-label='Lower'>−</button>" +
+      "<div class='td-zv'></div><button class='td-zb' data-n='1' aria-label='Raise'>+</button></div>";
+    const r = this._zrows[id] = { row: row, nm: row.querySelector('.nm'), rd: row.querySelector('.rd'), zv: row.querySelector('.td-zv'), zs: row.querySelector('.zs'),
+      btns: row.querySelectorAll('.td-zb') };
+    this._wireZone(r, id);
+    return r;
+  }
+
+  // One list of rows: { el, label, rows, quiet }.
+  _list(name) {
+    if (!this._lists) this._lists = {};
+    if (this._lists[name]) return this._lists[name];
+    const l = this._lists[name] = { el: document.createElement('div'), label: document.createElement('div'), rows: document.createElement('div'), quiet: document.createElement('div') };
+    l.label.className = 'td-lbl';
+    l.label.textContent = 'Air conditioning';
+    l.quiet.className = 'td-zq';
+    l.el.appendChild(l.label); l.el.appendChild(l.rows);
+    if (name === 'zones') {
+      l.quiet.textContent = this._roomZones ? 'Each change is for the whole zone.' : 'Each zone heats when the house thermostat calls.';
+      if (this._roomZones) { l.label.style.display = 'none'; l.quiet.style.paddingTop = '6px'; }
+      l.el.appendChild(l.quiet);
+    }
+    this._zonesEl.appendChild(l.el);
+    return l;
+  }
+
+  // ---- the air conditioners (U1) ------------------------------------------------
+
+  // The controls of one unit, made once. Its row is the head of the box that holds them.
+  _airOf(id, row) {
+    const self = this;
+    if (this._acs[id]) return this._acs[id];
+    const box = lampRowBoxMake(row, function (open) {
+      if (!open) return;
+      self._acs[id].size();
+      Object.keys(self._acs).forEach(function (k) { if (k !== id) self._acs[k].reset(); });   // one is open at a time
+    });
+    return this._acs[id] = new LampAcControls({ box: box, delay: this._delay, shared: true, send: function (c) { self._calls([c]); },
+      changed: function () { self._key = null; self._update(); } });
+  }
+
+  // The name of an entity of the card. With `zone`, only of a zone in the card: else null.
+  _nameOf(id, zone) {
+    const c = (zone ? this._zoneCfg : this._zoneCfg.concat(this._houseCfg.air)).filter(function (x) { return x.entity === id; })[0];
+    if (zone && !c) return null;
+    return lampEntityName(this._hass, id, c && c.name, [{ type: 'area' }]) || lampEntityName(this._hass, id, c && c.name);
+  }
+
+  // The rows to draw. A room that is an air conditioner, and each unit of `air:`, has the record of
+  // lampTwoAirRow: its controls get the state first, because a fan speed that waits is theirs.
+  _rowsOf(house) {
+    const self = this;
+    const air = function (r, list) {
+      const u = r.unit, row = self._rowOf(r.id), ac = self._airOf(r.id, row.row);
+      ac.paint(u);
+      const fan = u.ok && u.mode === 'fan_only' && u.fan && u.fan.list.length > 1 ? Object.assign(ac.fanNow(), { nudge: function (n) { ac.fanStep(n); } }) : null;
+      const h = u.humidity, o = self._config;
+      const drop = isNaN(h) ? undefined : lampClimateHumidityRgb(h, lampOpt('climate', o, 'humidity_range'), o.humidity_colors || LAMP_CLIMATE_HUMIDITY_COLORS);
+      return Object.assign(lampTwoAirRow(u, self._nameOf(r.id), drop, fan), { list: list, air: true, clash: lampAirClashes(house.clash, r.id) });
+    };
+    return house.zones.map(function (z) {
+      const r = house.room_air.filter(function (x) { return x.id === z.id; })[0];
+      return r ? air(r, 'zones') : z;
+    }).concat(house.air.map(function (r) { return air(r, 'air'); }));
+  }
+
+  // The name of a unit's row, which opens its settings. Under it stands what the light does not say: a mode with
+  // no report, Dry and Fan only. In a clash each row of the outdoor unit says it.
+  _paintAirName(r, z, st, reading) {
+    const box = this._acs[z.id].box, range = r.row.hasAttribute('data-range');
+    const say = z.mode !== 'off' && (z.clash || !z.ok || (st !== 'heating' && st !== 'cooling')) ? z.say : null;
+    const key = JSON.stringify([z.name, say, box.can, range && reading]);
+    if (r.key === key) return;
+    r.key = key;
+    const ink = say && this._colours[say.mark] ? 'color:rgb(' + this._colours[say.mark] + ')' : '';
+    const open = box.el.hasAttribute('data-open');
+    r.nm.innerHTML = (box.can ? '<button type="button" class="td-nb" aria-expanded="' + open + '">' + lampEsc(z.name) + lampBoxChevron(12) + '</button>' : lampEsc(z.name)) +
+      (range ? "<div class='td-zrd'>" + reading + '</div>' : '') +
+      (say ? '<div class="td-zst">' + (say.mark ? lampHeatLine([say.mark], 14, [{ text: say.word, css: ink }], null, say.rgb) : lampEsc(say.word)) + '</div>' : '');
+    const name = z.name;
+    r.btns.forEach(function (b) { b.setAttribute('aria-label', (b.dataset.n < 0 ? 'Lower ' : 'Raise ') + name); });
+  }
+
+  // The notes: a clash of one outdoor unit, and a unit that works against the heating (V1). They stand above the
+  // lists, so that they are in view when the sheet opens.
+  _paintNotes(house) {
+    const units = house.air.concat(house.room_air), self = this;
+    const kinds = this._watch.look(this._hass, units);
+    const notes = lampAirNotes(units, house.clash, kinds, function (id, zone) { return self._nameOf(id, zone); });
+    const key = JSON.stringify(notes);
+    if (key === this._noteKey) return;
+    this._noteKey = key;
+    this._noteEl.innerHTML = notes.map(function (n) {
+      return '<div class="cd-look" role="status" style="--k:rgb(' + n.rgb + ');margin:16px 2px 0"><b>' + lampEsc(n.head) + '</b><span>' + lampEsc(n.text) + '</span></div>';
+    }).join('');
+  }
+
+  // ---- the heating's settings in a box (H1) --------------------------------------
+
+  // The choices of the box: [{ kind, label, options, value, ok }].
+  _choices() {
+    const t = this._t, w = this._w, hm = this._modes, out = [];
+    if (hm && hm.options.length) {
+      out.push({ kind: 'house', label: 'Mode', value: hm.current, ok: hm.ok, options: hm.options.map(function (m) { return { value: m, word: lampModeInfo(m).word }; }) });
+    }
+    if (t) {
+      const boost = t.presets.indexOf('boost') >= 0;
+      out.push({ kind: 'mode', label: 'Mode', value: boost && t.preset === 'boost' ? 'boost' : t.mode, ok: t.ok,
+        options: lampThermostatModes(t).map(function (m) { return { value: m, word: lampThermostatModeWord(t, m) }; }).concat(boost ? [{ value: 'boost', word: 'Boost' }] : []) });
+    }
+    if (w) {
+      out.push({ kind: 'water', label: 'Hot water', value: w.mode, ok: w.ok, word: w.ok ? lampHouseWord(LAMP_HOUSE_WATER_WORDS, w.mode) : 'Not answering',
+        options: w.modes.length && w.features.operation ? w.modes.map(function (m) { return { value: m, word: lampHouseWord(LAMP_HOUSE_WATER_WORDS, m) }; }) : [] });
+    }
+    return out;
+  }
+
+  // What the closed box says under its name: a mode off the schedule, and the hot water.
+  _quiet() {
+    const t = this._t, w = this._w, m = this._modes ? lampModeInfo(this._modes.current) : null, out = [];
+    if (t && t.ok && t.mode !== 'off') {
+      if (t.preset && t.preset !== 'none') out.push(lampModeInfo(t.preset).word);
+      else if (t.modes.indexOf('auto') >= 0 && t.mode !== 'auto') out.push('Schedule off');
+    }
+    if (m && this._modes.ok && !m.schedule) out.push(m.word);
+    if (w && w.ok) {
+      if (w.mode === 'off') out.push('hot water off'); else if (!isNaN(w.current)) out.push('hot water ' + Math.round(w.current) + '°');
+    }
+    return lampAirFirst(out.join(' · '));
+  }
+
+  _paintBox() {
+    const self = this, box = this._box, list = this._choices(), t = this._t;
+    box.show(list.length > 0);
+    box.name(this._config.settings_title || (lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings'));
+    box.say(this._quiet());
+    const key = JSON.stringify(list.map(function (c) { return [c.kind, c.options]; }));
+    if (key !== this._boxKey) {
+      this._boxKey = key;
+      this._rest.textContent = '';
+      this._tracks = list.map(function (c) {
+        const l = document.createElement('div');
+        l.className = 'td-lbl td-hw';
+        l.innerHTML = lampEsc(c.label) + '<span></span>';
+        self._rest.appendChild(l);
+        if (!c.options.length) return { say: l.querySelector('span') };
+        const track = lampTrackMake(c.options, c.label, function (v) { self._press(v === 'boost' && c.kind === 'mode' ? 'boost' : c.kind, v); });
+        self._rest.appendChild(track);
+        return { track: track, say: l.querySelector('span') };
+      });
+    }
+    const w = this._w, tank = w && !isNaN(w.current) && !this._tankOn() ? 'Tank ' + Math.round(w.current) + '°' : '';
+    list.forEach(function (c, i) {
+      const e = self._tracks[i];
+      e.say.textContent = c.kind !== 'water' ? '' : e.track ? tank : c.word + (tank ? ' · ' + tank : '');
+      if (!e.track) return;
+      lampTrackSet(e.track, c.value);
+      e.track.style.opacity = c.ok ? '' : '.4';
+      e.track.style.pointerEvents = c.ok ? '' : 'none';
+    });
+    if (this._tank && !this._tankOn()) this._tank.row.remove();
+    this._sizeBoxes();
+  }
+
+  _sizeBoxes() {
+    const acs = this._acs;
+    if (this._box) {
+      this._box.size();
+      (this._tracks || []).forEach(function (e) { if (e.track) lampModeLayout(e.track, !!e.track._open); });
+    }
+    Object.keys(acs).forEach(function (id) { acs[id].size(); });
+  }
+
+  // The pop-up closed: every box is closed the next time (the household, 22 December 2026).
+  _closeBoxes() {
+    const acs = this._acs;
+    if (this._box) this._box.toggle(false);
+    Object.keys(acs).forEach(function (id) { acs[id].reset(); });
+  }
+
   _zone(id) {
-    return this._house && this._house.zones.filter(function (z) { return z.id === id; })[0] || null;
+    return this._rows && this._rows.filter(function (z) { return z.id === id; })[0] || null;
   }
 
   _wireZone(r, id) {

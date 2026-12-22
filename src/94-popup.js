@@ -562,7 +562,8 @@ class LampPopup extends HTMLElement {
       const list = (c.system === 'rooms' ? c.rooms : c.zones) || [];
       const zc = (Array.isArray(list) ? list : [list]).map((z) => typeof z === 'string' ? { entity: z } : z);
       const zones = zc.map((z) => z && z.entity).filter(Boolean);
-      const house = lampHeatingHouse(hass, { thermostat: c.thermostat, zones: zones, noun: c.system === 'rooms' ? 'rooms' : 'zones' });
+      const house = lampHeatingHouse(hass, { thermostat: c.thermostat, zones: zones, noun: c.system === 'rooms' ? 'rooms' : 'zones',
+        entries: zc.filter((z) => z && z.entity), outdoor: lampOutdoorList(c.outdoor) });
       const nameOf = (id) => { const x = zc.filter((q) => q && q.entity === id)[0] || {};
         return lampEntityName(hass, id, x.name, [{ type: 'area' }]) || lampEntityName(hass, id, x.name); };
       const st = lampHouseState(house, nameOf), state = st.state, plate = lampHousePlate(st);
@@ -571,7 +572,7 @@ class LampPopup extends HTMLElement {
       const acc = lampTemper(lampHouseColour(state, cols), LAMP_HERO_CHROMA);
       // The line under the title: with no house thermostat, which zone heats or cools (Picture 3's names).
       // The dial says it when there is a thermostat. Nothing while the zones rest.
-      const line = !house.thermostat && lampHouseLit(state) ? lampHouseWordHtml(st, cols) : '';
+      const line = !house.thermostat && (lampHouseLit(state) || st.clash) ? lampHouseWordHtml(st, cols) : '';
       if (line !== this._tlShown) { this._tlShown = line; this.$tl.innerHTML = line; this.$tl.classList.toggle('on', !!line); }
       this.$tl.style.maxWidth = Math.max(0, W - LAMP_HOUSE_ROOM - 22) + 'px';
       const prev = this._houseShown;
