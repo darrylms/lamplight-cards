@@ -16,7 +16,8 @@
 const LAMP_AC_WAIT_MS = 5000;
 
 class LampAcControls {
-  // o: { title, box, delay, shared, send(call), changed() }. `box` is a box that is there already (lampRowBoxMake).
+  // o: { title, box, delay, shared, fan_row, send(call), changed() }. `box` is a box that is there already (lampRowBoxMake).
+  // `fan_row` keeps the fan speed in the box in Fan only: no other stepper has it (the sheet of a ducted unit).
   // `changed` runs when a control has a new value to show.
   constructor(o) {
     this._o = o;
@@ -127,7 +128,7 @@ class LampAcControls {
     body.appendChild(first);
     this._fan = null;
     const rows = u.mode !== 'off';
-    if (rows && u.fan && u.fan.list.length > 1 && u.mode !== 'fan_only') {
+    if (rows && u.fan && u.fan.list.length > 1 && (u.mode !== 'fan_only' || this._o.fan_row)) {
       const r = document.createElement('div');
       r.className = 'sb-r';
       r.innerHTML = '<div class="sb-l"><span>Fan speed</span><div class="cd-step"><button type="button" class="cd-btn" aria-label="Slower">−</button><div class="sb-w" aria-live="polite"></div>' +

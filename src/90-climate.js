@@ -551,6 +551,7 @@ class LampClimate extends HTMLElement {
     // A4 (design-docs/heating_a4_design.html): `zone:` names the shared zone that heats this room.
     this._zoneIds = lampIdList(config.zone);
     this._zoneNames = lampIdNames(config.zone);
+    this._units = lampDuctUnits(config.zone);
     // Phase 14 step C: `air:` names the room's air conditioner (04c-devices.js).
     this._air = lampAcConfig(config.air, true)[0] || null;
     this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0 || !!this._air;
@@ -592,7 +593,7 @@ class LampClimate extends HTMLElement {
     this._hass = hass;
     if (first) this._startDay();
     // The household's device file, when this room has an air conditioner.
-    if (!this._acFile && (this._air || this._climateIds.some(function (id) { return lampIsAc(hass, id); }))) {
+    if (!this._acFile && (this._air || Object.keys(this._units).length || this._climateIds.some(function (id) { return lampIsAc(hass, id); }))) {
       const self = this;
       this._acFile = true;
       lampAcLoad(hass, function () { self._key = null; self._update(); });
@@ -800,7 +801,8 @@ class LampClimate extends HTMLElement {
     const t = this._temperature ? this._hass.states[this._temperature] : null;
     const h = this._humidity ? this._hass.states[this._humidity] : null;
     const self = this;
-    const dev = this._climateIds.concat(this._zoneIds, this._air ? [this._air.entity] : []).map(function (id) {
+    const units = this._units;
+    const dev = this._climateIds.concat(this._zoneIds, Object.keys(units).map(function (id) { return units[id]; }), this._air ? [this._air.entity] : []).map(function (id) {
       const s = self._hass.states[id], a = (s && s.attributes) || {};
       return s ? [s.state, a.hvac_action, a.temperature, a.target_temp_low, a.target_temp_high, a.current_temperature, a.humidity].join(',') : '-';
     }).join(';');
@@ -814,7 +816,7 @@ class LampClimate extends HTMLElement {
     if (key === this._key) return;
     this._key = key;
     this._room = this._heated
-      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds, zone: this._zoneIds, air: this._air }) : null;
+      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds, zone: this._zoneIds, units: this._units, air: this._air }) : null;
     this._paintTemperature();
     this._paintComfort();
     this._paintHeat();
@@ -898,6 +900,11 @@ class LampClimate extends HTMLElement {
     }
     this._heat.style.flexWrap = '';
     this._heat.style.gap = '';
+    if (l.icon) {
+      this._heat.innerHTML = '<ha-icon icon="' + l.icon + '" aria-hidden="true" style="--mdc-icon-size:16px;flex:none;display:flex;height:1.25em;align-items:center;margin-right:6px;color:rgba(255,255,255,.62)"></ha-icon><span style="min-width:0">' + lampEsc(l.text) + '</span>';
+      this._heat.style.color = tone[l.tone];
+      return;
+    }
     if (!l.marks) { this._heat.textContent = l.text; this._heat.style.color = tone[l.tone]; return; }
     const parts = [];
     if (l.names) l.names.forEach(function (n, i) {

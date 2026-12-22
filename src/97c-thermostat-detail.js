@@ -121,7 +121,7 @@ const LAMP_TSD_CSS = '<style>' +
   '.td-nb svg{flex:none;color:var(--lamplight-ink-quiet)}' +
   '.td-nb:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:3px;border-radius:4px}' +
   // The settings of the heating in their box (H1, C2).
-  '.sb-b .td-lbl{padding:4px 2px 8px}.sb-b .sb-t+.td-lbl{padding-top:18px}.sb-b [data-rest]{padding-bottom:12px}.sb-b .td-tank{margin-top:14px;padding:0;margin-bottom:-12px}' +
+  '.sb-b .td-lbl{padding:4px 2px 8px}.sb-b .sb-t+.td-lbl{padding-top:18px}.sb-b [data-rest]:not(:empty){padding-bottom:12px}.sb-b .td-tank{margin-top:14px;padding:0;margin-bottom:-12px}' +
   // The fan speed in the place of the target: a word, that may wrap.
   '.td-zv.td-zw{max-width:92px;font-size:var(--lamplight-t-body);font-weight:400;line-height:1.2;white-space:normal;overflow-wrap:break-word}' +
   '.td-zst{display:flex;align-items:flex-start;margin-top:1px;font-size:var(--lamplight-t-state);line-height:1.35;color:var(--lamplight-ink-quiet)}' +
@@ -249,6 +249,7 @@ class LampThermostatDetail extends HTMLElement {
     if (this._wt) { clearTimeout(this._wt); this._wt = null; this._wSend(); }
     const acs = this._acs;
     Object.keys(acs).forEach(function (id) { acs[id].flush(); });
+    if (this._duct) this._duct.flush();
     this._watch.stop();
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
   }
@@ -326,6 +327,7 @@ class LampThermostatDetail extends HTMLElement {
     this._zrows = {};
     this._lists = null;
     this._box = null;
+    this._duct = null;
     if (!this._roomCfg) {
       // One panel for both systems (H1): the box is closed at first, to leave room for the units. With no units it
       // is always open and has no name (C2).
@@ -509,6 +511,12 @@ class LampThermostatDetail extends HTMLElement {
 
   _update() {
     if (!this._hass || !this._dial) return;
+    // The household's device file, when a unit is in the config.
+    if (!this._acFile && (this._houseCfg.air.length || Object.keys(lampDuctUnits(this._zoneCfg)).length)) {
+      const me = this;
+      this._acFile = true;
+      lampAcLoad(this._hass, function () { me._key = null; me._update(); });
+    }
     let house;
     if (this._roomCfg) {
       // The room dial: one record for all the room's valves, and a house record with that record as
@@ -550,11 +558,13 @@ class LampThermostatDetail extends HTMLElement {
     });
     const t = this._t, w = this._w;
     const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
-      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash]; }),
+      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash, z.closed]; }),
+      lampDuctHouse(house) && ['fan_mode', 'swing_mode', 'swing_horizontal_mode', 'preset_mode'].map(function (k) { return this._hass.states[t.id].attributes[k]; }, this),
       this._modes && [this._modes.ok, this._modes.current, this._modes.options]]);
     if (key === this._key) return;
     this._key = key;
     this._drawDial();
+    this._paintDuct();
     if (this._box) this._paintBox();
     this._paintTank();
     this._paintZones();
@@ -649,6 +659,7 @@ class LampThermostatDetail extends HTMLElement {
     lists.zones.label.textContent = this._houseCfg.noun === 'rooms' ? 'Rooms' : 'Zones';
     // The quiet line says how a zone works under a house thermostat (kind 1).
     lists.zones.quiet.style.display = !this.systems && (this._house.thermostat || this._roomZones) ? '' : 'none';
+    if (!this._roomZones) lists.zones.quiet.textContent = lampDuctHouse(this._house) ? 'Each zone follows the air conditioner.' : 'Each zone heats when the house thermostat calls.';
     const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
     const at = { zones: 0, air: 0 };
     zones.forEach(function (z) {
@@ -687,8 +698,9 @@ class LampThermostatDetail extends HTMLElement {
         r.white = lampRangeWhite(r.lr, o);
         r.chg = lampRangeChange(r.lr, o);
       } else {
-        r.zv.classList.toggle('td-zw', !!z.fan);
-        if (z.fan) r.zv.textContent = z.fan.word;
+        r.zv.classList.toggle('td-zw', !!z.fan || (!!z.closed && !self._roomZones));
+        if (z.closed && !self._roomZones) r.zv.textContent = 'Closed';
+        else if (z.fan) r.zv.textContent = z.fan.word;
         else r.zv.innerHTML = live ? (z.pct ? Math.round(p ? p.v : z.target) + '<i>%</i>' : fmt(p ? p.v : z.target) + '<i>°</i>') : z.mode === 'off' ? (self._roomZones ? '—' : 'Off') : '—';
         r.zv.style.color = sc ? lampStepTone(sc.p, 0.18) : '';
       }
@@ -771,7 +783,7 @@ class LampThermostatDetail extends HTMLElement {
     l.quiet.className = 'td-zq';
     l.el.appendChild(l.label); l.el.appendChild(l.rows);
     if (name === 'zones') {
-      l.quiet.textContent = this._roomZones ? 'Each change is for the whole zone.' : 'Each zone heats when the house thermostat calls.';
+      l.quiet.textContent = this._roomZones ? 'Each change is for the whole zone.' : '';
       if (this._roomZones) { l.label.style.display = 'none'; l.quiet.style.paddingTop = '6px'; }
       l.el.appendChild(l.quiet);
     }
@@ -815,7 +827,10 @@ class LampThermostatDetail extends HTMLElement {
     };
     return house.zones.map(function (z) {
       const r = house.room_air.filter(function (x) { return x.id === z.id; })[0];
-      return r ? air(r, 'zones') : z;
+      if (r) return air(r, 'zones');
+      // A room in two ducted zones: each row says what its zone does.
+      const s = z.unit && self._roomZones ? lampDuctSay(z) : null;
+      return s ? Object.assign({}, z, { say: { mark: s.mark, word: s.word + (s.limit ? ' · stops at ' + s.limit : '') } }) : z;
     }).concat(house.air.map(function (r) { return air(r, 'air'); }));
   }
 
@@ -858,7 +873,7 @@ class LampThermostatDetail extends HTMLElement {
     if (hm && hm.options.length) {
       out.push({ kind: 'house', label: 'Mode', value: hm.current, ok: hm.ok, options: hm.options.map(function (m) { return { value: m, word: lampModeInfo(m).word }; }) });
     }
-    if (t) {
+    if (t && !this._duct) {
       const boost = t.presets.indexOf('boost') >= 0;
       out.push({ kind: 'mode', label: 'Mode', value: boost && t.preset === 'boost' ? 'boost' : t.mode, ok: t.ok,
         options: lampThermostatModes(t).map(function (m) { return { value: m, word: lampThermostatModeWord(t, m) }; }).concat(boost ? [{ value: 'boost', word: 'Boost' }] : []) });
@@ -884,9 +899,23 @@ class LampThermostatDetail extends HTMLElement {
     return lampAirFirst(out.join(' · '));
   }
 
+  // The unit of a ducted home has a fan, swing and presets of its own, so it has the controls of an air conditioner.
+  _paintDuct() {
+    const on = lampDuctHouse(this._house), self = this;
+    if (!on || !this._box) { if (this._duct) { this._duct.box.el.remove(); this._duct = null; } return; }
+    if (!this._duct) {
+      const el = document.createElement('div'), none = function () {};
+      el.innerHTML = '<div class="td-lbl">Mode</div><div></div>';
+      this._rest.before(el);
+      this._duct = new LampAcControls({ box: { el: el, body: el.lastChild, say: none, name: none, show: none, toggle: none, size: none }, delay: this._delay,
+        shared: true, fan_row: true, send: function (c) { self._calls([c]); }, changed: function () { self._key = null; self._update(); } });
+    }
+    this._duct.paint(lampAcUnit(this._hass, this._t.id));
+  }
+
   _paintBox() {
     const self = this, box = this._box, list = this._choices(), t = this._t;
-    box.show(list.length > 0);
+    box.show(list.length > 0 || !!this._duct);
     box.name(this._config.settings_title || (lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings'));
     box.say(this._quiet());
     const key = JSON.stringify(list.map(function (c) { return [c.kind, c.options]; }));
@@ -925,6 +954,7 @@ class LampThermostatDetail extends HTMLElement {
 
   _sizeBoxes() {
     const acs = this._acs;
+    if (this._duct) this._duct.size();
     if (this._box) {
       this._box.size();
       (this._tracks || []).forEach(function (e) { if (e.track) lampModeLayout(e.track, !!e.track._open); });
@@ -936,6 +966,7 @@ class LampThermostatDetail extends HTMLElement {
   _closeBoxes() {
     const acs = this._acs;
     if (this._box) this._box.toggle(false);
+    if (this._duct) this._duct.reset();
     (this._tracks || []).forEach(function (e) { if (e.track && e.track._open) { e.track._open = false; e.track._w = 0; } });
     Object.keys(acs).forEach(function (id) { acs[id].reset(); });
   }

@@ -151,6 +151,7 @@ class LampRooms extends LampShell {
         humidity: r.humidity || null,
         climate: lampIdList(r.climate),
         zone: lampIdList(r.zone),
+        units: lampDuctUnits(r.zone),
         air: r.air || null,
         tap: r.tap_action || null,
         ramp: r.humidity_range || ramp,
@@ -313,6 +314,12 @@ class LampRooms extends LampShell {
 
   _onHass() {
     if (!this._parts) return;
+    // The household's device file, when a unit is in the config.
+    if (!this._acFile && this._rooms.some(function (r) { return r.air || Object.keys(r.units).length; })) {
+      const me = this;
+      this._acFile = true;
+      lampAcLoad(this._hass, function () { me._sig = null; me._onHass(); });
+    }
     const sig = this._signature();
     if (sig === this._sig) return;      // nothing the card shows has moved
     this._sig = sig;

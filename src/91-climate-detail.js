@@ -541,6 +541,7 @@ class LampClimateDetail extends HTMLElement {
     this._climateIds = lampIdList(config.climate);
     this._zoneIds = lampIdList(config.zone);
     this._zoneNames = lampIdNames(config.zone);
+    this._units = lampDuctUnits(config.zone);
     this._air = lampAcConfig(config.air, true)[0] || null;
     // `air:` alone: the unit is the room's own device, for the history and the readings too.
     this._airOnly = !!this._air && !this._climateIds.length && !this._zoneIds.length;
@@ -595,7 +596,7 @@ class LampClimateDetail extends HTMLElement {
     if (this._dialEl && !this._two) this._dialEl.hass = hass;   // the two rows get it with their records
     if (first) this._startStats();
     // The household's device file, when this room has an air conditioner.
-    if (!this._acFile && (this._air || this._climateIds.some(function (id) { return lampIsAc(hass, id); }))) {
+    if (!this._acFile && (this._air || Object.keys(this._units).length || this._climateIds.some(function (id) { return lampIsAc(hass, id); }))) {
       const self = this;
       this._acFile = true;
       lampAcLoad(hass, function () { if (self._hass) { self._ioKey = null; self._update(); self._fetchDay(); } });
@@ -667,9 +668,9 @@ class LampClimateDetail extends HTMLElement {
         this._heatEl.appendChild(this._noteEl);
         this._noteKey = '';
       } else if (this._rowsMode) {
-        const c = this._config, names = this._zoneNames, rows = document.createElement('lamplight-thermostat-detail');
+        const c = this._config, names = this._zoneNames, units = this._units, rows = document.createElement('lamplight-thermostat-detail');
         rows.setConfig({ system: 'zones', room_zones: true, heating_color: c.heating_color, cooling_color: c.cooling_color, send_delay_ms: c.send_delay_ms,
-          zones: this._zoneIds.map(function (id) { return names[id] ? { entity: id, name: names[id] } : { entity: id }; }) });
+          zones: this._zoneIds.map(function (id) { return Object.assign({ entity: id }, names[id] ? { name: names[id] } : {}, units[id] ? { unit: units[id] } : {}); }) });
         this._heatEl.appendChild(rows);
         this._dialEl = rows;
       } else {
@@ -895,7 +896,7 @@ class LampClimateDetail extends HTMLElement {
   _update() {
     if (!this._hass || !this._body) return;
     const room = this._heated
-      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._airOnly ? [] : this._climateIds, zone: this._zoneIds, air: this._air }) : null;
+      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._airOnly ? [] : this._climateIds, zone: this._zoneIds, units: this._units, air: this._air }) : null;
     // The room's one device, when it is an air conditioner.
     const unit = this._unit = room && room.air && !room.two ? room.air : null;
     // A target of one kind does not wait for a mode that uses another kind.
@@ -948,6 +949,7 @@ class LampClimateDetail extends HTMLElement {
     const src = room ? room.temperature.source : null;
     const where = this._unit && (src === 'device' || src === 'air') ? '<span>measured at the air conditioner</span>'
       : src === 'device' ? '<span>measured at the radiators</span>'
+      : src === 'zone' && room.lead && room.lead.unit ? '<span>measured in the ' + lampEsc(this._zoneName(room.lead)) + ' zone</span>'
       : src === 'zone' && room.lead ? '<span>measured at the ' + lampEsc(this._zoneName(room.lead)) + ' thermostat</span>' : '';
     const avg = room && room.temperature.avg && tVal !== null ? '<em>avg</em>' : '';
     const range = lampOptTemp('climate-detail', this._config, 'comfort_range', this._hass);
@@ -1102,6 +1104,9 @@ class LampClimateDetail extends HTMLElement {
     if (!el || !room) return;
     const w3 = this._w3;
     if (this._two) { this._paintTwo(room); return; }
+    // A zone of a ducted air conditioner (4C).
+    const duct = room.source === 'zone' && room.lead && room.lead.unit ? room.lead : null;
+    if (duct) el.querySelector('.cd-eb').firstChild.textContent = 'Air conditioning';
     if (this._dialEl) return;   // the dial and the zone rows draw themselves
     const unit = this._unit;
     if (unit) this._paintAir(unit);
@@ -1119,7 +1124,7 @@ class LampClimateDetail extends HTMLElement {
     // stepper shows their mean, so the line gives the range.
     const range = word && room.target.kind === 'mixed' ? line.value + '°' : '';
     const key = [text, word, range].join('|');
-    if (unit) this._sayAir(unit, st);
+    if (unit) this._sayAir(lampAcSay(unit), st); else if (duct) this._sayAir(lampDuctSay(duct), st);
     else if (key !== this._stKey) {
       this._stKey = key;
       const ink = 'color:rgb(' + (line && line.heating ? this._heatRgb : this._coolRgb) + ')';
@@ -1129,7 +1134,7 @@ class LampClimateDetail extends HTMLElement {
         ? [{ text: range, whole: true, css: ink + ';margin-right:2px' }, { text: word, css: 'color:var(--lamplight-ink-quiet);font-weight:400' }]
         : [{ text: word, css: ink }]);
     }
-    st.style.color = w3 ? 'var(--lamplight-ink-strong)' : unit && unit.mode === 'off' ? 'var(--lamplight-ink-mid)' : 'var(--lamplight-ink-soft)';
+    st.style.color = w3 ? 'var(--lamplight-ink-strong)' : (unit || duct) && (unit || duct).mode === 'off' ? 'var(--lamplight-ink-mid)' : 'var(--lamplight-ink-soft)';
     // The one stepper (A4): figure F2 and the foot line under it while a device heats or cools. W3 shows
     // no light, because no heat comes.
     const tint = w3 || !line ? null : line.heating ? 'heat' : line.cooling ? 'cool' : null, sc = lampStepColours(tint);
@@ -1139,7 +1144,8 @@ class LampClimateDetail extends HTMLElement {
     const parts = [];
     if (unit && unit.use === 'stop' && ctl.ok) parts.push('stops cooling at ' + lampClimateTargetText(unit.target) + '°');
     if (unit && unit.use === 'humidity') parts.push('stops at ' + Math.round(unit.humidity_target) + '% humidity');
-    if (room.source === 'zone' && zone) parts.push(esc('for all of ' + this._zoneName(zone)));
+    if (duct) parts.push(esc(lampDuctSub(duct)));
+    else if (room.source === 'zone' && zone) parts.push(esc('for all of ' + this._zoneName(zone)));
     else if (n > 1) parts.push((['', '', 'two', 'three', 'four', 'five', 'six'][n] || n) + ' radiators');
     if (room.source === 'valves' && zone) {
       // Each zone is one quiet line; W3 turns the leading zone's into the reason, in ember.
@@ -1184,7 +1190,7 @@ class LampClimateDetail extends HTMLElement {
     const fn = fan ? this._ac.fanNow() : null;
     host.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = fn ? !(b.dataset.n === '1' ? fn.up : fn.down) : !live; });
     // An air conditioner in a mode with no target has no stepper (d-202).
-    host.querySelector('.cd-step').style.display = unit && !live && !fan ? 'none' : '';
+    host.querySelector('.cd-step').style.display = (unit || duct) && !live && !fan ? 'none' : '';
     lampStepFoot(host, fig, tint, foot);
     lampStepSel(host, white, LAMP_RANGE_FOOT);
     lampStepChange(host, chg && chg.fig, chg && chg.tint, LAMP_RANGE_FOOT);
@@ -1235,8 +1241,8 @@ class LampClimateDetail extends HTMLElement {
   }
 
   // The state: the mark and the word.
-  _sayAir(unit, st) {
-    const s = lampAcSay(unit), drop = s.mark === 'drying' ? this._dropRgb() : undefined;
+  _sayAir(s, st) {
+    const drop = s.mark === 'drying' ? this._dropRgb() : undefined;
     const key = JSON.stringify(['air', s, drop]);
     if (key === this._stKey) return;
     this._stKey = key;
