@@ -5,7 +5,8 @@
 //   the box      N2 One Box with K15 and L2: one quiet row, 52px, that holds what is seldom changed. A tap
 //                slides the controls down from it. The box has one shading, the same open and closed: lighter to
 //                the right, with a soft light from the top right corner. The name is 14px, white 80%. What is
-//                not as usual stands under the name (E1)
+//                not as usual stands under the name (E1). In a sheet with nothing below that needs the room, the
+//                box has no name and is always open (C2, the household, 22 December 2026)
 //   the track    T4: one ground behind a group, and the words on it. G12 Bloom with P3 pearl silver: the
 //                selected word has a light that rises from its foot. The track clips the light. It fades in 200 ms
 //   the switch   O16: a power ring on a track. On, the ring is lit and at the right; off, it is plain and at
@@ -101,6 +102,7 @@ function lampBoxCss() {
     '.sb-s>div{overflow:hidden;min-height:0}' +
     '[data-open]>.sb-s{grid-template-rows:1fr;visibility:visible}' +
     '.sb-b{padding:0 14px 2px}' +
+    '.sb-fix>.sb-b{padding-top:10px}' +
     '.sb-first{padding:2px 0 10px}' +
     '.sb-r{border-top:1px solid rgba(255,255,255,.07)}' +
     '.sb-first:empty+.sb-r{border-top:0}' +
@@ -225,10 +227,18 @@ function lampRowBoxMake(row, onToggle) {
 }
 
 // A box: { el, body, name(title), say(words), show(on), toggle(open), size() }. `body` takes the controls. Call size() when the
-// width can have changed.
+// width can have changed. With no title the box has no head and is always open (C2): nothing is below it that needs
+// the room, so there is nothing to tap.
 function lampBoxMake(title, onToggle) {
   const el = document.createElement('div');
   el.className = 'sb';
+  if (title === null) {
+    el.className += ' sb-fix';
+    el.innerHTML = '<div class="sb-b"></div>';
+    const none = function () {}, fix = { el: el, body: el.firstChild, say: none, name: none, toggle: none,
+      show: function (on) { el.style.display = on ? '' : 'none'; }, size: function () { lampBoxShade(fix, el); } };
+    return fix;
+  }
   el.innerHTML = '<button type="button" class="sb-h" aria-expanded="false">' + LAMP_BOX_GLYPH +
     '<span class="tx"><span>' + lampEsc(title) + '</span><span class="un"></span></span>' + lampBoxChevron(16) + '</button>' +
     '<div class="sb-s"><div><div class="sb-b"></div></div></div>';

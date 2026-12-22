@@ -70,7 +70,7 @@ function lampModePress(host, sel) {
 // The selected mode is always in view. The card measures the words on the device.
 const LAMP_MODE_FLOW = { pad: 12, gap: 6, min: 44 };
 
-// The CSS of a group of mode buttons (.td-seg and the like) and of its rows.
+// The CSS of a group of mode buttons (.pu-seg, or a track) and of its rows.
 function lampModeFlowCss(seg, button) {
   const F = LAMP_MODE_FLOW;
   return seg + '{display:flex;flex-direction:column;gap:' + F.gap + 'px}' +
