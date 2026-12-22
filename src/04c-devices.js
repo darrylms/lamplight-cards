@@ -379,7 +379,7 @@ const LAMP_AC_AGAINST_MINUTES = 10;
 //   mix    what the heating does: 'heating' or 'cooling'; anything else gives null
 //   room   the room's temperature
 function lampAcAgainst(mix, unit, room) {
-  if (!unit || !unit.ok || (mix !== 'heating' && mix !== 'cooling')) return null;
+  if (!unit || !unit.ok || unit.mode === 'off' || (mix !== 'heating' && mix !== 'cooling')) return null;
   const other = mix === 'heating' ? 'cooling' : 'heating';
   if (unit.action !== null) {
     return (other === 'heating' ? LAMP_HEAT_ACTIONS.indexOf(unit.action) >= 0 : unit.action === 'cooling') ? 'against' : null;

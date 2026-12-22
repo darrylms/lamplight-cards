@@ -12,6 +12,8 @@
 //   cooling   hvac_action cooling
 //   idle      the device is on and does not heat or cool now, or it reports no hvac_action
 //   off       the HVAC mode is off, or the device is not there
+// With `air:`, the picture and the light show the air conditioners also (lampHouseLook): one that heats or cools
+// lights the house while the boiler rests.
 // A device that is not there (`gone`) has its own picture, the empty house: the card does not know that it is off.
 // A house with no thermostat takes the zones' state from lampHeatingHouse (mix), and has a fifth state:
 //   both      one zone heats while another cools. The plate shows the flame and the waves in one house (HC1,
@@ -85,6 +87,12 @@ function lampHousePlate(st) { return st.gone ? 'gone' : st.state; }
 // The state of the house, for the picture and the light. `house` is from lampHeatingHouse. `nameOf` is
 // optional: it gives a zone's name for Picture 3's names.
 function lampHouseState(house, nameOf) {
+  const st = lampHouseOwnState(house, nameOf), t = house && house.thermostat;
+  // With the units of `air:` in the same card, "Off" alone would speak for them too.
+  if (house && house.air && house.air.length && !lampThermostatCools(t) && ['Off', 'Idle', 'Resting'].indexOf(st.word) >= 0) st.word = 'Heating ' + st.word.toLowerCase();
+  return st;
+}
+function lampHouseOwnState(house, nameOf) {
   const t = house && house.thermostat;
   if (t) {
     if (!t.ok) return { state: 'off', word: 'Unavailable', gone: true };
@@ -106,6 +114,19 @@ function lampHouseState(house, nameOf) {
   if (mix === 'resting') return { state: 'idle', word: 'Resting' };
   if (mix === 'off') return { state: 'off', word: 'Off' };
   return { state: 'off', word: 'Unavailable', gone: true };
+}
+
+// The state for the picture and the light: all that the house does, the units of `air:` too (the household,
+// 22 December 2026: "If any activity is active in the house then it should be reflected"). `st` is from
+// lampHouseState and stays the heating's own state: the word by the numeral says it. With no unit, it is `st`.
+function lampHouseLook(st, house) {
+  if (!house || !house.air || !house.air.length) return st;
+  const a = lampAirState(house.air, [], function (id) { return id; });
+  const has = function (k) { return [st.state, a.state].some(function (s) { return s === k || s === 'both'; }); };
+  const hot = has('heating'), cold = has('cooling');
+  if (hot || cold) return { state: hot && cold ? 'both' : hot ? 'heating' : 'cooling' };
+  if (st.state === 'idle' || a.state === 'idle') return { state: 'idle' };
+  return st;
 }
 
 // The word as HTML: one colour, or the parts of "Heating and cooling" in their own colours.

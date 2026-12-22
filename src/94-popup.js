@@ -560,19 +560,25 @@ class LampPopup extends HTMLElement {
       const c = this._cardsConfig[0];
       // A config that the sheet's body refuses draws the header from what it can read.
       const list = (c.system === 'rooms' ? c.rooms : c.zones) || [];
-      const zc = (Array.isArray(list) ? list : [list]).map((z) => typeof z === 'string' ? { entity: z } : z);
+      const obj = (l) => (Array.isArray(l) ? l : l ? [l] : []).map((z) => typeof z === 'string' ? { entity: z } : z);
+      const zc = obj(list), ac = obj(c.air).filter((z) => z && z.entity);
       const zones = zc.map((z) => z && z.entity).filter(Boolean);
       const house = lampHeatingHouse(hass, { thermostat: c.thermostat, zones: zones, noun: c.system === 'rooms' ? 'rooms' : 'zones',
-        entries: zc.filter((z) => z && z.entity), outdoor: lampOutdoorList(c.outdoor) });
-      const nameOf = (id) => { const x = zc.filter((q) => q && q.entity === id)[0] || {};
+        entries: zc.filter((z) => z && z.entity), outdoor: lampOutdoorList(c.outdoor),
+        air: ac });
+      const nameOf = (id) => { const x = zc.concat(ac).filter((q) => q && q.entity === id)[0] || {};
         return lampEntityName(hass, id, x.name, [{ type: 'area' }]) || lampEntityName(hass, id, x.name); };
-      const st = lampHouseState(house, nameOf), state = st.state, plate = lampHousePlate(st);
+      const st = lampHouseState(house, nameOf), look = lampHouseLook(st, house), state = look.state, plate = lampHousePlate(look);
       const col = (k) => lampColour(lampOpt('thermostat', c, k), 'deep');
       const cols = { heating: col('heating_color'), cooling: col('cooling_color'), idle: col('idle_color') };
       const acc = lampTemper(lampHouseColour(state, cols), LAMP_HERO_CHROMA);
       // The line under the title: with no house thermostat, which zone heats or cools (Picture 3's names).
-      // The dial says it when there is a thermostat. Nothing while the zones rest.
-      const line = !house.thermostat && (lampHouseLit(state) || st.clash) ? lampHouseWordHtml(st, cols) : '';
+      // The dial says it when there is a thermostat. Nothing while the zones rest. The dial does not say what the
+      // air conditioners of `air:` do, so the line does: "Lounge cooling" under a picture that cools.
+      const own = !house.thermostat && (lampHouseLit(st.state) || st.clash) ? st : null;
+      const units = house.air.length ? lampAirState(house.air, house.clash, nameOf) : null;
+      const said = units && (lampHouseLit(units.state) || units.clash) ? units : null;
+      const line = [own, said].filter(Boolean).map((x) => lampHouseWordHtml(x, cols)).join('<br>');
       if (line !== this._tlShown) { this._tlShown = line; this.$tl.innerHTML = line; this.$tl.classList.toggle('on', !!line); }
       this.$tl.style.maxWidth = Math.max(0, W - LAMP_HOUSE_ROOM - 22) + 'px';
       const prev = this._houseShown;

@@ -273,7 +273,7 @@ function lampTrackMake(options, label, onPick) {
   });
   const press = function (ev) {
     const b = ev.target.closest && ev.target.closest('.sb-m');
-    if (!b) return;
+    if (!b || b.getAttribute('aria-disabled') === 'true') return;
     if (b.dataset.kind === 'more') { seg._open = !seg._open; lampModeLayout(seg, seg._open, true); return; }
     onPick(options[b.dataset.i].value);
   };

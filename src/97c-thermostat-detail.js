@@ -936,6 +936,12 @@ class LampThermostatDetail extends HTMLElement {
       e.say.textContent = c.kind !== 'water' ? '' : e.track ? tank : c.word + (tank ? ' · ' + tank : '');
       if (!e.track) return;
       lampTrackSet(e.track, c.value);
+      // Boost needs a thermostat that is on.
+      if (c.kind === 'mode') e.track.querySelectorAll('.sb-m').forEach(function (b) {
+        const o = c.options[b.dataset.i], no = !!o && o.value === 'boost' && t.mode === 'off';
+        b.setAttribute('aria-disabled', String(no));
+        b.style.opacity = no ? '.4' : '';
+      });
       e.track.style.opacity = c.ok ? '' : '.4';
       e.track.style.pointerEvents = c.ok ? '' : 'none';
     });

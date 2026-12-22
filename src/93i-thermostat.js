@@ -17,7 +17,8 @@
 //           glowing chip, warm or cold (C6, A4 revision 7 and 9); the others are quiet and solid. No
 //           dots. Two lines at most: then resting chips give way from the end to a count (C3)
 //   air     with `air:`, a second part (3B, design-docs/aircon_questions_options.html): the line "Air conditioning ·
-//           Lounge cooling" and a chip for each unit. The picture, the light and the first part speak for the heating
+//           Lounge cooling" and a chip for each unit. The first part speaks for the heating. The picture and the light
+//           show both: a unit that cools lights the house while the boiler rests (lampHouseLook)
 //   warning a 14px triangle in the chip of a unit that has worked against the heating of its room for 10 minutes
 //           (W2, design-docs/aircon_sheet_options.html). It adds no height
 //
@@ -40,7 +41,7 @@
 //                panel of its own, the air conditioners are the `rooms`, and each can have a `zone` too
 //   outdoor      the air conditioners that share one outdoor unit: a list, or a list of lists. The panel then says
 //                "Heat and Cool clash" when they disagree
-//   heading      { label }. Default "Heating", or "Heating & cooling" when the thermostat can cool
+//   heading      { label }. Default "Heating", or "Heating & cooling" when the thermostat can cool or with `air:`
 //   heating_color, cooling_color, idle_color, idle_fill   see 01-defaults.js
 //   tap_action   { action: "navigate", navigation_path: "#heating" } opens the sheet. Default:
 //                more-info on the thermostat
@@ -136,6 +137,7 @@ class LampThermostat extends LampShell {
     this._sig = null;
     this._house = null;
     this._st = { state: 'off', word: '' };
+    this._look = this._st;
   }
 
   // A zone's name: the configured name, else the entity's name with its area.
@@ -147,17 +149,18 @@ class LampThermostat extends LampShell {
   _read() {
     this._house = lampHeatingHouse(this._hass, this._houseCfg);
     this._st = lampHouseState(this._house, this._zoneName.bind(this));
+    this._look = lampHouseLook(this._st, this._house);
   }
 
   _accent() {
     if (!this._house) this._read();
-    return lampHouseColour(this._st.state, this._colours);
+    return lampHouseColour(this._look.state, this._colours);
   }
 
   // The full fill while the house heats or cools, a share at rest, none when off.
   _fill(edge) {
     const full = super._fill(edge);
-    const s = this._st.state;
+    const s = this._look.state;
     return lampHouseLit(s) ? full : s === 'idle' ? full * this._idleFill : 0;
   }
 
@@ -286,9 +289,9 @@ class LampThermostat extends LampShell {
     const cfg = this._config.heading || {};
     const cools = !!t && t.modes.some(function (m) { return m === 'cool' || m === 'heat_cool'; });
     const allAir = h.room_air.length > 0 && h.room_air.length === h.zones.length;
-    this._ebText.textContent = cfg.label || (cools ? 'Heating & cooling' : allAir ? 'Air conditioning' : 'Heating');
+    this._ebText.textContent = cfg.label || (cools || h.air.length ? 'Heating & cooling' : allAir ? 'Air conditioning' : 'Heating');
 
-    const plate = lampHousePlate(st);
+    const plate = lampHousePlate(this._look);
     if (this._plate.dataset.state !== plate) {
       this._plate.dataset.state = plate;
       this._plate.src = LAMP_HOUSE_PLATES[plate];
