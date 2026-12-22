@@ -92,6 +92,8 @@ const LAMP_MEANINGS = {
   plug: { light: '250,152,30' },
   // A counter on the rooms card that needs a look. An open window is not one: it takes window-open.
   attention: { mark: '235,120,70' },
+  // Two systems of a room work against each other (step C). Yellow: amber and red mean heat on these cards.
+  conflict: { mark: '232,195,74' },
   // The battery bands and the battery mark (d-135, d-152).
   battery: { alert: '235,120,70', notice: '232,195,74', hand: '78,200,130', full: '78,200,130' },
   // The purifier's filter: the bands of the sheet and the alert of the hero.

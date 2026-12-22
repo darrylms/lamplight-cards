@@ -696,6 +696,7 @@ function lampClimateHeatLine(room) {
 // No mark while no heat arrives: valves that are open while their zone rests read "Set to 20°" at once,
 // as the Rooms card shows no flame (20 Dec 2026). The sheet says why (lampClimateW3).
 // `names` is { entity_id: name } from the config (lampIdNames); else the entity's own name.
+// A room with two systems has a line of its own (lampTwoLine).
 function lampClimateRowLine(hass, room, names) {
   if (room && room.air && !room.two) {
     const a = lampAcRowLine(room.air);

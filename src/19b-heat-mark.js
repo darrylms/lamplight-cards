@@ -77,6 +77,13 @@ function lampHeatMark(state, size, label, rgb) {
       ' 16.2 30 19 30 21 28.2 21 25.2 21 21 17.8 18.4 18.2 13.2Z"/></svg>';
 }
 
+// The warning triangle: two systems of a room work against each other (04d-two-systems.js). `label` is for a
+// screen reader.
+function lampWarnMark(size, label) {
+  return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" role="img" aria-label="' + lampEsc(label) + '" fill="none" stroke="rgb(' + LAMP_MEANINGS.conflict.mark + ')" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block">' +
+    '<path d="M12 4.2 20.8 19.4H3.2Z"/><path d="M12 10v4.2M12 16.6v.2"/></svg>';
+}
+
 // A line that a mark leads, as HTML for an element with `display:flex;align-items:flex-start;
 // line-height:1.25`. `states` is the list of marks: one, or two for a room that heats and cools at once.
 // `parts` is [{ text, css, whole }].
@@ -87,7 +94,7 @@ function lampHeatMark(state, size, label, rgb) {
 // given, holds the word of each mark for a screen reader. `rgb` is the drop's colour (lampHeatMark).
 function lampHeatLine(states, size, parts, labels, rgb) {
   const marks = states.map(function (s, i) { return lampHeatMark(s, size, labels && labels[i], rgb); }).join('');
-  return '<span style="flex:none;display:flex;align-items:center;gap:3px;height:1.25em;margin-right:5px">' + marks + '</span>' +
+  return (marks ? '<span style="flex:none;display:flex;align-items:center;gap:3px;height:1.25em;margin-right:5px">' + marks + '</span>' : '') +
     '<span style="min-width:0">' + parts.map(function (p) {
       return '<span style="' + (p.whole ? 'white-space:nowrap' : 'display:inline-block') + ';' + p.css + '">' + lampEsc(p.text) + '</span>';
     }).join(' ') + '</span>';
