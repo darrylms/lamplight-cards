@@ -173,11 +173,12 @@ function lampAcUse(d, humidity, profile) {
   return said || profile.built.target[d.mode] || LAMP_AC_TARGET[d.mode] || 'set';
 }
 
-// The fan speeds, or null when the unit has none. The order is the unit's own, from slow to fast, with the
-// automatic speeds apart (the household, 22 December 2026).
+// The fan speeds, or null when the unit has none. The order is the unit's own (the household, 22 December
+// 2026).
 //   speeds   the raw names from slow to fast, with no automatic one
 //   auto     the raw name of the first automatic speed, or null
-//   list     what a stepper goes through: the automatic speeds, then `speeds`
+//   list     what a stepper goes through: the unit's own list. With an `order`, the automatic speeds stand at
+//            the end where the unit has them
 //   usual    true on an automatic speed, and always on a unit that has none
 function lampAcFan(a, profile) {
   if (!Array.isArray(a.fan_modes) || !a.fan_modes.length) return null;
@@ -190,7 +191,8 @@ function lampAcFan(a, profile) {
   const at = function (m) { const i = order.findIndex(function (o) { return lampAcFlat(o) === lampAcFlat(m); }); return i < 0 ? order.length : i; };
   const speeds = rest.map(function (m, i) { return { m: m, i: i }; }).sort(function (x, y) { return at(x.m) - at(y.m) || x.i - y.i; }).map(function (x) { return x.m; });
   const now = a.fan_mode == null ? null : a.fan_mode;
-  return { speeds: speeds, auto: autos.length ? autos[0] : null, list: autos.concat(speeds), current: now,
+  const list = !order.length ? all : autos.indexOf(all[0]) >= 0 ? autos.concat(speeds) : speeds.concat(autos);
+  return { speeds: speeds, auto: autos.length ? autos[0] : null, list: list, current: now,
     usual: now === null || !autos.length || autos.indexOf(now) >= 0 };
 }
 
@@ -257,7 +259,7 @@ function lampAcPresets(a, profile) {
 // One air conditioner: the record of lampClimateDevice, and what it can do now. null when the entity is
 // missing. `own` is the entry in `air:`, which can hold the device keys.
 //   use        what the target does now (lampAcUse)
-//   humidity_target   the humidity that it dries to, or NaN
+//   humidity_target   the humidity that it dries to, or NaN; with humidity_step, _min and _max
 //   fan, swing, presets_now   see the functions above; null when there is no such control in this mode
 //   quiet      the words for what is not as usual, for the closed settings: "Boost · fan quiet", or ''
 function lampAcUnit(hass, id, own) {
@@ -284,11 +286,71 @@ function lampAcUnit(hass, id, own) {
   return Object.assign({}, d, {
     use: lampAcUse(d, humidity, p),
     humidity_target: humidity,
+    humidity_step: lampFinite(a.target_humidity_step) > 0 ? lampFinite(a.target_humidity_step) : 5,
+    humidity_min: isNaN(lampFinite(a.min_humidity)) ? 30 : lampFinite(a.min_humidity),
+    humidity_max: isNaN(lampFinite(a.max_humidity)) ? 99 : lampFinite(a.max_humidity),
     fan: fan,
     swing: swing,
     presets_now: presets,
     quiet: text.charAt(0).toUpperCase() + text.slice(1)
   });
+}
+
+// The rows of the unit's history (lampClimateHistoryRows) with no target where the unit's mode did not use
+// one, so that the chart draws no line there.
+function lampAcHistory(hass, id, own, rows) {
+  const p = lampAcProfile(hass, id, own);
+  return (rows || []).map(function (r) {
+    const use = lampAcUse({ ok: r.mode !== null, mode: r.mode, kind: isNaN(r.target) ? 'none' : 'single' }, NaN, p);
+    return use === 'none' ? Object.assign({}, r, { target: NaN }) : r;
+  });
+}
+
+// ---- What the unit does, in words ----
+
+const LAMP_AC_MODES = { auto: 'Auto', heat_cool: 'Auto', heat: 'Heat', cool: 'Cool', dry: 'Dry', fan_only: 'Fan' };
+
+// The modes that the household can choose, in one order: [{ value, word }]. Off is not one of them: the power
+// button does that. A unit with both `auto` and `heat_cool` needs two words.
+function lampAcModes(unit) {
+  const has = function (m) { return unit.modes.indexOf(m) >= 0; };
+  return Object.keys(LAMP_AC_MODES).filter(has).map(function (m) {
+    return { value: m, word: m === 'heat_cool' && has('auto') ? 'Heat or cool' : LAMP_AC_MODES[m] };
+  });
+}
+
+// What the sheet and the row say about the unit now:
+//   mark    'heating', 'cooling', 'drying', 'fan' or null. A flame and a snowflake need a report (d-209). The
+//           drop and the fan name the mode, so they show with no report
+//   word    "Heating", "Drying"; with no report the mode: "Cool mode", "Dry mode", "Fan only"; "Off"
+//   limit   where Dry stops: "21°" or "50%", else ''
+// The mode is in the word because no button in view shows it.
+function lampAcSay(unit) {
+  if (!unit.ok) return { mark: null, word: 'Not answering', limit: '' };
+  if (!unit.mode || unit.mode === 'off') return { mark: null, word: 'Off', limit: '' };
+  if (unit.heating === true) return { mark: 'heating', word: 'Heating', limit: '' };
+  if (unit.action === 'cooling') return { mark: 'cooling', word: 'Cooling', limit: '' };
+  const limit = unit.use === 'stop' && unit.kind === 'single' ? lampClimateTargetText(unit.target) + '°'
+    : unit.use === 'humidity' ? Math.round(unit.humidity_target) + '%' : '';
+  if (unit.mode === 'dry' || unit.action === 'drying') return { mark: 'drying', word: unit.action === 'drying' ? 'Drying' : 'Dry mode', limit: limit };
+  if (unit.mode === 'fan_only') return { mark: 'fan', word: 'Fan only', limit: '' };
+  return { mark: null, word: (LAMP_AC_MODES[unit.mode] || lampAcWord(unit.mode)) + ' mode', limit: '' };
+}
+
+// The line of a room whose own device is an air conditioner, for the row (lampClimateRowLine), or null when
+// the general line is right: a target that the unit works towards. `rest` is the part that goes to a second
+// line as a whole when the two do not fit.
+function lampAcRowLine(unit) {
+  if (!unit.ok || !unit.mode || unit.mode === 'off') return null;
+  const s = lampAcSay(unit);
+  if (s.mark === 'drying') {
+    if (!s.limit) return { marks: [s.mark], text: s.word, tone: 'quiet' };
+    if (unit.use === 'humidity' && s.word === 'Drying') return { marks: [s.mark], text: 'Drying to ' + s.limit, tone: 'quiet' };
+    return { marks: [s.mark], text: s.word + ' ·', rest: 'stops at ' + s.limit, tone: 'quiet' };
+  }
+  if (s.mark === 'fan') return { marks: [s.mark], text: s.word, tone: 'quiet' };
+  if (unit.use !== 'none') return null;
+  return s.mark ? { marks: [s.mark], text: s.word, tone: s.mark === 'heating' ? 'heat' : 'cool' } : { text: s.word, tone: 'quiet' };
 }
 
 // ---- The config of `air:` ----

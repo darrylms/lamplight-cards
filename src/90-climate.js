@@ -98,6 +98,10 @@
 //     (flame) 20.5° Upstairs  in a room with `zone:`: the name of the zone that heats, in place of the word
 //                             (option 2 of design-docs/heating_zone_names_options.html, 20 Dec 2026)
 //     Set to 20.5°       quiet ink, at rest, or when the device reports no action
+//     (drop) Drying · stops at 21°, (fan) Fan only    an air conditioner in Dry or Fan only. The drop has the
+//                             colour of the humidity figure (19b-heat-mark.js). The mark names the mode, so
+//                             it shows with no report: "Dry mode". No target shows where the mode does not
+//                             use one (04c-devices.js, phase 14 step C)
 //     (nothing)          every device off or unavailable
 // Valves with different targets give a range ("19–21° Heating"). The readings and the comfort word
 // do not change: the word says how the room feels, the line says what the heating does about it.
@@ -110,6 +114,8 @@
 //                   unless `climate` or `zone` is given
 //   climate         optional. A climate entity or a list: the room's own zone or valves. Never the
 //                   house thermostat: its target belongs to lamplight-thermostat
+//   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
+//                   of a device rule (04c-devices.js)
 //   heating_color   "r,g,b". The line while the room heats. Default the thermostat's ember
 //   cooling_color   "r,g,b". The line while a zone cools the room. Default the thermostat's cooling colour
 //   zone            optional (phase 14 step A4). A climate entity, or { entity, name }: the shared zone
@@ -539,8 +545,10 @@ class LampClimate extends HTMLElement {
     // A4 (design-docs/heating_a4_design.html): `zone:` names the shared zone that heats this room.
     this._zoneIds = lampIdList(config.zone);
     this._zoneNames = lampIdNames(config.zone);
-    this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0;
-    if (!config.temperature && !this._heated) throw new Error('lamplight-climate needs a `temperature`, `climate` or `zone`');
+    // Phase 14 step C: `air:` names the room's air conditioner (04c-devices.js).
+    this._air = lampAcConfig(config.air, true)[0] || null;
+    this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0 || !!this._air;
+    if (!config.temperature && !this._heated) throw new Error('lamplight-climate needs a `temperature`, `climate`, `air` or `zone`');
     this._config = config;
     this._temperature = config.temperature || null;
     this._heatRgb = lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep');
@@ -569,6 +577,12 @@ class LampClimate extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     if (first) this._startDay();
+    // The household's device file, when this room has an air conditioner.
+    if (!this._acFile && (this._air || this._climateIds.some(function (id) { return lampIsAc(hass, id); }))) {
+      const self = this;
+      this._acFile = true;
+      lampAcLoad(hass, function () { self._key = null; self._update(); });
+    }
     this._update();
   }
 
@@ -707,7 +721,7 @@ class LampClimate extends HTMLElement {
       return;
     }
     const ev = new Event('hass-more-info', { bubbles: true, composed: true });
-    ev.detail = { entityId: a.entity || this._temperature || this._climateIds[0] || this._zoneIds[0] };
+    ev.detail = { entityId: a.entity || this._temperature || this._climateIds[0] || this._zoneIds[0] || this._air.entity };
     this.dispatchEvent(ev);
   }
 
@@ -725,7 +739,7 @@ class LampClimate extends HTMLElement {
     try {
       const now = Date.now();
       this._day = this._temperature ? await lampClimateDay(this._hass, this._temperature, now)
-        : lampClimateDayOf(lampClimateMeanSeries(await lampClimateFetchRows(this._hass, this._climateIds.length ? this._climateIds : this._zoneIds, now - 24 * LAMP_CLIMATE_HOUR, now)), now);
+        : lampClimateDayOf(lampClimateMeanSeries(await lampClimateFetchRows(this._hass, this._climateIds.length ? this._climateIds : this._zoneIds.length ? this._zoneIds : [this._air.entity], now - 24 * LAMP_CLIMATE_HOUR, now)), now);
     } catch (e) {
       // Keep the last good figures; the next tick tries again.
     }
@@ -761,9 +775,9 @@ class LampClimate extends HTMLElement {
     const t = this._temperature ? this._hass.states[this._temperature] : null;
     const h = this._humidity ? this._hass.states[this._humidity] : null;
     const self = this;
-    const dev = this._climateIds.concat(this._zoneIds).map(function (id) {
+    const dev = this._climateIds.concat(this._zoneIds, this._air ? [this._air.entity] : []).map(function (id) {
       const s = self._hass.states[id], a = (s && s.attributes) || {};
-      return s ? [s.state, a.hvac_action, a.temperature, a.target_temp_low, a.target_temp_high, a.current_temperature].join(',') : '-';
+      return s ? [s.state, a.hvac_action, a.temperature, a.target_temp_low, a.target_temp_high, a.current_temperature, a.humidity].join(',') : '-';
     }).join(';');
     return (t ? t.state + ':' + t.last_changed : '-') + '|' +
            (h ? h.state + ':' + h.last_changed : '-') + '|' + dev;
@@ -775,7 +789,7 @@ class LampClimate extends HTMLElement {
     if (key === this._key) return;
     this._key = key;
     this._room = this._heated
-      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds, zone: this._zoneIds }) : null;
+      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds, zone: this._zoneIds, air: this._air }) : null;
     this._paintTemperature();
     this._paintComfort();
     this._paintHeat();
@@ -836,7 +850,9 @@ class LampClimate extends HTMLElement {
     if (!this._heat) return;
     const l = this._room ? lampClimateRowLine(this._hass, this._room, this._zoneNames) : null;
     // Draw the line only when it says something new: a mark is an SVG with its own gradient.
-    const key = JSON.stringify(l);
+    const h = this._humidity ? this._number(this._humidity) : this._room && !isNaN(this._room.humidity.value) ? this._room.humidity.value : null;
+    const drop = l && l.marks && l.marks[0] === 'drying' && h !== null ? lampClimateHumidityRgb(h, this._ramp, this._humColors) : undefined;
+    const key = JSON.stringify([l, drop]);
     if (key === this._heatKey) return;
     this._heatKey = key;
     this._heat.style.display = l ? 'flex' : 'none';
@@ -850,10 +866,11 @@ class LampClimate extends HTMLElement {
     });
     else if (l.word) parts.push({ text: l.value + '°', whole: true, css: 'color:' + tone[l.tone] + ';font-weight:500;margin-right:2px' },
       { text: l.word, css: 'color:' + tone.quiet + ';overflow-wrap:anywhere' });
-    else parts.push({ text: l.text, css: 'color:' + tone[l.tone] + ';font-weight:500' });
+    else parts.push({ text: l.text, css: 'color:' + tone[l.tone] + (l.tone === 'quiet' ? '' : ';font-weight:500') });
+    if (l.rest) parts.push({ text: l.rest, css: 'color:' + tone[l.tone] });
     // A screen reader hears the state from the mark when the line has the zone's name in place of the word.
     const said = !l.names && (!l.word || l.word === 'Heating' || l.word === 'Cooling');
-    this._heat.innerHTML = lampHeatLine(l.marks, 16, parts, said ? null : l.marks.map(function (m) { return m === 'heating' ? 'Heating' : 'Cooling'; }));
+    this._heat.innerHTML = lampHeatLine(l.marks, 16, parts, said ? null : l.marks.map(function (m) { return m === 'heating' ? 'Heating' : 'Cooling'; }), drop);
   }
 
   // The low and the high, with a new reading taken in.

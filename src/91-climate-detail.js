@@ -75,6 +75,17 @@
 //                  stepper stays, and each zone has its quiet line. The chart's target is the leading zone's
 //   TRVs           heating (the valve is open and its zone heats, or it has
 //                  no zone), open ("open · Upstairs resting": the valve is open, no heat arrives) or resting
+// AN AIR CONDITIONER (phase 14 step C, design-docs/aircon_sheet_options.html). When the room's one device is
+// an air conditioner (`air:`, or one in `climate:`, lampIsAc), the heating section is "Air conditioning":
+//   heading        a power switch at the right
+//   state          "Heating" or "Cooling" when the unit reports it, else the mode: "Cool mode". "Drying" with
+//                  "stops cooling at 21°", and "Fan only", each with its mark (19b-heat-mark.js)
+//   stepper        the target. In Dry it is the limit, or the humidity on a unit that dries to one. In Fan only
+//                  it is the fan speed. In a mode that uses no target there is no stepper
+//   settings box   the mode, the fan speed, the swing and the preset (19d-air-controls.js)
+//   off            "Off" and the modes in view, with no stepper and no box
+// With `air:` beside `climate:` or `zone:` the room has two systems: the sheet shows the heating only, until
+// step 3 of phase C is built.
 // Without `temperature`, the reading, the chart and the week come from the mean of the devices'
 // current_temperature, and Now says "measured at the radiators": a valve reads high while it heats.
 // With no valve reading, the zone gives the number and Now says "measured at the Upstairs thermostat".
@@ -86,6 +97,9 @@
 //   climate         optional. The room's valves (or its own zone): one entity, a list, or items { entity, name }
 //   zone            optional (step A4). The shared zone that heats the room: an entity or { entity, name }.
 //                   Required unless `temperature` or `climate` is given
+//   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
+//                   of a device rule (04c-devices.js)
+//   settings_title  the name of the settings box. Default 'Air con settings'
 //   cooling_color   "r,g,b". The zone line and the state while a device cools. The thermostat's default
 //   windows         optional. The room's window contacts (on = open), for the window note
 //   open_window_minutes   the window note's wait. Default 2
@@ -497,6 +511,9 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-val i{font-style:normal;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft);vertical-align:top;margin-left:1px}' +
   // Two targets (phase 14 step B): "Heat" and "Cool" between − and + (18b-range.js).
   lampRangeCss() +
+  // An air conditioner: the power switch in the heading, and the settings box.
+  '.cd-eb.sw{align-items:center;padding-top:16px;padding-bottom:4px}' +
+  lampBoxCss() +
   // The TRVs list is one grid: name, flame, reading, target. Each row takes its columns from the list, so
   // the flames and the readings line up when the targets have different widths. A browser with no subgrid
   // gives each row columns of its own.
@@ -531,8 +548,12 @@ class LampClimateDetail extends HTMLElement {
     this._climateIds = lampIdList(config.climate);
     this._zoneIds = lampIdList(config.zone);
     this._zoneNames = lampIdNames(config.zone);
+    this._air = lampAcConfig(config.air, true)[0] || null;
+    // `air:` alone: the unit is the room's own device, for the history and the readings too.
+    this._airOnly = !!this._air && !this._climateIds.length && !this._zoneIds.length;
+    if (this._airOnly) this._climateIds = [this._air.entity];
     this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0;
-    if (!config.temperature && !this._heated) throw new Error('lamplight-climate-detail needs a `temperature`, `climate` or `zone`');
+    if (!config.temperature && !this._heated) throw new Error('lamplight-climate-detail needs a `temperature`, `climate`, `air` or `zone`');
     this._config = config;
     this._temperature = config.temperature || null;
     // The room's own heating (step A3).
@@ -546,6 +567,9 @@ class LampClimateDetail extends HTMLElement {
     this._coolRgb = lampColour(lampOpt('thermostat', config, 'cooling_color'), 'deep');
     this._delay = lampOpt('thermostat', config, 'send_delay_ms');
     this._pending = null;
+    if (this._ac) this._ac.flush();
+    this._ac = null;
+    this._acFile = false;
     const self = this;
     // Two targets (step B): the selected figure and the values that wait.
     this._rc = new LampRangeCtl({ delay: this._delay, dev: function () { return self._ctl; }, paint: function () { self._paintHeat(); },
@@ -574,6 +598,12 @@ class LampClimateDetail extends HTMLElement {
     if (this._child) this._child.hass = hass;
     if (this._dialEl) this._dialEl.hass = hass;
     if (first) this._startStats();
+    // The household's device file, when this room has an air conditioner.
+    if (!this._acFile && (this._air || this._climateIds.some(function (id) { return lampIsAc(hass, id); }))) {
+      const self = this;
+      this._acFile = true;
+      lampAcLoad(hass, function () { if (self._hass) { self._ioKey = null; self._update(); self._fetchDay(); } });
+    }
     this._update();
   }
 
@@ -583,6 +613,7 @@ class LampClimateDetail extends HTMLElement {
     // A target that waits is sent now: closing the sheet must not lose it.
     if (this._timer) { clearTimeout(this._timer); this._timer = null; this._send(); }
     this._rc.flush();
+    if (this._ac) this._ac.flush();
   }
 
   getCardSize() { return this._graph ? 7 : 5; }
@@ -617,7 +648,7 @@ class LampClimateDetail extends HTMLElement {
     if (this._heated) {
       this._heatEl = document.createElement('div');
       this._heatEl.style.setProperty('--k', 'rgb(' + this._heatRgb + ')');
-      this._heatEl.innerHTML = '<div class="cd-eb">Heating</div>';
+      this._heatEl.innerHTML = '<div class="cd-eb"><b style="font-weight:inherit">Heating</b></div>';
       this._stKey = null;
       if (this._dialMode) {
         const c = this._config, dial = document.createElement('lamplight-thermostat-detail');
@@ -656,6 +687,7 @@ class LampClimateDetail extends HTMLElement {
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
       // The foot line under the target is placed in pixels: draw it again at a new width.
       if (this._heatEl && this._hass) this._paintHeat();
+      if (this._ac) this._ac.size();
     });
     this._ro.observe(this._ioEl);
     // The nights line, the radiators, then Worth a look.
@@ -793,6 +825,8 @@ class LampClimateDetail extends HTMLElement {
         this._w3Rows = all;
         const dr = {};
         ctl.forEach(function (id) { if (all[id]) dr[id] = all[id]; });
+        // A mode of an air conditioner that uses no target has no target line.
+        if (this._room && this._room.air && !this._room.two && dr[this._room.air.id]) dr[this._room.air.id] = lampAcHistory(this._hass, this._room.air.id, this._air, dr[this._room.air.id]);
         const mean = lampClimateMeanSeries(dr);
         dev = { rows: dr, spells: lampClimateHeatSpells(dr, now), mean: mean.length ? mean : null };
       }
@@ -848,7 +882,12 @@ class LampClimateDetail extends HTMLElement {
   _update() {
     if (!this._hass || !this._body) return;
     const room = this._heated
-      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds, zone: this._zoneIds }) : null;
+      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._airOnly ? [] : this._climateIds, zone: this._zoneIds, air: this._air }) : null;
+    // The room's one device, when it is an air conditioner.
+    const unit = this._unit = room && room.air && !room.two ? room.air : null;
+    // A target of one kind does not wait for a mode that uses another kind.
+    if (this._use !== undefined && unit && this._use !== unit.use && this._pending) { clearTimeout(this._timer); this._timer = null; this._pending = null; }
+    this._use = unit ? unit.use : undefined;
     // While a new target waits, the zone that the household pressed keeps the lead (lampClimateRoomLead).
     this._room = this._pending && this._pending.zone ? lampClimateRoomLead(room, this._pending.zone) : room;
     // W3: the valves want heat and the zone does not call. Shown after the window note's wait.
@@ -857,12 +896,12 @@ class LampClimateDetail extends HTMLElement {
     // The devices have the new target: the wait is over.
     const p = this._pending;
     let t = this._room && this._room.target;
-    if (p && p.sent && t && t.kind === 'one' && t.value === p.v) { this._pending = null; this._room = room; t = room.target; }
+    if (p && p.sent && t && (unit && unit.use === 'humidity' ? unit.humidity_target === p.v : t.kind === 'one' && t.value === p.v)) { this._pending = null; this._room = room; t = room.target; }
     // A new target or a new heating state: fetch the day again when the recorder has it (measured
     // 4 Dec 2026: more than 8 s late), so that the strip does not wait for the 5-minute tick. The step
     // line does not wait: _paintIO ends it at the live target.
     if (t && this._daySeries) {
-      const dk = [t.kind, t.value, t.low, t.high, this._room.heating, this._room.source === 'zone' && this._room.lead ? this._room.lead.id : ''].join(',');
+      const dk = [t.kind, t.value, t.low, t.high, this._room.heating, this._room.source === 'zone' && this._room.lead ? this._room.lead.id : '', unit ? unit.use : ''].join(',');
       if (this._devKey !== undefined && dk !== this._devKey) {
         clearTimeout(this._refetch);
         this._refetch = setTimeout(() => this._fetchDay(), 30000);
@@ -894,7 +933,8 @@ class LampClimateDetail extends HTMLElement {
       : room && room.humidity.source === 'device' && !isNaN(room.humidity.value) ? room.humidity.value : null;
     // A valve reads high while it heats: say where the reading comes from.
     const src = room ? room.temperature.source : null;
-    const where = src === 'device' ? '<span>measured at the radiators</span>'
+    const where = this._unit && (src === 'device' || src === 'air') ? '<span>measured at the air conditioner</span>'
+      : src === 'device' ? '<span>measured at the radiators</span>'
       : src === 'zone' && room.lead ? '<span>measured at the ' + lampEsc(this._zoneName(room.lead)) + ' thermostat</span>' : '';
     const avg = room && room.temperature.avg && tVal !== null ? '<em>avg</em>' : '';
     const range = lampOptTemp('climate-detail', this._config, 'comfort_range', this._hass);
@@ -913,7 +953,7 @@ class LampClimateDetail extends HTMLElement {
     // hass is set on every state change in the house; draw again only when this chart would change.
     // The live target (the mean of the active targets, as lampClimateTargetSeries), NaN when off.
     const room = this._room;
-    const live = room ? lampMean(lampClimateControlDevices(room).filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; })
+    const live = this._unit && this._unit.use !== 'set' && this._unit.use !== 'stop' ? NaN : room ? lampMean(lampClimateControlDevices(room).filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; })
       .map(function (d) { return d.target; })) : NaN;
     // In a room with two zones the target line is the leading zone's, as the stepper is; the ember strip
     // shows the heat of every zone.
@@ -970,7 +1010,7 @@ class LampClimateDetail extends HTMLElement {
     const min = Math.floor((now - n.since) / 60000), hr = Math.floor(min / 60);
     const long = min < 60 ? min + (min === 1 ? ' minute' : ' minutes') : hr + (hr === 1 ? ' hour' : ' hours');
     const all = room.devices.length, on = room.heating_ids.length;
-    const who = room.source === 'zone' && room.lead ? this._zoneName(room.lead) + ' is heating' : all < 2 ? 'the heating is on' : on === all ? (all === 2 ? 'both radiators are on' : 'all the radiators are on')
+    const who = room.source === 'zone' && room.lead ? this._zoneName(room.lead) + ' is heating' : this._unit ? 'the air conditioner is heating' : all < 2 ? 'the heating is on' : on === all ? (all === 2 ? 'both radiators are on' : 'all the radiators are on')
       : on === 1 ? 'one radiator is on' : on + ' radiators are on';
     return { kind: 'window', head: 'Window open while heating',
       line: lampEntityName(this._hass, n.id) + ' has been open ' + long + ', and ' + who + '.' };
@@ -998,12 +1038,19 @@ class LampClimateDetail extends HTMLElement {
     });
   }
 
+  // In Fan only the stepper is the fan speed.
+  _fanOnly() {
+    const u = this._unit;
+    return !!(u && this._ac && u.ok && u.mode === 'fan_only' && u.fan && u.fan.list.length > 1);
+  }
+
   _live() {
     const c = this._ctl;
     return !!c && c.ok && (c.kind === 'single' || c.kind === 'range');
   }
 
   _nudge(n) {
+    if (this._fanOnly()) { this._ac.fanStep(n); return; }
     if (!this._live()) return;
     if (this._ctl.kind === 'range') { this._rc.nudge(this._ctl, this._work, n); return; }
     this._want((this._pending ? this._pending.v : this._ctl.target) + n * this._ctl.step);
@@ -1028,7 +1075,7 @@ class LampClimateDetail extends HTMLElement {
     // Valves with different targets get the value even when it is their mean.
     if (p.v === this._ctl.target && room.target.kind !== 'mixed') { this._pending = null; this._update(); return; }
     const h = this._hass;
-    lampClimateRoomSetCalls(room, p.v).forEach(function (c) { if (c) h.callService(c.domain, c.service, c.data); });
+    (this._ctl.humidity ? [lampAcHumidityCall(this._unit, p.v)] : lampClimateRoomSetCalls(room, p.v)).forEach(function (c) { if (c) h.callService(c.domain, c.service, c.data); });
     // If the devices do not report the new target in 5 s, the stepper goes back to what they report.
     const self = this;
     setTimeout(function () { if (self._pending === p) { self._pending = null; self._update(); } }, 5000);
@@ -1042,7 +1089,9 @@ class LampClimateDetail extends HTMLElement {
     if (!el || !room) return;
     const w3 = this._w3;
     if (this._dialEl) return;   // the dial and the zone rows draw themselves
-    const line = lampClimateHeatLine(room), ctl = lampClimateRoomControl(room);
+    const unit = this._unit;
+    if (unit) this._paintAir(unit);
+    const line = lampClimateHeatLine(room), ctl = unit ? this._airCtl(unit, room) : lampClimateRoomControl(room);
     this._ctl = ctl;
     this._rc.sync(ctl);
     const st = el.querySelector('[data-st]'), sub = el.querySelector('[data-sub]'), val = el.querySelector('[data-val]');
@@ -1056,7 +1105,8 @@ class LampClimateDetail extends HTMLElement {
     // stepper shows their mean, so the line gives the range.
     const range = word && room.target.kind === 'mixed' ? line.value + '°' : '';
     const key = [text, word, range].join('|');
-    if (key !== this._stKey) {
+    if (unit) this._sayAir(unit, st);
+    else if (key !== this._stKey) {
       this._stKey = key;
       const ink = 'color:rgb(' + (line && line.heating ? this._heatRgb : this._coolRgb) + ')';
       // A value does not break at its dash: "Set to" / "20–24°" (text may wrap, d-225). U+2060 joins.
@@ -1065,7 +1115,7 @@ class LampClimateDetail extends HTMLElement {
         ? [{ text: range, whole: true, css: ink + ';margin-right:2px' }, { text: word, css: 'color:var(--lamplight-ink-quiet);font-weight:400' }]
         : [{ text: word, css: ink }]);
     }
-    st.style.color = w3 ? 'var(--lamplight-ink-strong)' : 'var(--lamplight-ink-soft)';
+    st.style.color = w3 ? 'var(--lamplight-ink-strong)' : unit && unit.mode === 'off' ? 'var(--lamplight-ink-mid)' : 'var(--lamplight-ink-soft)';
     // The one stepper (A4): figure F2 and the foot line under it while a device heats or cools. W3 shows
     // no light, because no heat comes.
     const tint = w3 || !line ? null : line.heating ? 'heat' : line.cooling ? 'cool' : null, sc = lampStepColours(tint);
@@ -1073,6 +1123,8 @@ class LampClimateDetail extends HTMLElement {
     this._tint = tint;
     const n = room.devices.length;
     const parts = [];
+    if (unit && unit.use === 'stop' && ctl.ok) parts.push('stops cooling at ' + lampClimateTargetText(unit.target) + '°');
+    if (unit && unit.use === 'humidity') parts.push('stops at ' + Math.round(unit.humidity_target) + '% humidity');
     if (room.source === 'zone' && zone) parts.push(esc('for all of ' + this._zoneName(zone)));
     else if (n > 1) parts.push((['', '', 'two', 'three', 'four', 'five', 'six'][n] || n) + ' radiators');
     if (room.source === 'valves' && zone) {
@@ -1091,8 +1143,8 @@ class LampClimateDetail extends HTMLElement {
     // The zone line is a block of its own, so only the first part needs a break before it.
     const html = parts.join('');
     if (sub.innerHTML !== html) sub.innerHTML = html;
-    const live = this._live();
-    const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
+    const live = this._live(), fan = this._fanOnly();
+    const fmt = function (v) { return lampDisplayNum(hass, v, ctl.humidity ? 0 : 1); };
     const two = live && ctl.kind === 'range', lr = this._lrEl, host = el.querySelector('.cd-heat');
     val.style.display = two ? 'none' : '';
     lr.style.display = two ? '' : 'none';
@@ -1107,15 +1159,63 @@ class LampClimateDetail extends HTMLElement {
       white = lampRangeWhite(lr, o);
       chg = lampRangeChange(lr, o);
     } else {
-      val.innerHTML = live ? fmt(this._pending ? this._pending.v : ctl.target) + '<i>°</i>'
+      const f = fan ? this._ac.fanNow() : null;
+      val.className = fan ? 'cd-val sb-w big' : 'cd-val';
+      if (f) val.textContent = f.word;
+      else val.innerHTML = live ? fmt(this._pending ? this._pending.v : ctl.target) + '<i>' + (ctl.humidity ? '%' : '°') + '</i>'
         : ctl.kind === 'range' ? fmt(ctl.low) + '–' + fmt(ctl.high) + '<i>°</i>' : '—';
       const unit = val.querySelector('i');
       if (unit) { unit.style.color = sc ? val.style.color : ''; unit.style.opacity = sc ? '.8' : ''; }
     }
-    el.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = !live; });
+    const fn = fan ? this._ac.fanNow() : null;
+    host.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = fn ? !(b.dataset.n === '1' ? fn.up : fn.down) : !live; });
+    // An air conditioner in a mode with no target has no stepper (d-202).
+    host.querySelector('.cd-step').style.display = unit && !live && !fan ? 'none' : '';
     lampStepFoot(host, fig, tint, foot);
     lampStepSel(host, white, LAMP_RANGE_FOOT);
     lampStepChange(host, chg && chg.fig, chg && chg.tint, LAMP_RANGE_FOOT);
+  }
+
+  // ---- the room's air conditioner (step C)
+
+  // What the stepper changes: the room's target, the humidity in Dry, or nothing.
+  _airCtl(unit, room) {
+    const c = lampClimateRoomControl(room);
+    if (unit.use === 'humidity') {
+      return Object.assign(c, { ok: true, kind: 'single', humidity: true, target: unit.humidity_target, step: unit.humidity_step, min: unit.humidity_min, max: unit.humidity_max });
+    }
+    return unit.use === 'none' ? Object.assign(c, { ok: false, kind: 'none' }) : c;
+  }
+
+  // The state: the mark and the word.
+  _sayAir(unit, st) {
+    const s = lampAcSay(unit), room = this._room;
+    const h = this._humidity ? this._number(this._humidity) : isNaN(room.humidity.value) ? null : room.humidity.value;
+    const drop = s.mark === 'drying' && h !== null
+      ? lampClimateHumidityRgb(h, lampOpt('climate', this._config, 'humidity_range'), this._config.humidity_colors || LAMP_CLIMATE_HUMIDITY_COLORS) : undefined;
+    const key = JSON.stringify(['air', s, drop]);
+    if (key === this._stKey) return;
+    this._stKey = key;
+    const ink = s.mark === 'heating' ? 'color:rgb(' + this._heatRgb + ')' : s.mark === 'cooling' ? 'color:rgb(' + this._coolRgb + ')' : '';
+    if (s.mark) st.innerHTML = lampHeatLine([s.mark], 20, [{ text: s.word, css: ink }], null, drop);
+    else st.textContent = s.word;
+  }
+
+  // The heading, the power switch, the modes while it is off and the settings box.
+  _paintAir(unit) {
+    const self = this, eb = this._heatEl.querySelector('.cd-eb');
+    if (!this._ac) {
+      this._ac = new LampAcControls({ title: this._config.settings_title || 'Air con settings', delay: this._delay,
+        send: function (c) { self._hass.callService(c.domain, c.service, c.data); }, changed: function () { if (self._unit) self._paintHeat(); } });
+      eb.firstChild.textContent = 'Air conditioning';
+      eb.classList.add('sw');
+      eb.appendChild(this._ac.power);
+      this._heatEl.appendChild(this._ac.off_modes);
+      this._heatEl.appendChild(this._ac.box.el);
+    }
+    this._ac.paint(unit);
+    // With no switch the heading has its usual height.
+    eb.classList.toggle('sw', this._ac.power.style.display !== 'none');
   }
 
   // TRVs: only with more than one device. Each valve is heating (it is open and its zone heats, or it has

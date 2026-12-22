@@ -689,13 +689,18 @@ function lampClimateHeatLine(room) {
 //                                  zone
 //   { marks, names }               zones that heat and cool at once: both marks, and the name of each
 //                                  zone that works, [{ text, tone }], in the colour of its state
-//   { marks, text, tone }          the room's own devices heat and cool at once: "Heating and cooling"
+//   { marks, text, tone }          the room's own devices heat and cool at once: "Heating and cooling"; or the
+//                                  room's one device is an air conditioner in Dry or Fan only (lampAcRowLine)
 // A zone is named only while it heats or cools this room, so a zone at rest has no name here; the sheet
 // gives it. The value is the target of the zones that work. At rest it is the leading zone's.
 // No mark while no heat arrives: valves that are open while their zone rests read "Set to 20°" at once,
 // as the Rooms card shows no flame (20 Dec 2026). The sheet says why (lampClimateW3).
 // `names` is { entity_id: name } from the config (lampIdNames); else the entity's own name.
 function lampClimateRowLine(hass, room, names) {
+  if (room && room.air && !room.two) {
+    const a = lampAcRowLine(room.air);
+    if (a) return a;
+  }
   const l = lampClimateHeatLine(room);
   if (!l) return null;
   const inState = function (s) { return room.zones.filter(function (d) { return lampZoneState(d) === s; }); };

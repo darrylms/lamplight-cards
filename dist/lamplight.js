@@ -1753,13 +1753,18 @@ function lampClimateHeatLine(room) {
 //                                  zone
 //   { marks, names }               zones that heat and cool at once: both marks, and the name of each
 //                                  zone that works, [{ text, tone }], in the colour of its state
-//   { marks, text, tone }          the room's own devices heat and cool at once: "Heating and cooling"
+//   { marks, text, tone }          the room's own devices heat and cool at once: "Heating and cooling"; or the
+//                                  room's one device is an air conditioner in Dry or Fan only (lampAcRowLine)
 // A zone is named only while it heats or cools this room, so a zone at rest has no name here; the sheet
 // gives it. The value is the target of the zones that work. At rest it is the leading zone's.
 // No mark while no heat arrives: valves that are open while their zone rests read "Set to 20°" at once,
 // as the Rooms card shows no flame (20 Dec 2026). The sheet says why (lampClimateW3).
 // `names` is { entity_id: name } from the config (lampIdNames); else the entity's own name.
 function lampClimateRowLine(hass, room, names) {
+  if (room && room.air && !room.two) {
+    const a = lampAcRowLine(room.air);
+    if (a) return a;
+  }
   const l = lampClimateHeatLine(room);
   if (!l) return null;
   const inState = function (s) { return room.zones.filter(function (d) { return lampZoneState(d) === s; }); };
@@ -2178,11 +2183,12 @@ function lampAcUse(d, humidity, profile) {
   return said || profile.built.target[d.mode] || LAMP_AC_TARGET[d.mode] || 'set';
 }
 
-// The fan speeds, or null when the unit has none. The order is the unit's own, from slow to fast, with the
-// automatic speeds apart (the household, 22 December 2026).
+// The fan speeds, or null when the unit has none. The order is the unit's own (the household, 22 December
+// 2026).
 //   speeds   the raw names from slow to fast, with no automatic one
 //   auto     the raw name of the first automatic speed, or null
-//   list     what a stepper goes through: the automatic speeds, then `speeds`
+//   list     what a stepper goes through: the unit's own list. With an `order`, the automatic speeds stand at
+//            the end where the unit has them
 //   usual    true on an automatic speed, and always on a unit that has none
 function lampAcFan(a, profile) {
   if (!Array.isArray(a.fan_modes) || !a.fan_modes.length) return null;
@@ -2195,7 +2201,8 @@ function lampAcFan(a, profile) {
   const at = function (m) { const i = order.findIndex(function (o) { return lampAcFlat(o) === lampAcFlat(m); }); return i < 0 ? order.length : i; };
   const speeds = rest.map(function (m, i) { return { m: m, i: i }; }).sort(function (x, y) { return at(x.m) - at(y.m) || x.i - y.i; }).map(function (x) { return x.m; });
   const now = a.fan_mode == null ? null : a.fan_mode;
-  return { speeds: speeds, auto: autos.length ? autos[0] : null, list: autos.concat(speeds), current: now,
+  const list = !order.length ? all : autos.indexOf(all[0]) >= 0 ? autos.concat(speeds) : speeds.concat(autos);
+  return { speeds: speeds, auto: autos.length ? autos[0] : null, list: list, current: now,
     usual: now === null || !autos.length || autos.indexOf(now) >= 0 };
 }
 
@@ -2262,7 +2269,7 @@ function lampAcPresets(a, profile) {
 // One air conditioner: the record of lampClimateDevice, and what it can do now. null when the entity is
 // missing. `own` is the entry in `air:`, which can hold the device keys.
 //   use        what the target does now (lampAcUse)
-//   humidity_target   the humidity that it dries to, or NaN
+//   humidity_target   the humidity that it dries to, or NaN; with humidity_step, _min and _max
 //   fan, swing, presets_now   see the functions above; null when there is no such control in this mode
 //   quiet      the words for what is not as usual, for the closed settings: "Boost · fan quiet", or ''
 function lampAcUnit(hass, id, own) {
@@ -2289,11 +2296,71 @@ function lampAcUnit(hass, id, own) {
   return Object.assign({}, d, {
     use: lampAcUse(d, humidity, p),
     humidity_target: humidity,
+    humidity_step: lampFinite(a.target_humidity_step) > 0 ? lampFinite(a.target_humidity_step) : 5,
+    humidity_min: isNaN(lampFinite(a.min_humidity)) ? 30 : lampFinite(a.min_humidity),
+    humidity_max: isNaN(lampFinite(a.max_humidity)) ? 99 : lampFinite(a.max_humidity),
     fan: fan,
     swing: swing,
     presets_now: presets,
     quiet: text.charAt(0).toUpperCase() + text.slice(1)
   });
+}
+
+// The rows of the unit's history (lampClimateHistoryRows) with no target where the unit's mode did not use
+// one, so that the chart draws no line there.
+function lampAcHistory(hass, id, own, rows) {
+  const p = lampAcProfile(hass, id, own);
+  return (rows || []).map(function (r) {
+    const use = lampAcUse({ ok: r.mode !== null, mode: r.mode, kind: isNaN(r.target) ? 'none' : 'single' }, NaN, p);
+    return use === 'none' ? Object.assign({}, r, { target: NaN }) : r;
+  });
+}
+
+// ---- What the unit does, in words ----
+
+const LAMP_AC_MODES = { auto: 'Auto', heat_cool: 'Auto', heat: 'Heat', cool: 'Cool', dry: 'Dry', fan_only: 'Fan' };
+
+// The modes that the household can choose, in one order: [{ value, word }]. Off is not one of them: the power
+// button does that. A unit with both `auto` and `heat_cool` needs two words.
+function lampAcModes(unit) {
+  const has = function (m) { return unit.modes.indexOf(m) >= 0; };
+  return Object.keys(LAMP_AC_MODES).filter(has).map(function (m) {
+    return { value: m, word: m === 'heat_cool' && has('auto') ? 'Heat or cool' : LAMP_AC_MODES[m] };
+  });
+}
+
+// What the sheet and the row say about the unit now:
+//   mark    'heating', 'cooling', 'drying', 'fan' or null. A flame and a snowflake need a report (d-209). The
+//           drop and the fan name the mode, so they show with no report
+//   word    "Heating", "Drying"; with no report the mode: "Cool mode", "Dry mode", "Fan only"; "Off"
+//   limit   where Dry stops: "21°" or "50%", else ''
+// The mode is in the word because no button in view shows it.
+function lampAcSay(unit) {
+  if (!unit.ok) return { mark: null, word: 'Not answering', limit: '' };
+  if (!unit.mode || unit.mode === 'off') return { mark: null, word: 'Off', limit: '' };
+  if (unit.heating === true) return { mark: 'heating', word: 'Heating', limit: '' };
+  if (unit.action === 'cooling') return { mark: 'cooling', word: 'Cooling', limit: '' };
+  const limit = unit.use === 'stop' && unit.kind === 'single' ? lampClimateTargetText(unit.target) + '°'
+    : unit.use === 'humidity' ? Math.round(unit.humidity_target) + '%' : '';
+  if (unit.mode === 'dry' || unit.action === 'drying') return { mark: 'drying', word: unit.action === 'drying' ? 'Drying' : 'Dry mode', limit: limit };
+  if (unit.mode === 'fan_only') return { mark: 'fan', word: 'Fan only', limit: '' };
+  return { mark: null, word: (LAMP_AC_MODES[unit.mode] || lampAcWord(unit.mode)) + ' mode', limit: '' };
+}
+
+// The line of a room whose own device is an air conditioner, for the row (lampClimateRowLine), or null when
+// the general line is right: a target that the unit works towards. `rest` is the part that goes to a second
+// line as a whole when the two do not fit.
+function lampAcRowLine(unit) {
+  if (!unit.ok || !unit.mode || unit.mode === 'off') return null;
+  const s = lampAcSay(unit);
+  if (s.mark === 'drying') {
+    if (!s.limit) return { marks: [s.mark], text: s.word, tone: 'quiet' };
+    if (unit.use === 'humidity' && s.word === 'Drying') return { marks: [s.mark], text: 'Drying to ' + s.limit, tone: 'quiet' };
+    return { marks: [s.mark], text: s.word + ' ·', rest: 'stops at ' + s.limit, tone: 'quiet' };
+  }
+  if (s.mark === 'fan') return { marks: [s.mark], text: s.word, tone: 'quiet' };
+  if (unit.use !== 'none') return null;
+  return s.mark ? { marks: [s.mark], text: s.word, tone: s.mark === 'heating' ? 'heat' : 'cool' } : { text: s.word, tone: 'quiet' };
 }
 
 // ---- The config of `air:` ----
@@ -3758,7 +3825,9 @@ function lampModePlan(w, moreW, W, active, open, gap) {
 // after More; `force` draws again at the same width. Nothing happens while seg has no width.
 function lampModeLayout(seg, open, force) {
   if (!seg._btns) seg._btns = [].slice.call(seg.children);
-  const F = LAMP_MODE_FLOW, W = seg.clientWidth;
+  // A track (19c-settings-box.js) has its own gap, and padding of its own.
+  const F = Object.assign({}, LAMP_MODE_FLOW, seg._flow), cs = getComputedStyle(seg);
+  const W = seg.clientWidth && seg.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
   if (!W || (!force && seg._w === W)) return;
   seg._w = W;
   if (!seg._more) {
@@ -3818,6 +3887,12 @@ function lampModeLayout(seg, open, force) {
 // round arms and a pale centre, so that it does not look like the thin grey frost of the day's low.
 // There is no glow: Law 02.2 does not name these places.
 //
+// AN AIR CONDITIONER'S MODE (phase 14 step C, design-docs/air_mark_options.html rev 4, 21 December 2026)
+// A drop in Dry (D1 The Tear) and a fan in Fan only (F4 One Shape). They show while the unit is in the mode
+// (W2), because seven of eleven integrations do not report what the unit does. The drop has the colour of the
+// room's humidity figure, lighter at the top, with a pale curve in its foot. The fan is silver: a fan does
+// not heat or cool. Its three blades are one shape, and its centre is a hole, not a pale dot.
+//
 // THE LIFT
 // A mark in the centre of its line sits low, for two reasons. The centre of the digits is about half a
 // pixel above the centre of the line. The flame also has most of its area at the foot. So the flame
@@ -3825,12 +3900,14 @@ function lampModeLayout(seg, open, force) {
 
 // How bright the mark is, 0 to 1, in all three places. The household will judge it on the phone.
 const LAMP_HEAT_MARK_LIGHT = 1;
-const LAMP_HEAT_MARK_LIFT = { heating: 1.6 / 16, cooling: 0.35 / 16 };
+const LAMP_HEAT_MARK_LIFT = { heating: 1.6 / 16, cooling: 0.35 / 16, drying: 1.1 / 16, fan: 0.35 / 16 };
+const LAMP_AIR_MARK_SILVER = [176, 188, 204];
 let lampHeatMarkCount = 0;
 
-// The mark as HTML. `state` is 'heating' or 'cooling'; anything else gives ''. `size` is in px.
+// The mark as HTML. `state` is 'heating', 'cooling', 'drying' or 'fan'; anything else gives ''. `size` is in
+// px. `rgb` is [r, g, b], the colour of the drop: the room's humidity colour, silver when it is not given.
 // `label` is for a screen reader, where no word beside the mark says the state.
-function lampHeatMark(state, size, label) {
+function lampHeatMark(state, size, label, rgb) {
   const lift = LAMP_HEAT_MARK_LIFT[state];
   if (lift === undefined) return '';
   // A gradient needs an id of its own: some rows of the Rooms card show a mark at the same time.
@@ -3850,6 +3927,25 @@ function lampHeatMark(state, size, label) {
       stop(0, '176,214,255') + stop(0.55, '104,170,255') + stop(1, '78,152,255') + '</radialGradient></defs>' +
       '<g fill="none" stroke="url(#' + id + ')" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">' + arms + '</g></svg>';
   }
+  if (state === 'drying' || state === 'fan') {
+    const c = state === 'drying' && rgb || LAMP_AIR_MARK_SILVER;
+    const mix = function (w, k) { return c.map(function (v, i) { return Math.round(v + (w[i] - v) * k); }).join(','); };
+    const W = [255, 255, 255];
+    if (state === 'drying') {
+      return open + '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
+          stop(0, mix(W, 0.55)) + stop(0.6, mix(W, 0.12)) + stop(1, mix([10, 12, 16], 0.12)) + '</linearGradient></defs>' +
+        '<path fill="url(#' + id + ')" d="M16 1.8C16 1.8 6.2 13.2 6.2 20.6 6.2 26.2 10.6 30.6 16 30.6 21.4 30.6 25.8 26.2 25.8 20.6 25.8 13.2 16 1.8Z"/>' +
+        '<path fill="none" stroke="rgb(' + mix(W, 0.82) + ')" stroke-width="2.4" stroke-linecap="round" d="M11.4 20.4C11.2 23.8 13 26.3 15.8 27"/></svg>';
+    }
+    // The hole is 2.5px across at 14px, so that it stays open.
+    const blade = 'M14.3 15C13 11.9 10.6 8.8 11 5.7 11.4 2.6 13.9 1.1 16.6 1.3 19.7 1.6 21.5 4.2 21.1 7.1 20.7 9.9 18.9 12.1 17.9 15Z';
+    return open + '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="30">' +
+        stop(0, mix(W, 0)) + stop(1, mix(W, 0.38)) + '</linearGradient>' +
+      '<mask id="' + id + 'm" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="17.4" r="2.9" fill="#000"/></mask></defs>' +
+      '<g fill="url(#' + id + ')" mask="url(#' + id + 'm)"><g transform="translate(0 1.4)">' +
+      [0, 120, 240].map(function (a) { return '<path transform="rotate(' + a + ' 16 16)" d="' + blade + '"/>'; }).join('') +
+      '<circle cx="16" cy="16" r="4.9"/></g></g></svg>';
+  }
   return open + '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
       stop(0, '232,88,72') + stop(0.55, '240,122,78') + stop(1, '246,176,104') + '</linearGradient>' +
     '<linearGradient id="' + id + 'h" x1="0" y1="0" x2="0" y2="1">' +
@@ -3867,13 +3963,452 @@ function lampHeatMark(state, size, label) {
 // The line may run to a second line, because a translated word can be longer. Text is never cut. The
 // mark stays on the first line, and the second line starts under the text. A part with `whole` never
 // breaks: a temperature. The other parts drop whole when they fit on the next line. `labels`, when
-// given, holds the word of each mark for a screen reader.
-function lampHeatLine(states, size, parts, labels) {
-  const marks = states.map(function (s, i) { return lampHeatMark(s, size, labels && labels[i]); }).join('');
+// given, holds the word of each mark for a screen reader. `rgb` is the drop's colour (lampHeatMark).
+function lampHeatLine(states, size, parts, labels, rgb) {
+  const marks = states.map(function (s, i) { return lampHeatMark(s, size, labels && labels[i], rgb); }).join('');
   return '<span style="flex:none;display:flex;align-items:center;gap:3px;height:1.25em;margin-right:5px">' + marks + '</span>' +
     '<span style="min-width:0">' + parts.map(function (p) {
       return '<span style="' + (p.whole ? 'white-space:nowrap' : 'display:inline-block') + ';' + p.css + '">' + lampEsc(p.text) + '</span>';
     }).join(' ') + '</span>';
+}
+
+/* ---- src/19c-settings-box.js ---- */
+// THE SETTINGS BOX, THE TRACK AND THE POWER SWITCH
+// Phase 14 step C, design-docs/aircon_sheet_options.html (22 December 2026). The room sheet of an air
+// conditioner uses all three. They hold no entity and send nothing: 19d-air-controls.js does that.
+//
+//   the box      N2 One Box with K15 and L2: one quiet row, 52px, that holds what is seldom changed. A tap
+//                slides the controls down from it. The box has one shading, the same open and closed: lighter to
+//                the right, with a soft light from the top right corner. The name is 14px, white 80%. What is
+//                not as usual stands under the name (E1)
+//   the track    T4: one ground behind a group, and the words on it. G12 Bloom with P3 pearl silver: the
+//                selected word has a light that rises from its foot. The track clips the light. It fades in 200 ms
+//   the switch   O16: a power ring on a track. On, the ring is lit and at the right; off, it is plain and at
+//                the left. So the place says on or off, and not only the light
+//
+// THE SHADING IS A CANVAS
+// Plain CSS showed vertical stripes in the fade, because each step of it is less than one level of colour. The
+// canvas is worked out in fractions, with noise of less than one level. It is see-through, so it lies on any
+// ground. It is placed from the top right in px: a box that grows shows more of the same picture.
+
+const LAMP_BOX_WASH = { h: 640, a0: 0.037, a1: 0.064,
+  // [px from the right, px from the top, x radius, y radius, strength]
+  lights: [[0, 0, 240, 120, 0.024], [0, 10, 420, 280, 0.018]], ink: [238, 237, 240] };
+const LAMP_BOX_MS = 280;
+const LAMP_TRACK_FLOW = { gap: 0, min: 44 };
+
+let lampBoxWashLast = null;   // { key, canvas }: the boxes of one sheet have one width
+
+function lampBoxWash(w) {
+  const D = Math.min(2, window.devicePixelRatio || 1), key = w + '|' + D;
+  if (lampBoxWashLast && lampBoxWashLast.key === key) return lampBoxWashLast.canvas;
+  const S = LAMP_BOX_WASH, W = Math.ceil(w * D), H = S.h * D, c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const x = c.getContext('2d'), im = x.createImageData(W, H), d = new Uint32Array(im.data.buffer);
+  // One write for each pixel: alpha, blue, green, red (each device that runs Home Assistant is little-endian).
+  const ink = (S.ink[2] << 16) | (S.ink[1] << 8) | S.ink[0];
+  const sm = function (t) { return t * t * (3 - 2 * t); };
+  const base = [];
+  for (let i = 0; i < W; i++) base.push(S.a0 + (S.a1 - S.a0) * sm(i / W));
+  // One level of colour on the sheet's ground is about 1/218 of white. The noise comes from a table.
+  const noise = 0.75 / 218, N = new Float32Array(8191);
+  for (let i = 0; i < N.length; i++) N[i] = (Math.random() - Math.random()) * noise;
+  let n = 0;
+  // Under the lights each row is alike, so 64px of them are worked out and then copied.
+  const tile = 64 * D, lit = Math.ceil(Math.max.apply(null, S.lights.map(function (l) { return l[1] + l[3]; })) * D);
+  for (let y = 0, o = 0; y < H; y++) {
+    if (y >= lit + tile) { d.copyWithin(y * W, (y - tile) * W, (y - tile + 1) * W); continue; }
+    const near = S.lights.map(function (l) { return Math.pow((y / D - l[1]) / l[3], 2); });
+    for (let i = 0; i < W; i++, o++) {
+      let a = base[i];
+      for (let k = 0; k < near.length; k++) {
+        if (near[k] >= 1) continue;
+        const l = S.lights[k], q = Math.pow(((W - i) / D - l[0]) / l[2], 2) + near[k];
+        if (q < 1) a += l[4] * sm(1 - Math.sqrt(q));
+      }
+      d[o] = (((a + N[n]) * 255 + 0.5) << 24) | ink;
+      if (++n === N.length) n = Math.floor(Math.random() * 997);
+    }
+  }
+  x.putImageData(im, 0, 0);
+  lampBoxWashLast = { key: key, canvas: c };
+  return c;
+}
+
+// The light of a selected word, as CSS. The pearl silver is chroma .0148 at hue 320; the body of the piece has
+// half of that at hue 300.
+const LAMP_TRACK_LIGHT = (function () {
+  const C = 0.0148, body = function (l, a) { return 'oklch(' + l + ' ' + (C / 2).toFixed(4) + ' 300 / ' + a + ')'; };
+  const rise = function (size, at, l, k, a) {
+    return 'radial-gradient(' + size + ' at ' + at + ',' + [[1, 0], [0.72, 25], [0.38, 50], [0.13, 75], [0, 100]].map(function (s) {
+      return 'oklch(' + l + ' ' + (C * k).toFixed(4) + ' 320 / ' + (a * s[0]).toFixed(4) + ') ' + s[1] + '%';
+    }).join(',') + ')';
+  };
+  return {
+    fill: [rise('38% 22%', '50% 104%', 0.95, 0.9, 0.5), rise('52% 52%', '50% 104%', 0.89, 1, 0.27), rise('80% 105%', '50% 104%', 0.85, 1, 0.17),
+      'linear-gradient(180deg,' + body(0.86, 0.125) + ',' + body(0.86, 0.09) + ')'].join(','),
+    edge: rise('52% 60%', '50% 100%', 0.95, 1, 0.3) + ',radial-gradient(170% 85% at 88% 0,' + body(0.95, 0.24) + ',' + body(0.95, 0.12) + ' 52%,' + body(0.95, 0.041) + ')',
+    glow: '0 5px 7px -5px oklch(.82 ' + (C * 1.2).toFixed(4) + ' 320 / .55)'
+  };
+})();
+
+// A ring 1px wide: the content box is cut out of the whole box (17-edge.js).
+const LAMP_BOX_RING = 'content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding:1px;pointer-events:none;' +
+  '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;' +
+  'mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;';
+
+function lampBoxCss() {
+  const L = LAMP_TRACK_LIGHT, slide = 'grid-template-rows ' + LAMP_BOX_MS + 'ms cubic-bezier(.3,0,.2,1),visibility ' + LAMP_BOX_MS + 'ms';
+  return '.sb{position:relative;isolation:isolate;margin:18px -4px 0;border-radius:16px;overflow:hidden}' +
+    '.sb>canvas{position:absolute;right:0;top:0;height:' + LAMP_BOX_WASH.h + 'px;z-index:-1;pointer-events:none}' +
+    '.sb::after{' + LAMP_BOX_RING + 'border-radius:16px;background:radial-gradient(340px 190px at 100% 8px,rgba(255,255,255,.17),rgba(255,255,255,.11) 60%,rgba(255,255,255,.05))}' +
+    '.sb-h{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;box-sizing:border-box;padding:6px 15px 6px 14px;border:0;background:none;margin:0;cursor:pointer;' +
+      'font:400 var(--lamplight-t-body)/1.15 var(--primary-font-family, Roboto, Noto, sans-serif);letter-spacing:.02em;color:rgba(255,255,255,.80);text-align:left;-webkit-tap-highlight-color:transparent}' +
+    '.sb-h svg{flex:none;opacity:.72;color:var(--lamplight-ink-mid)}' +
+    '.sb-h .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}' +
+    '.sb-h .un{font-size:var(--lamplight-t-caption);letter-spacing:0;color:var(--lamplight-ink-quiet)}' +
+    '.sb-h .un:empty{display:none}' +
+    '.sb-h:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-4px;border-radius:16px}' +
+    '.sb-cv{transition:transform ' + LAMP_BOX_MS + 'ms}[data-open]>.sb-h .sb-cv,[aria-expanded=true]>.sb-cv{transform:rotate(180deg)}' +
+    // What slides: a grid row from 0 to the height of its content.
+    '.sb-s{display:grid;grid-template-rows:0fr;visibility:hidden;transition:' + slide + '}' +
+    '.sb-s>div{overflow:hidden;min-height:0}' +
+    '[data-open]>.sb-s{grid-template-rows:1fr;visibility:visible}' +
+    '.sb-b{padding:0 14px 2px}' +
+    '.sb-first{padding:2px 0 10px}' +
+    '.sb-r{border-top:1px solid rgba(255,255,255,.07)}' +
+    '.sb-first:empty+.sb-r{border-top:0}' +
+    '.sb-l{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;box-sizing:border-box;padding:0;margin:0;border:0;background:none;text-align:left;' +
+      'font:400 var(--lamplight-t-body)/1.25 var(--primary-font-family, Roboto, Noto, sans-serif);color:var(--lamplight-ink-mid);-webkit-tap-highlight-color:transparent}' +
+    'button.sb-l{cursor:pointer;padding-right:2px}' +
+    'button.sb-l:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-2px;border-radius:8px}' +
+    '.sb-l .v{margin-left:auto;color:var(--lamplight-ink-strong);text-align:right}' +
+    '.sb-l .sb-cv{flex:none;margin-left:-3px;color:var(--lamplight-ink-quiet)}' +
+    '.sb-o{padding:0 0 12px}' +
+    '.sb-l .cd-step{margin-right:-8px}' +
+    // A fan speed in a stepper is a word, so it is smaller than a temperature, and it may wrap.
+    '.sb-w{min-width:66px;max-width:104px;text-align:center;font-size:var(--lamplight-t-body);font-weight:400;letter-spacing:0;line-height:1.2;color:var(--lamplight-ink-strong);overflow-wrap:break-word}' +
+    '.sb-w.big{font-size:var(--lamplight-t-name)}' +
+    // The track.
+    '.sb-t{position:relative;box-sizing:border-box;border-radius:14px;padding:3px;overflow:hidden;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}' +
+    lampModeCss('.sb-m', '255,255,255', LAMP_MODE.white) +
+    lampModeFlowCss('.sb-t', '.sb-m') +
+    '.sb-t,.sb-t .md-row{gap:0}' +
+    '.sb-t .sb-m{isolation:isolate;height:40px;border-radius:11px;padding:1px 8px;background:none;transition:color .2s}' +
+    '.sb-t .sb-m::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:11px;z-index:-1;opacity:0;transition:opacity .2s;background:' + L.fill + ';box-shadow:' + L.glow + '}' +
+    '.sb-t .sb-m::after{border-radius:11px;opacity:0;transition:opacity .2s;background:' + L.edge + '}' +
+    '.sb-t .sb-m[aria-pressed=true]::before,.sb-t .sb-m[aria-pressed=true]::after{opacity:1}' +
+    '.sb-t .sb-m[data-down]{background:rgba(255,255,255,.05)}' +
+    '.sb-t .sb-m[aria-pressed=true][data-down]{background:none}.sb-t .sb-m[aria-pressed=true][data-down]::before{opacity:.7}' +
+    '.sb-t .sb-m:focus-visible{outline-offset:-3px}' +
+    // The power switch: 58 x 32px, with a tap area 44px high.
+    '.sb-p{position:relative;flex:none;width:58px;height:44px;margin:-6px 6px -6px 0;padding:0;border:0;background:none;cursor:pointer;color:rgba(255,255,255,.62);transition:color .2s;-webkit-tap-highlight-color:transparent}' +
+    '.sb-p[aria-checked=true]{color:rgba(255,255,255,.97)}' +
+    '.sb-p i{position:absolute;left:0;top:6px;width:58px;height:32px;border-radius:16px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}' +
+    '.sb-p i::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:16px;opacity:0;transition:opacity .2s;' +
+      'background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(238,232,240,.17));box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}' +
+    '.sb-p u{position:absolute;left:0;top:6px;width:32px;height:32px;border-radius:50%;isolation:isolate;display:flex;align-items:center;justify-content:center;text-decoration:none;' +
+      'transition:transform .2s;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}' +
+    '.sb-p u::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;z-index:-1;opacity:0;transition:opacity .2s;' +
+      'background:radial-gradient(36px 36px at 82% 6%,rgb(132,129,136),rgb(92,90,96) 62%,rgb(78,76,82))}' +
+    '.sb-p u::after{' + LAMP_BOX_RING + 'border-radius:50%;opacity:0;transition:opacity .2s;' +
+      'background:radial-gradient(38px 38px at 84% 8%,rgba(255,255,255,.75),rgba(255,255,255,.34) 55%,rgba(255,255,255,.18))}' +
+    '.sb-p[aria-checked=true] u{transform:translateX(26px)}' +
+    '.sb-p[aria-checked=true] i::before,.sb-p[aria-checked=true] u::before,.sb-p[aria-checked=true] u::after{opacity:1}' +
+    '.sb-p:active u{filter:brightness(1.15)}' +
+    '.sb-p:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-3px;border-radius:22px}' +
+    '@media (prefers-reduced-motion:reduce){.sb-s,.sb-cv,.sb-p u,.sb-p u::before,.sb-p u::after,.sb-t .sb-m::before,.sb-t .sb-m::after{transition:none}}';
+}
+
+const LAMP_BOX_GLYPH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">' +
+  '<path d="M3.5 6.5h8.2M16.3 6.5h4.2M3.5 12h2.7M10.8 12h9.7M3.5 17.5h10.2M18.3 17.5h2.2"/><circle cx="14" cy="6.5" r="2.1"/><circle cx="8.5" cy="12" r="2.1"/><circle cx="16" cy="17.5" r="2.1"/></svg>';
+
+function lampBoxChevron(size) {
+  return '<svg class="sb-cv" viewBox="0 0 16 16" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg>';
+}
+
+// A box: { el, body, say(words), toggle(open), size() }. `body` takes the controls. Call size() when the width
+// can have changed.
+function lampBoxMake(title, onToggle) {
+  const el = document.createElement('div');
+  el.className = 'sb';
+  el.innerHTML = '<button type="button" class="sb-h" aria-expanded="false">' + LAMP_BOX_GLYPH +
+    '<span class="tx"><span>' + lampEsc(title) + '</span><span class="un"></span></span>' + lampBoxChevron(16) + '</button>' +
+    '<div class="sb-s"><div><div class="sb-b"></div></div></div>';
+  const head = el.querySelector('.sb-h'), words = el.querySelector('.un');
+  const box = {
+    el: el,
+    body: el.querySelector('.sb-b'),
+    say: function (t) { if (words.textContent !== t) words.textContent = t; },
+    toggle: function (open) {
+      el.toggleAttribute('data-open', open);
+      head.setAttribute('aria-expanded', String(open));
+    },
+    size: function () {
+      const w = el.clientWidth;
+      if (!w || box._w === w) return;
+      box._w = w;
+      const from = lampBoxWash(w), c = document.createElement('canvas');
+      c.width = from.width;
+      c.height = from.height;
+      c.style.width = w + 'px';
+      c.getContext('2d').drawImage(from, 0, 0);
+      const old = el.querySelector('canvas');
+      if (old) old.remove();
+      el.prepend(c);
+    }
+  };
+  head.addEventListener('click', function () {
+    const open = !el.hasAttribute('data-open');
+    box.toggle(open);
+    if (onToggle) onToggle(open);
+  });
+  return box;
+}
+
+// A track of words, for one choice. options: [{ value, word }]. `label` is for a screen reader.
+function lampTrackMake(options, label, onPick) {
+  const seg = document.createElement('div');
+  seg.className = 'sb-t';
+  seg.setAttribute('role', 'group');
+  seg.setAttribute('aria-label', label);
+  seg.dataset.group = label;
+  seg._flow = LAMP_TRACK_FLOW;
+  options.forEach(function (o, i) {
+    const b = document.createElement('div');
+    b.className = 'sb-m';
+    b.setAttribute('role', 'button');
+    b.setAttribute('tabindex', '0');
+    b.setAttribute('aria-pressed', 'false');
+    b.dataset.i = i;
+    b.textContent = o.word;
+    seg.appendChild(b);
+  });
+  const press = function (ev) {
+    const b = ev.target.closest && ev.target.closest('.sb-m');
+    if (!b) return;
+    if (b.dataset.kind === 'more') { seg._open = !seg._open; lampModeLayout(seg, seg._open, true); return; }
+    onPick(options[b.dataset.i].value);
+  };
+  seg.addEventListener('click', press);
+  seg.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); press(ev); } });
+  lampModePress(seg, '.sb-m');
+  seg._options = options;
+  return seg;
+}
+
+// Light the word of `value`, or none.
+function lampTrackSet(seg, value) {
+  let moved = false;
+  (seg._btns || [].slice.call(seg.children)).forEach(function (b) {
+    const on = String(seg._options[b.dataset.i].value === value);
+    if (b.getAttribute('aria-pressed') !== on) { b.setAttribute('aria-pressed', on); moved = true; }
+  });
+  // With More, the selected word can be one that was not in view.
+  if (moved && seg._more && seg._more.isConnected) lampModeLayout(seg, seg._open, true);
+}
+
+// The power switch.
+function lampPowerMake(label, onPress) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'sb-p';
+  b.setAttribute('role', 'switch');
+  b.setAttribute('aria-label', label);
+  b.innerHTML = '<i></i><u><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' +
+    '<path d="M12 3.6v8"/><path d="M7.1 6.7a7.6 7.6 0 1 0 9.8 0"/></svg></u>';
+  b.addEventListener('click', function () { onPress(b.getAttribute('aria-checked') !== 'true'); });
+  return b;
+}
+
+/* ---- src/19d-air-controls.js ---- */
+// THE CONTROLS OF ONE AIR CONDITIONER
+// Phase 14 step C, design-docs/aircon_sheet_options.html, A5 "Short List". The room sheet uses them, and the
+// parts are in 19c-settings-box.js. A control is there only when the unit has it now (lampAcUnit).
+//
+//   power      on or off. No question first. A unit that Home Assistant cannot turn on has no switch while it is
+//              off: the household picks a mode, and that starts it
+//   box        the mode as a track, the fan speed as a stepper, then Swing and Preset, which open in place, one
+//              at a time. In Fan only the fan speed is not here: it has the place of the target in the sheet
+//   off_modes  the modes in view while the unit is off. To start it is then the one thing to do
+//
+// A press shows at once and is sent. The fan speed waits `delay` ms for more presses. When the unit does not
+// report the new value in 5 seconds, the control goes back to what the unit reports.
+
+const LAMP_AC_WAIT_MS = 5000;
+
+class LampAcControls {
+  // o: { title, delay, send(call), changed() }. `changed` runs when a control has a new value to show.
+  constructor(o) {
+    this._o = o;
+    this._wants = {};
+    this._row = null;   // the row that is open: 'swing' or 'preset'
+    const self = this;
+    this.power = lampPowerMake('Power', function (on) { self._want('power', on, [lampAcPowerCall(self._unit, on)]); });
+    this.box = lampBoxMake(o.title, function () { self.size(); });
+    this.off_modes = document.createElement('div');
+    this.off_modes.style.marginTop = '4px';
+    this._tracks = [];
+  }
+
+  // ---- what to show, and what to send
+
+  _reported(k) {
+    const u = this._unit;
+    if (k === 'power') return u.mode !== 'off';
+    if (k === 'mode') return u.mode;
+    if (k === 'fan') return u.fan ? u.fan.current : null;
+    if (k === 'swing') return u.swing ? u.swing.current : null;
+    return u.presets_now ? u.presets_now.current : null;
+  }
+
+  _shown(k) { return this._wants[k] ? this._wants[k].v : this._reported(k); }
+
+  // Show `v` now, and send the calls now or after `delay` ms.
+  _want(k, v, calls, delay) {
+    const self = this, old = this._wants[k], list = calls.filter(Boolean);
+    if (!list.length) return;
+    if (old) clearTimeout(old.timer);
+    const w = this._wants[k] = { v: v, calls: list };
+    if (delay) w.timer = setTimeout(function () { self._send(k); }, delay); else this._send(k);
+    this._o.changed();
+  }
+
+  _send(k) {
+    const self = this, w = this._wants[k];
+    if (!w || w.sent) return;
+    w.sent = true;
+    // Back to the value that the unit has: there is nothing to send.
+    if (w.v === this._reported(k)) { delete this._wants[k]; return; }
+    w.calls.forEach(function (c) { self._o.send(c); });
+    w.timer = setTimeout(function () { if (self._wants[k] === w) { delete self._wants[k]; self._o.changed(); } }, LAMP_AC_WAIT_MS);
+  }
+
+  // Send what waits: the sheet closes.
+  flush() {
+    const self = this;
+    Object.keys(this._wants).forEach(function (k) { if (!self._wants[k].sent) { clearTimeout(self._wants[k].timer); self._send(k); } });
+  }
+
+  // The fan speed n steps along the unit's list.
+  fanStep(n) {
+    const u = this._unit, f = u && u.fan;
+    if (!f) return;
+    const at = f.list.indexOf(this._shown('fan')), to = f.list[at < 0 ? 0 : at + n];
+    if (to !== undefined) this._want('fan', to, [lampAcFanCall(u, to)], this._o.delay);
+  }
+
+  // { word, down, up }: the speed to show, and whether there is one below and above it.
+  fanNow() {
+    const f = this._unit.fan, now = this._shown('fan'), at = f.list.indexOf(now);
+    return { word: now === null ? '—' : lampAcWord(now), down: at !== 0, up: at < f.list.length - 1 };
+  }
+
+  // ---- the parts
+
+  _mode(v) { this._want('mode', v, [lampClimateModeCall(this._unit, v)]); }
+
+  _track(options, label, key, pick) {
+    const t = lampTrackMake(options, label, pick);
+    t._key = key;
+    this._tracks.push(t);
+    return t;
+  }
+
+  _choice(key, label, options, pick) {
+    const self = this, r = document.createElement('div');
+    r.className = 'sb-r';
+    r.innerHTML = '<button type="button" class="sb-l" aria-expanded="false"><span>' + label + '</span><span class="v"></span>' + lampBoxChevron(14) + '</button><div class="sb-s"><div><div class="sb-o"></div></div></div>';
+    r.querySelector('.sb-o').appendChild(this._track(options, label, key, pick));
+    r.querySelector('button').addEventListener('click', function () { self._row = self._row === key ? null : key; self._rows(); self.size(); });
+    r._key = key;
+    return r;
+  }
+
+  _rows() {
+    const self = this;
+    this.box.body.querySelectorAll('.sb-r').forEach(function (r) {
+      if (!r._key) return;
+      r.toggleAttribute('data-open', r._key === self._row);
+      r.querySelector('button').setAttribute('aria-expanded', String(r._key === self._row));
+    });
+  }
+
+  // Make the controls that the unit has now. They are made again only when that changes.
+  _build(u, modes) {
+    const self = this, body = this.box.body;
+    this._tracks = [];
+    body.textContent = '';
+    this.off_modes.textContent = '';
+    const pickMode = function (v) { self._mode(v); };
+    if (modes.length) this.off_modes.appendChild(this._track(modes, 'Mode', 'start', pickMode));
+    const first = document.createElement('div');
+    first.className = 'sb-first';
+    if (modes.length > 1) first.appendChild(this._track(modes, 'Mode', 'mode', pickMode));
+    body.appendChild(first);
+    this._fan = null;
+    if (u.fan && u.fan.list.length > 1 && u.mode !== 'fan_only') {
+      const r = document.createElement('div');
+      r.className = 'sb-r';
+      r.innerHTML = '<div class="sb-l"><span>Fan speed</span><div class="cd-step"><button type="button" class="cd-btn" aria-label="Slower">−</button><div class="sb-w" aria-live="polite"></div>' +
+        '<button type="button" class="cd-btn" aria-label="Faster">+</button></div></div>';
+      const b = r.querySelectorAll('.cd-btn');
+      b[0].addEventListener('click', function () { self.fanStep(-1); });
+      b[1].addEventListener('click', function () { self.fanStep(1); });
+      this._fan = { word: r.querySelector('.sb-w'), down: b[0], up: b[1] };
+      body.appendChild(r);
+    }
+    if (u.swing && u.swing.choices.length > 1) body.appendChild(this._choice('swing', 'Swing', u.swing.choices, function (v) { self._want('swing', v, lampAcSwingCalls(self._unit, v)); }));
+    if (u.presets_now && u.presets_now.options.length > 1) {
+      body.appendChild(this._choice('preset', 'Preset', u.presets_now.options.map(function (p) { return { value: p, word: lampAcWord(p) }; }),
+        function (v) { self._want('preset', v, [lampAcPresetCall(self._unit, v)]); }));
+    }
+    // A unit with nothing to set has no box.
+    this.has_box = body.children.length > 1 || first.children.length > 0;
+    this._rows();
+    this.size();
+  }
+
+  // Show the unit as it is now.
+  paint(unit) {
+    const self = this;
+    this._unit = unit;
+    Object.keys(this._wants).forEach(function (k) {
+      const w = self._wants[k];
+      if (w.sent && w.v === self._reported(k)) { clearTimeout(w.timer); delete self._wants[k]; }
+    });
+    const modes = lampAcModes(unit), on = unit.ok && unit.mode !== 'off';
+    const key = JSON.stringify([modes, unit.fan && unit.fan.list, unit.swing && unit.swing.choices, unit.presets_now && unit.presets_now.options, unit.mode === 'fan_only']);
+    if (key !== this._key) { this._key = key; this._build(unit, modes); }
+    this.power.setAttribute('aria-checked', String(!!this._shown('power')));
+    this.power.style.display = unit.ok && lampAcPowerCall(unit, !on) ? '' : 'none';
+    this.box.el.style.display = on && this.has_box ? '' : 'none';
+    this.off_modes.style.display = unit.ok && !on ? '' : 'none';
+    this.box.say(unit.quiet);
+    this._tracks.forEach(function (t) {
+      // While the unit is off no mode is lit. A mode that was pressed is lit until the unit reports it.
+      lampTrackSet(t, t._key === 'start' ? (self._wants.mode ? self._wants.mode.v : null) : self._shown(t._key));
+    });
+    if (this._fan) {
+      const f = this.fanNow();
+      this._fan.word.textContent = f.word;
+      this._fan.down.disabled = !f.down;
+      this._fan.up.disabled = !f.up;
+    }
+    this.box.body.querySelectorAll('.sb-r').forEach(function (r) {
+      if (!r._key) return;
+      const v = self._shown(r._key), o = r._key === 'swing' ? unit.swing.choices.filter(function (c) { return c.value === v; })[0] : null;
+      r.querySelector('.v').textContent = r._key === 'swing' ? (o ? o.word : unit.swing.word) : v === null ? '—' : lampAcWord(v);
+    });
+    this.size();
+  }
+
+  // Lay out for the width now. Safe to call at any time.
+  size() {
+    this.box.size();
+    this._tracks.forEach(function (t) { lampModeLayout(t, !!t._open); });
+  }
 }
 
 /* ---- src/20-shell.js ---- */
@@ -13413,6 +13948,10 @@ window.customCards.push({
 //     (flame) 20.5° Upstairs  in a room with `zone:`: the name of the zone that heats, in place of the word
 //                             (option 2 of design-docs/heating_zone_names_options.html, 20 Dec 2026)
 //     Set to 20.5°       quiet ink, at rest, or when the device reports no action
+//     (drop) Drying · stops at 21°, (fan) Fan only    an air conditioner in Dry or Fan only. The drop has the
+//                             colour of the humidity figure (19b-heat-mark.js). The mark names the mode, so
+//                             it shows with no report: "Dry mode". No target shows where the mode does not
+//                             use one (04c-devices.js, phase 14 step C)
 //     (nothing)          every device off or unavailable
 // Valves with different targets give a range ("19–21° Heating"). The readings and the comfort word
 // do not change: the word says how the room feels, the line says what the heating does about it.
@@ -13425,6 +13964,8 @@ window.customCards.push({
 //                   unless `climate` or `zone` is given
 //   climate         optional. A climate entity or a list: the room's own zone or valves. Never the
 //                   house thermostat: its target belongs to lamplight-thermostat
+//   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
+//                   of a device rule (04c-devices.js)
 //   heating_color   "r,g,b". The line while the room heats. Default the thermostat's ember
 //   cooling_color   "r,g,b". The line while a zone cools the room. Default the thermostat's cooling colour
 //   zone            optional (phase 14 step A4). A climate entity, or { entity, name }: the shared zone
@@ -13854,8 +14395,10 @@ class LampClimate extends HTMLElement {
     // A4 (design-docs/heating_a4_design.html): `zone:` names the shared zone that heats this room.
     this._zoneIds = lampIdList(config.zone);
     this._zoneNames = lampIdNames(config.zone);
-    this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0;
-    if (!config.temperature && !this._heated) throw new Error('lamplight-climate needs a `temperature`, `climate` or `zone`');
+    // Phase 14 step C: `air:` names the room's air conditioner (04c-devices.js).
+    this._air = lampAcConfig(config.air, true)[0] || null;
+    this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0 || !!this._air;
+    if (!config.temperature && !this._heated) throw new Error('lamplight-climate needs a `temperature`, `climate`, `air` or `zone`');
     this._config = config;
     this._temperature = config.temperature || null;
     this._heatRgb = lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep');
@@ -13884,6 +14427,12 @@ class LampClimate extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     if (first) this._startDay();
+    // The household's device file, when this room has an air conditioner.
+    if (!this._acFile && (this._air || this._climateIds.some(function (id) { return lampIsAc(hass, id); }))) {
+      const self = this;
+      this._acFile = true;
+      lampAcLoad(hass, function () { self._key = null; self._update(); });
+    }
     this._update();
   }
 
@@ -14022,7 +14571,7 @@ class LampClimate extends HTMLElement {
       return;
     }
     const ev = new Event('hass-more-info', { bubbles: true, composed: true });
-    ev.detail = { entityId: a.entity || this._temperature || this._climateIds[0] || this._zoneIds[0] };
+    ev.detail = { entityId: a.entity || this._temperature || this._climateIds[0] || this._zoneIds[0] || this._air.entity };
     this.dispatchEvent(ev);
   }
 
@@ -14040,7 +14589,7 @@ class LampClimate extends HTMLElement {
     try {
       const now = Date.now();
       this._day = this._temperature ? await lampClimateDay(this._hass, this._temperature, now)
-        : lampClimateDayOf(lampClimateMeanSeries(await lampClimateFetchRows(this._hass, this._climateIds.length ? this._climateIds : this._zoneIds, now - 24 * LAMP_CLIMATE_HOUR, now)), now);
+        : lampClimateDayOf(lampClimateMeanSeries(await lampClimateFetchRows(this._hass, this._climateIds.length ? this._climateIds : this._zoneIds.length ? this._zoneIds : [this._air.entity], now - 24 * LAMP_CLIMATE_HOUR, now)), now);
     } catch (e) {
       // Keep the last good figures; the next tick tries again.
     }
@@ -14076,9 +14625,9 @@ class LampClimate extends HTMLElement {
     const t = this._temperature ? this._hass.states[this._temperature] : null;
     const h = this._humidity ? this._hass.states[this._humidity] : null;
     const self = this;
-    const dev = this._climateIds.concat(this._zoneIds).map(function (id) {
+    const dev = this._climateIds.concat(this._zoneIds, this._air ? [this._air.entity] : []).map(function (id) {
       const s = self._hass.states[id], a = (s && s.attributes) || {};
-      return s ? [s.state, a.hvac_action, a.temperature, a.target_temp_low, a.target_temp_high, a.current_temperature].join(',') : '-';
+      return s ? [s.state, a.hvac_action, a.temperature, a.target_temp_low, a.target_temp_high, a.current_temperature, a.humidity].join(',') : '-';
     }).join(';');
     return (t ? t.state + ':' + t.last_changed : '-') + '|' +
            (h ? h.state + ':' + h.last_changed : '-') + '|' + dev;
@@ -14090,7 +14639,7 @@ class LampClimate extends HTMLElement {
     if (key === this._key) return;
     this._key = key;
     this._room = this._heated
-      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds, zone: this._zoneIds }) : null;
+      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds, zone: this._zoneIds, air: this._air }) : null;
     this._paintTemperature();
     this._paintComfort();
     this._paintHeat();
@@ -14151,7 +14700,9 @@ class LampClimate extends HTMLElement {
     if (!this._heat) return;
     const l = this._room ? lampClimateRowLine(this._hass, this._room, this._zoneNames) : null;
     // Draw the line only when it says something new: a mark is an SVG with its own gradient.
-    const key = JSON.stringify(l);
+    const h = this._humidity ? this._number(this._humidity) : this._room && !isNaN(this._room.humidity.value) ? this._room.humidity.value : null;
+    const drop = l && l.marks && l.marks[0] === 'drying' && h !== null ? lampClimateHumidityRgb(h, this._ramp, this._humColors) : undefined;
+    const key = JSON.stringify([l, drop]);
     if (key === this._heatKey) return;
     this._heatKey = key;
     this._heat.style.display = l ? 'flex' : 'none';
@@ -14165,10 +14716,11 @@ class LampClimate extends HTMLElement {
     });
     else if (l.word) parts.push({ text: l.value + '°', whole: true, css: 'color:' + tone[l.tone] + ';font-weight:500;margin-right:2px' },
       { text: l.word, css: 'color:' + tone.quiet + ';overflow-wrap:anywhere' });
-    else parts.push({ text: l.text, css: 'color:' + tone[l.tone] + ';font-weight:500' });
+    else parts.push({ text: l.text, css: 'color:' + tone[l.tone] + (l.tone === 'quiet' ? '' : ';font-weight:500') });
+    if (l.rest) parts.push({ text: l.rest, css: 'color:' + tone[l.tone] });
     // A screen reader hears the state from the mark when the line has the zone's name in place of the word.
     const said = !l.names && (!l.word || l.word === 'Heating' || l.word === 'Cooling');
-    this._heat.innerHTML = lampHeatLine(l.marks, 16, parts, said ? null : l.marks.map(function (m) { return m === 'heating' ? 'Heating' : 'Cooling'; }));
+    this._heat.innerHTML = lampHeatLine(l.marks, 16, parts, said ? null : l.marks.map(function (m) { return m === 'heating' ? 'Heating' : 'Cooling'; }), drop);
   }
 
   // The low and the high, with a new reading taken in.
@@ -14317,6 +14869,17 @@ window.customCards.push({
 //                  stepper stays, and each zone has its quiet line. The chart's target is the leading zone's
 //   TRVs           heating (the valve is open and its zone heats, or it has
 //                  no zone), open ("open · Upstairs resting": the valve is open, no heat arrives) or resting
+// AN AIR CONDITIONER (phase 14 step C, design-docs/aircon_sheet_options.html). When the room's one device is
+// an air conditioner (`air:`, or one in `climate:`, lampIsAc), the heating section is "Air conditioning":
+//   heading        a power switch at the right
+//   state          "Heating" or "Cooling" when the unit reports it, else the mode: "Cool mode". "Drying" with
+//                  "stops cooling at 21°", and "Fan only", each with its mark (19b-heat-mark.js)
+//   stepper        the target. In Dry it is the limit, or the humidity on a unit that dries to one. In Fan only
+//                  it is the fan speed. In a mode that uses no target there is no stepper
+//   settings box   the mode, the fan speed, the swing and the preset (19d-air-controls.js)
+//   off            "Off" and the modes in view, with no stepper and no box
+// With `air:` beside `climate:` or `zone:` the room has two systems: the sheet shows the heating only, until
+// step 3 of phase C is built.
 // Without `temperature`, the reading, the chart and the week come from the mean of the devices'
 // current_temperature, and Now says "measured at the radiators": a valve reads high while it heats.
 // With no valve reading, the zone gives the number and Now says "measured at the Upstairs thermostat".
@@ -14328,6 +14891,9 @@ window.customCards.push({
 //   climate         optional. The room's valves (or its own zone): one entity, a list, or items { entity, name }
 //   zone            optional (step A4). The shared zone that heats the room: an entity or { entity, name }.
 //                   Required unless `temperature` or `climate` is given
+//   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
+//                   of a device rule (04c-devices.js)
+//   settings_title  the name of the settings box. Default 'Air con settings'
 //   cooling_color   "r,g,b". The zone line and the state while a device cools. The thermostat's default
 //   windows         optional. The room's window contacts (on = open), for the window note
 //   open_window_minutes   the window note's wait. Default 2
@@ -14739,6 +15305,9 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-val i{font-style:normal;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft);vertical-align:top;margin-left:1px}' +
   // Two targets (phase 14 step B): "Heat" and "Cool" between − and + (18b-range.js).
   lampRangeCss() +
+  // An air conditioner: the power switch in the heading, and the settings box.
+  '.cd-eb.sw{align-items:center;padding-top:16px;padding-bottom:4px}' +
+  lampBoxCss() +
   // The TRVs list is one grid: name, flame, reading, target. Each row takes its columns from the list, so
   // the flames and the readings line up when the targets have different widths. A browser with no subgrid
   // gives each row columns of its own.
@@ -14773,8 +15342,12 @@ class LampClimateDetail extends HTMLElement {
     this._climateIds = lampIdList(config.climate);
     this._zoneIds = lampIdList(config.zone);
     this._zoneNames = lampIdNames(config.zone);
+    this._air = lampAcConfig(config.air, true)[0] || null;
+    // `air:` alone: the unit is the room's own device, for the history and the readings too.
+    this._airOnly = !!this._air && !this._climateIds.length && !this._zoneIds.length;
+    if (this._airOnly) this._climateIds = [this._air.entity];
     this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0;
-    if (!config.temperature && !this._heated) throw new Error('lamplight-climate-detail needs a `temperature`, `climate` or `zone`');
+    if (!config.temperature && !this._heated) throw new Error('lamplight-climate-detail needs a `temperature`, `climate`, `air` or `zone`');
     this._config = config;
     this._temperature = config.temperature || null;
     // The room's own heating (step A3).
@@ -14788,6 +15361,9 @@ class LampClimateDetail extends HTMLElement {
     this._coolRgb = lampColour(lampOpt('thermostat', config, 'cooling_color'), 'deep');
     this._delay = lampOpt('thermostat', config, 'send_delay_ms');
     this._pending = null;
+    if (this._ac) this._ac.flush();
+    this._ac = null;
+    this._acFile = false;
     const self = this;
     // Two targets (step B): the selected figure and the values that wait.
     this._rc = new LampRangeCtl({ delay: this._delay, dev: function () { return self._ctl; }, paint: function () { self._paintHeat(); },
@@ -14816,6 +15392,12 @@ class LampClimateDetail extends HTMLElement {
     if (this._child) this._child.hass = hass;
     if (this._dialEl) this._dialEl.hass = hass;
     if (first) this._startStats();
+    // The household's device file, when this room has an air conditioner.
+    if (!this._acFile && (this._air || this._climateIds.some(function (id) { return lampIsAc(hass, id); }))) {
+      const self = this;
+      this._acFile = true;
+      lampAcLoad(hass, function () { if (self._hass) { self._ioKey = null; self._update(); self._fetchDay(); } });
+    }
     this._update();
   }
 
@@ -14825,6 +15407,7 @@ class LampClimateDetail extends HTMLElement {
     // A target that waits is sent now: closing the sheet must not lose it.
     if (this._timer) { clearTimeout(this._timer); this._timer = null; this._send(); }
     this._rc.flush();
+    if (this._ac) this._ac.flush();
   }
 
   getCardSize() { return this._graph ? 7 : 5; }
@@ -14859,7 +15442,7 @@ class LampClimateDetail extends HTMLElement {
     if (this._heated) {
       this._heatEl = document.createElement('div');
       this._heatEl.style.setProperty('--k', 'rgb(' + this._heatRgb + ')');
-      this._heatEl.innerHTML = '<div class="cd-eb">Heating</div>';
+      this._heatEl.innerHTML = '<div class="cd-eb"><b style="font-weight:inherit">Heating</b></div>';
       this._stKey = null;
       if (this._dialMode) {
         const c = this._config, dial = document.createElement('lamplight-thermostat-detail');
@@ -14898,6 +15481,7 @@ class LampClimateDetail extends HTMLElement {
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
       // The foot line under the target is placed in pixels: draw it again at a new width.
       if (this._heatEl && this._hass) this._paintHeat();
+      if (this._ac) this._ac.size();
     });
     this._ro.observe(this._ioEl);
     // The nights line, the radiators, then Worth a look.
@@ -15035,6 +15619,8 @@ class LampClimateDetail extends HTMLElement {
         this._w3Rows = all;
         const dr = {};
         ctl.forEach(function (id) { if (all[id]) dr[id] = all[id]; });
+        // A mode of an air conditioner that uses no target has no target line.
+        if (this._room && this._room.air && !this._room.two && dr[this._room.air.id]) dr[this._room.air.id] = lampAcHistory(this._hass, this._room.air.id, this._air, dr[this._room.air.id]);
         const mean = lampClimateMeanSeries(dr);
         dev = { rows: dr, spells: lampClimateHeatSpells(dr, now), mean: mean.length ? mean : null };
       }
@@ -15090,7 +15676,12 @@ class LampClimateDetail extends HTMLElement {
   _update() {
     if (!this._hass || !this._body) return;
     const room = this._heated
-      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds, zone: this._zoneIds }) : null;
+      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._airOnly ? [] : this._climateIds, zone: this._zoneIds, air: this._air }) : null;
+    // The room's one device, when it is an air conditioner.
+    const unit = this._unit = room && room.air && !room.two ? room.air : null;
+    // A target of one kind does not wait for a mode that uses another kind.
+    if (this._use !== undefined && unit && this._use !== unit.use && this._pending) { clearTimeout(this._timer); this._timer = null; this._pending = null; }
+    this._use = unit ? unit.use : undefined;
     // While a new target waits, the zone that the household pressed keeps the lead (lampClimateRoomLead).
     this._room = this._pending && this._pending.zone ? lampClimateRoomLead(room, this._pending.zone) : room;
     // W3: the valves want heat and the zone does not call. Shown after the window note's wait.
@@ -15099,12 +15690,12 @@ class LampClimateDetail extends HTMLElement {
     // The devices have the new target: the wait is over.
     const p = this._pending;
     let t = this._room && this._room.target;
-    if (p && p.sent && t && t.kind === 'one' && t.value === p.v) { this._pending = null; this._room = room; t = room.target; }
+    if (p && p.sent && t && (unit && unit.use === 'humidity' ? unit.humidity_target === p.v : t.kind === 'one' && t.value === p.v)) { this._pending = null; this._room = room; t = room.target; }
     // A new target or a new heating state: fetch the day again when the recorder has it (measured
     // 4 Dec 2026: more than 8 s late), so that the strip does not wait for the 5-minute tick. The step
     // line does not wait: _paintIO ends it at the live target.
     if (t && this._daySeries) {
-      const dk = [t.kind, t.value, t.low, t.high, this._room.heating, this._room.source === 'zone' && this._room.lead ? this._room.lead.id : ''].join(',');
+      const dk = [t.kind, t.value, t.low, t.high, this._room.heating, this._room.source === 'zone' && this._room.lead ? this._room.lead.id : '', unit ? unit.use : ''].join(',');
       if (this._devKey !== undefined && dk !== this._devKey) {
         clearTimeout(this._refetch);
         this._refetch = setTimeout(() => this._fetchDay(), 30000);
@@ -15136,7 +15727,8 @@ class LampClimateDetail extends HTMLElement {
       : room && room.humidity.source === 'device' && !isNaN(room.humidity.value) ? room.humidity.value : null;
     // A valve reads high while it heats: say where the reading comes from.
     const src = room ? room.temperature.source : null;
-    const where = src === 'device' ? '<span>measured at the radiators</span>'
+    const where = this._unit && (src === 'device' || src === 'air') ? '<span>measured at the air conditioner</span>'
+      : src === 'device' ? '<span>measured at the radiators</span>'
       : src === 'zone' && room.lead ? '<span>measured at the ' + lampEsc(this._zoneName(room.lead)) + ' thermostat</span>' : '';
     const avg = room && room.temperature.avg && tVal !== null ? '<em>avg</em>' : '';
     const range = lampOptTemp('climate-detail', this._config, 'comfort_range', this._hass);
@@ -15155,7 +15747,7 @@ class LampClimateDetail extends HTMLElement {
     // hass is set on every state change in the house; draw again only when this chart would change.
     // The live target (the mean of the active targets, as lampClimateTargetSeries), NaN when off.
     const room = this._room;
-    const live = room ? lampMean(lampClimateControlDevices(room).filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; })
+    const live = this._unit && this._unit.use !== 'set' && this._unit.use !== 'stop' ? NaN : room ? lampMean(lampClimateControlDevices(room).filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; })
       .map(function (d) { return d.target; })) : NaN;
     // In a room with two zones the target line is the leading zone's, as the stepper is; the ember strip
     // shows the heat of every zone.
@@ -15212,7 +15804,7 @@ class LampClimateDetail extends HTMLElement {
     const min = Math.floor((now - n.since) / 60000), hr = Math.floor(min / 60);
     const long = min < 60 ? min + (min === 1 ? ' minute' : ' minutes') : hr + (hr === 1 ? ' hour' : ' hours');
     const all = room.devices.length, on = room.heating_ids.length;
-    const who = room.source === 'zone' && room.lead ? this._zoneName(room.lead) + ' is heating' : all < 2 ? 'the heating is on' : on === all ? (all === 2 ? 'both radiators are on' : 'all the radiators are on')
+    const who = room.source === 'zone' && room.lead ? this._zoneName(room.lead) + ' is heating' : this._unit ? 'the air conditioner is heating' : all < 2 ? 'the heating is on' : on === all ? (all === 2 ? 'both radiators are on' : 'all the radiators are on')
       : on === 1 ? 'one radiator is on' : on + ' radiators are on';
     return { kind: 'window', head: 'Window open while heating',
       line: lampEntityName(this._hass, n.id) + ' has been open ' + long + ', and ' + who + '.' };
@@ -15240,12 +15832,19 @@ class LampClimateDetail extends HTMLElement {
     });
   }
 
+  // In Fan only the stepper is the fan speed.
+  _fanOnly() {
+    const u = this._unit;
+    return !!(u && this._ac && u.ok && u.mode === 'fan_only' && u.fan && u.fan.list.length > 1);
+  }
+
   _live() {
     const c = this._ctl;
     return !!c && c.ok && (c.kind === 'single' || c.kind === 'range');
   }
 
   _nudge(n) {
+    if (this._fanOnly()) { this._ac.fanStep(n); return; }
     if (!this._live()) return;
     if (this._ctl.kind === 'range') { this._rc.nudge(this._ctl, this._work, n); return; }
     this._want((this._pending ? this._pending.v : this._ctl.target) + n * this._ctl.step);
@@ -15270,7 +15869,7 @@ class LampClimateDetail extends HTMLElement {
     // Valves with different targets get the value even when it is their mean.
     if (p.v === this._ctl.target && room.target.kind !== 'mixed') { this._pending = null; this._update(); return; }
     const h = this._hass;
-    lampClimateRoomSetCalls(room, p.v).forEach(function (c) { if (c) h.callService(c.domain, c.service, c.data); });
+    (this._ctl.humidity ? [lampAcHumidityCall(this._unit, p.v)] : lampClimateRoomSetCalls(room, p.v)).forEach(function (c) { if (c) h.callService(c.domain, c.service, c.data); });
     // If the devices do not report the new target in 5 s, the stepper goes back to what they report.
     const self = this;
     setTimeout(function () { if (self._pending === p) { self._pending = null; self._update(); } }, 5000);
@@ -15284,7 +15883,9 @@ class LampClimateDetail extends HTMLElement {
     if (!el || !room) return;
     const w3 = this._w3;
     if (this._dialEl) return;   // the dial and the zone rows draw themselves
-    const line = lampClimateHeatLine(room), ctl = lampClimateRoomControl(room);
+    const unit = this._unit;
+    if (unit) this._paintAir(unit);
+    const line = lampClimateHeatLine(room), ctl = unit ? this._airCtl(unit, room) : lampClimateRoomControl(room);
     this._ctl = ctl;
     this._rc.sync(ctl);
     const st = el.querySelector('[data-st]'), sub = el.querySelector('[data-sub]'), val = el.querySelector('[data-val]');
@@ -15298,7 +15899,8 @@ class LampClimateDetail extends HTMLElement {
     // stepper shows their mean, so the line gives the range.
     const range = word && room.target.kind === 'mixed' ? line.value + '°' : '';
     const key = [text, word, range].join('|');
-    if (key !== this._stKey) {
+    if (unit) this._sayAir(unit, st);
+    else if (key !== this._stKey) {
       this._stKey = key;
       const ink = 'color:rgb(' + (line && line.heating ? this._heatRgb : this._coolRgb) + ')';
       // A value does not break at its dash: "Set to" / "20–24°" (text may wrap, d-225). U+2060 joins.
@@ -15307,7 +15909,7 @@ class LampClimateDetail extends HTMLElement {
         ? [{ text: range, whole: true, css: ink + ';margin-right:2px' }, { text: word, css: 'color:var(--lamplight-ink-quiet);font-weight:400' }]
         : [{ text: word, css: ink }]);
     }
-    st.style.color = w3 ? 'var(--lamplight-ink-strong)' : 'var(--lamplight-ink-soft)';
+    st.style.color = w3 ? 'var(--lamplight-ink-strong)' : unit && unit.mode === 'off' ? 'var(--lamplight-ink-mid)' : 'var(--lamplight-ink-soft)';
     // The one stepper (A4): figure F2 and the foot line under it while a device heats or cools. W3 shows
     // no light, because no heat comes.
     const tint = w3 || !line ? null : line.heating ? 'heat' : line.cooling ? 'cool' : null, sc = lampStepColours(tint);
@@ -15315,6 +15917,8 @@ class LampClimateDetail extends HTMLElement {
     this._tint = tint;
     const n = room.devices.length;
     const parts = [];
+    if (unit && unit.use === 'stop' && ctl.ok) parts.push('stops cooling at ' + lampClimateTargetText(unit.target) + '°');
+    if (unit && unit.use === 'humidity') parts.push('stops at ' + Math.round(unit.humidity_target) + '% humidity');
     if (room.source === 'zone' && zone) parts.push(esc('for all of ' + this._zoneName(zone)));
     else if (n > 1) parts.push((['', '', 'two', 'three', 'four', 'five', 'six'][n] || n) + ' radiators');
     if (room.source === 'valves' && zone) {
@@ -15333,8 +15937,8 @@ class LampClimateDetail extends HTMLElement {
     // The zone line is a block of its own, so only the first part needs a break before it.
     const html = parts.join('');
     if (sub.innerHTML !== html) sub.innerHTML = html;
-    const live = this._live();
-    const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
+    const live = this._live(), fan = this._fanOnly();
+    const fmt = function (v) { return lampDisplayNum(hass, v, ctl.humidity ? 0 : 1); };
     const two = live && ctl.kind === 'range', lr = this._lrEl, host = el.querySelector('.cd-heat');
     val.style.display = two ? 'none' : '';
     lr.style.display = two ? '' : 'none';
@@ -15349,15 +15953,63 @@ class LampClimateDetail extends HTMLElement {
       white = lampRangeWhite(lr, o);
       chg = lampRangeChange(lr, o);
     } else {
-      val.innerHTML = live ? fmt(this._pending ? this._pending.v : ctl.target) + '<i>°</i>'
+      const f = fan ? this._ac.fanNow() : null;
+      val.className = fan ? 'cd-val sb-w big' : 'cd-val';
+      if (f) val.textContent = f.word;
+      else val.innerHTML = live ? fmt(this._pending ? this._pending.v : ctl.target) + '<i>' + (ctl.humidity ? '%' : '°') + '</i>'
         : ctl.kind === 'range' ? fmt(ctl.low) + '–' + fmt(ctl.high) + '<i>°</i>' : '—';
       const unit = val.querySelector('i');
       if (unit) { unit.style.color = sc ? val.style.color : ''; unit.style.opacity = sc ? '.8' : ''; }
     }
-    el.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = !live; });
+    const fn = fan ? this._ac.fanNow() : null;
+    host.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = fn ? !(b.dataset.n === '1' ? fn.up : fn.down) : !live; });
+    // An air conditioner in a mode with no target has no stepper (d-202).
+    host.querySelector('.cd-step').style.display = unit && !live && !fan ? 'none' : '';
     lampStepFoot(host, fig, tint, foot);
     lampStepSel(host, white, LAMP_RANGE_FOOT);
     lampStepChange(host, chg && chg.fig, chg && chg.tint, LAMP_RANGE_FOOT);
+  }
+
+  // ---- the room's air conditioner (step C)
+
+  // What the stepper changes: the room's target, the humidity in Dry, or nothing.
+  _airCtl(unit, room) {
+    const c = lampClimateRoomControl(room);
+    if (unit.use === 'humidity') {
+      return Object.assign(c, { ok: true, kind: 'single', humidity: true, target: unit.humidity_target, step: unit.humidity_step, min: unit.humidity_min, max: unit.humidity_max });
+    }
+    return unit.use === 'none' ? Object.assign(c, { ok: false, kind: 'none' }) : c;
+  }
+
+  // The state: the mark and the word.
+  _sayAir(unit, st) {
+    const s = lampAcSay(unit), room = this._room;
+    const h = this._humidity ? this._number(this._humidity) : isNaN(room.humidity.value) ? null : room.humidity.value;
+    const drop = s.mark === 'drying' && h !== null
+      ? lampClimateHumidityRgb(h, lampOpt('climate', this._config, 'humidity_range'), this._config.humidity_colors || LAMP_CLIMATE_HUMIDITY_COLORS) : undefined;
+    const key = JSON.stringify(['air', s, drop]);
+    if (key === this._stKey) return;
+    this._stKey = key;
+    const ink = s.mark === 'heating' ? 'color:rgb(' + this._heatRgb + ')' : s.mark === 'cooling' ? 'color:rgb(' + this._coolRgb + ')' : '';
+    if (s.mark) st.innerHTML = lampHeatLine([s.mark], 20, [{ text: s.word, css: ink }], null, drop);
+    else st.textContent = s.word;
+  }
+
+  // The heading, the power switch, the modes while it is off and the settings box.
+  _paintAir(unit) {
+    const self = this, eb = this._heatEl.querySelector('.cd-eb');
+    if (!this._ac) {
+      this._ac = new LampAcControls({ title: this._config.settings_title || 'Air con settings', delay: this._delay,
+        send: function (c) { self._hass.callService(c.domain, c.service, c.data); }, changed: function () { if (self._unit) self._paintHeat(); } });
+      eb.firstChild.textContent = 'Air conditioning';
+      eb.classList.add('sw');
+      eb.appendChild(this._ac.power);
+      this._heatEl.appendChild(this._ac.off_modes);
+      this._heatEl.appendChild(this._ac.box.el);
+    }
+    this._ac.paint(unit);
+    // With no switch the heading has its usual height.
+    eb.classList.toggle('sw', this._ac.power.style.display !== 'none');
   }
 
   // TRVs: only with more than one device. Each valve is heating (it is open and its zone heats, or it has
