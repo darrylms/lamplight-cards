@@ -565,6 +565,7 @@ class LampClimateDetail extends HTMLElement {
     this._pending = null;
     if (this._ac) this._ac.flush();
     this._ac = null;
+    this._vent = null;
     this._acFile = false;
     const self = this;
     this._watch = this._two ? new LampTwoWatch(function () { if (self._room) self._paintHeat(); }) : null;
@@ -699,6 +700,7 @@ class LampClimateDetail extends HTMLElement {
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
       // The foot line under the target is placed in pixels: draw it again at a new width.
       if (this._heatEl && this._hass) this._paintHeat();
+      if (w > 0 && this._vent) this._vent.size();
       if (!this._ac) return;
       // No width: the pop-up closed. It keeps its cards, so the settings box is closed here.
       if (w > 0) this._ac.size(); else this._ac.reset();
@@ -1110,6 +1112,7 @@ class LampClimateDetail extends HTMLElement {
     if (this._dialEl) return;   // the dial and the zone rows draw themselves
     const unit = this._unit;
     if (unit) this._paintAir(unit);
+    if (duct) this._paintVent(duct);
     const line = lampClimateHeatLine(room), ctl = unit ? this._airCtl(unit, room) : lampClimateRoomControl(room);
     this._ctl = ctl;
     this._rc.sync(ctl);
@@ -1205,6 +1208,16 @@ class LampClimateDetail extends HTMLElement {
       return Object.assign(c, { ok: true, kind: 'single', humidity: true, target: unit.humidity_target, step: unit.humidity_step, min: unit.humidity_min, max: unit.humidity_max });
     }
     return unit.use === 'none' ? Object.assign(c, { ok: false, kind: 'none' }) : c;
+  }
+
+  // The vent of the room's ducted zone (option B): a box that is always open, under the stepper.
+  _paintVent(zone) {
+    if (!this._vent) {
+      const self = this, box = lampBoxMake(null);
+      this._heatEl.appendChild(box.el);
+      this._vent = new LampVentControl({ box: box, send: function (c) { self._hass.callService(c.domain, c.service, c.data); }, changed: function () { if (self._room) self._paintHeat(); } });
+    }
+    this._vent.paint(zone, false);
   }
 
   // The colour of the drop in Dry: the humidity of the room, or undefined with no reading.

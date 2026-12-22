@@ -113,6 +113,8 @@ function lampBoxCss() {
     '.sb-l .v{margin-left:auto;color:var(--lamplight-ink-strong);text-align:right}' +
     '.sb-l .sb-cv{flex:none;margin-left:-3px;color:var(--lamplight-ink-quiet)}' +
     '.sb-o{padding:0 0 12px}' +
+    '.sb-vent{padding:4px 0}.sb-vent>.sb-t{flex:none;width:176px;max-width:66%;margin-left:auto}.sb-fix .sb-vent{margin:-8px 0 0}.sb-row .sb-vent,.sb-row .sb-n{padding-left:2px}' +
+    '.sb-n{padding:2px 0 10px;font-size:var(--lamplight-t-caption);line-height:1.4;color:var(--lamplight-ink-mid)}' +
     '.sb-l .cd-step{margin-right:-8px}' +
     // A fan speed in a stepper is a word, so it is smaller than a temperature, and it may wrap.
     '.sb-w{min-width:66px;max-width:104px;text-align:center;font-size:var(--lamplight-t-body);font-weight:400;letter-spacing:0;line-height:1.2;color:var(--lamplight-ink-strong);overflow-wrap:break-word}' +

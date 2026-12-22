@@ -2775,6 +2775,8 @@ class LampAirWatch {
 //   unit     the record of the unit (lampAcUnit)
 //   closed   true while the unit is on and the vent is closed
 //   use      what the target of the zone does in the mode of the unit: set, stop or none
+//   vent     'open' or 'closed' when the household can change it, else null: the unit is off, or a part does not
+//            answer
 //   lost     true when the unit does not answer: the zone then says only its target
 // The dampers of some integrations are `cover` entities. The cards do not read them.
 
@@ -2800,13 +2802,32 @@ function lampDuctCheck(v) {
 function lampDuctZone(hass, zone, id) {
   const u = zone && id ? lampAcUnit(hass, id) : null;
   if (!u) return zone;
-  const out = Object.assign({}, zone, { unit: u, closed: false, lost: !u.ok, use: 'set' });
+  const out = Object.assign({}, zone, { unit: u, closed: false, lost: !u.ok, use: 'set', vent: null, own_modes: zone.modes });
   if (!zone.ok) return out;
   if (!u.ok) return Object.assign(out, { action: null, heating: null });
-  if (u.mode === 'off' || zone.mode === 'off') return Object.assign(out, { mode: 'off', action: 'off', heating: false, closed: u.mode !== 'off' });
+  const shut = zone.mode === 'off';
+  if (u.mode !== 'off') { out.vent = shut ? 'closed' : 'open'; if (!lampDuctVentCall(out, shut ? 'open' : 'closed')) out.vent = null; }
+  if (u.mode === 'off' || shut) return Object.assign(out, { mode: 'off', action: 'off', heating: false, closed: u.mode !== 'off' });
   // The unit can dry to a humidity. The zone's own number is then not used.
   const use = u.use === 'humidity' ? 'none' : u.use;
   return Object.assign(out, { mode: u.mode, action: u.action, heating: u.heating, use: use }, use === 'none' ? { kind: 'none', target: NaN, low: NaN, high: NaN } : {});
+}
+
+// The call that opens or closes the vent of a followed zone, or null. Every integration that was read (Advantage
+// Air, AirTouch 4 and 5) has turn_on and turn_off on its zones. Without them, the zone's own mode label does it.
+function lampDuctVentCall(z, v) {
+  if (!z || !z.ok || !z.vent) return null;
+  const open = v === 'open';
+  if (open ? z.features.turn_on : z.features.turn_off) return lampAcCall(z, open ? 'turn_on' : 'turn_off');
+  const mode = z.own_modes.filter(function (m) { return (m === 'off') !== open; })[0];
+  return mode ? lampAcCall(z, 'set_hvac_mode', 'hvac_mode', mode) : null;
+}
+
+// The zone with the only open vent of its unit, or null. A card that lists one zone of a unit cannot know.
+function lampDuctLast(zones, unit) {
+  const of = zones.filter(function (z) { return z.unit && z.unit.id === unit; });
+  const open = of.filter(function (z) { return z.vent === 'open'; });
+  return of.length > 1 && open.length === 1 && of.every(function (z) { return z.ok; }) ? open[0].id : null;
 }
 
 // What a followed zone says: the shape of lampAcSay.
@@ -2816,7 +2837,8 @@ function lampDuctSay(z) {
   return lampAcSay(z);
 }
 
-// The quiet line under it in the room sheet: "unit on Cool · fan auto · vent open".
+// The quiet line under it in the room sheet: "unit on Cool · fan auto". It names an open vent only when the sheet has
+// no control that shows it.
 function lampDuctSub(z) {
   const u = z.unit;
   if (!z.ok || !u.ok) return '';
@@ -2824,7 +2846,7 @@ function lampDuctSub(z) {
   return ['unit on ' + (LAMP_AC_MODES[u.mode] || lampAcWord(u.mode))]
     .concat(z.use === 'stop' && z.kind === 'single' ? 'stops cooling at ' + lampClimateTargetText(z.target) + '°' : [])
     .concat(u.fan && u.fan.current !== null ? 'fan ' + lampAcWord(u.fan.current).toLowerCase() : [])
-    .concat(z.closed ? [] : 'vent open').join(' · ');
+    .concat(z.closed || z.vent ? [] : 'vent open').join(' · ');
 }
 
 // `icon` is a quiet icon in front of the words: it says the mode, not that the unit works.
@@ -4494,6 +4516,8 @@ function lampBoxCss() {
     '.sb-l .v{margin-left:auto;color:var(--lamplight-ink-strong);text-align:right}' +
     '.sb-l .sb-cv{flex:none;margin-left:-3px;color:var(--lamplight-ink-quiet)}' +
     '.sb-o{padding:0 0 12px}' +
+    '.sb-vent{padding:4px 0}.sb-vent>.sb-t{flex:none;width:176px;max-width:66%;margin-left:auto}.sb-fix .sb-vent{margin:-8px 0 0}.sb-row .sb-vent,.sb-row .sb-n{padding-left:2px}' +
+    '.sb-n{padding:2px 0 10px;font-size:var(--lamplight-t-caption);line-height:1.4;color:var(--lamplight-ink-mid)}' +
     '.sb-l .cd-step{margin-right:-8px}' +
     // A fan speed in a stepper is a word, so it is smaller than a temperature, and it may wrap.
     '.sb-w{min-width:66px;max-width:104px;text-align:center;font-size:var(--lamplight-t-body);font-weight:400;letter-spacing:0;line-height:1.2;color:var(--lamplight-ink-strong);overflow-wrap:break-word}' +
@@ -4900,6 +4924,67 @@ class LampAcControls {
   size() {
     this.box.size();
     this._tracks.forEach(function (t) { lampModeLayout(t, !!t._open); });
+  }
+}
+
+/* ---- src/19e-vent.js ---- */
+// THE VENT OF A DUCTED ZONE
+// Option B of design-docs/aircon/vent_options.png (22 December 2026): a row "Vent: Open | Closed" in a settings box.
+// The room sheet has it in a box that is always open. In the house sheet, and in a room with two zones, a tap on the
+// zone's name opens it. It has the functions of LampAcControls, so a sheet can keep the two in one list.
+//
+// Two rules of the household:
+//   - no control while the unit is off: with AirTouch 4 a vent that opens also starts the unit
+//   - the last open vent can close, and `last` says first that the air conditioner can stop (AirTouch does that)
+
+class LampVentControl {
+  // o: { box, send(call), changed() }
+  constructor(o) {
+    this._o = o;
+    this.box = o.box;
+    this._want = null;   // { v, timer } from a press until the zone reports it
+    const self = this;
+    this._row = document.createElement('div');
+    this._row.className = 'sb-l sb-vent';
+    this._row.innerHTML = '<span>Vent</span>';
+    this._track = lampTrackMake([{ value: 'open', word: 'Open' }, { value: 'closed', word: 'Closed' }], 'Vent', function (v) { self._press(v); });
+    this._row.appendChild(this._track);
+    this._note = document.createElement('div');
+    this._note.className = 'sb-n';
+    this._note.textContent = 'This is the last open vent. The air conditioner can stop when it closes.';
+    this.box.body.appendChild(this._row);
+    this.box.body.appendChild(this._note);
+  }
+
+  _press(v) {
+    const self = this, call = lampDuctVentCall(this._zone, v);
+    if (!call || v === (this._want ? this._want.v : this._zone.vent)) return;
+    if (this._want) clearTimeout(this._want.timer);
+    const w = this._want = { v: v };
+    w.timer = setTimeout(function () { if (self._want === w) { self._want = null; self._o.changed(); } }, LAMP_AC_WAIT_MS);
+    this._o.send(call);
+    this._o.changed();
+  }
+
+  // `last` is true when no other vent of the unit is open.
+  paint(zone, last) {
+    this._zone = zone;
+    if (this._want && (this._want.v === zone.vent || !zone.vent)) { clearTimeout(this._want.timer); this._want = null; }
+    this.box.show(!!zone.vent);
+    const now = this._want ? this._want.v : zone.vent;
+    lampTrackSet(this._track, now);
+    this._note.style.display = last && now === 'open' ? '' : 'none';
+    this.size();
+  }
+
+  // A press is sent at once, so nothing waits.
+  flush() {}
+
+  reset() { this.box.toggle(false); }
+
+  size() {
+    this.box.size();
+    lampModeLayout(this._track, false);
   }
 }
 
@@ -15919,6 +16004,7 @@ class LampClimateDetail extends HTMLElement {
     this._pending = null;
     if (this._ac) this._ac.flush();
     this._ac = null;
+    this._vent = null;
     this._acFile = false;
     const self = this;
     this._watch = this._two ? new LampTwoWatch(function () { if (self._room) self._paintHeat(); }) : null;
@@ -16053,6 +16139,7 @@ class LampClimateDetail extends HTMLElement {
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
       // The foot line under the target is placed in pixels: draw it again at a new width.
       if (this._heatEl && this._hass) this._paintHeat();
+      if (w > 0 && this._vent) this._vent.size();
       if (!this._ac) return;
       // No width: the pop-up closed. It keeps its cards, so the settings box is closed here.
       if (w > 0) this._ac.size(); else this._ac.reset();
@@ -16464,6 +16551,7 @@ class LampClimateDetail extends HTMLElement {
     if (this._dialEl) return;   // the dial and the zone rows draw themselves
     const unit = this._unit;
     if (unit) this._paintAir(unit);
+    if (duct) this._paintVent(duct);
     const line = lampClimateHeatLine(room), ctl = unit ? this._airCtl(unit, room) : lampClimateRoomControl(room);
     this._ctl = ctl;
     this._rc.sync(ctl);
@@ -16559,6 +16647,16 @@ class LampClimateDetail extends HTMLElement {
       return Object.assign(c, { ok: true, kind: 'single', humidity: true, target: unit.humidity_target, step: unit.humidity_step, min: unit.humidity_min, max: unit.humidity_max });
     }
     return unit.use === 'none' ? Object.assign(c, { ok: false, kind: 'none' }) : c;
+  }
+
+  // The vent of the room's ducted zone (option B): a box that is always open, under the stepper.
+  _paintVent(zone) {
+    if (!this._vent) {
+      const self = this, box = lampBoxMake(null);
+      this._heatEl.appendChild(box.el);
+      this._vent = new LampVentControl({ box: box, send: function (c) { self._hass.callService(c.domain, c.service, c.data); }, changed: function () { if (self._room) self._paintHeat(); } });
+    }
+    this._vent.paint(zone, false);
   }
 
   // The colour of the drop in Dry: the humidity of the room, or undefined with no reading.
@@ -23750,7 +23848,7 @@ class LampThermostatDetail extends HTMLElement {
     });
     const t = this._t, w = this._w;
     const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
-      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash, z.closed]; }),
+      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash, z.closed, z.vent]; }),
       lampDuctHouse(house) && ['fan_mode', 'swing_mode', 'swing_horizontal_mode', 'preset_mode'].map(function (k) { return this._hass.states[t.id].attributes[k]; }, this),
       this._modes && [this._modes.ok, this._modes.current, this._modes.options]]);
     if (key === this._key) return;
@@ -23856,9 +23954,9 @@ class LampThermostatDetail extends HTMLElement {
     const at = { zones: 0, air: 0 };
     zones.forEach(function (z) {
       const r = self._rowOf(z.id), name0 = z.list === 'air' ? 'air' : 'zones', host = lists[name0].rows, i = at[name0]++;
-      const el = z.air ? self._acs[z.id].box.el : r.row;
+      const el = z.air || z.duct ? self._acs[z.id].box.el : r.row;
       if (host.children[i] !== el) host.insertBefore(el, host.children[i] || null);
-      r.row.toggleAttribute('data-air', !!z.air);
+      r.row.toggleAttribute('data-air', !!z.air || !!z.duct);
       const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
       const range = z.ok && z.mode !== 'off' && z.kind === 'range';
       const live = z.ok && z.mode !== 'off' && (z.kind === 'single' || range || !!z.fan), st = lampZoneState(z);
@@ -23867,7 +23965,7 @@ class LampThermostatDetail extends HTMLElement {
       const reading = isNaN(z.current) ? '—' : fmt(z.current) + '°';
       r.row.toggleAttribute('data-range', range);
       if (self._roomZones) self._paintRoomZone(r, z, c, st);
-      else if (z.air) self._paintAirName(r, z, st, reading);
+      else if (z.air || z.duct) self._paintAirName(r, z, st, reading);
       else if (range) r.nm.innerHTML = "<span lang='en'>" + lampEsc(name) + "</span><div class='td-zrd'>" + reading + '</div>';   // the reading under the name
       else r.nm.textContent = name;
       r.nm.style.color = tint ? 'rgba(255,255,255,.95)' : '';
@@ -23914,12 +24012,12 @@ class LampThermostatDetail extends HTMLElement {
   // The name of a row in a room with two zones, and under it what the zone does. The mark gets a new ID each
   // time it is drawn, so the row is written only when its words change.
   _paintRoomZone(r, z, c, st) {
-    const name = z.name || lampEntityName(this._hass, z.id, c.name), on = st === 'heating' || st === 'cooling', key = JSON.stringify([name, st, z.say]);
+    const name = z.name || lampEntityName(this._hass, z.id, c.name), on = st === 'heating' || st === 'cooling', box = z.duct ? this._acs[z.id].box : null, key = JSON.stringify([name, st, z.say, box && box.can]);
     if (r.key === key) return;
     r.key = key;
     r.rd.style.display = 'none';
     const say = z.say, ink = say && this._colours[say.mark] ? 'color:rgb(' + this._colours[say.mark] + ')' : '';
-    r.nm.innerHTML = lampEsc(name) + '<div class="td-zst">' + (say ? say.mark ? lampHeatLine([say.mark], 14, [{ text: say.word, css: ink }], null, say.rgb) : lampEsc(say.word) : on
+    r.nm.innerHTML = (box ? this._nameButton(name, box) : lampEsc(name)) + '<div class="td-zst">' + (say ? say.mark ? lampHeatLine([say.mark], 14, [{ text: say.word, css: ink }], null, say.rgb) : lampEsc(say.word) : on
       ? lampHeatLine([st], 14, [{ text: st === 'heating' ? 'Heating' : 'Cooling', css: 'color:rgb(' + this._colours[st] + ')' }])
       : st === 'off' ? 'Off' : st === 'unavailable' ? 'Not answering' : 'Resting') + '</div>';
     r.btns.forEach(function (b) { b.setAttribute('aria-label', (b.dataset.n < 0 ? 'Lower ' : 'Raise ') + name); });
@@ -23989,13 +24087,24 @@ class LampThermostatDetail extends HTMLElement {
   _airOf(id, row) {
     const self = this;
     if (this._acs[id]) return this._acs[id];
-    const box = lampRowBoxMake(row, function (open) {
+    return this._acs[id] = new LampAcControls({ box: this._rowBox(id, row), delay: this._delay, shared: true, send: function (c) { self._calls([c]); },
+      changed: function () { self._key = null; self._update(); } });
+  }
+
+  // The vent of a ducted zone: its row opens in the same way.
+  _ventOf(id, row) {
+    const self = this;
+    return this._acs[id] || (this._acs[id] = new LampVentControl({ box: this._rowBox(id, row), send: function (c) { self._calls([c]); },
+      changed: function () { self._key = null; self._update(); } }));
+  }
+
+  _rowBox(id, row) {
+    const self = this;
+    return lampRowBoxMake(row, function (open) {
       if (!open) return;
       self._acs[id].size();
       Object.keys(self._acs).forEach(function (k) { if (k !== id) self._acs[k].reset(); });   // one is open at a time
     });
-    return this._acs[id] = new LampAcControls({ box: box, delay: this._delay, shared: true, send: function (c) { self._calls([c]); },
-      changed: function () { self._key = null; self._update(); } });
   }
 
   // The name of an entity of the card. With `zone`, only of a zone in the card: else null.
@@ -24021,9 +24130,16 @@ class LampThermostatDetail extends HTMLElement {
       const r = house.room_air.filter(function (x) { return x.id === z.id; })[0];
       if (r) return air(r, 'zones');
       // A room in two ducted zones: each row says what its zone does.
-      const s = z.unit && self._roomZones ? lampDuctSay(z) : null;
-      return s ? Object.assign({}, z, { say: { mark: s.mark, word: s.word + (s.limit ? ' · stops at ' + s.limit : '') } }) : z;
+      if (!z.unit) return z;
+      const s = self._roomZones ? lampDuctSay(z) : null;
+      self._ventOf(z.id, self._rowOf(z.id).row).paint(z, !self._roomZones && lampDuctLast(house.zones, z.unit.id) === z.id);
+      return Object.assign({}, z, { duct: true, name: self._nameOf(z.id), say: s ? { mark: s.mark, word: s.word + (s.limit ? ' · stops at ' + s.limit : '') } : null });
     }).concat(house.air.map(function (r) { return air(r, 'air'); }));
+  }
+
+  // The name in a row, as the button that opens the box of the row when it has something to set.
+  _nameButton(name, box) {
+    return box.can ? '<button type="button" class="td-nb" aria-expanded="' + box.el.hasAttribute('data-open') + '">' + lampEsc(name) + lampBoxChevron(12) + '</button>' : lampEsc(name);
   }
 
   // The name of a unit's row, which opens its settings. Under it stands what the light does not say: a mode with
@@ -24035,8 +24151,7 @@ class LampThermostatDetail extends HTMLElement {
     if (r.key === key) return;
     r.key = key;
     const ink = say && this._colours[say.mark] ? 'color:rgb(' + this._colours[say.mark] + ')' : '';
-    const open = box.el.hasAttribute('data-open');
-    r.nm.innerHTML = (box.can ? '<button type="button" class="td-nb" aria-expanded="' + open + '">' + lampEsc(z.name) + lampBoxChevron(12) + '</button>' : lampEsc(z.name)) +
+    r.nm.innerHTML = this._nameButton(z.name, box) +
       (range ? "<div class='td-zrd'>" + reading + '</div>' : '') +
       (say ? '<div class="td-zst">' + (say.mark ? lampHeatLine([say.mark], 14, [{ text: say.word, css: ink }], null, say.rgb) : lampEsc(say.word)) + '</div>' : '');
     const name = z.name;

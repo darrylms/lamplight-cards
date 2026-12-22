@@ -558,7 +558,7 @@ class LampThermostatDetail extends HTMLElement {
     });
     const t = this._t, w = this._w;
     const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
-      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash, z.closed]; }),
+      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash, z.closed, z.vent]; }),
       lampDuctHouse(house) && ['fan_mode', 'swing_mode', 'swing_horizontal_mode', 'preset_mode'].map(function (k) { return this._hass.states[t.id].attributes[k]; }, this),
       this._modes && [this._modes.ok, this._modes.current, this._modes.options]]);
     if (key === this._key) return;
@@ -664,9 +664,9 @@ class LampThermostatDetail extends HTMLElement {
     const at = { zones: 0, air: 0 };
     zones.forEach(function (z) {
       const r = self._rowOf(z.id), name0 = z.list === 'air' ? 'air' : 'zones', host = lists[name0].rows, i = at[name0]++;
-      const el = z.air ? self._acs[z.id].box.el : r.row;
+      const el = z.air || z.duct ? self._acs[z.id].box.el : r.row;
       if (host.children[i] !== el) host.insertBefore(el, host.children[i] || null);
-      r.row.toggleAttribute('data-air', !!z.air);
+      r.row.toggleAttribute('data-air', !!z.air || !!z.duct);
       const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
       const range = z.ok && z.mode !== 'off' && z.kind === 'range';
       const live = z.ok && z.mode !== 'off' && (z.kind === 'single' || range || !!z.fan), st = lampZoneState(z);
@@ -675,7 +675,7 @@ class LampThermostatDetail extends HTMLElement {
       const reading = isNaN(z.current) ? '—' : fmt(z.current) + '°';
       r.row.toggleAttribute('data-range', range);
       if (self._roomZones) self._paintRoomZone(r, z, c, st);
-      else if (z.air) self._paintAirName(r, z, st, reading);
+      else if (z.air || z.duct) self._paintAirName(r, z, st, reading);
       else if (range) r.nm.innerHTML = "<span lang='en'>" + lampEsc(name) + "</span><div class='td-zrd'>" + reading + '</div>';   // the reading under the name
       else r.nm.textContent = name;
       r.nm.style.color = tint ? 'rgba(255,255,255,.95)' : '';
@@ -722,12 +722,12 @@ class LampThermostatDetail extends HTMLElement {
   // The name of a row in a room with two zones, and under it what the zone does. The mark gets a new ID each
   // time it is drawn, so the row is written only when its words change.
   _paintRoomZone(r, z, c, st) {
-    const name = z.name || lampEntityName(this._hass, z.id, c.name), on = st === 'heating' || st === 'cooling', key = JSON.stringify([name, st, z.say]);
+    const name = z.name || lampEntityName(this._hass, z.id, c.name), on = st === 'heating' || st === 'cooling', box = z.duct ? this._acs[z.id].box : null, key = JSON.stringify([name, st, z.say, box && box.can]);
     if (r.key === key) return;
     r.key = key;
     r.rd.style.display = 'none';
     const say = z.say, ink = say && this._colours[say.mark] ? 'color:rgb(' + this._colours[say.mark] + ')' : '';
-    r.nm.innerHTML = lampEsc(name) + '<div class="td-zst">' + (say ? say.mark ? lampHeatLine([say.mark], 14, [{ text: say.word, css: ink }], null, say.rgb) : lampEsc(say.word) : on
+    r.nm.innerHTML = (box ? this._nameButton(name, box) : lampEsc(name)) + '<div class="td-zst">' + (say ? say.mark ? lampHeatLine([say.mark], 14, [{ text: say.word, css: ink }], null, say.rgb) : lampEsc(say.word) : on
       ? lampHeatLine([st], 14, [{ text: st === 'heating' ? 'Heating' : 'Cooling', css: 'color:rgb(' + this._colours[st] + ')' }])
       : st === 'off' ? 'Off' : st === 'unavailable' ? 'Not answering' : 'Resting') + '</div>';
     r.btns.forEach(function (b) { b.setAttribute('aria-label', (b.dataset.n < 0 ? 'Lower ' : 'Raise ') + name); });
@@ -797,13 +797,24 @@ class LampThermostatDetail extends HTMLElement {
   _airOf(id, row) {
     const self = this;
     if (this._acs[id]) return this._acs[id];
-    const box = lampRowBoxMake(row, function (open) {
+    return this._acs[id] = new LampAcControls({ box: this._rowBox(id, row), delay: this._delay, shared: true, send: function (c) { self._calls([c]); },
+      changed: function () { self._key = null; self._update(); } });
+  }
+
+  // The vent of a ducted zone: its row opens in the same way.
+  _ventOf(id, row) {
+    const self = this;
+    return this._acs[id] || (this._acs[id] = new LampVentControl({ box: this._rowBox(id, row), send: function (c) { self._calls([c]); },
+      changed: function () { self._key = null; self._update(); } }));
+  }
+
+  _rowBox(id, row) {
+    const self = this;
+    return lampRowBoxMake(row, function (open) {
       if (!open) return;
       self._acs[id].size();
       Object.keys(self._acs).forEach(function (k) { if (k !== id) self._acs[k].reset(); });   // one is open at a time
     });
-    return this._acs[id] = new LampAcControls({ box: box, delay: this._delay, shared: true, send: function (c) { self._calls([c]); },
-      changed: function () { self._key = null; self._update(); } });
   }
 
   // The name of an entity of the card. With `zone`, only of a zone in the card: else null.
@@ -829,9 +840,16 @@ class LampThermostatDetail extends HTMLElement {
       const r = house.room_air.filter(function (x) { return x.id === z.id; })[0];
       if (r) return air(r, 'zones');
       // A room in two ducted zones: each row says what its zone does.
-      const s = z.unit && self._roomZones ? lampDuctSay(z) : null;
-      return s ? Object.assign({}, z, { say: { mark: s.mark, word: s.word + (s.limit ? ' · stops at ' + s.limit : '') } }) : z;
+      if (!z.unit) return z;
+      const s = self._roomZones ? lampDuctSay(z) : null;
+      self._ventOf(z.id, self._rowOf(z.id).row).paint(z, !self._roomZones && lampDuctLast(house.zones, z.unit.id) === z.id);
+      return Object.assign({}, z, { duct: true, name: self._nameOf(z.id), say: s ? { mark: s.mark, word: s.word + (s.limit ? ' · stops at ' + s.limit : '') } : null });
     }).concat(house.air.map(function (r) { return air(r, 'air'); }));
+  }
+
+  // The name in a row, as the button that opens the box of the row when it has something to set.
+  _nameButton(name, box) {
+    return box.can ? '<button type="button" class="td-nb" aria-expanded="' + box.el.hasAttribute('data-open') + '">' + lampEsc(name) + lampBoxChevron(12) + '</button>' : lampEsc(name);
   }
 
   // The name of a unit's row, which opens its settings. Under it stands what the light does not say: a mode with
@@ -843,8 +861,7 @@ class LampThermostatDetail extends HTMLElement {
     if (r.key === key) return;
     r.key = key;
     const ink = say && this._colours[say.mark] ? 'color:rgb(' + this._colours[say.mark] + ')' : '';
-    const open = box.el.hasAttribute('data-open');
-    r.nm.innerHTML = (box.can ? '<button type="button" class="td-nb" aria-expanded="' + open + '">' + lampEsc(z.name) + lampBoxChevron(12) + '</button>' : lampEsc(z.name)) +
+    r.nm.innerHTML = this._nameButton(z.name, box) +
       (range ? "<div class='td-zrd'>" + reading + '</div>' : '') +
       (say ? '<div class="td-zst">' + (say.mark ? lampHeatLine([say.mark], 14, [{ text: say.word, css: ink }], null, say.rgb) : lampEsc(say.word)) + '</div>' : '');
     const name = z.name;

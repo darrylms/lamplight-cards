@@ -15,6 +15,8 @@
 //   unit     the record of the unit (lampAcUnit)
 //   closed   true while the unit is on and the vent is closed
 //   use      what the target of the zone does in the mode of the unit: set, stop or none
+//   vent     'open' or 'closed' when the household can change it, else null: the unit is off, or a part does not
+//            answer
 //   lost     true when the unit does not answer: the zone then says only its target
 // The dampers of some integrations are `cover` entities. The cards do not read them.
 
@@ -40,13 +42,32 @@ function lampDuctCheck(v) {
 function lampDuctZone(hass, zone, id) {
   const u = zone && id ? lampAcUnit(hass, id) : null;
   if (!u) return zone;
-  const out = Object.assign({}, zone, { unit: u, closed: false, lost: !u.ok, use: 'set' });
+  const out = Object.assign({}, zone, { unit: u, closed: false, lost: !u.ok, use: 'set', vent: null, own_modes: zone.modes });
   if (!zone.ok) return out;
   if (!u.ok) return Object.assign(out, { action: null, heating: null });
-  if (u.mode === 'off' || zone.mode === 'off') return Object.assign(out, { mode: 'off', action: 'off', heating: false, closed: u.mode !== 'off' });
+  const shut = zone.mode === 'off';
+  if (u.mode !== 'off') { out.vent = shut ? 'closed' : 'open'; if (!lampDuctVentCall(out, shut ? 'open' : 'closed')) out.vent = null; }
+  if (u.mode === 'off' || shut) return Object.assign(out, { mode: 'off', action: 'off', heating: false, closed: u.mode !== 'off' });
   // The unit can dry to a humidity. The zone's own number is then not used.
   const use = u.use === 'humidity' ? 'none' : u.use;
   return Object.assign(out, { mode: u.mode, action: u.action, heating: u.heating, use: use }, use === 'none' ? { kind: 'none', target: NaN, low: NaN, high: NaN } : {});
+}
+
+// The call that opens or closes the vent of a followed zone, or null. Every integration that was read (Advantage
+// Air, AirTouch 4 and 5) has turn_on and turn_off on its zones. Without them, the zone's own mode label does it.
+function lampDuctVentCall(z, v) {
+  if (!z || !z.ok || !z.vent) return null;
+  const open = v === 'open';
+  if (open ? z.features.turn_on : z.features.turn_off) return lampAcCall(z, open ? 'turn_on' : 'turn_off');
+  const mode = z.own_modes.filter(function (m) { return (m === 'off') !== open; })[0];
+  return mode ? lampAcCall(z, 'set_hvac_mode', 'hvac_mode', mode) : null;
+}
+
+// The zone with the only open vent of its unit, or null. A card that lists one zone of a unit cannot know.
+function lampDuctLast(zones, unit) {
+  const of = zones.filter(function (z) { return z.unit && z.unit.id === unit; });
+  const open = of.filter(function (z) { return z.vent === 'open'; });
+  return of.length > 1 && open.length === 1 && of.every(function (z) { return z.ok; }) ? open[0].id : null;
 }
 
 // What a followed zone says: the shape of lampAcSay.
@@ -56,7 +77,8 @@ function lampDuctSay(z) {
   return lampAcSay(z);
 }
 
-// The quiet line under it in the room sheet: "unit on Cool · fan auto · vent open".
+// The quiet line under it in the room sheet: "unit on Cool · fan auto". It names an open vent only when the sheet has
+// no control that shows it.
 function lampDuctSub(z) {
   const u = z.unit;
   if (!z.ok || !u.ok) return '';
@@ -64,7 +86,7 @@ function lampDuctSub(z) {
   return ['unit on ' + (LAMP_AC_MODES[u.mode] || lampAcWord(u.mode))]
     .concat(z.use === 'stop' && z.kind === 'single' ? 'stops cooling at ' + lampClimateTargetText(z.target) + '°' : [])
     .concat(u.fan && u.fan.current !== null ? 'fan ' + lampAcWord(u.fan.current).toLowerCase() : [])
-    .concat(z.closed ? [] : 'vent open').join(' · ');
+    .concat(z.closed || z.vent ? [] : 'vent open').join(' · ');
 }
 
 // `icon` is a quiet icon in front of the words: it says the mode, not that the unit works.
