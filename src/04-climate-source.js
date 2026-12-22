@@ -372,7 +372,8 @@ function lampClimateRoomLead(room, id) {
   return out;
 }
 
-// The model of one room. `config` holds the room's keys: temperature, humidity, climate, zone and air.
+// The model of one room. `config` holds the room's keys: temperature, humidity, climate, zone and air. A zone with
+// a `unit` follows it (lampDuctZone); a card that keeps only the IDs gives `units` ({ zone: unit }).
 //   temperature  { value, source, avg }   source 'sensor' (the `temperature:` key), 'device' (the
 //                                    mean of the valves' current_temperature), 'zone' (the reading of
 //                                    the room's leading zone) or 'none'. `avg` is true when the number
@@ -412,9 +413,9 @@ function lampClimateRoom(hass, config) {
     if (d) devices.push(d); else missing.push(id);
   });
   if (own && !air && missing.indexOf(own.entity) < 0) missing.push(own.entity);
-  const zones = [], zoneMissing = [];
+  const zones = [], zoneMissing = [], units = c.units || lampDuctUnits(c.zone);
   lampIdList(c.zone).forEach(function (id) {
-    const d = lampClimateDevice(hass, id);
+    const d = lampDuctZone(hass, lampClimateDevice(hass, id), units[id]);
     if (d) zones.push(d); else zoneMissing.push(id);
   });
   const lead = lampZoneLead(zones);
@@ -527,11 +528,13 @@ function lampHeatingHouse(hass, config) {
   let thermostat = null, hotWater = null;
   if (c.thermostat) { thermostat = lampClimateDevice(hass, c.thermostat); if (!thermostat) missing.push(c.thermostat); }
   if (c.hot_water) { hotWater = lampWaterHeater(hass, c.hot_water); if (!hotWater) missing.push(c.hot_water); }
-  const zones = [];
+  const zones = [], units = lampDuctUnits(c.entries);
   lampIdList(c.zones).forEach(function (id) {
-    const d = lampClimateDevice(hass, id);
+    const d = lampDuctZone(hass, lampClimateDevice(hass, id), units[id]);
     if (d) zones.push(d); else missing.push(id);
   });
+  // A ducted unit in a mode with no target: its number is not used.
+  if (thermostat && lampDuctHouse({ thermostat: thermostat, zones: zones }) && lampAcUnit(hass, thermostat.id).use === 'none') Object.assign(thermostat, { kind: 'none', target: NaN });
   const z = lampCombineActions(zones);
   const own = thermostat && thermostat.ok && thermostat.action !== null ? thermostat.heating : null;
   const zm = lampZoneMix(zones);
@@ -709,12 +712,15 @@ function lampClimateHeatLine(room) {
 // No mark while no heat arrives: valves that are open while their zone rests read "Set to 20°" at once,
 // as the Rooms card shows no flame (20 Dec 2026). The sheet says why (lampClimateW3).
 // `names` is { entity_id: name } from the config (lampIdNames); else the entity's own name.
-// A room with two systems has a line of its own (lampTwoLine).
+// A room with two systems has a line of its own (lampTwoLine). So has a zone that follows a ducted unit
+// (lampDuctRowLine).
 function lampClimateRowLine(hass, room, names) {
   if (room && room.air && !room.two) {
     const a = lampAcRowLine(room.air);
     if (a) return a;
   }
+  const duct = room && room.source === 'zone' && room.lead && room.lead.unit ? lampDuctRowLine(room) : null;
+  if (duct) return duct;
   const l = lampClimateHeatLine(room);
   if (!l) return null;
   const inState = function (s) { return room.zones.filter(function (d) { return lampZoneState(d) === s; }); };
