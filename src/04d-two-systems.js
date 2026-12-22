@@ -75,32 +75,43 @@ function lampTwoNote(room, kind) {
 class LampTwoWatch {
   constructor(changed) { this._changed = changed; this._key = null; this._since = null; this._timer = null; }
 
-  // The conflict to show now: null, 'against' or 'set'.
+  // The conflict of a room to show now: null, 'against' or 'set'.
   look(hass, room) {
-    const kind = lampTwoAgainst(room), key = kind ? [kind, lampTwoHeat(room), room.air.id].join('|') : null;
+    const kind = lampTwoAgainst(room);
+    if (!kind) return this.at(hass, null);
+    // A valve gives heat only while its zone does, so both must hold. One that does not report has no start.
+    const reports = function (d) { return d.ok && d.action !== null; }, ids = function (l) { return l.map(function (d) { return d.id; }); };
+    const heat = [room.lead ? [room.lead] : [], room.devices].map(function (l) { return ids(l.filter(reports)); }).filter(function (l) { return l.length; });
+    return this.at(hass, { kind: kind, mix: lampTwoHeat(room), air: room.air.id, heat: heat });
+  }
+
+  // The same for any heating: { kind, mix, air, heat }, with heat as [[ids], [ids]]: all the groups must hold, and
+  // in a group one entity is enough. null when there is no conflict now.
+  at(hass, c) {
+    const kind = c && c.kind, key = c ? [c.kind, c.mix, c.air].join('|') : null;
     if (key !== this._key) {
       this.stop();
       this._key = key;
-      if (key) this._find(hass, room, key);
+      if (key) this._find(hass, c, key);
     }
     return key && this._since !== null && Date.now() - this._since >= LAMP_AC_AGAINST_MINUTES * 60000 ? kind : null;
   }
 
   // The start, from the history. With no answer there, the count starts now.
-  _find(hass, room, key) {
-    const self = this, now = Date.now(), air = room.air.id, mix = lampTwoHeat(room);
-    // A valve heats only while its zone does, so with a zone that reports, the zone gives the start.
-    const lead = room.lead && room.lead.ok && room.lead.action !== null ? [room.lead.id] : null;
-    const heat = lead || (room.devices.length ? room.devices : room.zones).map(function (d) { return d.id; });
+  _find(hass, c, key) {
+    const self = this, now = Date.now(), air = c.air, all = c.heat.reduce(function (a, l) { return a.concat(l); }, []);
     const found = function (since) {
       if (self._key !== key) return;
       self._since = since === null ? now : Math.min(since, now);
       self._timer = setTimeout(self._changed, Math.max(0, self._since + LAMP_AC_AGAINST_MINUTES * 60000 - Date.now()) + 50);
     };
-    lampClimateFetchRows(hass, heat.concat(air), now - 3 * LAMP_AC_AGAINST_MINUTES * 60000, now).then(function (rows) {
-      const own = {};
-      heat.forEach(function (id) { own[id] = rows[id] || []; });
-      found(lampAcAgainstSince(mix, own, rows[air]));
+    lampClimateFetchRows(hass, all.concat(air), now - 3 * LAMP_AC_AGAINST_MINUTES * 60000, now).then(function (rows) {
+      const starts = c.heat.map(function (ids) {
+        const own = {};
+        ids.forEach(function (id) { own[id] = rows[id] || []; });
+        return lampAcAgainstSince(c.mix, own, rows[air]);
+      });
+      found(!starts.length || starts.indexOf(null) >= 0 ? null : Math.max.apply(null, starts));
     }).catch(function () { found(null); });
   }
 

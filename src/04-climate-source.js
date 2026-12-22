@@ -515,8 +515,12 @@ function lampHeatingNear(devices, thermostat) {
 //   temperature  { value, source, avg } the thermostat's own reading ('thermostat'); else the mean of
 //                the zones ('zones'), with avg true when two zones or more give a reading
 // Phase 14 step C adds:
-//   air          the units of `air:`, each { unit, name, against }. `against` is what lampAcAgainst says of
-//                the unit and the heating of its room: the devices in the entry's `zone`, else the whole house
+//   air          the units of `air:`, as records (lampAirRecord, 04e-house-air.js). `against` is what
+//                lampAcAgainst says of the unit and the heating of its room: the devices in the entry's `zone`, else
+//                the whole house
+//   room_air     the same for the rooms that are air conditioners (`system: rooms`). `config.entries` has the
+//                rooms as the household wrote them. Only a room with `zone:` can work against its heating
+//   clash        the units that share an outdoor unit and disagree (lampAirClash)
 function lampHeatingHouse(hass, config) {
   const c = config || {};
   const missing = [];
@@ -535,12 +539,19 @@ function lampHeatingHouse(hass, config) {
   const tm = decides ? lampZoneMix([thermostat]) : null;
   const mix = (tm || zm).mix;
   const air = [];
+  const nearOf = function (x) {
+    const ids = lampIdList(x.zone);
+    return ids.length ? ids.map(function (id) { return lampClimateDevice(hass, id); }).filter(Boolean) : null;
+  };
   lampAcConfig(c.air).forEach(function (x) {
     const unit = lampAcUnit(hass, x.entity, x);
     if (!unit) { missing.push(x.entity); return; }
-    const near = lampIdList(x.zone).map(function (id) { return lampClimateDevice(hass, id); }).filter(Boolean);
-    const room = isNaN(unit.current) ? lampMean(near.map(function (d) { return d.current; })) : unit.current;
-    air.push({ unit: unit, name: x.name || null, against: lampAcAgainst(lampIdList(x.zone).length ? lampHeatingNear(near, thermostat) : mix, unit, room) });
+    air.push(lampAirRecord(unit, x, nearOf(x), { mix: mix, thermostat: thermostat, zones: zones }));
+  });
+  const roomAir = [];
+  (c.noun === 'rooms' && c.entries || []).forEach(function (x) {
+    const unit = lampIsAc(hass, x.entity) ? lampAcUnit(hass, x.entity, x) : null;
+    if (unit) roomAir.push(lampAirRecord(unit, x, nearOf(x), { mix: 'none', thermostat: null, zones: [] }));
   });
   const readings = zones.filter(function (d) { return d.ok && !isNaN(d.current); });
   const temperature = thermostat && thermostat.ok && !isNaN(thermostat.current)
@@ -561,6 +572,8 @@ function lampHeatingHouse(hass, config) {
     cooling_ids: (tm || zm).cooling_ids,
     temperature: temperature,
     air: air,
+    room_air: roomAir,
+    clash: c.outdoor && c.outdoor.length ? lampAirClash(air.concat(roomAir), c.outdoor) : [],
     noun: c.noun || 'zones'
   };
 }

@@ -7,11 +7,12 @@
 //   thermostat   one thermostat runs the house     needs `thermostat`, allows `zones`
 //   zones        a few zones, no house target      needs `zones`, allows `modes`
 //   rooms        each room has its own heating     needs `rooms`, allows `modes`
-// `hot_water` and `air` (the air conditioners beside the heating, phase 14 step C) are valid in all three. A
+// `hot_water`, `air` (the air conditioners beside the heating, phase 14 step C) and `outdoor` (the air conditioners
+// that share an outdoor unit) are valid in all three. A
 // wrong key is an error. A near miss of a heating key is an error too. Other unknown keys pass, because Home
 // Assistant and add-ons put keys of their own on a card.
 const LAMP_HEATING_SYSTEMS = ['thermostat', 'zones', 'rooms'];
-const LAMP_HEATING_KEYS = ['system', 'thermostat', 'hot_water', 'zones', 'rooms', 'modes', 'air'];
+const LAMP_HEATING_KEYS = ['system', 'thermostat', 'hot_water', 'zones', 'rooms', 'modes', 'air', 'outdoor'];
 const LAMP_HEATING_MODE_DOMAINS = ['climate', 'select', 'input_select'];
 
 // True when one edit turns `a` into `b`: a letter more, less or changed, or two letters swapped.
@@ -34,6 +35,7 @@ function lampHasKey(config, key) {
 //   zones   the zones or the rooms, as { entity, name }
 //   noun    what the words call them: 'zones' or 'rooms'
 //   air     the air conditioners, as { entity, name, zone } (lampAcConfig)
+//   outdoor the units that share an outdoor unit, as [[ids]] (lampOutdoorList)
 function lampHeatingConfig(config) {
   const c = config || {};
   const fail = function (text) { throw new Error(text); };
@@ -74,6 +76,11 @@ function lampHeatingConfig(config) {
   air.forEach(function (x) {
     if (listed.indexOf(x.entity) >= 0) fail('`' + x.entity + '` is in `air` and in the heating. Put it in one of them.');
   });
+  const outdoor = lampHasKey(c, 'outdoor') ? c.outdoor : [], known = listed.concat(air.map(function (x) { return x.entity; }));
+  if (!Array.isArray(outdoor)) fail('`outdoor` takes a list: the air conditioners that share one outdoor unit.');
+  lampIdList(outdoor.reduce(function (a, x) { return a.concat(x); }, [])).forEach(function (id) {
+    if (known.indexOf(id) < 0) fail('`' + id + '` is in `outdoor`, but not in this card. Add it to `air` or `rooms` first.');
+  });
   return {
     system: system,
     thermostat: system === 'thermostat' ? c.thermostat : null,
@@ -81,6 +88,7 @@ function lampHeatingConfig(config) {
     zones: list,
     modes: c.modes || null,
     air: air,
+    outdoor: lampHasKey(c, 'outdoor') ? lampOutdoorList(outdoor) : [],
     noun: key
   };
 }

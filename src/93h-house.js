@@ -96,6 +96,10 @@ function lampHouseState(house, nameOf) {
     if (a === null) return { state: 'idle', word: lampThermostatModeWord(t, t.mode) };
     return { state: 'idle', word: lampHouseWord(LAMP_HOUSE_ACTION_WORDS, a) };
   }
+  // Every room is an air conditioner (04e-house-air.js).
+  if (house && house.room_air && house.room_air.length && house.room_air.length === house.zones.length) {
+    return lampAirState(house.room_air, house.clash, nameOf || function (id) { return id; });
+  }
   const mix = house ? house.mix : 'none';
   if (mix === 'both') return { state: 'both', word: 'Heating and cooling', parts: [['Heating', 'heat'], [' and ', 'quiet'], ['cooling', 'cool']] };
   if (mix === 'heating' || mix === 'cooling') return { state: mix, word: lampHouseActiveWord(house, mix, nameOf) };
@@ -107,6 +111,7 @@ function lampHouseState(house, nameOf) {
 // The word as HTML: one colour, or the parts of "Heating and cooling" in their own colours.
 function lampHouseWordHtml(st, colours) {
   const one = function (txt, css) { return '<span style="color:' + css + '">' + lampEsc(txt) + '</span>'; };
+  if (st.clash) return one(st.word, 'rgb(' + LAMP_MEANINGS.attention.mark + ')');
   if (st.parts) {
     return st.parts.map(function (p) {
       return one(p[0], p[1] === 'heat' ? 'rgb(' + colours.heating + ')' : p[1] === 'cool' ? 'rgb(' + colours.cooling + ')' : 'var(--lamplight-ink-quiet)');
