@@ -21,6 +21,11 @@ tado:
   # tado/const.py, TADO_MODES_WITH_NO_TEMP_SETTING: "These modes will not allow a temp to be set".
   target: { auto: none, fan_only: none }
 
+airtouch4:
+  # airtouch4/climate.py, AirtouchGroup: an open zone always says fan_only, and it still takes a target. The
+  # unit itself (AirtouchAC) sends no target, so this line does not change it.
+  target: { fan_only: set }
+
 airtouch5:
   # airtouch5/climate.py adds two automatic speeds after the others.
   fan: { auto: [auto, intelligent auto] }

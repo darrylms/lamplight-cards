@@ -1997,6 +1997,7 @@ async function lampClimateFetchRows(hass, ids, t0, now) {
 // fact comes from. Do not edit by hand. 04c-devices.js reads it.
 const LAMP_DEVICE_PROFILES = {
   "advantage_air": {"presets": {"usual": ["MyZone", "MyTemp", "MyAuto"]}},
+  "airtouch4": {"target": {"fan_only": "set"}},
   "airtouch5": {"fan": {"auto": ["auto", "intelligent auto"]}},
   "tado": {"target": {"auto": "none", "fan_only": "none"}}
 };
@@ -2186,8 +2187,10 @@ function lampAcUse(d, humidity, profile) {
 function lampAcFan(a, profile) {
   if (!Array.isArray(a.fan_modes) || !a.fan_modes.length) return null;
   const f = lampAcMerge(profile.built, profile.given).fan, order = f.order || [];
-  const autos = a.fan_modes.filter(function (m) { return lampAcHas(f.auto || ['auto'], m); });
-  const rest = a.fan_modes.filter(function (m) { return autos.indexOf(m) < 0; });
+  // LG ThinQ can list one speed twice: it gives "auto" and "nature" the same name.
+  const all = a.fan_modes.filter(function (m, i, l) { return l.indexOf(m) === i; });
+  const autos = all.filter(function (m) { return lampAcHas(f.auto || ['auto'], m); });
+  const rest = all.filter(function (m) { return autos.indexOf(m) < 0; });
   // A speed that the order does not name stays after the others.
   const at = function (m) { const i = order.findIndex(function (o) { return lampAcFlat(o) === lampAcFlat(m); }); return i < 0 ? order.length : i; };
   const speeds = rest.map(function (m, i) { return { m: m, i: i }; }).sort(function (x, y) { return at(x.m) - at(y.m) || x.i - y.i; }).map(function (x) { return x.m; });
