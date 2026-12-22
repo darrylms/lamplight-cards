@@ -1,0 +1,30 @@
+# What an air conditioner can do, where Home Assistant does not say.
+#
+# Each key is the name of an integration, as in the entity registry. A profile only fills a gap: Home
+# Assistant already gives the modes, the fan speeds, the swing and the presets, and the cards read those from
+# the entity. An integration with nothing to add has no entry here.
+#
+# Add an entry only for a fact that you can find in the source of the integration. Say where, in a comment.
+# lamplight-build/tools/device_profiles.py checks this file and writes src/04b-device-profiles.js.
+#
+#   target     what the target temperature does in a mode: { mode: use }
+#                set   the unit works towards it (the default in heat, cool, heat_cool and auto)
+#                stop  the unit stops there (the default in dry)
+#                none  the unit does not use it, so the cards hide it (the default in fan_only)
+#   controls   fan, swing or preset: false hides the control, a list names the only modes that allow it
+#   fan        order: the speeds from slow to fast, when the unit lists them in another order
+#              auto: the names that mean an automatic speed (the default is auto)
+#   presets    usual: the presets of a normal day, which the closed settings do not mention
+#              (the default is none, home, auto and schedule)
+
+tado:
+  # tado/const.py, TADO_MODES_WITH_NO_TEMP_SETTING: "These modes will not allow a temp to be set".
+  target: { auto: none, fan_only: none }
+
+airtouch5:
+  # airtouch5/climate.py adds two automatic speeds after the others.
+  fan: { auto: [auto, intelligent auto] }
+
+advantage_air:
+  # advantage_air/climate.py: the presets say which zones lead. One of them is always on.
+  presets: { usual: [MyZone, MyTemp, MyAuto] }
