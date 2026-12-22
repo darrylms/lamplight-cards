@@ -179,6 +179,15 @@ class LampAcControls {
     this.size();
   }
 
+  // The sheet is out of view: the box and its rows are closed the next time (the household, 22 December 2026).
+  // Nothing slides, because nothing of it is drawn.
+  reset() {
+    this._row = null;
+    this._tracks.forEach(function (t) { t._open = false; });
+    this.box.toggle(false);
+    this._rows();
+  }
+
   // Lay out for the width now. Safe to call at any time.
   size() {
     this.box.size();

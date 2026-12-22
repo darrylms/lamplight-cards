@@ -687,7 +687,9 @@ class LampClimateDetail extends HTMLElement {
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
       // The foot line under the target is placed in pixels: draw it again at a new width.
       if (this._heatEl && this._hass) this._paintHeat();
-      if (this._ac) this._ac.size();
+      if (!this._ac) return;
+      // No width: the pop-up closed. It keeps its cards, so the settings box is closed here.
+      if (w > 0) this._ac.size(); else this._ac.reset();
     });
     this._ro.observe(this._ioEl);
     // The nights line, the radiators, then Worth a look.
