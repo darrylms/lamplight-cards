@@ -157,10 +157,13 @@ const LAMP_CLIMATE_BREAK = 0.55;
 const LAMP_CLIMATE_HOUR = 3600000;
 const LAMP_CLIMATE_REFETCH_MS = 10 * 60 * 1000;
 
-// The wave. Its box is 100px tall; the crest moves between 60px and 84px from the box's top. The
-// 60px above the highest crest is for the glow.
+// The wave. Its box is 100px tall; the crest moves between 66px and 86px from the box's top. The
+// 66px above the highest crest is for the glow.
 const LAMP_CLIMATE_WAVE_H = 100;
-const LAMP_CLIMATE_WAVE_TOP = 60, LAMP_CLIMATE_WAVE_RISE = 24;
+const LAMP_CLIMATE_WAVE_TOP = 66, LAMP_CLIMATE_WAVE_RISE = 20;
+// The light along the day, [position, strength], for every layer: faint 24 hours ago, brightest near now,
+// softer at the panel's edge.
+const LAMP_CLIMATE_WAVE_DAY = [[0, 0.30], [0.12, 0.50], [0.45, 0.66], [0.88, 1], [1, 0.70]];
 // The left colour: the accent turned toward this HSL hue, by at least the first and at most the
 // second number of degrees.
 const LAMP_CLIMATE_WAVE_COOL = 222;
@@ -397,10 +400,6 @@ function lampClimateWave(canvas, o) {
     stops.forEach(function (s) { g.addColorStop(s[0], 'rgba(255,255,255,' + s[1] + ')'); });
     return g;
   };
-  // The left end fades less than until 0.103.0-dev, so that the left colour shows.
-  const BODY_FADE = [[0, 0.75], [0.15, 1], [0.8, 1], [1, 0.55]];
-  const LINE_FADE = [[0, 0.3], [0.12, 1], [0.75, 1], [1, 0.2]];
-  const GLOW_FADE = [[0, 0.6], [0.15, 1], [0.6, 1], [1, 0.45]];
   // The glow goes to nothing before the canvas top: 0 at the top, full at 55% of the way to the crest.
   const glowTop = ctx.createLinearGradient(0, 0, 0, crestTop);
   glowTop.addColorStop(0, 'rgba(255,255,255,0)');
@@ -409,7 +408,7 @@ function lampClimateWave(canvas, o) {
   const DOWN = [];
   for (let i = 0; i <= 10; i++) {
     const t = i / 10;
-    DOWN.push([t, Math.pow(1 - t, 2.2) * 0.15 + 0.02 * (1 - t)]);
+    DOWN.push([t, Math.pow(1 - t, 2.2) * 0.07 + 0.01 * (1 - t)]);
   }
   // Safari before 18 has no canvas filter. There the blurred layers use a shadow, in the middle hue.
   const filters = typeof ctx.filter === 'string';
@@ -422,6 +421,7 @@ function lampClimateWave(canvas, o) {
     if (blur && filters) c.filter = 'blur(' + (blur * dpr).toFixed(2) + 'px)';
     draw(c, blur && !filters ? blur : 0);
     c.filter = 'none';
+    c.globalAlpha = 1;   // `draw` leaves its own strength here, and a fade must not apply it again
     masks.forEach(function (m) {
       c.globalCompositeOperation = 'destination-in';
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -445,26 +445,23 @@ function lampClimateWave(canvas, o) {
       c.strokeStyle = hues(c); trace(c); c.stroke();
     }
   };
-  // 0. The glow above the crest: a wide blurred stroke, with all of it under the crest cut away.
-  layer(function (c, sb) {
-    strokeLine(c, 18, 0.16, sb);
-    c.filter = 'none'; c.globalAlpha = 1;
-    c.globalCompositeOperation = 'destination-out';
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    trace(c); c.lineTo(w, h + 40); c.lineTo(0, h + 40); c.closePath(); c.fill();
-    c.globalCompositeOperation = 'source-over';
-  }, 7, [fade(ctx, GLOW_FADE), glowTop]);
-  // 1. The haze that rises off the crest.
-  layer(function (c, sb) { strokeLine(c, 18, 0.10, sb); }, 11, [fade(ctx, BODY_FADE)]);
-  // 2. The body under the crest.
+  const day = fade(ctx, LAMP_CLIMATE_WAVE_DAY);
+  // 1. The haze round the line.
+  layer(function (c, sb) { strokeLine(c, 14, 0.06, sb); }, 10, [day, glowTop]);
+  // 2. The near glow.
+  layer(function (c, sb) { strokeLine(c, 9, 0.18, sb); }, 6, [day, glowTop]);
+  // 3. The body under the crest.
   layer(function (c) {
     trace(c); c.lineTo(w, h); c.lineTo(0, h); c.closePath();
     c.fillStyle = hues(c); c.fill();
-  }, filters ? 1.2 : 0, [fade(ctx, DOWN, true), fade(ctx, BODY_FADE)]);
-  // 3. The glow on the crest.
-  layer(function (c, sb) { strokeLine(c, 3, 0.30, sb); }, 5, [fade(ctx, LINE_FADE)]);
-  // 4. The crest line.
-  layer(function (c) { strokeLine(c, 0.8, 0.55, 0); }, 0, [fade(ctx, LINE_FADE)]);
+  }, filters ? 1.2 : 0, [fade(ctx, DOWN, true), day]);
+  // 4. The glow on the line.
+  layer(function (c, sb) { strokeLine(c, 3, 0.60, sb); }, 3, [day]);
+  // 5. The line: the colour, then a little white.
+  layer(function (c) {
+    strokeLine(c, 1.1, 1, 0);
+    c.globalAlpha = 0.12; c.strokeStyle = '#fff'; c.stroke();
+  }, 0, [day]);
   // The panel's bottom corners, when this row is the panel's last.
   if (o.round) {
     // The panel's radius token, inside its 1px border. 19 when the token is not set.
