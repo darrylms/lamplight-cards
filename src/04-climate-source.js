@@ -841,7 +841,7 @@ function lampClimateControlDevices(room) {
   return room.source === 'zone' ? (room.lead ? [room.lead] : []) : room.devices;
 }
 
-// ---- "The valve reads 20.5°" (option 1 of design-docs/room_sensor_options.html, 23 Dec 2026) ----
+// ---- "The thermostat reads 20.5°" (option 1 of design-docs/room_sensor_options.html, 23 Dec 2026) ----
 // A device acts on its own reading, not on the room's sensor. This gives that reading when the two lead to opposite
 // conclusions, and else NaN:
 //   it rests, and the room is short of the target by the gap or more, but the device's reading is not

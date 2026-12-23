@@ -1907,7 +1907,7 @@ function lampClimateControlDevices(room) {
   return room.source === 'zone' ? (room.lead ? [room.lead] : []) : room.devices;
 }
 
-// ---- "The valve reads 20.5°" (option 1 of design-docs/room_sensor_options.html, 23 Dec 2026) ----
+// ---- "The thermostat reads 20.5°" (option 1 of design-docs/room_sensor_options.html, 23 Dec 2026) ----
 // A device acts on its own reading, not on the room's sensor. This gives that reading when the two lead to opposite
 // conclusions, and else NaN:
 //   it rests, and the room is short of the target by the gap or more, but the device's reading is not
@@ -16715,13 +16715,14 @@ class LampClimateDetail extends HTMLElement {
     const n = room.devices.length;
     const parts = [];
     // Why it rests in a cold room, or works in a warm one (lampClimateApart). W3 is a reason already.
-    // A device that can cool and is not an air conditioner (lampIsAc) is a thermostat: a valve cannot cool.
+    // Home Assistant does not say if a device is a valve or a thermostat on the wall. A valve has a thermostat too, so
+    // the word is right for both (the household's choice, 23 Dec 2026).
     const own = w3 || duct ? NaN : lampClimateApart(hass, room), reads = isNaN(own) ? '' : ' reads\u00a0' + lampDisplayNum(hass, own, 1) + '°';
     if (unit && unit.use === 'stop' && ctl.ok) parts.push('stops cooling at ' + lampClimateTargetText(unit.target) + '°');
     if (unit && unit.use === 'humidity') parts.push('stops at ' + Math.round(unit.humidity_target) + '% humidity');
     if (duct) parts.push(esc(lampDuctSub(duct)));
     else if (room.source === 'zone' && zone) parts.push(esc('for all of ' + this._zoneName(zone) + (reads && ', which' + reads)));
-    else if (reads) parts.push('<span class="cd-zone">The ' + (unit ? 'air conditioner' : devs.every(lampThermostatCools) ? 'thermostat' : 'valve') + reads + '</span>');
+    else if (reads) parts.push('<span class="cd-zone">The ' + (unit ? 'air conditioner' : 'thermostat') + reads + '</span>');
     else if (n > 1) parts.push((['', '', 'two', 'three', 'four', 'five', 'six'][n] || n) + ' radiators');
     if (room.source === 'valves' && zone) {
       // Each zone is one quiet line; W3 turns the leading zone's into the reason, in ember.

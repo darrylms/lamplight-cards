@@ -78,12 +78,13 @@ reading.
 
 ### Why isn't it heating?
 
-A valve goes by its own reading and not by your room sensor. It sits on the radiator, so it can decide the room is
-warm while you're still cold. When that happens the popup tells you, right under what the heating is doing: "The valve
-reads 20.5°".
+A radiator valve or a wall thermostat goes by its own reading and not by your room sensor. A valve sits right on the
+radiator, so it can decide the room is warm while you're still cold. When that happens the popup tells you, right under
+what the heating is doing: "The thermostat reads 20.5°". It says thermostat for a valve too, since that's the part that
+measures. For an air conditioner it says "The air conditioner reads 21.5°".
 
 <p align="center">
-  <img src="../images/valve-reads.png" alt="Two room popups. In the first the room is 18.6 degrees and set to 20, and under Set to 20 it says The valve reads 20.5 degrees. In the second the room is 21.2 degrees and still heating, because the valve reads 19.5 degrees" width="720">
+  <img src="../images/thermostat-reads.png" alt="Two room popups. In the first the room is 18.6 degrees and set to 20, and under Set to 20 it says The thermostat reads 20.5 degrees. In the second the room is 21.2 degrees and still heating, because the thermostat reads 19.5 degrees" width="720">
 </p>
 
 It works the other way too, for a room that's warm enough and still heating. You only see the line when the room is at

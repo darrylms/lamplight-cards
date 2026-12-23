@@ -307,7 +307,7 @@ walks you through it.
   <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and the open Air con settings box with the mode, fan speed, swing and preset" width="720">
 </p>
 
-Does the room feel cold while the heating rests? The popup may say "The valve reads 20.5°", and
+Does the room feel cold while the heating rests? The popup may say "The thermostat reads 20.5°", and
 [that's your answer](../climate/how-it-fits-together.md#why-isnt-it-heating).
 
 With more than one valve you also get a TRVs list.
