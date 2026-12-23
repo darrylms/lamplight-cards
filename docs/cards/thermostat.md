@@ -144,9 +144,9 @@ edge, like the climate panels.
 | `system` | required | `thermostat`, `zones` or `rooms` |
 | `thermostat` | none | The thermostat for the whole house. Needed with `system: thermostat` |
 | `hot_water` | none | The hot water. Adds a "Hot water" reading |
-| `zones` | none | A list of zones. Each one is an entity, or `{ entity, name }` if you want your own name. Each zone gets a small chip at the foot. For a [ducted system](../climate/quick-starts.md#ducted-air-conditioning) add `unit` |
+| `zones` | none | A list of zones. Each one is an entity, or `{ entity, name, temperature }` if you want your own name or a sensor. Each zone gets a small chip at the foot. For a [ducted system](../climate/quick-starts.md#ducted-air-conditioning) add `unit` |
 | `rooms` | none | The same kind of list, for `system: rooms`. They can be air conditioners too |
-| `air` | none | The air conditioners beside the heating. A list of entities, or `{ entity, name, zone }`. `zone` names what heats that room |
+| `air` | none | The air conditioners beside the heating. A list of entities, or `{ entity, name, zone, temperature }`. `zone` names what heats that room |
 | `outdoor` | none | The air conditioners that share one outdoor unit. A list, or a list of lists. The panel tells you when one is set to heat and another to cool |
 | `modes` | none | The entity that holds your house modes. A `climate`, `select` or `input_select`. Works with `zones` and `rooms` |
 | `heading` | `{ label: Heating }` | The heading text. It says "Heating & cooling" if the thermostat can cool or you gave `air`, and "Air conditioning" if there's nothing else |
@@ -203,6 +203,11 @@ get a vote.
 
 Each one gets a chip at the foot with its name and temperature. A chip that's heating glows ember
 along the bottom edge and a cooling one glows blue. Resting chips stay plain.
+
+A room shows [the sensor you picked for its area](../climate/how-it-fits-together.md#which-temperature-a-room-shows)
+if there is one, and so does each air conditioner. A zone shows its own reading. To choose the sensor
+yourself, add `temperature` to the entry: `{ entity: climate.study, temperature: sensor.study_temperature }`.
+The average uses the same numbers as the chips.
 
 Chips never take more than two lines. If there are too many, resting ones drop off the end of your
 list and a count takes their place, like "+3 resting". In a big house some of the working ones may have to go

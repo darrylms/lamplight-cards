@@ -186,8 +186,8 @@ Give each row its room's color so that the wave matches the lights in that room.
 
 | Key | Default | What it does |
 |---|---|---|
-| `temperature` | required, unless you give `climate`, `zone` or `air` | The temperature sensor |
-| `humidity` | none | The humidity sensor |
+| `temperature` | `area` | The room's temperature sensor. Leave it out to use the one you picked for the area, or the device's own reading if you haven't. `device` always uses the device's. [Which temperature a room shows](../climate/how-it-fits-together.md#which-temperature-a-room-shows). Without `climate`, `zone` or `air` you have to name a sensor |
+| `humidity` | `area` | The humidity sensor. It works the same way |
 | `climate` | none | The room's own heating zone or radiator valves: one entity or a list |
 | `air` | none | The room's air conditioner: one entity, or `{ entity, name }`. The entry can also hold [corrections for the unit](../climate/device-file.md) |
 | `zone` | none | The shared heating zone the room is in, such as Upstairs. One entity, `{ entity, name }` or a list with the main zone first. Its name shows while it heats. For a [ducted zone](../climate/quick-starts.md#ducted-air-conditioning) add `unit` |
@@ -208,15 +208,15 @@ Give each row its room's color so that the wave matches the lights in that room.
 
 ### Without the extras
 
-Without `humidity`, the 24-hour range moves up into its place and gets a little bigger. On a new install,
+Without a humidity sensor, the 24-hour range moves up into its place and gets a little bigger. On a new install,
 you'll see the wave and the range once there is some history to draw from.
 
 If the temperature sensor stops, the row says "--" and "No reading". An air conditioner that doesn't measure the
 temperature, in a room with no sensor, shows what it's doing in place of the number.
 
-No room sensor but you have valves? Leave out `temperature` and the row uses the average of what the
-valves read. It works, but a valve sits right on the radiator, so it reads a degree or three high while
-the radiator is hot. A separate room sensor gives you the honest number.
+No room sensor but you have valves? The row uses the average of what the valves read. It works, but a valve sits right on the radiator, so it reads a degree or three high while
+the radiator is hot. A separate room sensor gives you the honest number. [Pick it for the
+area in Home Assistant](../climate/how-it-fits-together.md#which-temperature-a-room-shows) and every card uses it.
 
 ### Tips
 
@@ -307,6 +307,9 @@ walks you through it.
   <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and the open Air con settings box with the mode, fan speed, swing and preset" width="720">
 </p>
 
+Does the room feel cold while the heating rests? The popup may say "The valve reads 20.5°", and
+[that's your answer](../climate/how-it-fits-together.md#why-isnt-it-heating).
+
 With more than one valve you also get a TRVs list.
 
 <p align="center">
@@ -383,8 +386,8 @@ cards:
 
 | Key | Default | What it does |
 |---|---|---|
-| `temperature` | required, unless you give `climate`, `zone` or `air` | The temperature sensor |
-| `humidity` | none | The humidity sensor |
+| `temperature` | `area` | The room's temperature sensor. Leave it out to use the one you picked for the area, or the device's own reading if you haven't. `device` always uses the device's. [Which temperature a room shows](../climate/how-it-fits-together.md#which-temperature-a-room-shows). Without `climate`, `zone` or `air` you have to name a sensor |
+| `humidity` | `area` | The humidity sensor. It works the same way |
 | `air` | none | The room's air conditioner, the same as on the row |
 | `settings_title` | `Air conditioner settings` | The name of the settings box |
 | `climate` | none | The room's own heating zone or valves. Each one can be an entity or `{ entity, name }` to give a radiator your own name |
@@ -408,11 +411,11 @@ cards:
 
 ### Without the extras
 
-Without `humidity`, there is no humidity reading and no "humid" note. Without `outside`, the chart
+Without a humidity sensor, there is no humidity reading and no "humid" note. Without `outside`, the chart
 only shows the room. If you leave out `graph`, the sheet ends after its own chart.
 
 Without `climate`, `zone` or `air` there's no Heating section, no target line and no radiators. A room with
-valves and no `temperature` uses the average of the valves, shows "avg" beside the number, and says
+valves and no temperature sensor uses the average of the valves, shows "avg" beside the number, and says
 "measured at the radiators" under it so you know where the number comes from. If the reading comes from an air
 conditioner it says "measured at the air conditioner", and a room with only a zone says "measured at the Upstairs
 thermostat".

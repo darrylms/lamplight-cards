@@ -18,6 +18,10 @@ what the cards look like afterwards.
 - [The whole house](#the-whole-house)
 - [Ducted air conditioning](#ducted-air-conditioning)
 
+**Do this first:** give each valve, thermostat and air conditioner an area, and pick a temperature and a humidity sensor
+in [the area's settings](how-it-fits-together.md#which-temperature-a-room-shows). The cards find them by themselves, so
+you can leave out `temperature` and `humidity` in a room that has its own valves or air conditioner.
+
 You can find your entity names under **Settings > Devices & services > Entities**. Type `climate.` in the search
 box.
 

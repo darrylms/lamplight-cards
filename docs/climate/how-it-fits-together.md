@@ -24,7 +24,7 @@ target is for the whole house and not for the hallway.
 The [rooms card](../cards/rooms.md) sits in between. It shows a small flame or snowflake next to each room
 that's being heated or cooled.
 
-They all read the same entities, so they never disagree. In the picture the dining room is heating, and you can see it
+They all read the same entities, so they agree with each other. In the picture the dining room is heating, and you can see it
 on all three. You don't have to use them all.
 
 ## Which key does what
@@ -51,6 +51,47 @@ speeds, its swing, or a Dry or Fan mode. A few units offer none of these. For th
 
 In a room that also has radiators, always use `air` for the air conditioner. Inside the `climate` list it would
 be treated as one more radiator valve.
+
+## Which temperature a room shows
+
+Pick a temperature sensor and a humidity sensor for each area in Home Assistant and the cards use them. You'll find
+both in the area's settings, under **Settings > Areas, labels & zones**. Do it once and the row, the popup, the rooms
+card and the house panel all show the same number.
+
+The card finds the area through the room's valves or its air conditioner, so give those an area too. Sensors that
+merely sit in the area don't count. A lounge can easily have two of them, and an air purifier next to a sunny window
+may read 5° more than the sensor on the shelf. Only the one you picked is used.
+
+Want a different one? That's what `temperature` and `humidity` are for:
+
+| You write | The card uses |
+|---|---|
+| nothing, or `area` | The area's sensor. If you haven't picked one, whatever the room's own devices read |
+| `sensor.living_room_temperature` | That sensor |
+| `device` | The valve's or the air conditioner's own reading, even if the area has a sensor |
+
+A shared zone is the exception. The Upstairs thermostat may well hang in the hallway, and the hallway's temperature
+says little about three bedrooms. So a zone keeps its own reading unless you give it a sensor, or write `area`.
+
+If the room's devices are in two different areas the card can't tell which one you mean, and it goes back to their own
+reading.
+
+### Why isn't it heating?
+
+A valve goes by its own reading and not by your room sensor. It sits on the radiator, so it can decide the room is
+warm while you're still cold. When that happens the popup tells you, right under what the heating is doing: "The valve
+reads 20.5°".
+
+<p align="center">
+  <img src="../images/valve-reads.png" alt="Two room popups. In the first the room is 18.6 degrees and set to 20, and under Set to 20 it says The valve reads 20.5 degrees. In the second the room is 21.2 degrees and still heating, because the valve reads 19.5 degrees" width="720">
+</p>
+
+It works the other way too, for a room that's warm enough and still heating. You only see the line when the room is at
+least half a degree (1°F) off its target and the device thinks it's fine. A hot valve that reads high while the room
+warms up is normal, so then it stays quiet.
+
+Do you see it a lot? Some valves can take their reading from a room sensor. Look for a setting like "external temperature
+sensor" in the valve's own options. If yours can't, set the target a degree higher.
 
 ## The words and marks
 
@@ -201,7 +242,7 @@ you first.
 
 | What happened | What you see |
 |---|---|
-| The room's sensor stopped | "--" and "No reading". The humidity stays if it still works |
+| The room's sensor stopped, whether you named it or picked it for the area | "--" and "No reading". The humidity stays if it still works |
 | The room has no sensor and its air conditioner doesn't measure | The mode where the number would be, like "Cooling", and "No temperature reading" |
 | The room has no sensor, but its devices do measure | Their reading. The popup says where it came from, like "measured at the air conditioner" |
 
