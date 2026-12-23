@@ -29,7 +29,7 @@ function lampModeCss(sel, rgb, a) {
     return 'radial-gradient(170% 85% at 88% 0,rgba(' + c + ',' + e[0] + '),rgba(' + c + ',' + e[1] + ') 52%,rgba(' + c + ',' + e[2] + '))';
   };
   return sel + '{position:relative;box-sizing:border-box;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;' +
-      'font-size:var(--lamplight-t-body);font-weight:500;color:rgba(255,255,255,.56);background:rgba(' + w + ',' + off.fill + ');' +
+      'font-size:var(--lamplight-t-body);font-weight:500;color:var(--lamplight-ink-soft);background:rgba(' + w + ',' + off.fill + ');' +
       'border:0;padding:1px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}' +
     // The light is a ring 1px wide: the content box is cut out of the whole box (17-edge.js).
     sel + '::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding:1px;border-radius:12px;pointer-events:none;' +

@@ -112,7 +112,7 @@ const LAMP_TSD_CSS = '<style>' +
     'font:300 20px/1 var(--primary-font-family, Roboto, sans-serif);-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
   lampStepRingCss('.td-zb') +
   '.td-zb[disabled]{opacity:.35;cursor:default}' +
-  '.td-zv{min-width:48px;text-align:center;font-size:18px;font-weight:300;line-height:1;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums;white-space:nowrap}' +
+  '.td-zv{min-width:48px;text-align:center;font-size:var(--lamplight-t-room);font-weight:300;line-height:1;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums;white-space:nowrap}' +
   '.td-zv i{font-style:normal;font-size:var(--lamplight-t-state);opacity:.8;vertical-align:top;margin-left:1px}' +
   // The rows of a room in two zones: two lines of text, and text wraps.
   '.td[data-room] .td-zr{height:auto;min-height:58px;padding:5px 2px;grid-template-columns:minmax(0,1fr) auto auto}' +
