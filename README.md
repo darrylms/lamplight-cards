@@ -222,7 +222,7 @@ I've sorted them by where they usually end up on a dashboard.
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/thermostat.md"><img src="docs/images/tiles/heating.webp" alt="The Heating and cooling popup twice: heating to 20.5 degrees with a red dial, and cooling to 22 degrees with a blue one" width="360"></a><br>
       <b><a href="docs/cards/thermostat.md">Heating and cooling</a></b><br>
-      <sub>Your thermostat, hot water and air conditioners, with a dial in the popup. <a href="docs/climate/README.md">Find your setup</a></sub>
+      <sub>Your thermostat, hot water and air conditioners. <a href="docs/climate/README.md">Find your setup</a></sub>
     </td>
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/house-scenes.md"><img src="docs/images/tiles/scenes.webp" alt="The house scenes panel, with Morning lit" width="360"></a><br>
