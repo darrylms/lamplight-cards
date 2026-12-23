@@ -308,21 +308,23 @@ And here's the popup of an ordinary thermostat:
   <img src="../images/thermostat-popup.png" alt="The heating popup: the lit house at the top, a dial set to 20.5 degrees with the house at 19.4, the mode buttons and the hot water buttons" width="375">
 </p>
 
-Under the dial is a box with the thermostat's own modes, in plain words: "Schedule", "On" and
-"Off". If your thermostat can cool too, "On" becomes "Heat" so you know what it means, and "Off" moves to
-the end. The mode that's on has a soft silver light rising from its foot. If
-your thermostat has a boost mode, "Boost" joins them. With `hot_water` you also get the hot
-water modes. If your tank reports its temperature, you'll see that too, like "Tank 52°". If the tank lets
-you set its temperature, that reading moves into a "Tank" row with its own − and +. It's handy when the
-shower's running cool or guests are coming. The tank's own limits still apply.
+Under the dial is a box called "Heating settings". It's closed when the popup opens, because you'll probably change
+the temperature far more often than the mode. Tap it to open it. If something isn't as usual you'll see it under
+the name while the box is closed, like "Schedule off".
 
-With `air`, the box folds away and is called "Heating settings". Tap it to open it. Below it is a row for each air
-conditioner with its own − and +, and a tap on the room's name opens the rest of its settings: mode, fan speed,
-swing and preset.
+Inside are the thermostat's own modes, in plain words: "Schedule", "On" and "Off". If your thermostat can cool
+too, "On" becomes "Heat" so you know what it means, and "Off" moves to the end. The mode that's on has a soft
+silver light rising from its foot. If your thermostat has a boost mode, "Boost" joins them. With `hot_water` you
+also get the hot water modes. If your tank reports its temperature, you'll see that too, like "Tank 52°". If the
+tank lets you set its temperature, that reading moves into a "Tank" row with its own − and +. It's handy when
+the shower's running cool or guests are coming. The tank's own limits still apply.
 
-With `modes`, the house modes sit in a row of buttons above everything else. Mode buttons take two
-rows at most. If there are more than that, a "More" button holds the rest, and the mode that's on
-always stays in view. The button sizes follow the words, so long names get the room they need.
+With `air`, there's a row under the box for each air conditioner with its own − and +, and a tap on the room's
+name opens the rest of its settings: mode, fan speed, swing and preset.
+
+With `modes`, the house modes come first in the box. Mode buttons take two rows at most. If there are more than
+that, a "More" button holds the rest, and the mode that's on always stays in view. The button sizes follow the
+words, so long names get the room they need.
 
 With `zones` or `rooms`, each one gets its own row. You'll see its name, its temperature and its target between
 a − and a + button. Tap a button and the card sends that zone's new target a second later. While a
@@ -372,7 +374,7 @@ With `header_art: live` the popup draws the house at the top for you.
 | Key | Default | What it does |
 |---|---|---|
 | `system`, `thermostat`, `zones`, `rooms`, `modes`, `air`, `outdoor` | as the panel | Give the popup the same ones |
-| `settings_title` | `Heating settings` | The name of the settings box when you use `air`. It's "Thermostat settings" if the thermostat can cool |
+| `settings_title` | `Heating settings` | The name of the settings box. It's "Thermostat settings" if the thermostat can cool, and "Air con settings" in a ducted home |
 | `hot_water` | none | The hot water. Adds its mode buttons, and a Tank row if you can set the tank's temperature |
 | `heating_color`, `cooling_color`, `idle_color` | as the panel | The color of the word. While the house cools, the ring uses `cooling_color` too |
 | `dial_heating_colors` | six colors, ember to amber | The ring's colors while the house heats, from the start of the ring to the knob. Give two or more, as `r,g,b` or palette names |

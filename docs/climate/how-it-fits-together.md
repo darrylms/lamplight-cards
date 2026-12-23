@@ -190,8 +190,9 @@ follows.
   <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with its target and a Vent switch" width="720">
 </p>
 
-You can open and close the vent in the room's popup. While the unit is off there's no vent control, because
-on some systems opening a vent also starts the unit. A closed vent says "Vent closed" and has no target to set.
+You can open and close the vent in the room's popup. Tap "Air con settings" to find it. While the unit is off
+there's no vent control, because on some systems opening a vent also starts the unit. A closed vent says "Vent
+closed" and has no target to set.
 
 Closing the last open vent is allowed. On some systems the air conditioner then stops, so the house popup warns
 you first.

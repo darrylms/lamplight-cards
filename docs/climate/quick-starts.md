@@ -382,8 +382,8 @@ zones:
 
 ### A room
 
-The room gets its target and a switch for its vent. The mode and the fan belong to the unit, so those stay on the
-house popup.
+The room gets its target, and a switch for its vent in the "Air con settings" box. The mode and the fan belong
+to the unit, so those stay on the house popup.
 
 <p align="center">
   <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and a Vent switch" width="720">
