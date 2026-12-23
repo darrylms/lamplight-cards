@@ -643,6 +643,8 @@ class LampClimateDetail extends HTMLElement {
     sheet.innerHTML = LAMP_CLIMATE_DETAIL_CSS;
     this._body = sheet;
 
+    // A second setConfig makes new, empty parts, so forget what the old parts showed.
+    this._heroHtml = this._looksHtml = this._radHtml = null;
     this._heroEl = document.createElement('div');
     sheet.appendChild(this._heroEl);
     // ---- the room's own heating, between Now and How it's been
