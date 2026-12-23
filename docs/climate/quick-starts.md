@@ -188,7 +188,7 @@ tap_action:
 other there. Without it, the air conditioner is compared with the whole house.
 
 <p align="center">
-  <img src="../images/one-panel.png" alt="A Heating and cooling panel with a line for the heating and a line for the air conditioning, and its popup with a dial, a settings box and a row for each air conditioner" width="720">
+  <img src="../images/one-panel.png" alt="A warm day on a Heating and cooling panel: the heating is idle and the lounge is cooling to 21 degrees. Its popup has a dial for the heating and a row for each air conditioner" width="720">
 </p>
 
 ### A panel of its own

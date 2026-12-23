@@ -179,11 +179,15 @@ Names come from the area if it has one. To pick your own, write
 List your air conditioners with `air` and each system gets a line of its own, with its own target on the right:
 
 <p align="center">
-  <img src="../images/one-panel.png" alt="A Heating and cooling panel with a line for the heating and a line for the air conditioning, and its popup with a dial, a settings box and a row for each air conditioner" width="720">
+  <img src="../images/one-panel.png" alt="A warm day on a Heating and cooling panel: the heating is idle and the lounge is cooling to 21 degrees. Its popup has a dial for the heating and a row for each air conditioner" width="720">
 </p>
 
-The rooms sit below the thin line. A room that's heated and cooled at the same time has one chip in both colors,
-and a small yellow triangle once that has gone on for 10 minutes.
+This is a warm day. The heating has nothing to do and the lounge is being cooled to 21°. The rooms sit below the
+thin line, with the working one in blue.
+
+If heating and cooling ever run in the same room, its chip has both colors. After 10 minutes a small yellow
+triangle joins it, and the popup tells you what to change. You can read more about that in
+[Heating and cooling at the same time](../climate/how-it-fits-together.md#heating-and-cooling-at-the-same-time).
 
 Would you rather keep them apart? Give the air conditioners a panel of their own. The
 [quick start for the whole house](../climate/quick-starts.md#the-whole-house) shows both ways.
