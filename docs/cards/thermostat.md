@@ -374,7 +374,7 @@ With `header_art: live` the popup draws the house at the top for you.
 | Key | Default | What it does |
 |---|---|---|
 | `system`, `thermostat`, `zones`, `rooms`, `modes`, `air`, `outdoor` | as the panel | Give the popup the same ones |
-| `settings_title` | `Heating settings` | The name of the settings box. It's "Thermostat settings" if the thermostat can cool, and "Air con settings" in a ducted home |
+| `settings_title` | `Heating settings` | The name of the settings box. It's "Thermostat settings" if the thermostat can cool, and "Air conditioner settings" in a ducted home |
 | `hot_water` | none | The hot water. Adds its mode buttons, and a Tank row if you can set the tank's temperature |
 | `heating_color`, `cooling_color`, `idle_color` | as the panel | The color of the word. While the house cools, the ring uses `cooling_color` too |
 | `dial_heating_colors` | six colors, ember to amber | The ring's colors while the house heats, from the start of the ring to the knob. Give two or more, as `r,g,b` or palette names |

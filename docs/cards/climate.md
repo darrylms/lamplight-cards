@@ -386,7 +386,7 @@ cards:
 | `temperature` | required, unless you give `climate`, `zone` or `air` | The temperature sensor |
 | `humidity` | none | The humidity sensor |
 | `air` | none | The room's air conditioner, the same as on the row |
-| `settings_title` | `Air con settings` | The name of the settings box |
+| `settings_title` | `Air conditioner settings` | The name of the settings box |
 | `climate` | none | The room's own heating zone or valves. Each one can be an entity or `{ entity, name }` to give a radiator your own name |
 | `zone` | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. The valves lead when you give both |
 | `control` | `stepper` | `dial` swaps the buttons for the heating popup's dial. It does nothing in a room with both heating and an air conditioner |

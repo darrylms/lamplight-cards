@@ -98,7 +98,7 @@ when the unit is on. When it's off, it's plain and on the left.
   <img src="../images/ac-popup-states.png" alt="A bedroom air conditioner twice: heating to 20 degrees with a closed settings box that says Eco and swing sideways, and switched off with its five modes in view" width="720">
 </p>
 
-The rest is in the "Air con settings" box: mode, fan speed, swing and preset. You only see what your unit has.
+The rest is in the "Air conditioner settings" box: mode, fan speed, swing and preset. You only see what your unit has.
 It's closed each time you open the popup. If something isn't at its usual setting, the closed box says so
 under its name, like "Eco · swing sideways". That way you won't wonder why the room is taking so long.
 
@@ -122,7 +122,7 @@ two spend the evening undoing each other's work.
 When one heats and the other cools for 10 minutes, the room's row gets a yellow triangle. The popup explains:
 
 > **Working against each other**
-> The radiator is heating while the air con is cooling. Set the radiator lower than the air con, or turn one
+> The radiator is heating while the air conditioner is cooling. Set the radiator lower than the air conditioner, or turn one
 > off.
 
 <p align="center">
@@ -190,7 +190,7 @@ follows.
   <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with its target and a Vent switch" width="720">
 </p>
 
-You can open and close the vent in the room's popup. Tap "Air con settings" to find it. While the unit is off
+You can open and close the vent in the room's popup. Tap "Air conditioner settings" to find it. While the unit is off
 there's no vent control, because on some systems opening a vent also starts the unit. A closed vent says "Vent
 closed" and has no target to set.
 

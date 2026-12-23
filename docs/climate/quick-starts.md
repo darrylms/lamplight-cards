@@ -243,7 +243,7 @@ There's an air conditioner in one room and that's all you want to show. You only
 air: climate.bedroom_air_conditioner
 ```
 
-The power switch, the state and the target are always there. Everything else sits in the "Air con
+The power switch, the state and the target are always there. Everything else sits in the "Air conditioner
 settings" box. Tap the box to open it.
 
 No temperature sensor in the room? Leave out `temperature` and the card uses the air conditioner's own
@@ -382,7 +382,7 @@ zones:
 
 ### A room
 
-The room gets its target, and a switch for its vent in the "Air con settings" box. The mode and the fan belong
+The room gets its target, and a switch for its vent in the "Air conditioner settings" box. The mode and the fan belong
 to the unit, so those stay on the house popup.
 
 <p align="center">
