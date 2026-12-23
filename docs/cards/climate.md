@@ -277,10 +277,16 @@ plus, so you can turn up Upstairs and leave Downstairs alone. Other rooms in tha
 
 #### When the valves and the zone disagree
 
-Sometimes the valves ask for heat and the zone never calls for it. Maybe the zone is set lower than
-the room. If that goes on for 2 minutes, the sheet says "Set to 21°" with no glow, and a line in ember
-tells you why: "Downstairs is set to 20°, so it isn't heating". It'd be wrong to say the room is heating
-when no heat is coming.
+Sometimes the valves ask for heat and the zone never calls for it. Maybe the zone is set lower than the room, like
+here. Someone turned the bedroom up to 21°, but Upstairs is set to 19° and it's warm enough already.
+
+<p align="center">
+  <img src="../images/climate-zone-rests.png" alt="A bedroom at 16.4 degrees with its valves set to 21: the row says Set to 21° with no flame, and the popup says in red that Upstairs is set to 19°, so it isn't heating. Both valves read open, Upstairs resting" width="720">
+</p>
+
+If that goes on for 2 minutes the popup says "Set to 21°" with no glow, and a line in ember tells you why: "Upstairs is
+set to 19°, so it isn't heating". It'd be wrong to say the room is heating when no heat is coming. To warm the bedroom,
+turn Upstairs up.
 
 Prefer a dial? Add `control: dial` and you get the same dial as the [heating popup](thermostat.md).
 It's bigger, so the chart moves further down the screen.
