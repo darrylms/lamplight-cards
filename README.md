@@ -222,7 +222,7 @@ I've sorted them by where they usually end up on a dashboard.
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/thermostat.md"><img src="docs/images/tiles/heating.webp" alt="The heating panel while the house heats, with the heating popup and its dial behind it" width="360"></a><br>
       <b><a href="docs/cards/thermostat.md">Heating</a></b><br>
-      <sub>Your thermostat and hot water, with a dial in the popup</sub>
+      <sub>Heating, hot water and air conditioning, with a dial in the popup. <a href="docs/climate/README.md">Find your setup</a></sub>
     </td>
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/house-scenes.md"><img src="docs/images/tiles/scenes.webp" alt="The house scenes panel, with Morning lit" width="360"></a><br>
@@ -371,6 +371,8 @@ instead.
   panel and popup.
 - [Build a dashboard from scratch](docs/build-a-dashboard.md) goes through the whole example
   dashboard, step by step.
+- [Heating and air conditioning](docs/climate/README.md) helps you find the setup that matches your
+  home, with quick starts for each one.
 - [How it works](docs/how-it-works.md) explains panels, light, accent colors and popups.
 - [Styling](docs/styling.md) has the color palette and shows you how to change the look.
 - [Weather sensors](docs/weather-sensors.md) is about what the weather cards read. It includes a full

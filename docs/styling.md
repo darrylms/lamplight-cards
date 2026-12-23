@@ -90,6 +90,7 @@ You can use these names anywhere that a color is asked for. Write them with a hy
 | `battery-alert`, `battery-notice`, `battery-hand`, `battery-full` | Replace soon, worth noticing, fine, full | 235,120,70 · 232,195,74 · 78,200,130 · 78,200,130 |
 | `filter-alert`, `filter-notice`, `filter-hand` | An air filter needs changing soon, is worth noticing, is fine | 235,120,70 · 232,195,74 · 78,200,130 |
 | `attention-mark` | A count on the rooms card that needs a look | 235,120,70 |
+| `conflict` | Heating and cooling are working against each other | 232,195,74 |
 | `plug-light` | The glow of a smart plug that is on | 250,152,30 |
 | `panel-rest` | A panel with nothing to say, for example the waste panel with no bin due | 143,160,189 |
 | `page-ink` | Quiet text on the dashboard background, outside a panel | 143,160,189 |

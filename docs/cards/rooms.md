@@ -109,9 +109,10 @@ Each room:
 | `icon` | required | The room's icon |
 | `accent` | required | The room's color |
 | `extra_lights` | none | More lights that are not in the group. They count too |
-| `temperature`, `humidity` | none | The room's sensors. Without them, the row uses what `climate` or `zone` can tell it, or shows "--" |
+| `temperature`, `humidity` | none | The room's sensors. Without them, the row uses what `climate`, `zone` or `air` can tell it, or shows "--" |
 | `climate` | none | The room's own valves or thermostat: one entity or a list |
 | `zone` | none | The shared heating zone the room is in: one entity or a list. Don't put the same entity in both |
+| `air` | none | The room's air conditioner: one entity, or `{ entity, name }` |
 | `tap_action` | none | What a tap does. Without it, the row doesn't respond to a tap |
 | `chips` | none | Small counters on the lights line. See the example below |
 | `chip_color`, `glow_color`, `side_bar_color` | the room's accent | Fine-tune the room's colors |
@@ -139,7 +140,7 @@ rooms:
 
 If you don't set a `color`, the chip is orange, which means "needs a look".
 
-### Example: show which rooms are heating
+### Example: show which rooms are heating or cooling
 
 Does a room have its own valves or thermostat? Add them with `climate`. If it shares a heating zone
 with other rooms, name the zone with `zone`. Both work as they do on the
@@ -165,6 +166,12 @@ There's no `temperature` in this example, so the number comes from the valve. Wi
 you get their average, and a room with only a `zone` shows the zone's reading. It's better to add a room
 sensor if you have one though. A valve sits right on the radiator and can read a degree or three high
 while it's hot.
+
+An air conditioner goes in `air`, the same as on the [Climate row](climate.md#a-room-with-an-air-conditioner):
+
+```yaml
+    air: climate.bedroom_air_conditioner
+```
 
 The target isn't on this card. Tap the row and you'll find it on the room's page.
 

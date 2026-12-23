@@ -15,9 +15,9 @@ explains the last day in plain words.
 
 ### What it does
 
-A row with the temperature now and a comfort word below it. The humidity is on the right, with the
-high and low of the last 24 hours and their times. A soft wave
-along the bottom, in the room's color, traces the same 24 hours.
+A row with the temperature now and a comfort word below it. On the right you'll see the humidity and how far the
+temperature has moved in the last 24 hours, like "17.7–20.2° last 24 h". A soft wave along the bottom, in the
+room's color, traces the same 24 hours. It's faint for yesterday and gets brighter towards now.
 
 The comfort word looks at the humidity as well as the temperature. Between 18° and 25° (64° and 77° in
 Fahrenheit) with normal
@@ -31,7 +31,7 @@ This is a row and not a panel, so put it inside a [`lamplight-panel`](panel.md).
 ### A room with its own heating
 
 If a room has its own heating zone (Tado, evohome, Wiser and the like) or smart radiator valves, add
-them with `climate`. A second small line then appears under the comfort word. While the room heats
+them with `climate`. A small line then appears under the comfort word. While the room heats
 you'll see a small flame and the target in ember, like "20.5° Heating". A cooling room gets a snowflake
 and the target in blue. When the heating is resting the line just says "Set to 20.5°" in grey, and if
 every valve is off it goes away.
@@ -95,12 +95,32 @@ You change the target in the room's popup, so a tap on the row still opens that.
 Only put a room's own devices here. The house thermostat belongs on
 [`lamplight-thermostat`](thermostat.md), because its target is for the whole house.
 
+### A room with an air conditioner
+
+Name it with `air`:
+
+```yaml
+air: climate.bedroom_air_conditioner
+```
+
+The line then tells you what it's doing. You'll see a snowflake and "22° Cooling", a flame when it heats, a
+drop while it dries or a small fan when it only moves the air. `air` works next to `climate` or `zone` too. The
+line then names both, and a yellow triangle shows up if one has been heating while the other cools for 10
+minutes.
+
+<p align="center">
+  <img src="../images/two-systems.png" alt="A lounge with a radiator heating to 20 degrees and an air conditioner cooling to 18, with a yellow triangle on the row and a Working against each other note in the popup" width="720">
+</p>
+
+There's a lot more to say about air conditioners, so they have [their own pages](../climate/README.md). Start with
+the [quick starts](../climate/quick-starts.md#one-air-conditioner).
+
 ### You need
 
-- A temperature sensor, or the room's valves in `climate` (see below).
+- A temperature sensor, or a device in `climate`, `zone` or `air` that measures it.
 - Optional: a humidity sensor.
-- Optional: the room's heating zone or radiator valves.
-- Home Assistant's history (the recorder, which is on by default), for the wave and the high and low.
+- Optional: the room's heating zone, radiator valves or air conditioner.
+- Home Assistant's history (the recorder, which is on by default), for the wave and the 24-hour range.
 
 ### Quick start
 
@@ -127,10 +147,11 @@ Give each row its room's color so that the wave matches the lights in that room.
 
 | Key | Default | What it does |
 |---|---|---|
-| `temperature` | required, unless you give `climate` | The temperature sensor |
+| `temperature` | required, unless you give `climate`, `zone` or `air` | The temperature sensor |
 | `humidity` | none | The humidity sensor |
 | `climate` | none | The room's own heating zone or radiator valves: one entity or a list |
-| `zone` | none | The shared heating zone the room is in, such as Upstairs. One entity, `{ entity, name }` or a list with the main zone first. Its name shows while it heats |
+| `air` | none | The room's air conditioner: one entity, or `{ entity, name }`. The entry can also hold [corrections for the unit](../climate/device-file.md) |
+| `zone` | none | The shared heating zone the room is in, such as Upstairs. One entity, `{ entity, name }` or a list with the main zone first. Its name shows while it heats. For a [ducted zone](../climate/quick-starts.md#ducted-air-conditioning) add `unit` |
 | `heating_color` | ember, `232,88,72` | The color of the target while the room heats. The flame keeps its own colors |
 | `accent` | `90,150,245` | The room's color, for the wave and the glow under the number |
 | `comfort_range` | `[18, 25]` °C (`[64.4, 77]` °F) | Below the first number is "Cool", above the second is "Warm". In your system units |
@@ -140,7 +161,7 @@ Give each row its room's color so that the wave matches the lights in that room.
 | `humidity_range` | `[45, 65]` | The dry and damp ends of the humidity color |
 | `humidity_colors` | three blues | The humidity color: dry, middle, damp |
 | `damp_range` | `[60, 70]` | From the second number the drop icon glows and the comfort word says humid (%) |
-| `hot_icon_color`, `cold_icon_color`, `humid_icon_color` | soft white | The colors of the sun, frost and drop icons |
+| `humid_icon_color` | soft white | The color of the drop icon |
 | `show_wave` | `true` | `false` hides the 24-hour wave |
 | `tap_action` | open the temperature's details | Any Home Assistant action. Point it at a popup to open the room's climate sheet |
 
@@ -148,8 +169,11 @@ Give each row its room's color so that the wave matches the lights in that room.
 
 ### Without the extras
 
-Without `humidity`, the row only shows the temperature, the high and the low. On a new install,
-you'll see the wave and the high and low once there is some history to draw from.
+Without `humidity`, the 24-hour range moves up into its place and gets a little bigger. On a new install,
+you'll see the wave and the range once there is some history to draw from.
+
+If the temperature sensor stops, the row says "--" and "No reading". An air conditioner that doesn't measure the
+temperature, in a room with no sensor, shows what it's doing in place of the number.
 
 No room sensor but you have valves? Leave out `temperature` and the row uses the average of what the
 valves read. It works, but a valve sits right on the radiator, so it reads a degree or three high while
@@ -222,6 +246,10 @@ The chart picks up two extra things. A dashed line shows the target over the day
 target written where it last changed. A thin ember strip along the bottom marks each time the heating
 was on.
 
+With an air conditioner in `air` you get an Air conditioning section, with a power switch and a box for the
+mode, the fan and the rest. [How it fits together](../climate/how-it-fits-together.md#an-air-conditioners-popup)
+walks you through it.
+
 With more than one valve you also get a TRVs list. Each valve has its own reading and its target. A
 valve that's letting heat in has a small flame next to its reading and a brighter name. One that's open
 while its zone rests says "open · Upstairs resting" and gets no flame. A valve that's dropped off the
@@ -262,7 +290,7 @@ mist under its crystal is thicker. It's at 71% right now, so its word says "Cool
 
 - The same temperature sensor as the room's row (or the valves, if the room has no sensor).
 - Optional: a humidity sensor and an outside temperature sensor.
-- Optional: the room's heating zone or radiator valves, and its window sensors.
+- Optional: the room's heating zone, radiator valves or air conditioner, and its window sensors.
 - About 8 days of history before the "worth a look" checks can compare with the week before.
 
 ### Quick start
@@ -292,11 +320,13 @@ cards:
 
 | Key | Default | What it does |
 |---|---|---|
-| `temperature` | required, unless you give `climate` | The temperature sensor |
+| `temperature` | required, unless you give `climate`, `zone` or `air` | The temperature sensor |
 | `humidity` | none | The humidity sensor |
+| `air` | none | The room's air conditioner, the same as on the row |
+| `settings_title` | `Air con settings` | The name of the settings box |
 | `climate` | none | The room's own heating zone or valves. Each one can be an entity or `{ entity, name }` to give a radiator your own name |
 | `zone` | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. The valves lead when you give both |
-| `control` | `stepper` | `dial` swaps the buttons for the heating popup's dial |
+| `control` | `stepper` | `dial` swaps the buttons for the heating popup's dial. It does nothing in a room with both heating and an air conditioner |
 | `windows` | none | The room's window sensors, for the "Window open while heating" note |
 | `open_window_minutes` | `2` | How long a window has to be open while the heating is on before you see the note |
 | `heating_color` | ember, `232,88,72` | The color of the heating in the section and the chart. The glow under the target keeps its own colors |
@@ -318,7 +348,8 @@ cards:
 Without `humidity`, there is no humidity reading and no "humid" note. Without `outside`, the chart
 only shows the room. If you leave out `graph`, the sheet ends after its own chart.
 
-Without `climate` or `zone` there's no Heating section, no target line and no radiators. A room with
+Without `climate`, `zone` or `air` there's no Heating section, no target line and no radiators. A room with
 valves and no `temperature` uses the average of the valves, shows "avg" beside the number, and says
-"measured at the radiators" under it so you know where the number comes from. A room with only a
-zone says "measured at the Upstairs thermostat" instead.
+"measured at the radiators" under it so you know where the number comes from. If the reading comes from an air
+conditioner it says "measured at the air conditioner", and a room with only a zone says "measured at the Upstairs
+thermostat".

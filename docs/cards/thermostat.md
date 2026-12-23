@@ -2,8 +2,10 @@
 
 `lamplight-thermostat` · `lamplight-thermostat-detail`
 
-These cards are for your home's heating. The panel tells you how warm the house is, whether the
-heating is running right now and what it's set to. The popup is where you change the target.
+These cards are for your home's heating and air conditioning. The panel tells you how warm the house is, whether
+anything is running right now and what it's set to. The popup is where you change the target.
+
+New to this? The [quick starts](../climate/quick-starts.md) have a short config for each kind of home.
 
 [← Back to the README](../../README.md)
 
@@ -45,11 +47,10 @@ about it. It also catches near misses. Type `hotwater` and it asks if you meant 
 
 A panel for your home page. The big number on the left is the temperature your thermostat reads,
 and under it is what the heating is doing: "Heating", "Idle" or "Off". On the right you'll find the
-target ("set to") and the hot water.
+target, like "set to 20.5°", and the hot water below it.
 
-The mode only gets a line when something is different from usual. While the thermostat follows its
-schedule there's just a small clock beside "set to". Switch it to "On" or "Boost" and that mode shows
-up with its own icon. A thermostat that only knows on and off has no schedule to leave, so it never
+The mode only shows up when something is different from usual. While the thermostat follows its
+schedule there's just a small clock beside "set to". Switch it to "Boost" and you'll read "Mode Boost". A thermostat that only knows on and off has no schedule to leave, so it never
 shows a mode.
 
 In the top right corner is a small house, and it shows what the heating is up to. There's a flame
@@ -79,6 +80,7 @@ here and not on the hallway's climate panel. Your room climate cards stay as the
   Tado, Honeywell, evohome, or a Generic Thermostat helper.
 - Optional: a `water_heater` entity for your hot water.
 - Optional: the `climate` entities for your heating zones, if you have zones.
+- Optional: the `climate` entities for your air conditioners.
 
 ### Quick start
 
@@ -106,11 +108,13 @@ edge, like the climate panels.
 |---|---|---|
 | `system` | required | `thermostat`, `zones` or `rooms` |
 | `thermostat` | none | The thermostat for the whole house. Needed with `system: thermostat` |
-| `hot_water` | none | The hot water. Adds a "hot water" line |
-| `zones` | none | A list of zones. Each one is an entity, or `{ entity, name }` if you want your own name. Each zone gets a small chip at the foot |
-| `rooms` | none | The same kind of list, for `system: rooms` |
+| `hot_water` | none | The hot water. Adds a "Hot water" reading |
+| `zones` | none | A list of zones. Each one is an entity, or `{ entity, name }` if you want your own name. Each zone gets a small chip at the foot. For a [ducted system](../climate/quick-starts.md#ducted-air-conditioning) add `unit` |
+| `rooms` | none | The same kind of list, for `system: rooms`. They can be air conditioners too |
+| `air` | none | The air conditioners beside the heating. A list of entities, or `{ entity, name, zone }`. `zone` names what heats that room |
+| `outdoor` | none | The air conditioners that share one outdoor unit. A list, or a list of lists. The panel tells you when one is set to heat and another to cool |
 | `modes` | none | The entity that holds your house modes. A `climate`, `select` or `input_select`. Works with `zones` and `rooms` |
-| `heading` | `{ label: Heating }` | The heading text. It says "Heating & cooling" if the thermostat can cool |
+| `heading` | `{ label: Heating }` | The heading text. It says "Heating & cooling" if the thermostat can cool or you gave `air`, and "Air conditioning" if there's nothing else |
 | `heating_color` | `232,88,72` (ember) | The color of the light and the word while the house heats |
 | `cooling_color` | `78,152,255` | The same while it cools |
 | `idle_color` | `panel-rest` | The color while it rests or is off |
@@ -123,7 +127,7 @@ The panel also takes the [panel's own options](panel.md), such as `light_from`.
 
 ### Without the extras
 
-- Without `hot_water`, there's no hot water line.
+- Without `hot_water`, there's no hot water reading.
 - Without `zones` or `rooms`, there are no chips at the foot.
 - When the heating is off, the "set to" line goes away. There's no target to show.
 - If your thermostat works with a range instead of one number, the line reads like "set to 19–23°".
@@ -149,8 +153,7 @@ average, with a small "avg" beside it.
 The word under the number says who is doing something:
 
 - One heats: "Upstairs heating".
-- Two heat: "Lounge and Study heating".
-- Three or more: "3 rooms heating" (or "3 zones heating").
+- Two or more: "2 zones heating" (or "2 rooms heating").
 - All of them heat: "Heating everywhere". Cooling works the same way.
 - One heats while another cools: "Heating and cooling", and the little house shows a flame and waves
   together.
@@ -163,22 +166,36 @@ Each one gets a chip at the foot with its name and temperature. A chip that's he
 along the bottom edge and a cooling one glows blue. Resting chips stay plain.
 
 Chips never take more than two lines. If there are too many, resting ones drop off the end of your
-list and a count takes their place, like "+3 resting". Anything heating or cooling always stays. So
-put the rooms you care about first. A tap on the panel opens the popup, which lists them all.
+list and a count takes their place, like "+3 resting". In a big house some of the working ones may have to go
+too, and then you'll see "+2 heating". So put the rooms you care about first. A tap on the panel opens the popup, which lists them all.
 
 Names come from the area if it has one. To pick your own, write
 `{ entity: climate.upstairs, name: Upstairs }`.
 
+### Air conditioners
+
+List your air conditioners with `air` and each system gets a line of its own, with its own target on the right:
+
+<p align="center">
+  <img src="../images/one-panel.png" alt="A Heating and cooling panel with a line for the heating and a line for the air conditioning, and its popup with a dial, a settings box and a row for each air conditioner" width="720">
+</p>
+
+The rooms sit below the thin line. A room that's heated and cooled at the same time has one chip in both colors,
+and a small yellow triangle once that has gone on for 10 minutes.
+
+Would you rather keep them apart? Give the air conditioners a panel of their own. The
+[quick start for the whole house](../climate/quick-starts.md#the-whole-house) shows both ways.
+
 ### House modes
 
 `modes` points at the one entity that holds your whole-house mode. The panel shows the mode only when
-it isn't on the schedule, so "Away" on the right always means something.
+it isn't on the schedule, so "Mode Away" on the right always means something.
 
 Lamplight knows the usual names: auto, schedule, eco, away, home, comfort, sleep, boost, activity,
 day off, custom, manual, heat and off (AutoWithEco and HeatingOff too). Capitals, spaces and
-underscores don't matter. Each gets a tidy word and an icon.
+underscores don't matter. Each gets a tidy word.
 
-Anything else is shown exactly as it is with a plain dot. That includes a helper you made yourself
+Anything else is shown much as it is. That includes a helper you made yourself
 with your own words. The card can't tell which of them means "schedule", so it'll show the word all
 the time. If you're making an `input_select`, name the options `schedule`, `away`, `eco` and so on.
 
@@ -196,7 +213,7 @@ temperature now. The lit part of the ring goes from deep to light on its way to 
 warming to amber while the house heats and sky blue the rest of the time, with a soft glow around it. In the middle you'll see the target, the temperature now and what the thermostat
 says it's doing. That word only changes when the thermostat reports something new, so it won't
 jump to "Heating" the moment you turn the target up. While the house heats, a soft ember glow fills the
-middle of the dial too. It's blue while the house cools.
+middle of the dial, with a brighter one behind the number. It's blue while the house cools.
 
 Does your thermostat hold the house between two numbers? Home Assistant calls this heat/cool. Then the
 dial gets two knobs with the lit part of the ring between them, and the middle shows "Heat to" and "Cool
@@ -210,13 +227,17 @@ at least 1.5° (3°F) apart.
   <img src="../images/thermostat-popup.png" alt="The heating popup: the lit house at the top, a dial set to 20.5 degrees with the house at 19.4, the mode buttons and the hot water buttons" width="375">
 </p>
 
-Under the dial are the thermostat's own modes as buttons, in plain words: "Schedule", "On" and
+Under the dial is a box with the thermostat's own modes, in plain words: "Schedule", "On" and
 "Off". If your thermostat can cool too, "On" becomes "Heat" so you know what it means, and "Off" moves to
-the end. The mode that's on looks slightly raised, and the others stay flat. If
-your thermostat has a boost mode, a "Boost" button joins them. With `hot_water` you also get the hot
+the end. The mode that's on has a soft silver light rising from its foot. If
+your thermostat has a boost mode, "Boost" joins them. With `hot_water` you also get the hot
 water modes. If your tank reports its temperature, you'll see that too, like "Tank 52°". If the tank lets
 you set its temperature, that reading moves into a "Tank" row with its own − and +. It's handy when the
 shower's running cool or guests are coming. The tank's own limits still apply.
+
+With `air`, the box folds away and is called "Heating settings". Tap it to open it. Below it is a row for each air
+conditioner with its own − and +, and a tap on the room's name opens the rest of its settings: mode, fan speed,
+swing and preset.
 
 With `modes`, the house modes sit in a row of buttons above everything else. Mode buttons take two
 rows at most. If there are more than that, a "More" button holds the rest, and the mode that's on
@@ -269,7 +290,8 @@ With `header_art: live` the popup draws the house at the top for you.
 
 | Key | Default | What it does |
 |---|---|---|
-| `system`, `thermostat`, `zones`, `rooms`, `modes` | as the panel | Give the popup the same ones |
+| `system`, `thermostat`, `zones`, `rooms`, `modes`, `air`, `outdoor` | as the panel | Give the popup the same ones |
+| `settings_title` | `Heating settings` | The name of the settings box when you use `air`. It's "Thermostat settings" if the thermostat can cool |
 | `hot_water` | none | The hot water. Adds its mode buttons, and a Tank row if you can set the tank's temperature |
 | `heating_color`, `cooling_color`, `idle_color` | as the panel | The color of the word. While the house cools, the ring uses `cooling_color` too |
 | `dial_heating_colors` | six colors, ember to amber | The ring's colors while the house heats, from the start of the ring to the knob. Give two or more, as `r,g,b` or palette names |
