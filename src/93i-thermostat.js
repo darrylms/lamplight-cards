@@ -220,18 +220,20 @@ class LampThermostat extends LampShell {
     count.className = 'lamp-more';
     count.style.cssText = 'display:inline-flex;align-items:center;padding:0 4px;font-size:var(--lamplight-t-state);' +
       'white-space:nowrap;color:var(--lamplight-ink-quiet)';
-    // The width of the count: measured once, with the longest word it can hold.
-    count.textContent = '+' + chips.length + ' heating';
+    const colours = this._colours, states = chips.map(function (c) { return c.dataset.state; });
+    const say = function (hide) {
+      count.innerHTML = lampChipCount(hide.map(function (i) { return states[i]; })).map(function (p) {
+        return p.state ? '<span style="color:rgb(' + colours[p.state] + ')">' + p.text + '</span>' : p.text;
+      }).join(',&nbsp;');
+    };
     host.appendChild(count);
-    const countW = count.offsetWidth;
+    const widths = chips.map(function (c) { return c.offsetWidth; });
+    const hide = lampChipPlan(widths, chips.map(function (c) { return +c.dataset.rank; }),
+      function (list) { say(list); return count.offsetWidth; }, host.clientWidth, 6, states);
     count.remove();
-    const hide = lampChipPlan(chips.map(function (c) { return c.offsetWidth; }), chips.map(function (c) { return +c.dataset.rank; }),
-      function () { return countW; }, host.clientWidth, 6);
     if (!hide.length) return;
     hide.forEach(function (i) { chips[i].style.display = 'none'; });
-    const say = lampChipCount(hide.map(function (i) { return chips[i].dataset.state; }));
-    count.textContent = say.text;
-    if (say.state) count.style.color = 'rgb(' + this._colours[say.state] + ')';
+    say(hide);
     host.appendChild(count);
   }
 

@@ -3065,10 +3065,12 @@ function lampThermostatMode(t) {
 // busy (the household). The words above the chips say how many rooms work, and the sheet has them all.
 // widths   the width of each chip, in the config's order
 // ranks    who gives way first: 0 at rest or off, 1 at work or not answering, 2 with a warning
-// countW   gives the width of the count when n chips are hidden
+// countW   gives the width of the count for a list of hidden indexes
+// states   optional: the state of each chip. Of one rank, the last chip of its state in view gives way after the
+//          others, so that a card with rooms that heat and rooms that cool keeps both colours in view
 // The result is the indexes to hide: the lowest rank first, from the end, at least two, or none. The chips that
 // stay keep their order. One chip always stays.
-function lampChipPlan(widths, ranks, countW, width, gap) {
+function lampChipPlan(widths, ranks, countW, width, gap, states) {
   const lines = function (list) {
     let n = 1, x = -gap;
     list.forEach(function (w) {
@@ -3077,23 +3079,36 @@ function lampChipPlan(widths, ranks, countW, width, gap) {
     return n;
   };
   if (lines(widths) <= 2) return [];
-  const order = widths.map(function (w, i) { return i; }).sort(function (a, b) { return ranks[a] - ranks[b] || b - a; });
+  const order = [], left = widths.map(function (w, i) { return i; });
+  const alone = function (i) { return +!!states && +!left.some(function (j) { return j !== i && states[j] === states[i]; }); };
+  while (left.length) {
+    const next = left.reduce(function (a, b) {
+      const d = ranks[b] - ranks[a] || alone(b) - alone(a);
+      return d <= 0 ? b : a;      // alike: the later one
+    });
+    order.push(next);
+    left.splice(left.indexOf(next), 1);
+  }
   for (let n = 2; n < order.length; n++) {
     const hide = order.slice(0, n);
     const shown = widths.filter(function (w, i) { return hide.indexOf(i) < 0; });
-    if (lines(shown.concat([countW(n)])) <= 2) return hide;
+    if (lines(shown.concat([countW(hide)])) <= 2) return hide;
   }
   return order.slice(0, -1);
 }
 
-// The words of the count, from the states of the hidden chips: { text, state }. `state` is heating or cooling when
-// they all do that, else null.
+// The words of the count, from the states of the hidden chips, as a list of { text, state }: "+2 cooling", or
+// "+1 cooling" and "1 heating". `state` is heating or cooling, for the colour, else null. Two parts at most: three
+// kinds are "+6 more".
 function lampChipCount(states) {
-  const all = function (s) { return states.every(function (x) { return x === s; }); }, n = '+' + states.length + ' ';
-  if (all('heating') || all('cooling')) return { text: n + states[0], state: states[0] };
-  if (all('off')) return { text: n + 'off', state: null };
-  if (states.every(function (x) { return x === 'off' || x === 'resting'; })) return { text: n + 'resting', state: null };
-  return { text: n + 'more', state: null };
+  const n = function (list) { return states.filter(function (x) { return list.indexOf(x) >= 0; }).length; };
+  const cool = n(['cooling']), heat = n(['heating']), off = n(['off']), rest = off + n(['resting']), parts = [];
+  if (cool) parts.push({ text: cool + ' cooling', state: 'cooling' });
+  if (heat) parts.push({ text: heat + ' heating', state: 'heating' });
+  if (rest) parts.push({ text: rest + (off === rest ? ' off' : ' resting'), state: null });
+  if (parts.length > 2 || cool + heat + rest < states.length) return [{ text: '+' + states.length + ' more', state: null }];
+  parts[0].text = '+' + parts[0].text;
+  return parts;
 }
 
 /* ---- src/10-wash.js ---- */
@@ -19401,18 +19416,20 @@ class LampThermostat extends LampShell {
     count.className = 'lamp-more';
     count.style.cssText = 'display:inline-flex;align-items:center;padding:0 4px;font-size:var(--lamplight-t-state);' +
       'white-space:nowrap;color:var(--lamplight-ink-quiet)';
-    // The width of the count: measured once, with the longest word it can hold.
-    count.textContent = '+' + chips.length + ' heating';
+    const colours = this._colours, states = chips.map(function (c) { return c.dataset.state; });
+    const say = function (hide) {
+      count.innerHTML = lampChipCount(hide.map(function (i) { return states[i]; })).map(function (p) {
+        return p.state ? '<span style="color:rgb(' + colours[p.state] + ')">' + p.text + '</span>' : p.text;
+      }).join(',&nbsp;');
+    };
     host.appendChild(count);
-    const countW = count.offsetWidth;
+    const widths = chips.map(function (c) { return c.offsetWidth; });
+    const hide = lampChipPlan(widths, chips.map(function (c) { return +c.dataset.rank; }),
+      function (list) { say(list); return count.offsetWidth; }, host.clientWidth, 6, states);
     count.remove();
-    const hide = lampChipPlan(chips.map(function (c) { return c.offsetWidth; }), chips.map(function (c) { return +c.dataset.rank; }),
-      function () { return countW; }, host.clientWidth, 6);
     if (!hide.length) return;
     hide.forEach(function (i) { chips[i].style.display = 'none'; });
-    const say = lampChipCount(hide.map(function (i) { return chips[i].dataset.state; }));
-    count.textContent = say.text;
-    if (say.state) count.style.color = 'rgb(' + this._colours[say.state] + ')';
+    say(hide);
     host.appendChild(count);
   }
 
