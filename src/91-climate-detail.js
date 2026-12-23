@@ -1169,10 +1169,13 @@ class LampClimateDetail extends HTMLElement {
     this._tint = tint;
     const n = room.devices.length;
     const parts = [];
+    // Why it rests in a cold room, or works in a warm one (lampClimateApart). W3 is a reason already.
+    const own = w3 || duct ? NaN : lampClimateApart(hass, room), reads = isNaN(own) ? '' : ' reads\u00a0' + lampDisplayNum(hass, own, 1) + '°';
     if (unit && unit.use === 'stop' && ctl.ok) parts.push('stops cooling at ' + lampClimateTargetText(unit.target) + '°');
     if (unit && unit.use === 'humidity') parts.push('stops at ' + Math.round(unit.humidity_target) + '% humidity');
     if (duct) parts.push(esc(lampDuctSub(duct)));
-    else if (room.source === 'zone' && zone) parts.push(esc('for all of ' + this._zoneName(zone)));
+    else if (room.source === 'zone' && zone) parts.push(esc('for all of ' + this._zoneName(zone) + (reads && ', which' + reads)));
+    else if (reads) parts.push('<span class="cd-zone">The ' + (unit || devs.every(lampThermostatCools) ? 'air conditioner' : 'valve') + reads + '</span>');
     else if (n > 1) parts.push((['', '', 'two', 'three', 'four', 'five', 'six'][n] || n) + ' radiators');
     if (room.source === 'valves' && zone) {
       // Each zone is one quiet line; W3 turns the leading zone's into the reason, in ember.

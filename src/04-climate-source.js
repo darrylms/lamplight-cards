@@ -841,6 +841,32 @@ function lampClimateControlDevices(room) {
   return room.source === 'zone' ? (room.lead ? [room.lead] : []) : room.devices;
 }
 
+// ---- "The valve reads 20.5°" (option 1 of design-docs/room_sensor_options.html, 23 Dec 2026) ----
+// A device acts on its own reading, not on the room's sensor. This gives that reading when the two lead to opposite
+// conclusions, and else NaN:
+//   it rests, and the room is short of the target by the gap or more, but the device's reading is not
+//   it works, and the room is past the target by the gap or more, but the device's reading is not
+// The two readings are also the gap or more apart. A hot valve reads 1-3° high in every heating run, so a difference
+// alone is not enough: the line would then be there most of the time.
+// Only for one device with one target that reports what it does: the card does not guess it (see the top). Two valves
+// or more have the list of TRVs, which shows each reading.
+const LAMP_CLIMATE_APART = { C: 0.5, F: 1 };
+function lampClimateApart(hass, room) {
+  const devs = room && room.temperature.source === 'sensor' ? lampClimateControlDevices(room) : [];
+  const d = devs.length === 1 ? devs[0] : null, now = room ? room.temperature.value : NaN;
+  if (!d || !d.ok || d.mode === 'off' || d.kind !== 'single' || d.action === null || isNaN(now) || isNaN(d.current) || isNaN(d.target)) return NaN;
+  const heats = LAMP_HEAT_ACTIONS.indexOf(d.action) >= 0, cools = d.action === 'cooling';
+  // Which way the device works. At rest its mode says it; a mode that does both gives no answer.
+  const both = d.modes.indexOf('cool') >= 0 || d.modes.indexOf('heat_cool') >= 0;
+  const way = heats ? 1 : cools ? -1 : d.action !== 'idle' ? 0 : d.mode === 'heat' ? 1 : d.mode === 'cool' ? -1 : both ? 0 : 1;
+  if (!way) return NaN;
+  const gap = LAMP_CLIMATE_APART[lampSysTempUnit(hass) === '°F' ? 'F' : 'C'];
+  // How much each still wants: above 0 is short of the target.
+  const wants = function (v) { return lampClimateClean((d.target - v) * way); }, side = heats || cools ? -1 : 1;
+  const odd = wants(now) * side >= gap && wants(d.current) * side < gap && Math.abs(lampClimateClean(now - d.current)) >= gap;
+  return odd ? d.current : NaN;
+}
+
 // "W3, the state told straight" (A4 question 16). The room's valves want heat and report heating,
 // but the room's leading zone does not call: no heat comes. Returns null, or
 //   { zone, target, since }   since is when both had been true, from the devices' rows (the time of the
