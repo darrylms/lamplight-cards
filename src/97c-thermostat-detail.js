@@ -45,6 +45,9 @@
 // THE GLOW FROM THE MIDDLE (option 1B "From the Middle"). While the house heats or cools, a soft glow
 // in the state's colour lies in the middle of the dial, behind the words, with one target or two: a
 // Gaussian, 212px wide, 20% at its centre. It fades in and out over 600ms.
+// A second, round glow lies behind the figure that works. Two targets have it from 18b-range.js. One target has it
+// too since 23 Dec 2026: with the middle glow alone, that dial was faint beside the other (the household, choice 3
+// "Two Glows, as the Range"). It is 201 x 137px, 30% at its centre: wider and softer, because the figure is wider.
 //
 // THE TANK TARGET (question D). When the tank takes a target, a row under the hot water modes sets it:
 // "Tank", the reading and a stepper. It has no light: a tank does not report when it heats. The tank's
@@ -134,6 +137,11 @@ const LAMP_TSD_CSS = '<style>' +
   '.td-zr[data-range] .rd{display:none}' +
   '.td-zr[data-range] .zs{gap:2px;margin-left:8px}' +
   '.td-zrd{font-size:var(--lamplight-t-state);color:var(--lamplight-ink-soft);font-variant-numeric:tabular-nums}' +
+  '.td-target{position:relative;isolation:isolate}' +
+  '.td-target::before,.td-target::after{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:201px;height:137px;margin:-68.5px 0 0 -100.5px;' +
+    'pointer-events:none;opacity:0;transition:opacity ' + LAMP_RANGE_FADE_MS + 'ms ease}' +
+  '.td-target::before{background:var(--td-round-heating)}.td-target::after{background:var(--td-round-cooling)}' +
+  '.td-target[data-lit=heating]::before,.td-target[data-lit=cooling]::after{opacity:1}' +
   '.td-glow{position:absolute;left:28px;top:28px;width:212px;height:212px;pointer-events:none;opacity:0;transition:opacity ' + LAMP_RANGE_FADE_MS + 'ms ease}' +
   '.td-tank{margin-top:8px}' +
   '</style>';
@@ -153,6 +161,8 @@ const LAMP_TSD_HALO_PAD = 32;
 const LAMP_TSD_STEP = 2;
 // The glow from the middle (1B): its peak alpha. The dial knob that is not selected.
 const LAMP_TSD_GLOW = 0.20;
+// The round glow behind the one target: its peak alpha.
+const LAMP_TSD_ROUND = 0.30;
 const LAMP_TSD_KNOB_DIM = 'rgb(176,178,186)';
 
 // The glow from the middle: a Gaussian on a 212px disc that ends at 0 at the disc's edge.
@@ -289,6 +299,8 @@ class LampThermostatDetail extends HTMLElement {
     const body = document.createElement('div');
     body.className = 'td';
     if (this._roomZones) body.dataset.room = '';
+    body.style.setProperty('--td-round-heating', lampRangeGauss(this._colours.heating, LAMP_TSD_ROUND));
+    body.style.setProperty('--td-round-cooling', lampRangeGauss(this._colours.cooling, LAMP_TSD_ROUND));
     body.innerHTML =
       // The mark keeps a drag on the dial from pulling the pop-up down (94-popup.js).
       "<div class='td-ctl'><div class='td-dial' data-lamp-own-touch>" +
@@ -590,6 +602,7 @@ class LampThermostatDetail extends HTMLElement {
     this._white = null;
     this._chg = null;
     tgt.style.display = range ? 'none' : '';
+    tgt.dataset.lit = lit && t && t.kind === 'single' ? st.state : '';
     lr.style.display = range ? '' : 'none';
     now.style.marginTop = range ? '12px' : '';
     knob2.style.display = 'none';
