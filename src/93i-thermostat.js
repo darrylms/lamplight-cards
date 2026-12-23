@@ -7,27 +7,27 @@
 //   left    the house temperature as the numeral, and the state word under it. With no thermostat the
 //           numeral is the mean of the zones and says `avg`, and the word names what happens: "Upstairs
 //           heating", "Heating and cooling", "Resting" (A4, 93h-house.js)
-//   right   the readings: the target ("set to"), the hot water, and the mode only off the schedule,
-//           with its own icon and no caption. On the schedule a small clock stands beside "set to"
-//           (A4 revision 12, M4 and S2). Zones and rooms show nothing on the schedule (S3)
+//   right   option 1, The Target Leads (design-docs/heating_right_column_options.html, 23 December 2026): "set to 20°" on
+//           the numeral's baseline, then "Hot water Eco" and "Mode Away" on the baseline of the state word. The mode
+//           shows only off the schedule. On the schedule a small clock stands beside "set to" (A4 revision 12, M4 and S2)
 //   corner  the house plate at the top right, where the panel's light comes from (Law 05), so the
 //           light has a source you can see. No glyph in the eyebrow and no glow on the numeral:
 //           the plate is the light
 //   foot    one chip for each zone or room, when the config gives them. One that heats or cools is a
 //           glowing chip, warm or cold (C6, A4 revision 7 and 9); the others are quiet and solid. No
-//           dots. Two lines at most: then resting chips give way from the end to a count (C3)
-//   air     with `air:`, a second part (3B, design-docs/aircon_questions_options.html): the line "Air conditioning ·
-//           Lounge cooling" and a chip for each unit. The first part speaks for the heating. The picture and the light
-//           show both: a unit that cools lights the house while the boiler rests (lampHouseLook)
+//           dots. Two lines, never a third: then chips give way to a count (lampChipPlan)
+//   air     with `air:`, option 4, A Line for Each System: the heating and the air conditioning have one line each above
+//           the hairline, what it does at the left and its target at the right. The hot water moves up to the numeral.
+//           The rooms are under the hairline, one chip each: a unit joins the chip of the room that its `zone` names, and
+//           the chip is warm and cold when both work. The picture and the light show both systems (lampHouseLook)
 //   warning a 14px triangle in the chip of a unit that has worked against the heating of its room for 10 minutes
 //           (W2, design-docs/aircon_sheet_options.html). It adds no height
 //
 // THE LIGHT. The accent family, as lamplight-waste: the fill in the state colour, at the full fill
 // while the device heats or cools, at `idle_fill` of it while it rests, and none when it is off.
 //
-// THE FIT. The readings stop 52px short of the right edge, to clear the house. At 375px, 38px is
-// left between the numeral and the readings; the household's phone draws text about 15% wider,
-// which leaves about 3px. So the readings must not grow: that is why the schedule has no row.
+// THE FIT. The readings stand below the floor of the house (54px from the top), so they use the full width. When the two
+// sides of a line do not fit, both wrap, and nothing is cut. The icons are gone: each value has its word.
 //
 // Configuration:
 //   system       thermostat, zones or rooms. Required. It says which keys are valid (05-heating.js)
@@ -73,25 +73,29 @@ const LAMP_CHIP_MASK = (function () {
 })();
 
 // One chip as HTML. `state` is a zone's state (lampZoneState): heating and cooling glow. `warn` is the words of
-// the triangle, or nothing.
+// the triangle, or nothing. The state `both` is a room that is heated and cooled at once: warm at the left, cold at the right.
 function lampZoneChip(name, reading, state, warn) {
-  const L = LAMP_CHIP_LIGHT[state];
-  // What C3 needs: a chip that heats, cools or does not answer never gives way.
-  const data = ' data-keep="' + (L || warn || state === 'unavailable' ? 1 : 0) + '" data-off="' + (state === 'off' ? 1 : 0) + '"';
+  const both = state === 'both', L = LAMP_CHIP_LIGHT[both ? 'heating' : state], K = both ? LAMP_CHIP_LIGHT.cooling : L;
+  const light = function (key, a, from) {
+    const c = function (x) { return 'rgba(' + x[key] + (a ? ',' + a : '') + ')'; };
+    return both ? 'linear-gradient(90deg,' + c(L) + ' ' + from + '%,' + c(K) + ' ' + (100 - from) + '%)' : c(L);
+  };
+  // What lampChipPlan needs: a warning gives way last, and a chip at rest first.
+  const data = ' data-rank="' + (warn ? 2 : L || state === 'unavailable' ? 1 : 0) + '" data-state="' + state + '"';
   const layer = 'position:absolute;pointer-events:none;';
   let inner = '';
   if (L) {
     inner =
       '<span style="' + layer + 'z-index:-1;inset:-40px;-webkit-mask-image:' + LAMP_CHIP_MASK + ';mask-image:' + LAMP_CHIP_MASK + '">' +
         '<span style="position:absolute;border-radius:50%;left:calc(12% + 30.4px);right:calc(12% + 30.4px);top:calc(100% - 40.37px);' +
-          'height:2.14px;background:rgba(' + L.glow + ',.80);filter:blur(2.62px)"></span>' +
+          'height:2.14px;background:' + light('glow', '.80', 20) + ';filter:blur(2.62px)"></span>' +
         '<span style="position:absolute;border-radius:50%;left:calc(11.5% + 30.8px);right:calc(11.5% + 30.8px);top:calc(100% - 43.21px);' +
-          'height:7.87px;background:rgba(' + L.glow + ',.43);filter:blur(9.6px)"></span>' +
+          'height:7.87px;background:' + light('glow', '.43', 20) + ';filter:blur(9.6px)"></span>' +
       '</span>' +
-      '<span style="' + layer + 'z-index:-1;inset:-1px;border-radius:inherit;background:radial-gradient(36% 1.7px at 50% 100%, rgba(' +
-        L.sheen + ',.12), rgba(' + L.sheen + ',.096) 40%, rgba(' + L.sheen + ',0) 100%), rgba(' + L.fill + ')"></span>' +
-      '<span style="' + layer + 'z-index:0;left:30%;right:30%;top:calc(100% + 1px);height:1.2px;filter:blur(.3px);' +
-        'background:linear-gradient(90deg, rgba(' + L.sheen + ',0), rgba(' + L.sheen + ',.17) 50%, rgba(' + L.sheen + ',0))"></span>';
+      '<span style="' + layer + 'z-index:-1;inset:-1px;border-radius:inherit;background:' + (both ? '' : 'radial-gradient(36% 1.7px at 50% 100%, rgba(' +
+        L.sheen + ',.12), rgba(' + L.sheen + ',.096) 40%, rgba(' + L.sheen + ',0) 100%), ') + light('fill', '', 25) + '"></span>' +
+      (both ? '' : '<span style="' + layer + 'z-index:0;left:30%;right:30%;top:calc(100% + 1px);height:1.2px;filter:blur(.3px);' +
+        'background:linear-gradient(90deg, rgba(' + L.sheen + ',0), rgba(' + L.sheen + ',.17) 50%, rgba(' + L.sheen + ',0))"></span>');
   } else {
     inner = '<span style="' + layer + 'z-index:-1;inset:-1px;border-radius:inherit;background:rgba(255,255,255,.07)"></span>';
   }
@@ -199,7 +203,7 @@ class LampThermostat extends LampShell {
     if (this._watch) this._watch.stop();
   }
 
-  // Two lines of chips at most, then a count (C3, 05-heating.js lampChipPlan).
+  // Two lines of chips, then a count (05-heating.js, lampChipPlan).
   _fitChips() {
     const self = this;
     if (this._content) this._content.querySelectorAll('.lamp-chips').forEach(function (host) { self._fitRow(host); });
@@ -212,25 +216,22 @@ class LampThermostat extends LampShell {
     if (old) old.remove();
     const chips = [].slice.call(host.children);
     chips.forEach(function (c) { c.style.display = 'inline-flex'; });
-    const keep = chips.map(function (c) { return c.dataset.keep === '1'; });
     const count = document.createElement('span');
     count.className = 'lamp-more';
     count.style.cssText = 'display:inline-flex;align-items:center;padding:0 4px;font-size:var(--lamplight-t-state);' +
       'white-space:nowrap;color:var(--lamplight-ink-quiet)';
-    const label = function (hide) {
-      const off = hide.every(function (i) { return chips[i].dataset.off === '1'; });
-      return '+' + hide.length + (off ? ' off' : ' resting');
-    };
     // The width of the count: measured once, with the longest word it can hold.
-    count.textContent = '+' + chips.length + ' resting';
+    count.textContent = '+' + chips.length + ' heating';
     host.appendChild(count);
     const countW = count.offsetWidth;
     count.remove();
-    const hide = lampChipPlan(chips.map(function (c) { return c.offsetWidth; }), keep,
+    const hide = lampChipPlan(chips.map(function (c) { return c.offsetWidth; }), chips.map(function (c) { return +c.dataset.rank; }),
       function () { return countW; }, host.clientWidth, 6);
     if (!hide.length) return;
     hide.forEach(function (i) { chips[i].style.display = 'none'; });
-    count.textContent = label(hide);
+    const say = lampChipCount(hide.map(function (i) { return chips[i].dataset.state; }));
+    count.textContent = say.text;
+    if (say.state) count.style.color = 'rgb(' + this._colours[say.state] + ')';
     host.appendChild(count);
   }
 
@@ -307,76 +308,119 @@ class LampThermostat extends LampShell {
     // The numeral: the thermostat's own reading, else the mean of the zones, which says `avg`.
     const cur = h.temperature.value, avg = h.temperature.avg && !isNaN(cur);
 
-    // The readings, each only when it has something to say. The mode has a row only off the schedule.
-    const rows = [], mode = lampThermostatMode(t);
-    if (t && t.ok && t.mode !== 'off') {
-      if (t.kind === 'single') rows.push(['mdi:thermostat', this._fmtSet(t.target), 'set to']);
-      else if (t.kind === 'range') rows.push(['mdi:thermostat', this._fmtSet(t.low) + '–' + this._fmtSet(t.high), 'set to']);
-    }
-    if (w) rows.push(['mdi:water-boiler', w.ok ? lampHouseWord(LAMP_HOUSE_WATER_WORDS, w.mode) : '—', 'hot water']);
+    // The readings, each only when it has something to say: the target, the hot water, and the mode off the schedule.
+    const mode = lampThermostatMode(this._plainPreset(t)), on = !!t && t.ok && t.mode !== 'off';
+    const target = on && t.kind === 'single' ? lampClimateTargetText(t.target) + '°' : on && t.kind === 'range' ? lampClimateValueText(t) + '°' : '';
     let house = mode.row;
     if (!t && this._modeNow() !== null) {
       const info = lampModeInfo(this._modeNow());
       if (!info.schedule) house = info;
     }
-    if (house) rows.push([house.icon, house.word, '']);
-    const clock = '<ha-icon icon="mdi:clock-outline" style="--mdc-icon-size:14px;width:14px;height:14px;line-height:0;' +
-      'display:inline-flex;vertical-align:-2px;margin-left:5px;color:var(--lamplight-ink-soft)"></ha-icon>';
-
-    const read = rows.map(function (r) {
-      return '<ha-icon icon="' + r[0] + '" style="--mdc-icon-size:18px;width:18px;height:18px;line-height:0;' +
-        'display:flex;justify-content:center;color:var(--lamplight-ink-soft)"></ha-icon>' +
-        '<span style="font-size:var(--lamplight-t-name);font-weight:400;line-height:18px;text-align:right;' +
-        'font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--lamplight-ink-strong)">' + lampEsc(r[1]) + '</span>' +
-        '<span style="font-size:var(--lamplight-t-caption);line-height:14px;white-space:nowrap;color:var(--lamplight-ink-quiet)">' +
-        lampEsc(r[2]) + (mode.clock && r[2] === 'set to' ? clock : '') + '</span>';
-    }).join('');
-
-    // The zones or rooms: a chip for each, glowing while it heats or cools.
-    const self = this;
-    const nameOf = this._zoneName.bind(this), against = this._against || {};
-    const chip = function (z) {
-      // In a clash the chip has the mode too: "Bedroom · Cool".
-      const mode = lampAirClashes(h.clash, z.id) ? ' · ' + (LAMP_AC_MODES[z.mode] || lampAcWord(z.mode)) : z.closed ? ' · closed' : '', kind = against[z.id];
-      return lampZoneChip(nameOf(z.id) + mode, isNaN(z.current) ? '' : Math.round(z.current) + '°', lampZoneState(z),
-        kind ? kind === 'set' ? 'Set against the heating' : 'Working against the heating' : '');
+    const quiet = 'color:var(--lamplight-ink-quiet)', mid = 'color:var(--lamplight-ink-mid)';
+    const fact = function (label, v) { return '<span style="white-space:nowrap">' + label + ' <span style="' + mid + '">' + lampEsc(v) + '</span></span>'; };
+    // A thermostat that can cool says "Heat", as its sheet does: "On" does not say that it means heating.
+    const facts = (w ? fact('Hot water', w.ok ? lampHouseWord(LAMP_HOUSE_WATER_WORDS, w.mode) : '—') : '') +
+      (house ? fact('Mode', house.meaning === 'manual' && lampThermostatCools(t) ? 'Heat' : house.word) : '');
+    const right = '<div style="flex:0 1 auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 12px;font-size:var(--lamplight-t-state);line-height:1.25;' + quiet + '">' + facts + '</div>';
+    const clock = function (side) {
+      return mode.clock ? '<ha-icon icon="mdi:clock-outline" style="--mdc-icon-size:14px;width:14px;height:14px;line-height:0;' +
+        'display:inline-flex;vertical-align:-2px;margin-' + side + ':5px;color:var(--lamplight-ink-soft)"></ha-icon>' : '';
     };
-    const row = function (list, css) { return '<div class="lamp-chips" style="display:flex;gap:6px;flex-wrap:wrap;' + css + '">' + list.map(chip).join('') + '</div>'; };
-    const rule = 'margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06)';
-    let foot = h.zones.length ? row(h.zones, rule) : '';
-    if (h.air.length) {
-      // The second part (3B): what the units do, then their chips.
-      const s = lampAirState(h.air, h.clash, nameOf), marks = s.clash ? [] : s.state === 'both' ? ['heating', 'cooling'] : lampHouseLit(s.state) ? [s.state] : [];
-      const soft = 'color:var(--lamplight-ink-soft)', ink = { heat: 'color:rgb(' + this._colours.heating + ')', cool: 'color:rgb(' + this._colours.cooling + ')', quiet: soft };
-      const says = s.clash ? [{ text: s.word, css: 'color:rgb(' + LAMP_MEANINGS.attention.mark + ')' }]
-        : s.parts ? s.parts.map(function (p) { return { text: p[0].trim(), css: ink[p[1]] }; })
-          : [{ text: s.word, css: ink[s.state === 'heating' ? 'heat' : s.state === 'cooling' ? 'cool' : 'quiet'] }];
-      foot += '<div style="' + rule + '"><div style="display:flex;align-items:flex-start;line-height:1.25;font-size:var(--lamplight-t-state);font-weight:500;margin-bottom:10px">' +
-        lampHeatLine(marks, 16, [{ text: 'Air conditioning ·', css: soft }].concat(says)) + '</div>' +
-        row(h.air.map(function (r) { return r.unit; }), '') + '</div>';
-    }
+    const setTo = '<span style="font-size:var(--lamplight-t-state);letter-spacing:0;margin-right:5px;' + quiet + '">set to</span>';
 
-    this._content.innerHTML =
-      '<div style="display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;padding-right:52px">' +
-        '<div style="min-width:0">' +
-          '<div style="font-size:var(--lamplight-t-display);font-weight:300;letter-spacing:-0.02em;line-height:1;' +
-          'white-space:nowrap;color:rgba(255,255,255,0.95);font-variant-numeric:tabular-nums">' + this._fmt(cur) +
-          '<i style="font-style:normal;font-size:14px;font-weight:400;letter-spacing:0;color:var(--lamplight-ink-soft);' +
-          'margin-left:3px;vertical-align:top">°</i>' +
-          (avg ? '<i style="font-style:normal;font-size:var(--lamplight-t-caption);font-weight:500;letter-spacing:.04em;' +
-            'color:var(--lamplight-ink-quiet);margin-left:4px">avg</i>' : '') + '</div>' +
-          '<div style="font-size:var(--lamplight-t-state);font-weight:500;margin-top:8px;white-space:nowrap">' +
-          lampHouseWordHtml(st, this._colours) + '</div>' +
-        '</div>' +
-        '<div style="display:grid;grid-template-columns:20px auto auto;column-gap:10px;row-gap:7px;align-items:center">' +
-          read + '</div>' +
-      '</div>' +
-      foot;
+    // The numeral, with the small unit of the Climate row.
+    const num = '<div style="font-size:var(--lamplight-t-display);font-weight:300;letter-spacing:-0.02em;line-height:1;' +
+      'white-space:nowrap;color:rgba(255,255,255,0.95);font-variant-numeric:tabular-nums">' + this._fmt(cur) +
+      '<i style="font-style:normal;font-size:var(--lamplight-t-state);font-weight:400;letter-spacing:0;margin-left:2px;' + quiet + '">' + lampSysTempUnit(this._hass) + '</i>' +
+      (avg ? '<i style="font-style:normal;font-size:var(--lamplight-t-caption);font-weight:500;letter-spacing:.04em;margin-left:4px;' + quiet + '">avg</i>' : '') + '</div>';
+
+    const nameOf = this._zoneName.bind(this), both = h.air.length > 0;
+    // Option 1: the numeral and the target on one baseline, then the state word and the facts on the next. The lines are
+    // 4px lower than with two systems, so that the target clears the floor of the house.
+    const top = both
+      ? '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:14px">' + num + right + '</div>' + this._systems(target, clock('right'), setTo, nameOf)
+      : '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-top:4px">' + num +
+        (target ? '<div style="white-space:nowrap;line-height:1;font-size:var(--lamplight-t-inline);letter-spacing:-0.01em;font-variant-numeric:tabular-nums;color:var(--lamplight-ink-strong)">' +
+          setTo + target + clock('left') + '</div>' : '') + '</div>' +
+        '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-top:5.5px">' +
+          '<div style="flex:0 1 auto;min-width:0;font-size:var(--lamplight-t-state);font-weight:500;line-height:1.25">' + lampHouseWordHtml(this._counted(st, h.zones, h, nameOf), this._colours) + '</div>' + right + '</div>';
+
+    this._content.innerHTML = top + this._chips(nameOf);
     this._fitChips();
   }
 
-  _fmtSet(v) {
-    return isNaN(v) ? '—' : (Math.round(v * 10) / 10) + '°';
+  // An air conditioner whose preset is always on, such as MyZone: that preset says nothing, so it does not show.
+  _plainPreset(t) {
+    if (!t || !t.preset || !lampIsAc(this._hass, t.id)) return t;
+    const p = lampAcPresets(this._hass.states[t.id].attributes || {}, lampAcProfile(this._hass, t.id));
+    return p && p.usual ? Object.assign({}, t, { preset: null }) : t;
+  }
+
+  // The state with two rooms or more counted. A house thermostat decides alone, and "Heating everywhere" stays in a
+  // home with one system.
+  _counted(st, devices, h, nameOf) {
+    if (h.thermostat || st.clash || (st.state !== 'heating' && st.state !== 'cooling') || (/ everywhere$/.test(st.word) && !h.air.length)) return st;
+    return Object.assign({}, st, { word: lampHouseCount(devices, st.state, h.noun || this._houseCfg.noun, nameOf) });
+  }
+
+  // Option 4: a line for each system. The mark keeps its place at rest, in grey, so that the lines do not move.
+  _systems(target, clock, setTo, nameOf) {
+    const h = this._house, C = this._colours, soft = 'var(--lamplight-ink-quiet)';
+    const units = h.air.map(function (r) { return r.unit; }), as = lampAirState(h.air, h.clash, nameOf);
+    const at = function (list, state) { return list.filter(function (d) { return lampZoneState(d) === state; }); };
+    // One target, or the lowest and the highest. Of a device that holds two numbers, the one that works.
+    const say = function (list, state) {
+      const g = lampCombineTargets(list);
+      return ['one', 'range', 'mixed'].indexOf(g.kind) < 0 ? '' : lampClimateValueText(g, state === 'heating' ? 'heat' : state === 'cooling' ? 'cool' : null) + '°';
+    };
+    const usable = units.filter(function (u) { return u.ok && u.mode !== 'off' && u.use === 'set'; });
+    const heat = h.thermostat ? this._st : this._counted(this._st, h.zones, h, nameOf);
+    const air = Object.assign({}, as);
+    if (!as.clash && as.state === 'both') {
+      // Some units cool and others heat: no target, because one range for both would mean nothing.
+      const c = at(units, 'cooling').length, n = at(units, 'heating').length;
+      air.parts = [[c + (c > 1 ? ' rooms' : ' room') + ' cooling', 'cool'], [', ', 'quiet'], [n + ' heating', 'heat']];
+    } else if (!as.clash && lampHouseLit(as.state)) air.word = lampHouseCount(units, as.state, 'rooms', nameOf);
+    else if (['Off', 'Idle', 'Resting', 'Unavailable'].indexOf(as.word) >= 0) air.word = 'Air con ' + as.word.toLowerCase();
+    const lines = [
+      { st: heat, icon: 'mdi:fire', target: h.thermostat ? target : lampHouseLit(heat.state) && heat.state !== 'both' ? say(at(h.zones, heat.state), heat.state) : '', clock: clock },
+      { st: air, icon: 'mdi:snowflake', target: as.clash || as.state === 'both' ? '' : lampHouseLit(as.state) ? say(at(usable, as.state), as.state) : say(usable), clock: '' }
+    ];
+    return lines.map(function (l, i) {
+      const lit = lampHouseLit(l.st.state);
+      const mark = lit ? lampHeatMark(l.st.state === 'both' ? (i ? 'cooling' : 'heating') : l.st.state, 16)
+        : '<ha-icon icon="' + l.icon + '" aria-hidden="true" style="--mdc-icon-size:15px;width:16px;height:16px;display:flex;align-items:center;justify-content:center;line-height:0;color:rgba(255,255,255,.28)"></ha-icon>';
+      return '<div style="display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:baseline;column-gap:6px;margin-top:' + (i ? 4 : 7) + 'px">' +
+        '<span style="align-self:start;height:18px;display:flex;align-items:center">' + mark + '</span>' +
+        '<div style="font-size:var(--lamplight-t-state);line-height:18px;font-weight:' + (lit || l.st.clash ? 500 : 400) + '">' +
+          (lit || l.st.clash ? lampHouseWordHtml(l.st, C) : '<span style="color:' + soft + '">' + lampEsc(l.st.word) + '</span>') + '</div>' +
+        (l.target ? '<div style="margin-left:8px;white-space:nowrap;font-size:var(--lamplight-t-name);line-height:18px;font-variant-numeric:tabular-nums;color:' +
+          (lit ? 'var(--lamplight-ink-strong)' : 'var(--lamplight-ink-mid)') + '">' + l.clock + setTo + l.target + '</div>' : '<span></span>') + '</div>';
+    }).join('');
+  }
+
+  // The rooms under the hairline: one chip each, with the zones first. A unit joins the chip of the zone or room that its
+  // `zone` names, and the reading is then the heating's.
+  _chips(nameOf) {
+    const h = this._house, against = this._against || {}, joined = {};
+    const chip = function (d, states, unit) {
+      // In a clash the chip has the mode too: "Bedroom · Cool".
+      const id = unit ? unit.id : d.id, m = unit ? unit.unit.mode : d.mode, kind = against[id];
+      const mode = lampAirClashes(h.clash, id) ? ' · ' + (LAMP_AC_MODES[m] || lampAcWord(m)) : d.closed ? ' · closed' : '';
+      const has = function (s) { return states.indexOf(s) >= 0; };
+      const state = has('heating') && has('cooling') ? 'both' : has('heating') ? 'heating' : has('cooling') ? 'cooling' : has('resting') ? 'resting' : states[0];
+      return lampZoneChip(nameOf(d.id) + mode, isNaN(d.current) ? '' : Math.round(d.current) + '°', state,
+        kind ? kind === 'set' ? 'Set against the heating' : 'Working against the heating' : '');
+    };
+    const list = h.zones.map(function (z) {
+      const r = h.air.filter(function (x) { return x.by === z.id; })[0];
+      if (r) joined[r.id] = true;
+      return chip(z, [lampZoneState(z)].concat(r ? lampZoneState(r.unit) : []), r);
+    }).concat(h.air.filter(function (r) { return !joined[r.id]; }).map(function (r) {
+      // The heating of its room is not in this card, but `zone` names it.
+      return chip(r.unit, [lampZoneState(r.unit)].concat(r.by && r.mix === 'heating' ? 'heating' : []), r);
+    }));
+    return list.length ? '<div class="lamp-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06)">' + list.join('') + '</div>' : '';
   }
 }
 

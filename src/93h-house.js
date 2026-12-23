@@ -76,6 +76,13 @@ function lampHouseActiveWord(house, mix, nameOf) {
   return ids.length + ' ' + (house.noun || 'zones') + ' ' + verb;
 }
 
+// The Overview card counts from two: "Living room cooling", then "2 rooms cooling". Two long names took a second line
+// of the card, and the chips under the words say which rooms they are (the household, 23 December 2026).
+function lampHouseCount(devices, state, noun, nameOf) {
+  const on = devices.filter(function (d) { return lampZoneState(d) === state; });
+  return on.length === 1 ? nameOf(on[0].id) + ' ' + state : on.length + ' ' + (noun || 'zones') + ' ' + state;
+}
+
 // Is the house lit: does a zone or the thermostat heat or cool now.
 function lampHouseLit(state) {
   return state === 'heating' || state === 'cooling' || state === 'both';

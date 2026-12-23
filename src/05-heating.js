@@ -187,12 +187,15 @@ function lampThermostatMode(t) {
   return out;
 }
 
-// ---- Many zones or rooms (revision 12, C3 "Two Lines, Then a Count") ----
+// ---- Many zones or rooms: two lines of chips, never a third (23 December 2026) ----
+// The first rule (revision 12, C3) let a chip that heats or cools make a third line, and the card then looked too
+// busy (the household). The words above the chips say how many rooms work, and the sheet has them all.
 // widths   the width of each chip, in the config's order
-// keep     true for a chip that never gives way: it heats, cools or does not answer
+// ranks    who gives way first: 0 at rest or off, 1 at work or not answering, 2 with a warning
 // countW   gives the width of the count when n chips are hidden
-// The result is the indexes to hide: from the end, at least two, or none.
-function lampChipPlan(widths, keep, countW, width, gap) {
+// The result is the indexes to hide: the lowest rank first, from the end, at least two, or none. The chips that
+// stay keep their order. One chip always stays.
+function lampChipPlan(widths, ranks, countW, width, gap) {
   const lines = function (list) {
     let n = 1, x = -gap;
     list.forEach(function (w) {
@@ -201,12 +204,21 @@ function lampChipPlan(widths, keep, countW, width, gap) {
     return n;
   };
   if (lines(widths) <= 2) return [];
-  const rest = widths.map(function (w, i) { return i; }).filter(function (i) { return !keep[i]; }).reverse();
-  if (rest.length < 2) return [];
-  for (let n = 2; n <= rest.length; n++) {
-    const hide = rest.slice(0, n);
+  const order = widths.map(function (w, i) { return i; }).sort(function (a, b) { return ranks[a] - ranks[b] || b - a; });
+  for (let n = 2; n < order.length; n++) {
+    const hide = order.slice(0, n);
     const shown = widths.filter(function (w, i) { return hide.indexOf(i) < 0; });
     if (lines(shown.concat([countW(n)])) <= 2) return hide;
   }
-  return rest;
+  return order.slice(0, -1);
+}
+
+// The words of the count, from the states of the hidden chips: { text, state }. `state` is heating or cooling when
+// they all do that, else null.
+function lampChipCount(states) {
+  const all = function (s) { return states.every(function (x) { return x === s; }); }, n = '+' + states.length + ' ';
+  if (all('heating') || all('cooling')) return { text: n + states[0], state: states[0] };
+  if (all('off')) return { text: n + 'off', state: null };
+  if (states.every(function (x) { return x === 'off' || x === 'resting'; })) return { text: n + 'resting', state: null };
+  return { text: n + 'more', state: null };
 }
