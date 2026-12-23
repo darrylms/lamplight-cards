@@ -46,6 +46,24 @@ too long for the row carries on underneath, so nothing gets cut off.
   <img src="../images/climate-heating.png" alt="A Climate row with a second line under Comfortable: a small flame, 21.5° in ember and the word Heating" width="375">
 </p>
 
+```yaml
+- type: custom:lamplight-climate
+  temperature: sensor.living_room_temperature
+  humidity: sensor.living_room_humidity
+  climate:
+    - climate.living_room_radiator_window
+    - climate.living_room_radiator_door
+```
+
+Only put a room's own devices here. The house thermostat belongs on
+[`lamplight-thermostat`](thermostat.md), because its target is for the whole house.
+
+These are the lines you'll see most: heating, resting, two valves with different targets, and a range at rest.
+
+<p align="center">
+  <img src="../images/climate-lines.png" alt="Four climate rows: 20.5° Heating with a flame, Set to 20° in grey, 19–21° Heating for two valves, and Set to 20–24° for a range at rest" width="720">
+</p>
+
 #### A room in a shared zone
 
 Some houses heat by zone, not by room. The Study is in "Upstairs", and so is the Bedroom. Name the
@@ -58,6 +76,10 @@ zone: climate.upstairs
 While the zone heats the room, its name takes the place of the word "Heating", so you'll see a flame and
 "20.5° Upstairs". That's the target, not how warm it is upstairs. Once the zone rests the name goes away
 and the line says "Set to 20.5°".
+
+<p align="center">
+  <img src="../images/setup-zones-room.png" alt="The bedroom's climate row with a flame and 20° Upstairs, and its popup with a Heating section for the Upstairs zone" width="720">
+</p>
 
 A room with no valves takes its target and its state from the zone. If it has valves as well, the valves
 lead and the zone is just the heat source. A valve can be open while the zone rests. No heat is coming
@@ -81,19 +103,11 @@ The row only names the zone that's working. If they both heat it says "Both zone
 when those differ, like "20–20.5°". When nothing is heating you get the target of the zone you listed
 first, so put the main one at the top.
 
+<p align="center">
+  <img src="../images/climate-two-zones.png" alt="A bathroom in two zones: the row says 20° Upstairs, and the popup has a row for Downstairs, resting, and one for Upstairs, heating" width="720">
+</p>
+
 You change the target in the room's popup, so a tap on the row still opens that.
-
-```yaml
-- type: custom:lamplight-climate
-  temperature: sensor.living_room_temperature
-  humidity: sensor.living_room_humidity
-  climate:
-    - climate.living_room_radiator_window
-    - climate.living_room_radiator_door
-```
-
-Only put a room's own devices here. The house thermostat belongs on
-[`lamplight-thermostat`](thermostat.md), because its target is for the whole house.
 
 ### A room with an air conditioner
 
@@ -112,8 +126,30 @@ bringing it down to 22°. You'd see a flame when it heats, a drop while it dries
 the air.
 
 `air` works next to `climate` or `zone` too, and the line then names both. If one heats while the other cools for 10
-minutes, a yellow triangle lets you know. The quick start for [a room with both](../climate/quick-starts.md#a-room-with-both)
-shows what that looks like.
+minutes, a yellow triangle lets you know. Most of the time only one of them is working:
+
+<p align="center">
+  <img src="../images/setup-both-room.png" alt="The lounge with its radiator heating to 20 degrees and its air conditioner off, and a popup with a row for each of them" width="720">
+</p>
+
+The quick start for [a room with both](../climate/quick-starts.md#a-room-with-both) shows the warning too.
+
+In a room with a ducted vent the unit does the work and the room has a zone, so use `zone` with a `unit`:
+
+```yaml
+zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
+```
+
+<p align="center">
+  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and a Vent switch" width="720">
+</p>
+
+Here are four more lines you might see. The last room has no temperature sensor and its air conditioner doesn't measure
+the temperature either, so the row shows what it's doing.
+
+<p align="center">
+  <img src="../images/ac-rows.png" alt="Four climate rows: one that dries and stops at 18 degrees, one in Fan only, one with its vent closed, and one with no temperature reading that says Cooling" width="720">
+</p>
 
 There's a lot more to say about air conditioners, so they have [their own pages](../climate/README.md). Start with
 the [quick starts](../climate/quick-starts.md#one-air-conditioner).
@@ -226,6 +262,10 @@ Tap a number to pick it and the buttons change that one. The number you've picke
 under it. While you change it, it glows in its own color (ember for Heat, blue for Cool) until the device
 confirms the new number. The two never get closer than 1.5° (3°F). When one reaches the other it just stops.
 
+<p align="center">
+  <img src="../images/climate-range-room.png" alt="A garden room that heats: 20° Heating on the row, and a popup with Heat 20 and Cool 24 between the minus and the plus" width="720">
+</p>
+
 A room with a `zone` and no valves sets the zone, and says so: "for all of Upstairs". Anything else
 in that zone changes too, so the line is worth reading. With valves and a zone, the
 valves lead and a quiet line tells you what the zone is doing, like "Upstairs is heating". Two zones get
@@ -245,6 +285,10 @@ when no heat is coming.
 Prefer a dial? Add `control: dial` and you get the same dial as the [heating popup](thermostat.md).
 It's bigger, so the chart moves further down the screen.
 
+<p align="center">
+  <img src="../images/climate-dial.png" alt="The dining room heating to 20 degrees, with a dial in its popup in place of the buttons" width="720">
+</p>
+
 The chart picks up two extra things. A dashed line shows the target over the day, with the current
 target written where it last changed. A thin ember strip along the bottom marks each time the heating
 was on.
@@ -253,7 +297,17 @@ With an air conditioner in `air` you get an Air conditioning section, with a pow
 mode, the fan and the rest. [How it fits together](../climate/how-it-fits-together.md#an-air-conditioners-popup)
 walks you through it.
 
-With more than one valve you also get a TRVs list. Each valve has its own reading and its target. A
+<p align="center">
+  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and the open Air con settings box with the mode, fan speed, swing and preset" width="720">
+</p>
+
+With more than one valve you also get a TRVs list.
+
+<p align="center">
+  <img src="../images/setup-valves-room.png" alt="A bedroom with two radiator valves: 20° Heating on the row, and a popup with one target and a list of the two valves" width="720">
+</p>
+
+Each valve has its own reading and its target. A
 valve that's letting heat in has a small flame next to its reading and a brighter name. One that's open
 while its zone rests says "open · Upstairs resting" and gets no flame. A valve that's dropped off the
 network says "not answering". This is handy when a room won't warm up: if one radiator says 23° and the other says 19.8°, the second one

@@ -21,13 +21,46 @@ Both cards need to know how your home is heated or cooled, so every config start
 
 `air` is for air conditioners that work beside the heating. See [Air conditioners](#air-conditioners).
 
-Your choice also decides what the popup looks like:
+Your choice also decides what the popup looks like.
 
-- `thermostat`: a dial for the whole house. If your heating system has zones they can be added here too. Each zone can be independently controlled.
-- `zones`: a row for each zone with its own − and + buttons. There's no dial, because no single
-  target covers the house.
-- `rooms`: the same kind of rows, one for each room. Add `modes` and buttons like Schedule and Away
-  go above them.
+### One thermostat
+
+You get a dial for the whole house.
+
+<p align="center">
+  <img src="../images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial, the mode buttons and the hot water" width="720">
+</p>
+
+If your heating system has zones as well, add them with `zones`. They get chips on the panel and rows under the dial,
+and each one has its own target.
+
+<p align="center">
+  <img src="../images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two knobs and a row for Upstairs and the garden room" width="720">
+</p>
+
+This one is a heat pump that keeps the house between two temperatures, so the panel says "set to 20–25°" and the dial
+has two knobs. A heat pump goes in `thermostat` like any other thermostat.
+
+### Zones
+
+There's a row for each zone with its own − and + buttons. There's no dial, because no single target covers the house.
+
+<p align="center">
+  <img src="../images/setup-zones.png" alt="A Heating panel that says Upstairs heating, with a chip for each zone, and its popup with a row for Upstairs and one for Downstairs" width="720">
+</p>
+
+### Rooms
+
+You get the same kind of rows, one for each room. Add `modes` and buttons like Schedule and Away go above them.
+
+<p align="center">
+  <img src="../images/setup-rooms.png" alt="A Heating panel that says Dining room heating, with a chip for each room, and its popup with the house modes and a row for each room" width="720">
+</p>
+
+A few air conditioners and nothing else? They're `rooms` too, and the panel calls itself "Air conditioning". There's a
+picture under [Air conditioners](#air-conditioners).
+
+### Which one is yours?
 
 Not sure which one you have? Look at your `climate` entities in Home Assistant. If one of them sets
 the target for the whole house, it's `thermostat`. If they're named after floors or parts of the house,
@@ -39,10 +72,6 @@ own heating with `climate`, or the zone it shares with `zone`.
 A key that doesn't fit your `system` is an error, and the card tells you which key and what to do
 about it. It also catches near misses. Type `hotwater` and it asks if you meant `hot_water`.
 
-<p align="center">
-  <img src="../images/thermostat.png" alt="The heating panel at 19.4 degrees, reading Heating, with a lit flame in the small house in its corner" width="375">
-</p>
-
 ## lamplight-thermostat
 
 ### What it does
@@ -50,6 +79,10 @@ about it. It also catches near misses. Type `hotwater` and it asks if you meant 
 A panel for your home page. The big number on the left is the temperature your thermostat reads,
 and under it is what the heating is doing: "Heating", "Idle" or "Off". On the right you'll find the
 target, like "set to 20.5°", and the hot water below it.
+
+<p align="center">
+  <img src="../images/thermostat.png" alt="The heating panel at 19.4 degrees, reading Heating, with a lit flame in the small house in its corner" width="375">
+</p>
 
 The mode only shows up when something is different from usual. While the thermostat follows its
 schedule there's just a small clock beside "set to". Switch it to "Boost" and you'll read "Mode Boost". A thermostat that only knows on and off has no schedule to leave, so it never
@@ -161,6 +194,10 @@ The word under the number says who is doing something:
   together.
 - Nothing's running: "Resting", or "Off" if everything is off.
 
+<p align="center">
+  <img src="../images/panel-words.png" alt="Four panels for the same three rooms: 2 rooms heating, Heating everywhere, Resting, and Resting with Mode Away on the right" width="720">
+</p>
+
 With `system: thermostat` the thermostat decides. It says what the house is doing and the zones don't
 get a vote.
 
@@ -185,17 +222,47 @@ List your air conditioners with `air` and each system gets a line of its own, wi
 This is a warm day. The heating has nothing to do and the lounge is being cooled to 21°. The rooms sit below the
 thin line, with the working one in blue.
 
+Here's the panel with only heating, and then with one, two and three rooms cooling:
+
+<p align="center">
+  <img src="../images/panel-lines.png" alt="Four house panels: a house that heats, then a warm day with one, two and three rooms cooling" width="720">
+</p>
+
 If heating and cooling ever run in the same room, its chip has both colors. After 10 minutes a small yellow
 triangle joins it, and the popup tells you what to change. You can read more about that in
 [Heating and cooling at the same time](../climate/how-it-fits-together.md#heating-and-cooling-at-the-same-time).
 
-Would you rather keep them apart? Give the air conditioners a panel of their own. The
-[quick start for the whole house](../climate/quick-starts.md#the-whole-house) shows both ways.
+Would you rather keep them apart? Give the air conditioners a panel of their own, with `system: rooms`:
+
+<p align="center">
+  <img src="../images/setup-ac-panel.png" alt="A Heating panel that is idle, an Air conditioning panel below it with 2 rooms cooling, and the air conditioning popup with a row for each room" width="720">
+</p>
+
+The [quick start for the whole house](../climate/quick-starts.md#the-whole-house) has the config for both ways.
+
+Do your air conditioners share one outdoor unit? List them in `outdoor` and the panel tells you when one is set to heat
+and another to cool, because most systems can't do both:
+
+<p align="center">
+  <img src="../images/outdoor-clash.png" alt="An Air conditioning panel that says Heat and Cool clash, and its popup with a note that names the lounge and the bedroom" width="720">
+</p>
+
+### Ducted air conditioning
+
+With a ducted system the big unit is the `thermostat` and the rooms with a vent are its `zones`. A closed vent says so
+on its chip and on its row.
+
+<p align="center">
+  <img src="../images/setup-ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and its popup with a dial for the unit and a row for each zone" width="720">
+</p>
+
+Each zone needs `unit`. The [ducted quick start](../climate/quick-starts.md#ducted-air-conditioning) shows you where it goes.
 
 ### House modes
 
 `modes` points at the one entity that holds your whole-house mode. The panel shows the mode only when
-it isn't on the schedule, so "Mode Away" on the right always means something.
+it isn't on the schedule, so "Mode Away" on the right always means something. You can see it on the last of the four
+panels [above](#zones-and-rooms).
 
 Lamplight knows the usual names: auto, schedule, eco, away, home, comfort, sleep, boost, activity,
 day off, custom, manual, heat and off (AutoWithEco and HeatingOff too). Capitals, spaces and
@@ -228,6 +295,14 @@ picked is white and the other is grey, and a soft white light sits under its num
 changing it glows ember (Heat to) or blue (Cool to) until the thermostat confirms it. Then it fades back.
 The line under a number tells you which one the thermostat is working to right now. The two always stay
 at least 1.5° (3°F) apart.
+
+Both pictures below are the same heat pump. On the left it cools to one number, and on the right Auto gives it two:
+
+<p align="center">
+  <img src="../images/setup-heat-pump.png" alt="A heat pump popup twice: in Cool, with a blue dial set to 22 degrees, and in Auto, with two numbers: heat to 20 and cool to 25" width="720">
+</p>
+
+And here's the popup of an ordinary thermostat:
 
 <p align="center">
   <img src="../images/thermostat-popup.png" alt="The heating popup: the lit house at the top, a dial set to 20.5 degrees with the house at 19.4, the mode buttons and the hot water buttons" width="375">
