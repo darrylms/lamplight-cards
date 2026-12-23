@@ -1,0 +1,37 @@
+# Heating and air conditioning
+
+[← Back to the README](../../README.md)
+
+Lamplight can show and control most of what heats or cools a home: a house thermostat, heating zones,
+radiator valves, split air conditioners and ducted systems. You can mix them too. Plenty of homes have a
+boiler downstairs and an air conditioner in the bedroom.
+
+Start by finding your home in this table.
+
+| Your home | Start here |
+|---|---|
+| One thermostat for the whole house | [A house thermostat](quick-starts.md#a-house-thermostat) |
+| Heating zones, like Upstairs and Downstairs | [Heating zones](quick-starts.md#heating-zones) |
+| Radiator valves or a thermostat in each room | [Heating room by room](quick-starts.md#heating-room-by-room) |
+| An air conditioner in a room | [One air conditioner](quick-starts.md#one-air-conditioner) |
+| A radiator and an air conditioner in the same room | [A room with both](quick-starts.md#a-room-with-both) |
+| Heating plus several air conditioners | [The whole house](quick-starts.md#the-whole-house) |
+| One ducted system with a vent in each room | [Ducted air conditioning](quick-starts.md#ducted-air-conditioning) |
+
+## The pages
+
+- [Quick starts](quick-starts.md): a short config for each kind of home. Copy one, change the entities and
+  you're up and running.
+- [How it fits together](how-it-fits-together.md): what the cards read, what the words and marks mean and how
+  a room, a zone and the house relate to each other. Read this when something on the screen surprises you.
+- [The device file](device-file.md): for an air conditioner that behaves differently from what the card
+  expects. Most homes never need it.
+
+Every option is listed on the card pages: [Climate](../cards/climate.md) for the rooms,
+[Heating](../cards/thermostat.md) for the house and [Rooms](../cards/rooms.md) for the list on your home page.
+
+## Good to know
+
+These cards were built and tested with simulated devices. They follow what each Home Assistant integration
+says it does, but your own air conditioner may have habits of its own. If yours shows something odd, please
+[open an issue](https://github.com/darrylms/lamplight-cards/issues) and say which integration you use.
