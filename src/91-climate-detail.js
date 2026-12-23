@@ -947,9 +947,12 @@ class LampClimateDetail extends HTMLElement {
     const room = this._room;
     const hVal = this._humidity ? this._number(this._humidity)
       : room && room.humidity.source === 'device' && !isNaN(room.humidity.value) ? room.humidity.value : null;
-    // A valve reads high while it heats: say where the reading comes from.
+    // A valve reads high while it heats: say where the reading comes from. A radiator cannot cool, so a device that
+    // can is an air conditioner, also when it reports no fan (lampIsAc does not know that one).
     const src = room ? room.temperature.source : null;
-    const where = this._unit && (src === 'device' || src === 'air') ? '<span>measured at the air conditioner</span>'
+    const read = room ? (room.devices || []).filter(function (d) { return d.ok && !isNaN(d.current); }) : [];
+    const cools = read.length > 0 && read.every(lampThermostatCools);
+    const where = (this._unit && (src === 'device' || src === 'air')) || (src === 'device' && cools) ? '<span>measured at the air conditioner</span>'
       : src === 'device' ? '<span>measured at the radiators</span>'
       : src === 'zone' && room.lead && room.lead.unit ? '<span>measured in the ' + lampEsc(this._zoneName(room.lead)) + ' zone</span>'
       : src === 'zone' && room.lead ? '<span>measured at the ' + lampEsc(this._zoneName(room.lead)) + ' thermostat</span>' : '';
