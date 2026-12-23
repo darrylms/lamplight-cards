@@ -25,6 +25,8 @@ Start by finding your home in this table.
   you're up and running.
 - [How it fits together](how-it-fits-together.md): what the cards read, what the words and marks mean and how
   a room, a zone and the house relate to each other. Read this when something on the screen surprises you.
+- [Heating schedules](schedules.md): how to have a different temperature in the evening and at night, and what the cards
+  show while a schedule runs.
 - [The device file](device-file.md): for an air conditioner that behaves differently from what the card
   expects. Most homes never need it.
 

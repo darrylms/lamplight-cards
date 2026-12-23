@@ -212,5 +212,7 @@ measures up near the ceiling and a valve sits on a hot radiator.
 - Dampers that Home Assistant shows as `cover` entities aren't supported. A ducted zone has to be a `climate`
   entity.
 - A room's popup can't warn you about the last open vent. It only knows its own.
+- They don't run a schedule. Your thermostat or Home Assistant does that, and [Heating schedules](schedules.md) shows
+  you how to set one up.
 - The cards don't switch anything on their own. They'll tell you that two systems disagree, and what to do about it
   is up to you.

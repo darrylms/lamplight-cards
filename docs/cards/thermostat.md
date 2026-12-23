@@ -85,7 +85,7 @@ target, like "set to 20.5°", and the hot water below it.
 </p>
 
 The mode only shows up when something is different from usual. While the thermostat follows its
-schedule there's just a small clock beside "set to". Switch it to "Boost" and you'll read "Mode Boost". A thermostat that only knows on and off has no schedule to leave, so it never
+[schedule](../climate/schedules.md) there's just a small clock beside "set to". Switch it to "Boost" and you'll read "Mode Boost". A thermostat that only knows on and off has no schedule to leave, so it never
 shows a mode.
 
 In the top right corner is a small house, and it shows what the heating is up to. There's a flame
