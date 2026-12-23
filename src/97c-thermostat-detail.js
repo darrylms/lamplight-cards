@@ -89,7 +89,7 @@ const LAMP_TSD_CSS = '<style>' +
   '.td-dial[data-off] svg{opacity:.4}' +
   '.td-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none}' +
   '.td-state{font-size:var(--lamplight-t-name);font-weight:500;min-height:20px}' +
-  '.td-target{font-size:var(--lamplight-t-reading);font-weight:300;letter-spacing:-0.02em;line-height:1;color:rgba(255,255,255,.95);font-variant-numeric:tabular-nums}' +
+  '.td-target{font-size:var(--lamplight-t-reading);font-weight:300;letter-spacing:-0.02em;line-height:1;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums}' +
   '.td-target i{font-style:normal;font-size:var(--lamplight-t-title);color:var(--lamplight-ink-soft);vertical-align:top;margin-left:2px}' +
   '.td-now{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft);margin-top:10px}' +
   '.td-btns{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:28px}' +
@@ -128,7 +128,7 @@ const LAMP_TSD_CSS = '<style>' +
   // The fan speed in the place of the target: a word, that may wrap.
   '.td-zv.td-zw{max-width:92px;font-size:var(--lamplight-t-body);font-weight:400;line-height:1.2;white-space:normal;overflow-wrap:break-word}' +
   '.td-zst{display:flex;align-items:flex-start;margin-top:1px;font-size:var(--lamplight-t-state);line-height:1.35;color:var(--lamplight-ink-quiet)}' +
-  '.td-zq{font-size:13px;line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
+  '.td-zq{font-size:var(--lamplight-t-state);line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
   // Two targets (step B): the two figures, and a zone row with the reading under the name, 64px tall.
   lampRangeCss() +
   // A long name takes a second line, hyphenated (text may wrap, d-225): the row grows.
@@ -691,7 +691,7 @@ class LampThermostatDetail extends HTMLElement {
       else if (z.air || z.duct) self._paintAirName(r, z, st, reading);
       else if (range) r.nm.innerHTML = "<span lang='en'>" + lampEsc(name) + "</span><div class='td-zrd'>" + reading + '</div>';   // the reading under the name
       else r.nm.textContent = name;
-      r.nm.style.color = tint ? 'rgba(255,255,255,.95)' : '';
+      r.nm.style.color = tint ? 'var(--lamplight-ink-strong)' : '';
       r.rd.innerHTML = reading;
       const p = self._zp[z.id];
       r.zv.style.display = range ? 'none' : '';

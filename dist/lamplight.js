@@ -3990,11 +3990,11 @@ function lampRangeCss() {
     '.lr-g{position:absolute;z-index:-1;pointer-events:none;opacity:0;transition:opacity ' + LAMP_RANGE_FADE_MS + 'ms ease}' +
     '.lr-w{font-size:var(--lamplight-t-caption);font-weight:400;line-height:11px;letter-spacing:0;color:var(--lamplight-ink-quiet);white-space:nowrap}' +
     '.lr[data-big] .lr-w{font-size:var(--lamplight-t-state);line-height:12px}' +
-    '.lr-v{font-size:var(--lamplight-t-room);font-weight:300;line-height:18px;letter-spacing:0;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums;white-space:nowrap}' +
+    '.lr-v{font-size:var(--lamplight-t-room);font-weight:300;line-height:18px;letter-spacing:0;color:var(--lamplight-ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}' +
     '.lr[data-big] .lr-v{font-size:32px;line-height:32px;letter-spacing:-.02em}' +
     '.lr-v i{font-style:normal;font-size:var(--lamplight-t-caption);vertical-align:top;color:inherit;opacity:.8;margin-left:1px}' +
     '.lr[data-big] .lr-v i{font-size:var(--lamplight-t-name)}' +
-    '.lr-n[aria-pressed="true"] .lr-w{color:rgba(255,255,255,.88)}' +
+    '.lr-n[aria-pressed="true"] .lr-w{color:var(--lamplight-ink-strong)}' +
     '.lr-n[aria-pressed="true"] .lr-v{color:#fff}' +
     '.lr:not([data-big]) .lr-n[aria-pressed="true"] .lr-v{font-weight:400}' +
     '.lr-n:focus-visible .lr-w{text-decoration:underline}';
@@ -4527,7 +4527,7 @@ function lampBoxCss() {
     '.sb>canvas{position:absolute;right:0;top:0;height:' + LAMP_BOX_WASH.h + 'px;z-index:-1;pointer-events:none}' +
     '.sb::after{' + LAMP_BOX_RING + 'border-radius:16px;background:radial-gradient(340px 190px at 100% 8px,rgba(255,255,255,.17),rgba(255,255,255,.11) 60%,rgba(255,255,255,.05))}' +
     '.sb-h{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;box-sizing:border-box;padding:6px 15px 6px 14px;border:0;background:none;margin:0;cursor:pointer;' +
-      'font:400 var(--lamplight-t-body)/1.15 var(--primary-font-family, Roboto, Noto, sans-serif);letter-spacing:.02em;color:rgba(255,255,255,.80);text-align:left;-webkit-tap-highlight-color:transparent}' +
+      'font:400 var(--lamplight-t-body)/1.15 var(--primary-font-family, Roboto, Noto, sans-serif);letter-spacing:.02em;color:var(--lamplight-ink-mid);text-align:left;-webkit-tap-highlight-color:transparent}' +
     '.sb-h svg{flex:none;opacity:.72;color:var(--lamplight-ink-mid)}' +
     '.sb-h .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}' +
     '.sb-h .un{font-size:var(--lamplight-t-caption);letter-spacing:0;color:var(--lamplight-ink-quiet)}' +
@@ -16727,7 +16727,7 @@ class LampClimateDetail extends HTMLElement {
       const vs = lampClimateValveState(d, room.lead);
       const set = !d.ok ? '' : d.mode === 'off' ? 'off' : d.kind === 'single' ? 'set ' + one(d.target) + '°'
         : d.kind === 'range' ? 'set ' + one(d.low) + '–' + one(d.high) + '°' : '';
-      return '<div class="cd-rad"><div class="nm"' + (vs.state === 'resting' ? '' : ' style="color:rgba(255,255,255,.95)"') + '>' +
+      return '<div class="cd-rad"><div class="nm"' + (vs.state === 'resting' ? '' : ' style="color:var(--lamplight-ink-strong)"') + '>' +
         '<span>' + lampEsc(lampEntityName(hass, d.id, names[d.id])) + '</span>' +
         (vs.state === 'open' && room.lead ? note('open · ' + lampEsc(self._zoneName(room.lead)) + ' ' + (vs.source_state === 'off' ? 'off' : 'resting'), 'var(--lamplight-ink-quiet)') : '') +
         (d.ok ? '' : note('not answering', 'var(--lamplight-ink-quiet)')) +
@@ -19307,10 +19307,10 @@ function lampZoneChip(name, reading, state, warn) {
     inner = '<span style="' + layer + 'z-index:-1;inset:-1px;border-radius:inherit;background:rgba(255,255,255,.07)"></span>';
   }
   return '<span' + data + ' style="position:relative;isolation:isolate;overflow:visible;display:inline-flex;align-items:center;gap:0;' +
-    'font-size:var(--lamplight-t-state);color:' + (L ? 'rgba(255,255,255,.95)' : 'var(--lamplight-ink-mid)') + ';' +
+    'font-size:var(--lamplight-t-state);color:' + (L ? 'var(--lamplight-ink-strong)' : 'var(--lamplight-ink-mid)') + ';' +
     'border:1px solid transparent;border-radius:999px;padding:4px 10px;background:' + LAMP_GROUND + '">' + inner +
     (warn ? '<span style="position:relative;display:inline-flex;margin-right:5px">' + lampWarnMark(14, warn) + '</span>' : '') +
-    lampEsc(name) + (reading ? '&nbsp;<b style="font-weight:500' + (L ? ';color:rgba(255,255,255,.95)' : '') + '">' + lampEsc(reading) + '</b>' : '') +
+    lampEsc(name) + (reading ? '&nbsp;<b style="font-weight:500' + (L ? ';color:var(--lamplight-ink-strong)' : '') + '">' + lampEsc(reading) + '</b>' : '') +
     '</span>';
 }
 
@@ -19539,7 +19539,7 @@ class LampThermostat extends LampShell {
 
     // The numeral, with the small unit of the Climate row.
     const num = '<div style="font-size:var(--lamplight-t-display);font-weight:300;letter-spacing:-0.02em;line-height:1;' +
-      'white-space:nowrap;color:rgba(255,255,255,0.95);font-variant-numeric:tabular-nums">' + this._fmt(cur) +
+      'white-space:nowrap;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums">' + this._fmt(cur) +
       '<i style="font-style:normal;font-size:var(--lamplight-t-state);font-weight:400;letter-spacing:0;margin-left:2px;' + quiet + '">' + lampSysTempUnit(this._hass) + '</i>' +
       (avg ? '<i style="font-style:normal;font-size:var(--lamplight-t-caption);font-weight:500;letter-spacing:.04em;margin-left:4px;' + quiet + '">avg</i>' : '') + '</div>';
 
@@ -23420,7 +23420,7 @@ const LAMP_TSD_CSS = '<style>' +
   '.td-dial[data-off] svg{opacity:.4}' +
   '.td-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none}' +
   '.td-state{font-size:var(--lamplight-t-name);font-weight:500;min-height:20px}' +
-  '.td-target{font-size:var(--lamplight-t-reading);font-weight:300;letter-spacing:-0.02em;line-height:1;color:rgba(255,255,255,.95);font-variant-numeric:tabular-nums}' +
+  '.td-target{font-size:var(--lamplight-t-reading);font-weight:300;letter-spacing:-0.02em;line-height:1;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums}' +
   '.td-target i{font-style:normal;font-size:var(--lamplight-t-title);color:var(--lamplight-ink-soft);vertical-align:top;margin-left:2px}' +
   '.td-now{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft);margin-top:10px}' +
   '.td-btns{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:28px}' +
@@ -23459,7 +23459,7 @@ const LAMP_TSD_CSS = '<style>' +
   // The fan speed in the place of the target: a word, that may wrap.
   '.td-zv.td-zw{max-width:92px;font-size:var(--lamplight-t-body);font-weight:400;line-height:1.2;white-space:normal;overflow-wrap:break-word}' +
   '.td-zst{display:flex;align-items:flex-start;margin-top:1px;font-size:var(--lamplight-t-state);line-height:1.35;color:var(--lamplight-ink-quiet)}' +
-  '.td-zq{font-size:13px;line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
+  '.td-zq{font-size:var(--lamplight-t-state);line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
   // Two targets (step B): the two figures, and a zone row with the reading under the name, 64px tall.
   lampRangeCss() +
   // A long name takes a second line, hyphenated (text may wrap, d-225): the row grows.
@@ -24022,7 +24022,7 @@ class LampThermostatDetail extends HTMLElement {
       else if (z.air || z.duct) self._paintAirName(r, z, st, reading);
       else if (range) r.nm.innerHTML = "<span lang='en'>" + lampEsc(name) + "</span><div class='td-zrd'>" + reading + '</div>';   // the reading under the name
       else r.nm.textContent = name;
-      r.nm.style.color = tint ? 'rgba(255,255,255,.95)' : '';
+      r.nm.style.color = tint ? 'var(--lamplight-ink-strong)' : '';
       r.rd.innerHTML = reading;
       const p = self._zp[z.id];
       r.zv.style.display = range ? 'none' : '';

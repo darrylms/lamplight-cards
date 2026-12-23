@@ -1307,7 +1307,7 @@ class LampClimateDetail extends HTMLElement {
       const vs = lampClimateValveState(d, room.lead);
       const set = !d.ok ? '' : d.mode === 'off' ? 'off' : d.kind === 'single' ? 'set ' + one(d.target) + '°'
         : d.kind === 'range' ? 'set ' + one(d.low) + '–' + one(d.high) + '°' : '';
-      return '<div class="cd-rad"><div class="nm"' + (vs.state === 'resting' ? '' : ' style="color:rgba(255,255,255,.95)"') + '>' +
+      return '<div class="cd-rad"><div class="nm"' + (vs.state === 'resting' ? '' : ' style="color:var(--lamplight-ink-strong)"') + '>' +
         '<span>' + lampEsc(lampEntityName(hass, d.id, names[d.id])) + '</span>' +
         (vs.state === 'open' && room.lead ? note('open · ' + lampEsc(self._zoneName(room.lead)) + ' ' + (vs.source_state === 'off' ? 'off' : 'resting'), 'var(--lamplight-ink-quiet)') : '') +
         (d.ok ? '' : note('not answering', 'var(--lamplight-ink-quiet)')) +

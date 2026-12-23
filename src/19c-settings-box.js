@@ -90,7 +90,7 @@ function lampBoxCss() {
     '.sb>canvas{position:absolute;right:0;top:0;height:' + LAMP_BOX_WASH.h + 'px;z-index:-1;pointer-events:none}' +
     '.sb::after{' + LAMP_BOX_RING + 'border-radius:16px;background:radial-gradient(340px 190px at 100% 8px,rgba(255,255,255,.17),rgba(255,255,255,.11) 60%,rgba(255,255,255,.05))}' +
     '.sb-h{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;box-sizing:border-box;padding:6px 15px 6px 14px;border:0;background:none;margin:0;cursor:pointer;' +
-      'font:400 var(--lamplight-t-body)/1.15 var(--primary-font-family, Roboto, Noto, sans-serif);letter-spacing:.02em;color:rgba(255,255,255,.80);text-align:left;-webkit-tap-highlight-color:transparent}' +
+      'font:400 var(--lamplight-t-body)/1.15 var(--primary-font-family, Roboto, Noto, sans-serif);letter-spacing:.02em;color:var(--lamplight-ink-mid);text-align:left;-webkit-tap-highlight-color:transparent}' +
     '.sb-h svg{flex:none;opacity:.72;color:var(--lamplight-ink-mid)}' +
     '.sb-h .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}' +
     '.sb-h .un{font-size:var(--lamplight-t-caption);letter-spacing:0;color:var(--lamplight-ink-quiet)}' +
