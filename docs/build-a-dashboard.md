@@ -18,8 +18,11 @@ you should end up with.
 
 - **Install Lamplight first.** [Getting started](getting-started.md) shows you how.
 - **Gather your entity names.** The examples on this page use made-up names, such as `light.bedroom`
-  or `sensor.bedroom_temperature`, and you need to change each one to your own. To find yours, go to
+  or `sensor.paper_cardboard`, and you need to change each one to your own. To find yours, go to
   **Settings > Devices & services > Entities** and search.
+- **Pick a sensor for each area.** The room cards show the temperature and humidity of an area. Under
+  **Settings > Areas, labels & zones**, open each area, go to its settings and choose its two sensors. Cards that say
+  `area: bedroom` will find them.
 - **Skip what you don't have.** If you have no bin sensors, leave out the bins. If you have no
   window sensors, leave out the windows. Every card works on its own.
 - **Use dark mode.** Lamplight is made for a dark screen. If your Home Assistant looks light, open
@@ -210,8 +213,7 @@ rooms:
     icon: mdi:sofa
     accent: marigold
     light: light.lounge
-    temperature: sensor.lounge_temperature
-    humidity: sensor.lounge_humidity
+    area: lounge
     tap_action:
       action: navigate
       navigation_path: /dashboard-lamplight/lounge
@@ -219,8 +221,7 @@ rooms:
     icon: mdi:bed
     accent: rose
     light: light.bedroom
-    temperature: sensor.bedroom_temperature
-    humidity: sensor.bedroom_humidity
+    area: bedroom
     tap_action:
       action: navigate
       navigation_path: /dashboard-lamplight/bedroom
@@ -437,8 +438,7 @@ heading:
   label: Climate
 cards:
   - type: custom:lamplight-climate
-    temperature: sensor.bedroom_temperature
-    humidity: sensor.bedroom_humidity
+    area: bedroom
     accent: rose
     tap_action:
       action: navigate
@@ -457,8 +457,7 @@ accent: rose
 header_art: live
 cards:
   - type: custom:lamplight-climate-detail
-    temperature: sensor.bedroom_temperature
-    humidity: sensor.bedroom_humidity
+    area: bedroom
     outside: sensor.home_temperature
     line_color: rose
 ```

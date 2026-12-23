@@ -18,9 +18,9 @@ what the cards look like afterwards.
 - [The whole house](#the-whole-house)
 - [Ducted air conditioning](#ducted-air-conditioning)
 
-**Do this first:** give each valve, thermostat and air conditioner an area, and pick a temperature and a humidity sensor
-in [the area's settings](how-it-fits-together.md#which-temperature-a-room-shows). The cards find them by themselves, so
-you can leave out `temperature` and `humidity` in a room that has its own valves or air conditioner.
+**Do this first:** pick a temperature sensor and a humidity sensor for each area in
+[the area's settings](how-it-fits-together.md#which-temperature-a-room-shows). After that a room card only needs the
+name of its `area`.
 
 You can find your entity names under **Settings > Devices & services > Entities**. Type `climate.` in the search
 box.
@@ -89,8 +89,7 @@ heading:
   label: Lounge
 cards:
   - type: custom:lamplight-climate
-    temperature: sensor.lounge_temperature
-    humidity: sensor.lounge_humidity
+    area: lounge
     accent: marigold
     tap_action:
       action: navigate
@@ -109,8 +108,7 @@ accent: marigold
 header_art: live
 cards:
   - type: custom:lamplight-climate-detail
-    temperature: sensor.lounge_temperature
-    humidity: sensor.lounge_humidity
+    area: lounge
     line_color: marigold
 ```
 
@@ -250,8 +248,7 @@ air: climate.bedroom_air_conditioner
 The power switch, the state and the target are always there. Everything else sits in the "Air conditioner
 settings" box. Tap the box to open it.
 
-No temperature sensor in the room? Leave out `temperature` and the card uses the air conditioner's own
-reading.
+No temperature sensor in the room? The card uses the air conditioner's own reading.
 
 ## A room with both
 

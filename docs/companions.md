@@ -78,8 +78,7 @@ In the climate popup (`lamplight-climate-detail`) it goes in the `graph` key:
 
 ```yaml
 type: custom:lamplight-climate-detail
-temperature: sensor.living_room_temperature
-humidity: sensor.living_room_humidity
+area: living_room
 graph:
   type: custom:mini-graph-card
   entities:

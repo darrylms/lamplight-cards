@@ -31,6 +31,7 @@ on all three. You don't have to use them all.
 
 | Key | Where | It names |
 |---|---|---|
+| `area` | A room | The room's area in Home Assistant, for its temperature and humidity |
 | `climate` | A room | The room's own heating: its thermostat or its radiator valves |
 | `zone` | A room | The heating zone it shares with other rooms, or its ducted zone |
 | `air` | A room | The room's air conditioner. One entity |
@@ -54,27 +55,45 @@ be treated as one more radiator valve.
 
 ## Which temperature a room shows
 
-Pick a temperature sensor and a humidity sensor for each area in Home Assistant and the cards use them. You'll find
-both in the area's settings, under **Settings > Areas, labels & zones**. Do it once and the row, the popup, the rooms
-card and the house panel all show the same number.
+The one from its area. In Home Assistant you can pick a temperature sensor and a humidity sensor for each area, under
+**Settings > Areas, labels & zones**. Open the area, go to its settings and choose them there. Then give the card the
+area:
 
-The card finds the area through the room's valves or its air conditioner, so give those an area too. Sensors that
-merely sit in the area don't count. A lounge can easily have two of them, and an air purifier next to a sunny window
-may read 5° more than the sensor on the shelf. Only the one you picked is used.
+```yaml
+type: custom:lamplight-climate
+area: living_room
+```
 
-Want a different one? That's what `temperature` and `humidity` are for:
+Do it for the row, the popup and the rooms card and they all show the same number. If you replace the sensor one day,
+you change it in the area and you're done.
+
+You can write the area's name or its ID, so `Living room` works as well. When the card says "No area sensor" it found the
+area but nobody has picked a sensor for it. "No such area" is usually a typo.
+
+In a room with its own valves or air conditioner you can leave `area` out. The card then looks up which area those
+devices are in. And if the area has no sensor, it uses what the devices read.
+
+### Special cases
+
+Most homes can skip this part. You can still set `temperature` and `humidity` on a card, and what you write there wins:
 
 | You write | The card uses |
 |---|---|
-| nothing, or `area` | The area's sensor. If you haven't picked one, whatever the room's own devices read |
-| `sensor.living_room_temperature` | That sensor |
-| `device` | The valve's or the air conditioner's own reading, even if the area has a sensor |
+| `temperature: sensor.crib_temperature` | That sensor. Good for a second spot in the same area, since an area can only have one temperature sensor |
+| `temperature: device` | The valve's or the air conditioner's own reading, even if the area has a sensor |
 
-A shared zone is the exception. The Upstairs thermostat may well hang in the hallway, and the hallway's temperature
-says little about three bedrooms. So a zone keeps its own reading unless you give it a sensor, or write `area`.
+Cards from an older version that name their sensors keep working just as they did.
 
-If the room's devices are in two different areas the card can't tell which one you mean, and it goes back to their own
-reading.
+A few more things to know:
+
+- Sensors that merely sit in the area don't count. An air purifier next to a sunny window may read 5° more than the sensor
+  on the shelf, so only the one you picked is used.
+- A shared zone doesn't use its own area. The Upstairs thermostat may well hang in the hallway, and the hallway's
+  temperature says little about three bedrooms. Give each bedroom its own `area` and it shows its own temperature.
+- If the room's devices are in two different areas the card can't tell which one you mean. It uses their own reading until
+  you add `area`.
+- On the house cards the rooms and air conditioners find their area by themselves. There you can add
+  `temperature` to an entry, but not `area`.
 
 ### Why isn't it heating?
 

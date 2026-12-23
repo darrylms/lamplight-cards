@@ -48,8 +48,7 @@ too long for the row carries on underneath, so nothing gets cut off.
 
 ```yaml
 - type: custom:lamplight-climate
-  temperature: sensor.living_room_temperature
-  humidity: sensor.living_room_humidity
+  area: living_room
   climate:
     - climate.living_room_radiator_window
     - climate.living_room_radiator_door
@@ -156,8 +155,9 @@ the [quick starts](../climate/quick-starts.md#one-air-conditioner).
 
 ### You need
 
-- A temperature sensor, or a device in `climate`, `zone` or `air` that measures it.
-- Optional: a humidity sensor.
+- An area in Home Assistant with a temperature sensor [picked in its settings](../climate/how-it-fits-together.md#which-temperature-a-room-shows). A device in `climate`, `zone` or
+  `air` that measures the temperature works too.
+- Optional: a humidity sensor, picked in the same place.
 - Optional: the room's heating zone, radiator valves or air conditioner.
 - Home Assistant's history (the recorder, which is on by default), for the wave and the 24-hour range.
 
@@ -172,8 +172,7 @@ heading:
   label: Climate
 cards:
   - type: custom:lamplight-climate
-    temperature: sensor.living_room_temperature
-    humidity: sensor.living_room_humidity
+    area: living_room
     accent: marigold
 ```
 
@@ -186,8 +185,8 @@ Give each row its room's color so that the wave matches the lights in that room.
 
 | Key | Default | What it does |
 |---|---|---|
-| `temperature` | `area` | The room's temperature sensor. Leave it out to use the one you picked for the area, or the device's own reading if you haven't. `device` always uses the device's. [Which temperature a room shows](../climate/how-it-fits-together.md#which-temperature-a-room-shows). Without `climate`, `zone` or `air` you have to name a sensor |
-| `humidity` | `area` | The humidity sensor. It works the same way |
+| `area` | the area of the room's devices | The room's area in Home Assistant, by its name or its ID. The card uses the temperature and humidity sensors [you picked for it](../climate/how-it-fits-together.md#which-temperature-a-room-shows). A room with no `climate`, `zone` or `air` needs this one |
+| `temperature`, `humidity` | the area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the area's, or `device` |
 | `climate` | none | The room's own heating zone or radiator valves: one entity or a list |
 | `air` | none | The room's air conditioner: one entity, or `{ entity, name }`. The entry can also hold [corrections for the unit](../climate/device-file.md) |
 | `zone` | none | The shared heating zone the room is in, such as Upstairs. One entity, `{ entity, name }` or a list with the main zone first. Its name shows while it heats. For a [ducted zone](../climate/quick-starts.md#ducted-air-conditioning) add `unit` |
@@ -214,9 +213,12 @@ you'll see the wave and the range once there is some history to draw from.
 If the temperature sensor stops, the row says "--" and "No reading". An air conditioner that doesn't measure the
 temperature, in a room with no sensor, shows what it's doing in place of the number.
 
-No room sensor but you have valves? The row uses the average of what the valves read. It works, but a valve sits right on the radiator, so it reads a degree or three high while
-the radiator is hot. A separate room sensor gives you the honest number. [Pick it for the
-area in Home Assistant](../climate/how-it-fits-together.md#which-temperature-a-room-shows) and every card uses it.
+"No area sensor" means nobody has picked a temperature sensor for the area yet. [Here's where you do
+that](../climate/how-it-fits-together.md#which-temperature-a-room-shows).
+
+No room sensor but you have valves? The row uses the average of what the valves read. It works, but a valve
+sits right on the radiator, so it reads a degree or three high while the radiator is hot. A separate room
+sensor gives you the honest number.
 
 ### Tips
 
@@ -354,8 +356,8 @@ mist under its crystal is thicker. It's at 71% right now, so its word says "Cool
 
 ### You need
 
-- The same temperature sensor as the room's row (or the valves, if the room has no sensor).
-- Optional: a humidity sensor and an outside temperature sensor.
+- The same `area` as the room's row.
+- Optional: an outside temperature sensor.
 - Optional: the room's heating zone, radiator valves or air conditioner, and its window sensors.
 - About 8 days of history before the "worth a look" checks can compare with the week before.
 
@@ -373,8 +375,7 @@ accent: marigold
 header_art: live
 cards:
   - type: custom:lamplight-climate-detail
-    temperature: sensor.living_room_temperature
-    humidity: sensor.living_room_humidity
+    area: living_room
     outside: sensor.outside_temperature
     line_color: marigold
 ```
@@ -386,8 +387,8 @@ cards:
 
 | Key | Default | What it does |
 |---|---|---|
-| `temperature` | `area` | The room's temperature sensor. Leave it out to use the one you picked for the area, or the device's own reading if you haven't. `device` always uses the device's. [Which temperature a room shows](../climate/how-it-fits-together.md#which-temperature-a-room-shows). Without `climate`, `zone` or `air` you have to name a sensor |
-| `humidity` | `area` | The humidity sensor. It works the same way |
+| `area` | the area of the room's devices | The room's area in Home Assistant, by its name or its ID. The card uses the temperature and humidity sensors [you picked for it](../climate/how-it-fits-together.md#which-temperature-a-room-shows). A room with no `climate`, `zone` or `air` needs this one |
+| `temperature`, `humidity` | the area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the area's, or `device` |
 | `air` | none | The room's air conditioner, the same as on the row |
 | `settings_title` | `Air conditioner settings` | The name of the settings box |
 | `climate` | none | The room's own heating zone or valves. Each one can be an entity or `{ entity, name }` to give a radiator your own name |

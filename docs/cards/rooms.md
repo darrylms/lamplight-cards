@@ -65,8 +65,7 @@ rooms:
     icon: mdi:sofa-outline
     accent: marigold
     light: light.living_room
-    temperature: sensor.living_room_temperature
-    humidity: sensor.living_room_humidity
+    area: living_room
     tap_action:
       action: navigate
       navigation_path: /lovelace/living-room
@@ -74,8 +73,7 @@ rooms:
     icon: mdi:bed-outline
     accent: rose
     light: light.bedroom
-    temperature: sensor.bedroom_temperature
-    humidity: sensor.bedroom_humidity
+    area: bedroom
     tap_action:
       action: navigate
       navigation_path: /lovelace/bedroom
@@ -109,7 +107,8 @@ Each room:
 | `icon` | required | The room's icon |
 | `accent` | required | The room's color |
 | `extra_lights` | none | More lights that are not in the group. They count too |
-| `temperature`, `humidity` | none | The room's sensors. In a room with `climate` or `air` you can leave them out and the row uses [the ones you picked for the area](../climate/how-it-fits-together.md#which-temperature-a-room-shows), or what the devices read. Otherwise it shows "--" |
+| `area` | the area of the room's devices | The room's area in Home Assistant, by its name or its ID. The row uses the temperature and humidity sensors [you picked for it](../climate/how-it-fits-together.md#which-temperature-a-room-shows). With no sensor and no device that measures, it shows "--" |
+| `temperature`, `humidity` | the area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases) |
 | `climate` | none | The room's own valves or thermostat: one entity or a list |
 | `zone` | none | The shared heating zone the room is in: one entity or a list. Don't put the same entity in both |
 | `air` | none | The room's air conditioner: one entity, or `{ entity, name }` |
@@ -152,7 +151,7 @@ rooms:
     icon: mdi:bed-outline
     accent: rose
     light: light.bedroom
-    humidity: sensor.bedroom_humidity
+    area: bedroom
     climate:
       - climate.bedroom_radiator
     zone: climate.upstairs
@@ -162,11 +161,9 @@ You'll see a small flame next to the temperature while the room is heating, or a
 it's cooling. The rest of the time there's no mark at all. A valve can also be open while its zone is
 resting. No heat is reaching the room then, so you won't see a flame.
 
-There's no `temperature` in this example, so the number comes from the sensor you picked for the area in Home
-Assistant. If you haven't picked one it comes from the valve. With two or more valves
-you get their average, and a room with only a `zone` shows the zone's reading. It's better to add a room
-sensor if you have one though. A valve sits right on the radiator and can read a degree or three high
-while it's hot.
+The temperature is the one from the bedroom's area. No sensor there? Then it comes from the valve. With two or
+more valves you get their average, and a room with only a `zone` shows the zone's reading. It's better to have a
+room sensor though. A valve sits right on the radiator and can read a degree or three high while it's hot.
 
 An air conditioner goes in `air`, the same as on the [Climate row](climate.md#a-room-with-an-air-conditioner):
 

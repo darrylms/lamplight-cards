@@ -36,8 +36,7 @@ accent: lagoon
 light_style: accent
 cards:
   - type: custom:lamplight-climate
-    temperature: sensor.living_room_temperature
-    humidity: sensor.living_room_humidity
+    area: living_room
 ```
 
 If you would like the light to come from the top edge instead of the corner, add
