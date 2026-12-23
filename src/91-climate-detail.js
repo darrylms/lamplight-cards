@@ -662,7 +662,7 @@ class LampClimateDetail extends HTMLElement {
         this._dialEl = dial;
       } else if (this._two) {
         const c = this._config, rows = document.createElement('lamplight-thermostat-detail');
-        this._heatEl.querySelector('b').textContent = 'Heating and air con';
+        this._heatEl.querySelector('b').textContent = 'Heating and air conditioning';
         rows.setConfig({ system: 'zones', room_zones: true, heating_color: c.heating_color, cooling_color: c.cooling_color, send_delay_ms: c.send_delay_ms,
           zones: this._climateIds.concat(this._zoneIds, this._air.entity).filter(function (id, i, l) { return l.indexOf(id) === i; }) });
         this._heatEl.appendChild(rows);
