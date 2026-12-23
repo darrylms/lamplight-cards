@@ -31,6 +31,9 @@ const LAMP_RANGE_GLOW = { lo: 0.40, hi: 0.38 };
 // The foot line and the white light lie this far under a figure's baseline. A row's light for one target
 // lies 17px under (LAMP_STEP_ROW_FOOT); two figures have a label over the number, so the number sits lower.
 const LAMP_RANGE_FOOT = 14;
+// On the dial the lights are 64% as wide (23 Dec 2026, the household): each number is 43px off the middle, so the
+// full 200px ran over the ring and into the light of the other number.
+const LAMP_RANGE_DIAL_K = 0.64;
 const LAMP_RANGE_FADE_MS = 600;
 
 // The CSS of the two figures, for the element class `.lr`. The dial's figures are `.lr[data-big]`.

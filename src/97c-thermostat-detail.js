@@ -615,7 +615,7 @@ class LampThermostatDetail extends HTMLElement {
       if (top.parentNode.lastChild !== top) top.parentNode.appendChild(top);
       const o = { lo: s[0], hi: s[1], sel: sel, work: live ? work : null, edit: this._rc.edits(), fmt: fmt };
       lampRangePaint(lr, o);
-      this._foot = { fig: lr._lr[work || 'lo'].v, off: LAMP_RANGE_FOOT };
+      this._foot = { fig: lr._lr[work || 'lo'].v, off: LAMP_RANGE_FOOT, k: LAMP_RANGE_DIAL_K };
       this._white = live ? lampRangeWhite(lr, o) : null;
       this._chg = live ? lampRangeChange(lr, o) : null;
     } else {
@@ -631,9 +631,9 @@ class LampThermostatDetail extends HTMLElement {
     const unit = tgt.querySelector('i');
     if (unit) { unit.style.color = f2; unit.style.opacity = f2 ? '.8' : ''; }
     this._tint = tint;
-    lampStepFoot(d, this._foot.fig, tint, this._foot.off);
-    lampStepSel(d, this._white, LAMP_RANGE_FOOT);
-    lampStepChange(d, this._chg && this._chg.fig, this._chg && this._chg.tint, LAMP_RANGE_FOOT);
+    lampStepFoot(d, this._foot.fig, tint, this._foot.off, this._foot.k);
+    lampStepSel(d, this._white, LAMP_RANGE_FOOT, LAMP_RANGE_DIAL_K);
+    lampStepChange(d, this._chg && this._chg.fig, this._chg && this._chg.tint, LAMP_RANGE_FOOT, LAMP_RANGE_DIAL_K);
     if (t && !isNaN(t.current)) {
       const c = this._pt(this._ang(t, t.current));
       cur.setAttribute('cx', c[0].toFixed(2)); cur.setAttribute('cy', c[1].toFixed(2));
@@ -754,9 +754,9 @@ class LampThermostatDetail extends HTMLElement {
     });
     if (this._tank && this._tank.row.isConnected) lampStepRow(this._tank.row, this._tank.zv, null);
     if (this._dial && this._tint !== undefined && this._foot) {
-      lampStepFoot(this._dial, this._foot.fig, this._tint, this._foot.off);
-      lampStepSel(this._dial, this._white, LAMP_RANGE_FOOT);
-      lampStepChange(this._dial, this._chg && this._chg.fig, this._chg && this._chg.tint, LAMP_RANGE_FOOT);
+      lampStepFoot(this._dial, this._foot.fig, this._tint, this._foot.off, this._foot.k);
+      lampStepSel(this._dial, this._white, LAMP_RANGE_FOOT, LAMP_RANGE_DIAL_K);
+      lampStepChange(this._dial, this._chg && this._chg.fig, this._chg && this._chg.tint, LAMP_RANGE_FOOT, LAMP_RANGE_DIAL_K);
     }
   }
 

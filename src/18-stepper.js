@@ -88,26 +88,28 @@ function lampStepLayer(css, bg, z, mask) {
 
 // The foot line and the light that rises from it: [glow, line] for a line centred at fx, whose
 // top is y0. P and Q are the state's two colours.
-function lampStepFootEls(P, Q, fx, y0) {
+// k: the width of the light, as a part of 200px. The dial with two targets takes less (LAMP_RANGE_DIAL_K).
+function lampStepFootEls(P, Q, fx, y0, k) {
+  const K = k || 1;   // the width: 1 is 200px
   const KC = 0.75;   // the centre of the line: 75% state colour on white
   const mixc = function (k) { return [255, 255, 255].map(function (v, i) { return v + (P[i] - v) * k; }); };
   const deep = function (k, t) { return mixc(k).map(function (v, i) { return Math.round(v + (Q[i] - v) * t); }); };
   const fl = [], gm = [], gv = [];
   for (let x = 0; x <= 200; x += 2) {
     const g = Math.exp(-0.5 * Math.pow((x - 100) / 27, 2)), c = deep(KC + (1 - KC) * (1 - g), 0.5 * (1 - g));
-    fl.push('rgba(' + c.join(',') + ',' + Math.min(1, 0.88 * g + 0.03 * Math.exp(-0.5 * Math.pow((x - 100) / 60, 2))).toFixed(3) + ') ' + x + 'px');
-    gm.push('rgba(0,0,0,' + (Math.exp(-0.5 * Math.pow((x - 100) / 21, 2)) * lampStepSs(0, 10, x) * lampStepSs(0, 10, 200 - x)).toFixed(3) + ') ' + x + 'px');
+    fl.push('rgba(' + c.join(',') + ',' + Math.min(1, 0.88 * g + 0.03 * Math.exp(-0.5 * Math.pow((x - 100) / 60, 2))).toFixed(3) + ') ' + (x * K).toFixed(1) + 'px');
+    gm.push('rgba(0,0,0,' + (Math.exp(-0.5 * Math.pow((x - 100) / 21, 2)) * lampStepSs(0, 10, x) * lampStepSs(0, 10, 200 - x)).toFixed(3) + ') ' + (x * K).toFixed(1) + 'px');
   }
   for (let y = 0; y <= 16; y += 0.5) {
     const d = 16 - y, c = deep(1, 0.35 * Math.min(1, d / 6));
     gv.push('rgba(' + c.join(',') + ',' + Math.min(1, (0.34 * Math.exp(-d / 1.5) + 0.31 * Math.exp(-d / 7)) * lampStepSs(0, 3, y)).toFixed(3) + ') ' + y + 'px');
   }
-  const glow = lampStepLayer('left:' + (fx - 100) + 'px;width:200px;top:' + (y0 - 16) + 'px;height:16px', 'linear-gradient(180deg, ' + gv.join(', ') + ')', -1,
+  const glow = lampStepLayer('left:' + (fx - 100 * K) + 'px;width:' + 200 * K + 'px;top:' + (y0 - 16) + 'px;height:16px', 'linear-gradient(180deg, ' + gv.join(', ') + ')', -1,
     'linear-gradient(90deg, ' + gm.join(', ') + ')');
   // The line is 9px tall with a Gaussian vertical mask (sigma 0.45px), centred where a 1px line would lie.
   const fe = [];
   for (let y = 0; y <= 9; y += 0.25) fe.push('rgba(0,0,0,' + Math.max(0, Math.exp(-0.5 * Math.pow((y - 4.5) / 0.45, 2)) - 0.004).toFixed(3) + ') ' + y + 'px');
-  const line = lampStepLayer('left:' + (fx - 100) + 'px;width:200px;top:' + (y0 - 4) + 'px;height:9px', 'linear-gradient(90deg, ' + fl.join(', ') + ')', 0,
+  const line = lampStepLayer('left:' + (fx - 100 * K) + 'px;width:' + 200 * K + 'px;top:' + (y0 - 4) + 'px;height:9px', 'linear-gradient(90deg, ' + fl.join(', ') + ')', 0,
     'linear-gradient(180deg, ' + fe.join(', ') + ')');
   return [glow, line];
 }
@@ -188,39 +190,40 @@ const LAMP_STEP_SEL_K = 0.6;
 // The light ends where the foot line's centre lies (0.5px under y0), with the line's own soft edge
 // under it (sigma 0.6px), so that its foot lies on the same line as a working figure's light.
 // P and Q: the colours of a change (5J) as in lampStepFootEls; none for white.
-function lampStepSelEls(fx, y0, P, Q) {
+function lampStepSelEls(fx, y0, P, Q, k) {
+  const K = k || 1;
   const gm = [], gv = [];
   for (let x = 0; x <= 200; x += 2) {
-    gm.push('rgba(0,0,0,' + (Math.exp(-0.5 * Math.pow((x - 100) / 21, 2)) * lampStepSs(0, 10, x) * lampStepSs(0, 10, 200 - x)).toFixed(3) + ') ' + x + 'px');
+    gm.push('rgba(0,0,0,' + (Math.exp(-0.5 * Math.pow((x - 100) / 21, 2)) * lampStepSs(0, 10, x) * lampStepSs(0, 10, 200 - x)).toFixed(3) + ') ' + (x * K).toFixed(1) + 'px');
   }
   for (let y = 0; y <= 18; y += 0.5) {
     const d = 16.5 - y, c = P ? [255, 255, 255].map(function (v, i) { return Math.round(P[i] + (Q[i] - P[i]) * 0.35 * Math.min(1, Math.max(0, d) / 6)); }) : [255, 255, 255];
     const a = d >= 0 ? Math.min(1, (0.34 * Math.exp(-d / 1.5) + 0.31 * Math.exp(-d / 7)) * lampStepSs(0, 3, y)) : 0.65 * Math.exp(-0.5 * Math.pow(d / 0.6, 2));
     gv.push('rgba(' + c.join(',') + ',' + (LAMP_STEP_SEL_K * a).toFixed(3) + ') ' + y + 'px');
   }
-  return [lampStepLayer('left:' + (fx - 100) + 'px;width:200px;top:' + (y0 - 16) + 'px;height:18px', 'linear-gradient(180deg, ' + gv.join(', ') + ')', -1,
+  return [lampStepLayer('left:' + (fx - 100 * K) + 'px;width:' + 200 * K + 'px;top:' + (y0 - 16) + 'px;height:18px', 'linear-gradient(180deg, ' + gv.join(', ') + ')', -1,
     'linear-gradient(90deg, ' + gm.join(', ') + ')')];
 }
 
 // The white light under `fig`, `foot` px under its baseline; a null fig fades it out.
-function lampStepSel(host, fig, foot) {
+function lampStepSel(host, fig, foot, k) {
   const w = lampStepWrap(host, 'Sel');
   if (!fig) { lampStepShow(w, null); return; }
   const g = lampStepFigure(host, fig);
   if (g) lampStepShow(w, 'white', [Math.round(g.w), Math.round(g.fx), Math.round(g.base)], function () {
-    return lampStepSelEls(g.fx, g.base + foot);
+    return lampStepSelEls(g.fx, g.base + foot, null, null, k);
   });
 }
 
 // The light of a change (5J) under a figure that does not work: the white light's shape, in the colour
 // of the figure's target ('heat' or 'cool'). It has its own layer, so that it and the white light
 // fade into each other. A null fig fades it out.
-function lampStepChange(host, fig, tint, foot) {
+function lampStepChange(host, fig, tint, foot, k) {
   const w = lampStepWrap(host, 'Chg');
   if (!fig || !tint) { lampStepShow(w, null); return; }
   const g = lampStepFigure(host, fig), c = lampStepColours(tint);
   if (g) lampStepShow(w, tint, [Math.round(g.w), Math.round(g.fx), Math.round(g.base)], function () {
-    return lampStepSelEls(g.fx, g.base + foot, c.p, c.q);
+    return lampStepSelEls(g.fx, g.base + foot, c.p, c.q, k);
   });
 }
 
@@ -240,9 +243,9 @@ function lampStepRow(row, fig, tint, foot) {
 
 // One foot line under a figure, in a host such as the room sheet's stepper or the dial. `foot` as in
 // lampStepRow, LAMP_STEP_FOOT when it is not given.
-function lampStepFoot(host, fig, tint, foot) {
+function lampStepFoot(host, fig, tint, foot, k) {
   const act = lampStepWrap(host, 'Act'), g = lampStepFigure(host, fig), c = lampStepColours(tint);
   if (g) lampStepShow(act, tint, [Math.round(g.w), Math.round(g.fx), Math.round(g.base), foot || 0], function () {
-    return lampStepFootEls(c.p, c.q, g.fx, g.base + (foot === undefined ? LAMP_STEP_FOOT : foot));
+    return lampStepFootEls(c.p, c.q, g.fx, g.base + (foot === undefined ? LAMP_STEP_FOOT : foot), k);
   });
 }
