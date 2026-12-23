@@ -194,7 +194,7 @@ class LampThermostatDetail extends HTMLElement {
     const heating = roomIds.length ? null : lampHeatingConfig(config);
     this._config = config;
     // The room dial: a room's own devices, not the house.
-    this._roomCfg = roomIds.length ? { climate: roomIds, temperature: config.temperature || null } : null;
+    this._roomCfg = roomIds.length ? { climate: roomIds, area: config.area || null, temperature: config.temperature || null } : null;
     this._zoneCfg = heating ? heating.zones : [];
     this._roomZones = config.room_zones === true;   // the rows of a room in two zones (option F)
     this._modesId = heating ? heating.modes : null;

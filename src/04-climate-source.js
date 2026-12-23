@@ -206,6 +206,8 @@ function lampRoomReading(hass, id, kind) {
 //             With none, the reading of the devices
 //   device    the reading of the devices, also when the area has a sensor
 //   an entity that sensor
+// `area:` names the room's area: its ID, or its name. Without it, the area is that of the room's devices. A room with
+// no device needs it to use the area's sensor, and a room in a shared zone gets its own sensor with it.
 // THE CARD NEVER GUESSES. A room can have more than one temperature sensor (measured 23 Dec 2026: a climate sensor
 // at 19.2° and an air purifier at 24.7° in one area). Only the sensor in the settings of the area counts.
 // A SHARED ZONE DOES NOT USE ITS AREA BY DEFAULT. Its thermostat can stand in the hallway and heat a whole floor.
@@ -219,18 +221,34 @@ function lampAreaOf(hass, id) {
   return e.area_id || (d && d.area_id) || null;
 }
 
+// The ID of the area that `area:` names, or null: the ID itself, else the name (capitals do not count). A renamed area
+// keeps its first ID, so the name on the screen and the ID can be different.
+function lampAreaId(hass, name) {
+  const all = (hass && hass.areas) || {}, want = String(name === undefined || name === null ? '' : name).trim();
+  if (!want) return null;
+  if (Object.prototype.hasOwnProperty.call(all, want)) return want;
+  return Object.keys(all).filter(function (id) { return String(all[id].name || '').trim().toLowerCase() === want.toLowerCase(); })[0] || null;
+}
+
+// What a room with `area:` and no device says in place of its reading, or null: it has a sensor.
+function lampAreaGap(hass, config) {
+  if (!config || !config.area || lampRoomSensor(hass, 'temperature', config.temperature, [], [], config.area)) return null;
+  return lampAreaId(hass, config.area) ? 'No area sensor' : 'No such area';
+}
+
 // The sensor that gives a room's `kind` ('temperature' or 'humidity'), or null: the devices give it.
 //   given   the value of the key
 //   ids     the room's own devices: its valves and its air conditioner
 //   zones   the shared zones of the room. Their area counts only when `given` is 'area' and there is no device
+//   area    the `area:` key. It goes before the area of a device
 // Devices in different areas, or in none, give null. A sensor that is not in hass.states gives null too. A sensor
 // that is there and does not answer is still the room's sensor: the card then shows "--", not a different number.
-function lampRoomSensor(hass, kind, given, ids, zones) {
+function lampRoomSensor(hass, kind, given, ids, zones, named) {
   if (given && LAMP_ROOM_SOURCES.indexOf(given) < 0) return given;
   if (given === 'device') return null;
-  const from = ids.length ? ids : given === 'area' ? zones || [] : [];
-  const areas = from.map(function (id) { return lampAreaOf(hass, id); }).filter(function (a, i, l) { return a && l.indexOf(a) === i; });
-  const area = areas.length === 1 && hass.areas ? hass.areas[areas[0]] : null;
+  const from = ids.length ? ids : given === 'area' || named ? zones || [] : [];
+  const areas = named ? [lampAreaId(hass, named)] : from.map(function (id) { return lampAreaOf(hass, id); }).filter(function (a, i, l) { return a && l.indexOf(a) === i; });
+  const area = areas.length === 1 && areas[0] && hass.areas ? hass.areas[areas[0]] : null;
   const id = area ? area[kind + '_entity_id'] : null;
   if (!id || !hass.states[id]) return null;
   // The area's sensor can be a part of the valve. The reading is then the valve's own, and the cards say so.
@@ -246,20 +264,23 @@ function lampRoomSensor(hass, kind, given, ids, zones) {
 function lampRoomSensors(hass, config) {
   const c = config || {}, zones = lampIdList(c.zone);
   const ids = lampIdList(c.climate).concat(lampIdList(c.air));
-  return { temperature: lampRoomSensor(hass, 'temperature', c.temperature, ids, zones),
-    humidity: lampRoomSensor(hass, 'humidity', c.humidity, ids, zones) };
+  return { temperature: lampRoomSensor(hass, 'temperature', c.temperature, ids, zones, c.area),
+    humidity: lampRoomSensor(hass, 'humidity', c.humidity, ids, zones, c.area) };
 }
 
 // The entity in a `temperature:` or `humidity:` key, or null for a source word or nothing.
 function lampSourceEntity(v) { return v && LAMP_ROOM_SOURCES.indexOf(v) < 0 ? v : null; }
 
-// An Error that says what to do when a key has none of the three values. A room with no device has no area.
+// An Error that says what to do when a key has none of the three values. A room with no device needs `area:`.
 function lampSourceCheck(config, keys, devices) {
+  const named = config && config.area;
+  if (named !== undefined && named !== null && typeof named !== 'string') throw new Error('`area` takes the name or the ID of one area.');
   keys.forEach(function (k) {
     const v = config && config[k];
     if (v === undefined || v === null || v === '') return;
     if (LAMP_ROOM_SOURCES.indexOf(v) < 0 && (typeof v !== 'string' || v.indexOf('.') < 1)) throw new Error('`' + k + '` takes area, device or an entity.');
-    if (LAMP_ROOM_SOURCES.indexOf(v) >= 0 && !devices) throw new Error('`' + k + ': ' + v + '` needs a `climate`, `air` or `zone` in the same room. Or name a sensor.');
+    if (v === 'area' && !devices && !named) throw new Error('`' + k + ': area` needs an `area`, or a `climate`, `air` or `zone` in the same room. Or name a sensor.');
+    if (v === 'device' && !devices) throw new Error('`' + k + ': device` needs a `climate`, `air` or `zone` in the same room.');
   });
 }
 

@@ -94,11 +94,10 @@
 // The week then comes from the devices' history (about 90 KB a device), fetched once an hour.
 //
 // Configuration:
-//   temperature     The same as the room's lamplight-climate: an entity, `area` or `device`. An entity is required
-//                   unless `climate`, `air` or `zone` is given
+//   area            The same as the room's lamplight-climate: the room's area, for its two sensors
+//   temperature     optional. The same as on the row: an entity or `device`, in place of the area's sensor
 //   climate         optional. The room's valves (or its own zone): one entity, a list, or items { entity, name }
 //   zone            optional (step A4). The shared zone that heats the room: an entity or { entity, name }.
-//                   Required unless `temperature` or `climate` is given
 //   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
 //                   of a device rule (04c-devices.js)
 //   settings_title  the name of the settings box. Default 'Air conditioner settings'
@@ -550,7 +549,7 @@ class LampClimateDetail extends HTMLElement {
     this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0;
     this._two = !!this._air && !this._airOnly;
     if (this._watch) this._watch.stop();
-    if (!lampSourceEntity(config.temperature) && !this._heated) throw new Error('lamplight-climate-detail needs a `temperature`, `climate`, `air` or `zone`');
+    if (!lampSourceEntity(config.temperature) && !config.area && !this._heated) throw new Error('lamplight-climate-detail needs an `area`, `temperature`, `climate`, `air` or `zone`');
     this._config = config;
     // A named sensor is known now; the area's needs hass (_sensors).
     this._temperature = lampSourceEntity(config.temperature);
@@ -672,7 +671,7 @@ class LampClimateDetail extends HTMLElement {
       this._stKey = null;
       if (this._dialMode) {
         const c = this._config, dial = document.createElement('lamplight-thermostat-detail');
-        dial.setConfig({ climate: c.climate, temperature: c.temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
+        dial.setConfig({ climate: c.climate, area: c.area, temperature: c.temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
         this._heatEl.appendChild(dial);
         this._dialEl = dial;
       } else if (this._two) {
@@ -978,7 +977,7 @@ class LampClimateDetail extends HTMLElement {
     const avg = room && room.temperature.avg && tVal !== null ? '<em>avg</em>' : '';
     const range = lampOptTemp('climate-detail', this._config, 'comfort_range', this._hass);
     const air = room && room.air, never = air && air.ok && !this._temperature && !(this._daySeries && this._daySeries.pin);
-    const word = tVal === null ? (never ? 'No temperature reading' : 'No reading')
+    const word = tVal === null ? (never ? 'No temperature reading' : (!this._heated && lampAreaGap(this._hass, this._config)) || 'No reading')
       : lampClimateComfort(tRaw, hVal, range, this._damp, this._dry, this._words).word;
     const html = '<div class="cd-now"><div class="cd-big">' + (tVal === null ? '--' : lampDisplayNum(this._hass, tVal, 1)) + '<span>°</span>' + avg + '</div>' +
       '<div class="cd-feel"><b>' + lampEsc(word) + '</b>' + (hVal !== null ? '<span>' + Math.round(hVal) + '% humidity</span>' : '') + where + '</div></div>';

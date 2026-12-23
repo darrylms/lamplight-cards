@@ -105,9 +105,11 @@
 // heats; the sheet says "measured at the radiators").
 //
 // Configuration:
-//   temperature     The sensor read for the numerals, the comfort word, the low and high: an entity, `area` or
-//                   `device` (04-climate-source.js, lampRoomSensor). Default: area. An entity is required
-//                   unless `climate` or `zone` is given
+//   area            The room's area in Home Assistant: its name or ID. The card uses the temperature and the humidity
+//                   sensor that the household chose for it. Default: the area of the devices. A room needs one of
+//                   `area`, `climate`, `air`, `zone` or a sensor in `temperature`
+//   temperature     optional. In place of the area's sensor: an entity, or `device` (04-climate-source.js,
+//                   lampRoomSensor)
 //   climate         optional. A climate entity or a list: the room's own zone or valves. Never the
 //                   house thermostat: its target belongs to lamplight-thermostat
 //   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
@@ -120,7 +122,7 @@
 //                   lead the target and the line. Without `temperature` and with no valve reading, the
 //                   numeral is the zone's reading. A list gives a room two zones or more: the line names
 //                   the one that works, or "Both zones"
-//   humidity        optional. Omitted, the range of the day takes its place
+//   humidity        optional. The same for the humidity. With no humidity sensor, the range of the day takes its place
 //   accent          "r,g,b" | hex | rgb(). The colour of the wave and of the glow under the number. Give the accent that the room's
 //                   lamplight-light rows use (Bedroom 235,110,180). Default '90,150,245'
 //   comfort_range   In the system unit. Default [18, 25] °C ([64.4, 77] °F). Below the low end
@@ -517,7 +519,7 @@ class LampClimate extends HTMLElement {
     // Phase 14 step C: `air:` names the room's air conditioner (04c-devices.js).
     this._air = lampAcConfig(config.air, true)[0] || null;
     this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0 || !!this._air;
-    if (!lampSourceEntity(config.temperature) && !this._heated) throw new Error('lamplight-climate needs a `temperature`, `climate`, `air` or `zone`');
+    if (!lampSourceEntity(config.temperature) && !config.area && !this._heated) throw new Error('lamplight-climate needs an `area`, `temperature`, `climate`, `air` or `zone`');
     // A room with two systems (04d-two-systems.js, R4).
     this._two = !!this._air && (this._climateIds.length > 0 || this._zoneIds.length > 0);
     this._names = Object.assign({}, this._zoneNames, lampIdNames(config.climate));
@@ -683,7 +685,8 @@ class LampClimate extends HTMLElement {
       return;
     }
     const ev = new Event('hass-more-info', { bubbles: true, composed: true });
-    ev.detail = { entityId: a.entity || this._temperature || this._climateIds[0] || this._zoneIds[0] || this._air.entity };
+    ev.detail = { entityId: a.entity || this._temperature || this._climateIds[0] || this._zoneIds[0] || (this._air && this._air.entity) };
+    if (!ev.detail.entityId) return;   // `area:` alone, and the area has no sensor
     this.dispatchEvent(ev);
   }
 
@@ -698,6 +701,7 @@ class LampClimate extends HTMLElement {
 
   async _fetchDay() {
     if (!this._hass) return;
+    if (!this._temperature && !this._heated) return;   // `area:` alone, and the area has no sensor
     try {
       const now = Date.now(), from = this._temperature;
       const day = from ? await lampClimateDay(this._hass, from, now)
@@ -778,7 +782,7 @@ class LampClimate extends HTMLElement {
   _noReading() {
     if (this._roomTemp() !== null) return null;
     const u = this._room && this._room.air, on = u && u.ok && !this._temperature && !(this._day && this._day.rows.length);
-    if (!on) return { word: 'No reading' };
+    if (!on) return { word: (!this._heated && lampAreaGap(this._hass, this._config)) || 'No reading' };
     if (this._two && lampTwoOn(this._room).heat) return { word: 'No temperature reading' };   // the heating line names the two
     const s = lampAcSay(u);
     const target = u.use === 'set' ? lampClimateValueText(lampCombineTargets([u]), s.mark === 'heating' ? 'heat' : s.mark === 'cooling' ? 'cool' : null) : '';

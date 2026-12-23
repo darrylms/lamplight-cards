@@ -57,8 +57,10 @@
 //                 extra_lights a list of lights that are not in that group. They
 //                              count in the lights line, the lit state and
 //                              the toggle, and they move the wash
-//                 temperature  a sensor, `area` or `device` (lampRoomSensor in 04-climate-source.js). Omitted:
-//                              the area's sensor in a room with a device, else "--"
+//                 area         the room's area in Home Assistant: its name or ID. The row uses the two sensors
+//                              that the household chose for it. Omitted: the area of the room's devices
+//                 temperature  a sensor, `area` or `device` (lampRoomSensor in 04-climate-source.js), in place of
+//                              the area's own. With no area and no device: "--"
 //                 humidity     the same, for the humidity
 //                 climate      the room's valves or its own heating device: an entity or a
 //                              list. The heating mark, and the readings that have no sensor
@@ -148,6 +150,7 @@ class LampRooms extends LampShell {
         rail: r.side_bar_color ? lampColour(r.side_bar_color, 'soft') : accent,
         light: r.light,
         extra: r.extra_lights || [],
+        area: r.area || null,
         temperature: r.temperature || null,
         humidity: r.humidity || null,
         climate: lampIdList(r.climate),
@@ -253,8 +256,9 @@ class LampRooms extends LampShell {
   // and no `air:` reads its two sensors and has no mark.
   _readings(room) {
     if (!room.climate.length && !room.zone.length && !room.air) {
-      return { t: room.temperature ? this._temp(room.temperature) : null,
-               h: room.humidity ? this._number(room.humidity) : null, mark: null };
+      const s = lampRoomSensors(this._hass, room);
+      return { t: s.temperature ? this._temp(s.temperature) : null,
+               h: s.humidity ? this._number(s.humidity) : null, mark: null };
     }
     const m = lampClimateRoom(this._hass, room);
     const num = function (v) { return isNaN(v) ? null : v; };

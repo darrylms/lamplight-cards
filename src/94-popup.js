@@ -445,7 +445,7 @@ class LampPopup extends HTMLElement {
     // A room with valves and no room sensor: the picture follows the mean of the valves (step A3).
     // A room in a shared zone (step A4): the same, with the zone as the last reading.
     // A room with only an air conditioner (`air:`, step C): its own reading.
-    if (t === 'lamplight-climate-detail' && (lampSourceEntity(c.temperature) || lampIdList(c.climate).length || lampIdList(c.zone).length || c.air)) return { form: 'comfort' };
+    if (t === 'lamplight-climate-detail' && (lampSourceEntity(c.temperature) || c.area || lampIdList(c.climate).length || lampIdList(c.zone).length || c.air)) return { form: 'comfort' };
     // The plug sheets draw the plug itself, lit by its state (8 Nov 2026, design-docs/plug_hero_options.html,
     // option 4). Until then they drew the 24-hour trace, as the purifier still does.
     if (t === 'lamplight-plug-detail' && c.entity) return { form: 'plug', eid: c.entity };

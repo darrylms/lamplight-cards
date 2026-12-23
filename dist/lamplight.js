@@ -1272,6 +1272,8 @@ function lampRoomReading(hass, id, kind) {
 //             With none, the reading of the devices
 //   device    the reading of the devices, also when the area has a sensor
 //   an entity that sensor
+// `area:` names the room's area: its ID, or its name. Without it, the area is that of the room's devices. A room with
+// no device needs it to use the area's sensor, and a room in a shared zone gets its own sensor with it.
 // THE CARD NEVER GUESSES. A room can have more than one temperature sensor (measured 23 Dec 2026: a climate sensor
 // at 19.2° and an air purifier at 24.7° in one area). Only the sensor in the settings of the area counts.
 // A SHARED ZONE DOES NOT USE ITS AREA BY DEFAULT. Its thermostat can stand in the hallway and heat a whole floor.
@@ -1285,18 +1287,34 @@ function lampAreaOf(hass, id) {
   return e.area_id || (d && d.area_id) || null;
 }
 
+// The ID of the area that `area:` names, or null: the ID itself, else the name (capitals do not count). A renamed area
+// keeps its first ID, so the name on the screen and the ID can be different.
+function lampAreaId(hass, name) {
+  const all = (hass && hass.areas) || {}, want = String(name === undefined || name === null ? '' : name).trim();
+  if (!want) return null;
+  if (Object.prototype.hasOwnProperty.call(all, want)) return want;
+  return Object.keys(all).filter(function (id) { return String(all[id].name || '').trim().toLowerCase() === want.toLowerCase(); })[0] || null;
+}
+
+// What a room with `area:` and no device says in place of its reading, or null: it has a sensor.
+function lampAreaGap(hass, config) {
+  if (!config || !config.area || lampRoomSensor(hass, 'temperature', config.temperature, [], [], config.area)) return null;
+  return lampAreaId(hass, config.area) ? 'No area sensor' : 'No such area';
+}
+
 // The sensor that gives a room's `kind` ('temperature' or 'humidity'), or null: the devices give it.
 //   given   the value of the key
 //   ids     the room's own devices: its valves and its air conditioner
 //   zones   the shared zones of the room. Their area counts only when `given` is 'area' and there is no device
+//   area    the `area:` key. It goes before the area of a device
 // Devices in different areas, or in none, give null. A sensor that is not in hass.states gives null too. A sensor
 // that is there and does not answer is still the room's sensor: the card then shows "--", not a different number.
-function lampRoomSensor(hass, kind, given, ids, zones) {
+function lampRoomSensor(hass, kind, given, ids, zones, named) {
   if (given && LAMP_ROOM_SOURCES.indexOf(given) < 0) return given;
   if (given === 'device') return null;
-  const from = ids.length ? ids : given === 'area' ? zones || [] : [];
-  const areas = from.map(function (id) { return lampAreaOf(hass, id); }).filter(function (a, i, l) { return a && l.indexOf(a) === i; });
-  const area = areas.length === 1 && hass.areas ? hass.areas[areas[0]] : null;
+  const from = ids.length ? ids : given === 'area' || named ? zones || [] : [];
+  const areas = named ? [lampAreaId(hass, named)] : from.map(function (id) { return lampAreaOf(hass, id); }).filter(function (a, i, l) { return a && l.indexOf(a) === i; });
+  const area = areas.length === 1 && areas[0] && hass.areas ? hass.areas[areas[0]] : null;
   const id = area ? area[kind + '_entity_id'] : null;
   if (!id || !hass.states[id]) return null;
   // The area's sensor can be a part of the valve. The reading is then the valve's own, and the cards say so.
@@ -1312,20 +1330,23 @@ function lampRoomSensor(hass, kind, given, ids, zones) {
 function lampRoomSensors(hass, config) {
   const c = config || {}, zones = lampIdList(c.zone);
   const ids = lampIdList(c.climate).concat(lampIdList(c.air));
-  return { temperature: lampRoomSensor(hass, 'temperature', c.temperature, ids, zones),
-    humidity: lampRoomSensor(hass, 'humidity', c.humidity, ids, zones) };
+  return { temperature: lampRoomSensor(hass, 'temperature', c.temperature, ids, zones, c.area),
+    humidity: lampRoomSensor(hass, 'humidity', c.humidity, ids, zones, c.area) };
 }
 
 // The entity in a `temperature:` or `humidity:` key, or null for a source word or nothing.
 function lampSourceEntity(v) { return v && LAMP_ROOM_SOURCES.indexOf(v) < 0 ? v : null; }
 
-// An Error that says what to do when a key has none of the three values. A room with no device has no area.
+// An Error that says what to do when a key has none of the three values. A room with no device needs `area:`.
 function lampSourceCheck(config, keys, devices) {
+  const named = config && config.area;
+  if (named !== undefined && named !== null && typeof named !== 'string') throw new Error('`area` takes the name or the ID of one area.');
   keys.forEach(function (k) {
     const v = config && config[k];
     if (v === undefined || v === null || v === '') return;
     if (LAMP_ROOM_SOURCES.indexOf(v) < 0 && (typeof v !== 'string' || v.indexOf('.') < 1)) throw new Error('`' + k + '` takes area, device or an entity.');
-    if (LAMP_ROOM_SOURCES.indexOf(v) >= 0 && !devices) throw new Error('`' + k + ': ' + v + '` needs a `climate`, `air` or `zone` in the same room. Or name a sensor.');
+    if (v === 'area' && !devices && !named) throw new Error('`' + k + ': area` needs an `area`, or a `climate`, `air` or `zone` in the same room. Or name a sensor.');
+    if (v === 'device' && !devices) throw new Error('`' + k + ': device` needs a `climate`, `air` or `zone` in the same room.');
   });
 }
 
@@ -6959,8 +6980,10 @@ window.customCards.push({
 //                 extra_lights a list of lights that are not in that group. They
 //                              count in the lights line, the lit state and
 //                              the toggle, and they move the wash
-//                 temperature  a sensor, `area` or `device` (lampRoomSensor in 04-climate-source.js). Omitted:
-//                              the area's sensor in a room with a device, else "--"
+//                 area         the room's area in Home Assistant: its name or ID. The row uses the two sensors
+//                              that the household chose for it. Omitted: the area of the room's devices
+//                 temperature  a sensor, `area` or `device` (lampRoomSensor in 04-climate-source.js), in place of
+//                              the area's own. With no area and no device: "--"
 //                 humidity     the same, for the humidity
 //                 climate      the room's valves or its own heating device: an entity or a
 //                              list. The heating mark, and the readings that have no sensor
@@ -7050,6 +7073,7 @@ class LampRooms extends LampShell {
         rail: r.side_bar_color ? lampColour(r.side_bar_color, 'soft') : accent,
         light: r.light,
         extra: r.extra_lights || [],
+        area: r.area || null,
         temperature: r.temperature || null,
         humidity: r.humidity || null,
         climate: lampIdList(r.climate),
@@ -7155,8 +7179,9 @@ class LampRooms extends LampShell {
   // and no `air:` reads its two sensors and has no mark.
   _readings(room) {
     if (!room.climate.length && !room.zone.length && !room.air) {
-      return { t: room.temperature ? this._temp(room.temperature) : null,
-               h: room.humidity ? this._number(room.humidity) : null, mark: null };
+      const s = lampRoomSensors(this._hass, room);
+      return { t: s.temperature ? this._temp(s.temperature) : null,
+               h: s.humidity ? this._number(s.humidity) : null, mark: null };
     }
     const m = lampClimateRoom(this._hass, room);
     const num = function (v) { return isNaN(v) ? null : v; };
@@ -14689,9 +14714,11 @@ window.customCards.push({
 // heats; the sheet says "measured at the radiators").
 //
 // Configuration:
-//   temperature     The sensor read for the numerals, the comfort word, the low and high: an entity, `area` or
-//                   `device` (04-climate-source.js, lampRoomSensor). Default: area. An entity is required
-//                   unless `climate` or `zone` is given
+//   area            The room's area in Home Assistant: its name or ID. The card uses the temperature and the humidity
+//                   sensor that the household chose for it. Default: the area of the devices. A room needs one of
+//                   `area`, `climate`, `air`, `zone` or a sensor in `temperature`
+//   temperature     optional. In place of the area's sensor: an entity, or `device` (04-climate-source.js,
+//                   lampRoomSensor)
 //   climate         optional. A climate entity or a list: the room's own zone or valves. Never the
 //                   house thermostat: its target belongs to lamplight-thermostat
 //   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
@@ -14704,7 +14731,7 @@ window.customCards.push({
 //                   lead the target and the line. Without `temperature` and with no valve reading, the
 //                   numeral is the zone's reading. A list gives a room two zones or more: the line names
 //                   the one that works, or "Both zones"
-//   humidity        optional. Omitted, the range of the day takes its place
+//   humidity        optional. The same for the humidity. With no humidity sensor, the range of the day takes its place
 //   accent          "r,g,b" | hex | rgb(). The colour of the wave and of the glow under the number. Give the accent that the room's
 //                   lamplight-light rows use (Bedroom 235,110,180). Default '90,150,245'
 //   comfort_range   In the system unit. Default [18, 25] °C ([64.4, 77] °F). Below the low end
@@ -15101,7 +15128,7 @@ class LampClimate extends HTMLElement {
     // Phase 14 step C: `air:` names the room's air conditioner (04c-devices.js).
     this._air = lampAcConfig(config.air, true)[0] || null;
     this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0 || !!this._air;
-    if (!lampSourceEntity(config.temperature) && !this._heated) throw new Error('lamplight-climate needs a `temperature`, `climate`, `air` or `zone`');
+    if (!lampSourceEntity(config.temperature) && !config.area && !this._heated) throw new Error('lamplight-climate needs an `area`, `temperature`, `climate`, `air` or `zone`');
     // A room with two systems (04d-two-systems.js, R4).
     this._two = !!this._air && (this._climateIds.length > 0 || this._zoneIds.length > 0);
     this._names = Object.assign({}, this._zoneNames, lampIdNames(config.climate));
@@ -15267,7 +15294,8 @@ class LampClimate extends HTMLElement {
       return;
     }
     const ev = new Event('hass-more-info', { bubbles: true, composed: true });
-    ev.detail = { entityId: a.entity || this._temperature || this._climateIds[0] || this._zoneIds[0] || this._air.entity };
+    ev.detail = { entityId: a.entity || this._temperature || this._climateIds[0] || this._zoneIds[0] || (this._air && this._air.entity) };
+    if (!ev.detail.entityId) return;   // `area:` alone, and the area has no sensor
     this.dispatchEvent(ev);
   }
 
@@ -15282,6 +15310,7 @@ class LampClimate extends HTMLElement {
 
   async _fetchDay() {
     if (!this._hass) return;
+    if (!this._temperature && !this._heated) return;   // `area:` alone, and the area has no sensor
     try {
       const now = Date.now(), from = this._temperature;
       const day = from ? await lampClimateDay(this._hass, from, now)
@@ -15362,7 +15391,7 @@ class LampClimate extends HTMLElement {
   _noReading() {
     if (this._roomTemp() !== null) return null;
     const u = this._room && this._room.air, on = u && u.ok && !this._temperature && !(this._day && this._day.rows.length);
-    if (!on) return { word: 'No reading' };
+    if (!on) return { word: (!this._heated && lampAreaGap(this._hass, this._config)) || 'No reading' };
     if (this._two && lampTwoOn(this._room).heat) return { word: 'No temperature reading' };   // the heating line names the two
     const s = lampAcSay(u);
     const target = u.use === 'set' ? lampClimateValueText(lampCombineTargets([u]), s.mark === 'heating' ? 'heat' : s.mark === 'cooling' ? 'cool' : null) : '';
@@ -15639,11 +15668,10 @@ window.customCards.push({
 // The week then comes from the devices' history (about 90 KB a device), fetched once an hour.
 //
 // Configuration:
-//   temperature     The same as the room's lamplight-climate: an entity, `area` or `device`. An entity is required
-//                   unless `climate`, `air` or `zone` is given
+//   area            The same as the room's lamplight-climate: the room's area, for its two sensors
+//   temperature     optional. The same as on the row: an entity or `device`, in place of the area's sensor
 //   climate         optional. The room's valves (or its own zone): one entity, a list, or items { entity, name }
 //   zone            optional (step A4). The shared zone that heats the room: an entity or { entity, name }.
-//                   Required unless `temperature` or `climate` is given
 //   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
 //                   of a device rule (04c-devices.js)
 //   settings_title  the name of the settings box. Default 'Air conditioner settings'
@@ -16095,7 +16123,7 @@ class LampClimateDetail extends HTMLElement {
     this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0;
     this._two = !!this._air && !this._airOnly;
     if (this._watch) this._watch.stop();
-    if (!lampSourceEntity(config.temperature) && !this._heated) throw new Error('lamplight-climate-detail needs a `temperature`, `climate`, `air` or `zone`');
+    if (!lampSourceEntity(config.temperature) && !config.area && !this._heated) throw new Error('lamplight-climate-detail needs an `area`, `temperature`, `climate`, `air` or `zone`');
     this._config = config;
     // A named sensor is known now; the area's needs hass (_sensors).
     this._temperature = lampSourceEntity(config.temperature);
@@ -16217,7 +16245,7 @@ class LampClimateDetail extends HTMLElement {
       this._stKey = null;
       if (this._dialMode) {
         const c = this._config, dial = document.createElement('lamplight-thermostat-detail');
-        dial.setConfig({ climate: c.climate, temperature: c.temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
+        dial.setConfig({ climate: c.climate, area: c.area, temperature: c.temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
         this._heatEl.appendChild(dial);
         this._dialEl = dial;
       } else if (this._two) {
@@ -16523,7 +16551,7 @@ class LampClimateDetail extends HTMLElement {
     const avg = room && room.temperature.avg && tVal !== null ? '<em>avg</em>' : '';
     const range = lampOptTemp('climate-detail', this._config, 'comfort_range', this._hass);
     const air = room && room.air, never = air && air.ok && !this._temperature && !(this._daySeries && this._daySeries.pin);
-    const word = tVal === null ? (never ? 'No temperature reading' : 'No reading')
+    const word = tVal === null ? (never ? 'No temperature reading' : (!this._heated && lampAreaGap(this._hass, this._config)) || 'No reading')
       : lampClimateComfort(tRaw, hVal, range, this._damp, this._dry, this._words).word;
     const html = '<div class="cd-now"><div class="cd-big">' + (tVal === null ? '--' : lampDisplayNum(this._hass, tVal, 1)) + '<span>°</span>' + avg + '</div>' +
       '<div class="cd-feel"><b>' + lampEsc(word) + '</b>' + (hVal !== null ? '<span>' + Math.round(hVal) + '% humidity</span>' : '') + where + '</div></div>';
@@ -20241,7 +20269,7 @@ class LampPopup extends HTMLElement {
     // A room with valves and no room sensor: the picture follows the mean of the valves (step A3).
     // A room in a shared zone (step A4): the same, with the zone as the last reading.
     // A room with only an air conditioner (`air:`, step C): its own reading.
-    if (t === 'lamplight-climate-detail' && (lampSourceEntity(c.temperature) || lampIdList(c.climate).length || lampIdList(c.zone).length || c.air)) return { form: 'comfort' };
+    if (t === 'lamplight-climate-detail' && (lampSourceEntity(c.temperature) || c.area || lampIdList(c.climate).length || lampIdList(c.zone).length || c.air)) return { form: 'comfort' };
     // The plug sheets draw the plug itself, lit by its state (8 Nov 2026, design-docs/plug_hero_options.html,
     // option 4). Until then they drew the 24-hour trace, as the purifier still does.
     if (t === 'lamplight-plug-detail' && c.entity) return { form: 'plug', eid: c.entity };
@@ -23674,7 +23702,7 @@ class LampThermostatDetail extends HTMLElement {
     const heating = roomIds.length ? null : lampHeatingConfig(config);
     this._config = config;
     // The room dial: a room's own devices, not the house.
-    this._roomCfg = roomIds.length ? { climate: roomIds, temperature: config.temperature || null } : null;
+    this._roomCfg = roomIds.length ? { climate: roomIds, area: config.area || null, temperature: config.temperature || null } : null;
     this._zoneCfg = heating ? heating.zones : [];
     this._roomZones = config.room_zones === true;   // the rows of a room in two zones (option F)
     this._modesId = heating ? heating.modes : null;
