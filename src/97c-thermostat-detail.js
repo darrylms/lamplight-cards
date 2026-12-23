@@ -12,9 +12,9 @@
 //   hot water     only with a `hot_water` entity. Its own modes as buttons; "Tank 52°" only when
 //                 it reports a current temperature
 //   house modes   only with a `modes` entity (kinds 2 and 3), above the rows
-//   settings      the mode, the hot water and the tank are in one shaded box, always open and with no name (C2, the
-//                 household, 22 December 2026). With `air:` the box has a name and is closed at first, to leave
-//                 room for the units (H1, 19c-settings-box.js)
+//   settings      the mode, the hot water and the tank are in one shaded box with a name (H1, 19c-settings-box.js). It
+//                 is closed at first in every home: people change a temperature more often than a mode (the household,
+//                 23 December 2026, in place of C2, a box that was always open with no `air:`)
 //   notes         a clash of one outdoor unit, and a unit that works against the heating of its room for 10
 //                 minutes: one note names all the rooms (V1)
 //   air           one row for each air conditioner, of `air:` or in `rooms:`. A tap on its name opens its settings in
@@ -76,8 +76,8 @@
 // lamplight-thermostat (05-heating.js), and
 //   climate         a room's zone or valves (one entity or a list), in place of `thermostat`
 //   temperature     with `climate`: the room sensor, for the dot on the track
-//   settings_title  the name of the box, with `air:`. Default "Heating settings", or "Thermostat settings" when the
-//                   thermostat can also cool
+//   settings_title  the name of the box. Default "Heating settings", "Thermostat settings" when the thermostat can
+//                   also cool, or "Air con settings" when it is the unit of a ducted home
 //   heating_color, cooling_color, idle_color, send_delay_ms,
 //   dial_heating_colors, dial_idle_colors                     see 01-defaults.js
 
@@ -123,7 +123,7 @@ const LAMP_TSD_CSS = '<style>' +
   '.td-nb{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin:0;padding:0;border:0;background:none;font:inherit;line-height:1.3;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}' +
   '.td-nb svg{flex:none;color:var(--lamplight-ink-quiet)}' +
   '.td-nb:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:3px;border-radius:4px}' +
-  // The settings of the heating in their box (H1, C2).
+  // The settings of the heating in their box (H1).
   '.sb-b .td-lbl{padding:4px 2px 8px}.sb-b .sb-t+.td-lbl{padding-top:18px}.sb-b [data-rest]:not(:empty){padding-bottom:12px}.sb-b .td-tank{margin-top:14px;padding:0;margin-bottom:-12px}' +
   // The fan speed in the place of the target: a word, that may wrap.
   '.td-zv.td-zw{max-width:92px;font-size:var(--lamplight-t-body);font-weight:400;line-height:1.2;white-space:normal;overflow-wrap:break-word}' +
@@ -326,7 +326,6 @@ class LampThermostatDetail extends HTMLElement {
       "<div data-rest></div><div data-notes></div><div data-zones></div>";
     card.appendChild(body);
     this.shadowRoot.innerHTML = LAMP_TSD_CSS;
-    const units = this._houseCfg.air.length > 0;
     if (!this._roomCfg) this.shadowRoot.innerHTML += '<style>' + lampLookCss() + lampBoxStepCss() + lampBoxCss() + '</style>';
     this.shadowRoot.appendChild(card);
     this._dial = body.querySelector('.td-dial');
@@ -341,9 +340,8 @@ class LampThermostatDetail extends HTMLElement {
     this._box = null;
     this._duct = null;
     if (!this._roomCfg) {
-      // One panel for both systems (H1): the box is closed at first, to leave room for the units. With no units it
-      // is always open and has no name (C2).
-      const box = this._box = lampBoxMake(units ? '' : null, function () { self._sizeBoxes(); });
+      // One panel for all the settings (H1), closed at first.
+      const box = this._box = lampBoxMake('', function () { self._sizeBoxes(); });
       this._rest.before(box.el);
       box.body.appendChild(this._rest);
       this._boxKey = null;
@@ -915,14 +913,17 @@ class LampThermostatDetail extends HTMLElement {
     return out;
   }
 
-  // What the closed box says under its name: a mode off the schedule, and the hot water.
+  // What the closed box says under its name: a mode off the schedule, and the hot water. For a ducted home, what the
+  // unit does that is not as usual.
   _quiet() {
     const t = this._t, w = this._w, m = this._modes ? lampModeInfo(this._modes.current) : null, out = [];
-    if (t && t.ok && t.mode !== 'off') {
+    const unit = lampDuctHouse(this._house) ? lampAcUnit(this._hass, t.id) : null;
+    if (unit) { if (unit.quiet) out.push(unit.quiet); } else if (t && t.ok && t.mode !== 'off') {
       if (t.preset && t.preset !== 'none') out.push(lampModeInfo(t.preset).word);
       else if (t.modes.indexOf('auto') >= 0 && t.mode !== 'auto') out.push('Schedule off');
     }
     if (m && this._modes.ok && !m.schedule) out.push(m.word);
+    if (w && !w.ok) out.push('hot water not answering');
     if (w && w.ok) {
       if (w.mode === 'off') out.push('hot water off'); else if (!isNaN(w.current)) out.push('hot water ' + Math.round(w.current) + '°');
     }
@@ -946,7 +947,7 @@ class LampThermostatDetail extends HTMLElement {
   _paintBox() {
     const self = this, box = this._box, list = this._choices(), t = this._t;
     box.show(list.length > 0 || !!this._duct);
-    box.name(this._config.settings_title || (lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings'));
+    box.name(this._config.settings_title || (this._duct ? 'Air con settings' : lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings'));
     box.say(this._quiet());
     const key = JSON.stringify(list.map(function (c) { return [c.kind, c.options]; }));
     if (key !== this._boxKey) {

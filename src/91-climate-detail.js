@@ -702,9 +702,9 @@ class LampClimateDetail extends HTMLElement {
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
       // The foot line under the target is placed in pixels: draw it again at a new width.
       if (this._heatEl && this._hass) this._paintHeat();
-      if (w > 0 && this._vent) this._vent.size();
-      if (!this._ac) return;
       // No width: the pop-up closed. It keeps its cards, so the settings box is closed here.
+      if (this._vent) { if (w > 0) this._vent.size(); else this._vent.reset(); }
+      if (!this._ac) return;
       if (w > 0) this._ac.size(); else this._ac.reset();
     });
     this._ro.observe(this._ioEl);
@@ -1217,10 +1217,10 @@ class LampClimateDetail extends HTMLElement {
     return unit.use === 'none' ? Object.assign(c, { ok: false, kind: 'none' }) : c;
   }
 
-  // The vent of the room's ducted zone (option B): a box that is always open, under the stepper.
+  // The vent of the room's ducted zone (option B): a settings box, closed at first, under the stepper.
   _paintVent(zone) {
     if (!this._vent) {
-      const self = this, box = lampBoxMake(null);
+      const self = this, box = lampBoxMake(this._config.settings_title || 'Air con settings', function () { self._vent.size(); });
       this._heatEl.appendChild(box.el);
       this._vent = new LampVentControl({ box: box, send: function (c) { self._hass.callService(c.domain, c.service, c.data); }, changed: function () { if (self._room) self._paintHeat(); } });
     }

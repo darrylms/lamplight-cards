@@ -1,6 +1,6 @@
 // THE VENT OF A DUCTED ZONE
 // Option B of design-docs/aircon/vent_options.png (22 December 2026): a row "Vent: Open | Closed" in a settings box.
-// The room sheet has it in a box that is always open. In the house sheet, and in a room with two zones, a tap on the
+// The room sheet has it in a box that a tap opens. In the house sheet, and in a room with two zones, a tap on the
 // zone's name opens it. It has the functions of LampAcControls, so a sheet can keep the two in one list.
 //
 // Two rules of the household:

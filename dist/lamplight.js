@@ -4442,8 +4442,8 @@ function lampHeatLine(states, size, parts, labels, rgb, gap) {
 //   the box      N2 One Box with K15 and L2: one quiet row, 52px, that holds what is seldom changed. A tap
 //                slides the controls down from it. The box has one shading, the same open and closed: lighter to
 //                the right, with a soft light from the top right corner. The name is 14px, white 80%. What is
-//                not as usual stands under the name (E1). In a sheet with nothing below that needs the room, the
-//                box has no name and is always open (C2, the household, 22 December 2026)
+//                not as usual stands under the name (E1). Each box is closed when its sheet opens: people change a temperature
+//                more often than a mode (the household, 23 December 2026)
 //   the track    T4: one ground behind a group, and the words on it. G12 Bloom with P3 pearl silver: the
 //                selected word has a light that rises from its foot. The track clips the light. It fades in 200 ms
 //   the switch   O16: a power ring on a track. On, the ring is lit and at the right; off, it is plain and at
@@ -4539,7 +4539,6 @@ function lampBoxCss() {
     '.sb-s>div{overflow:hidden;min-height:0}' +
     '[data-open]>.sb-s{grid-template-rows:1fr;visibility:visible}' +
     '.sb-b{padding:0 14px 2px}' +
-    '.sb-fix>.sb-b{padding-top:10px}' +
     '.sb-first{padding:2px 0 10px}' +
     '.sb-r{border-top:1px solid rgba(255,255,255,.07)}' +
     '.sb-first:empty+.sb-r{border-top:0}' +
@@ -4550,7 +4549,7 @@ function lampBoxCss() {
     '.sb-l .v{margin-left:auto;color:var(--lamplight-ink-strong);text-align:right}' +
     '.sb-l .sb-cv{flex:none;margin-left:-3px;color:var(--lamplight-ink-quiet)}' +
     '.sb-o{padding:0 0 12px}' +
-    '.sb-vent{padding:4px 0}.sb-vent>.sb-t{flex:none;width:176px;max-width:66%;margin-left:auto}.sb-fix .sb-vent{margin:-8px 0 0}.sb-row .sb-vent,.sb-row .sb-n{padding-left:2px}' +
+    '.sb-vent{padding:4px 0}.sb-vent>.sb-t{flex:none;width:176px;max-width:66%;margin-left:auto}.sb-row .sb-vent,.sb-row .sb-n{padding-left:2px}' +
     '.sb-n{padding:2px 0 10px;font-size:var(--lamplight-t-caption);line-height:1.4;color:var(--lamplight-ink-mid)}' +
     '.sb-l .cd-step{margin-right:-8px}' +
     // A fan speed in a stepper is a word, so it is smaller than a temperature, and it may wrap.
@@ -4666,18 +4665,10 @@ function lampRowBoxMake(row, onToggle) {
 }
 
 // A box: { el, body, name(title), say(words), show(on), toggle(open), size() }. `body` takes the controls. Call size() when the
-// width can have changed. With no title the box has no head and is always open (C2): nothing is below it that needs
-// the room, so there is nothing to tap.
+// width can have changed.
 function lampBoxMake(title, onToggle) {
   const el = document.createElement('div');
   el.className = 'sb';
-  if (title === null) {
-    el.className += ' sb-fix';
-    el.innerHTML = '<div class="sb-b"></div>';
-    const none = function () {}, fix = { el: el, body: el.firstChild, say: none, name: none, toggle: none,
-      show: function (on) { el.style.display = on ? '' : 'none'; }, size: function () { lampBoxShade(fix, el); } };
-    return fix;
-  }
   el.innerHTML = '<button type="button" class="sb-h" aria-expanded="false">' + LAMP_BOX_GLYPH +
     '<span class="tx"><span>' + lampEsc(title) + '</span><span class="un"></span></span>' + lampBoxChevron(16) + '</button>' +
     '<div class="sb-s"><div><div class="sb-b"></div></div></div>';
@@ -4964,7 +4955,7 @@ class LampAcControls {
 /* ---- src/19e-vent.js ---- */
 // THE VENT OF A DUCTED ZONE
 // Option B of design-docs/aircon/vent_options.png (22 December 2026): a row "Vent: Open | Closed" in a settings box.
-// The room sheet has it in a box that is always open. In the house sheet, and in a room with two zones, a tap on the
+// The room sheet has it in a box that a tap opens. In the house sheet, and in a room with two zones, a tap on the
 // zone's name opens it. It has the functions of LampAcControls, so a sheet can keep the two in one list.
 //
 // Two rules of the household:
@@ -16122,9 +16113,9 @@ class LampClimateDetail extends HTMLElement {
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
       // The foot line under the target is placed in pixels: draw it again at a new width.
       if (this._heatEl && this._hass) this._paintHeat();
-      if (w > 0 && this._vent) this._vent.size();
-      if (!this._ac) return;
       // No width: the pop-up closed. It keeps its cards, so the settings box is closed here.
+      if (this._vent) { if (w > 0) this._vent.size(); else this._vent.reset(); }
+      if (!this._ac) return;
       if (w > 0) this._ac.size(); else this._ac.reset();
     });
     this._ro.observe(this._ioEl);
@@ -16637,10 +16628,10 @@ class LampClimateDetail extends HTMLElement {
     return unit.use === 'none' ? Object.assign(c, { ok: false, kind: 'none' }) : c;
   }
 
-  // The vent of the room's ducted zone (option B): a box that is always open, under the stepper.
+  // The vent of the room's ducted zone (option B): a settings box, closed at first, under the stepper.
   _paintVent(zone) {
     if (!this._vent) {
-      const self = this, box = lampBoxMake(null);
+      const self = this, box = lampBoxMake(this._config.settings_title || 'Air con settings', function () { self._vent.size(); });
       this._heatEl.appendChild(box.el);
       this._vent = new LampVentControl({ box: box, send: function (c) { self._hass.callService(c.domain, c.service, c.data); }, changed: function () { if (self._room) self._paintHeat(); } });
     }
@@ -23343,9 +23334,9 @@ window.customCards.push({
 //   hot water     only with a `hot_water` entity. Its own modes as buttons; "Tank 52°" only when
 //                 it reports a current temperature
 //   house modes   only with a `modes` entity (kinds 2 and 3), above the rows
-//   settings      the mode, the hot water and the tank are in one shaded box, always open and with no name (C2, the
-//                 household, 22 December 2026). With `air:` the box has a name and is closed at first, to leave
-//                 room for the units (H1, 19c-settings-box.js)
+//   settings      the mode, the hot water and the tank are in one shaded box with a name (H1, 19c-settings-box.js). It
+//                 is closed at first in every home: people change a temperature more often than a mode (the household,
+//                 23 December 2026, in place of C2, a box that was always open with no `air:`)
 //   notes         a clash of one outdoor unit, and a unit that works against the heating of its room for 10
 //                 minutes: one note names all the rooms (V1)
 //   air           one row for each air conditioner, of `air:` or in `rooms:`. A tap on its name opens its settings in
@@ -23407,8 +23398,8 @@ window.customCards.push({
 // lamplight-thermostat (05-heating.js), and
 //   climate         a room's zone or valves (one entity or a list), in place of `thermostat`
 //   temperature     with `climate`: the room sensor, for the dot on the track
-//   settings_title  the name of the box, with `air:`. Default "Heating settings", or "Thermostat settings" when the
-//                   thermostat can also cool
+//   settings_title  the name of the box. Default "Heating settings", "Thermostat settings" when the thermostat can
+//                   also cool, or "Air con settings" when it is the unit of a ducted home
 //   heating_color, cooling_color, idle_color, send_delay_ms,
 //   dial_heating_colors, dial_idle_colors                     see 01-defaults.js
 
@@ -23454,7 +23445,7 @@ const LAMP_TSD_CSS = '<style>' +
   '.td-nb{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin:0;padding:0;border:0;background:none;font:inherit;line-height:1.3;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}' +
   '.td-nb svg{flex:none;color:var(--lamplight-ink-quiet)}' +
   '.td-nb:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:3px;border-radius:4px}' +
-  // The settings of the heating in their box (H1, C2).
+  // The settings of the heating in their box (H1).
   '.sb-b .td-lbl{padding:4px 2px 8px}.sb-b .sb-t+.td-lbl{padding-top:18px}.sb-b [data-rest]:not(:empty){padding-bottom:12px}.sb-b .td-tank{margin-top:14px;padding:0;margin-bottom:-12px}' +
   // The fan speed in the place of the target: a word, that may wrap.
   '.td-zv.td-zw{max-width:92px;font-size:var(--lamplight-t-body);font-weight:400;line-height:1.2;white-space:normal;overflow-wrap:break-word}' +
@@ -23657,7 +23648,6 @@ class LampThermostatDetail extends HTMLElement {
       "<div data-rest></div><div data-notes></div><div data-zones></div>";
     card.appendChild(body);
     this.shadowRoot.innerHTML = LAMP_TSD_CSS;
-    const units = this._houseCfg.air.length > 0;
     if (!this._roomCfg) this.shadowRoot.innerHTML += '<style>' + lampLookCss() + lampBoxStepCss() + lampBoxCss() + '</style>';
     this.shadowRoot.appendChild(card);
     this._dial = body.querySelector('.td-dial');
@@ -23672,9 +23662,8 @@ class LampThermostatDetail extends HTMLElement {
     this._box = null;
     this._duct = null;
     if (!this._roomCfg) {
-      // One panel for both systems (H1): the box is closed at first, to leave room for the units. With no units it
-      // is always open and has no name (C2).
-      const box = this._box = lampBoxMake(units ? '' : null, function () { self._sizeBoxes(); });
+      // One panel for all the settings (H1), closed at first.
+      const box = this._box = lampBoxMake('', function () { self._sizeBoxes(); });
       this._rest.before(box.el);
       box.body.appendChild(this._rest);
       this._boxKey = null;
@@ -24246,14 +24235,17 @@ class LampThermostatDetail extends HTMLElement {
     return out;
   }
 
-  // What the closed box says under its name: a mode off the schedule, and the hot water.
+  // What the closed box says under its name: a mode off the schedule, and the hot water. For a ducted home, what the
+  // unit does that is not as usual.
   _quiet() {
     const t = this._t, w = this._w, m = this._modes ? lampModeInfo(this._modes.current) : null, out = [];
-    if (t && t.ok && t.mode !== 'off') {
+    const unit = lampDuctHouse(this._house) ? lampAcUnit(this._hass, t.id) : null;
+    if (unit) { if (unit.quiet) out.push(unit.quiet); } else if (t && t.ok && t.mode !== 'off') {
       if (t.preset && t.preset !== 'none') out.push(lampModeInfo(t.preset).word);
       else if (t.modes.indexOf('auto') >= 0 && t.mode !== 'auto') out.push('Schedule off');
     }
     if (m && this._modes.ok && !m.schedule) out.push(m.word);
+    if (w && !w.ok) out.push('hot water not answering');
     if (w && w.ok) {
       if (w.mode === 'off') out.push('hot water off'); else if (!isNaN(w.current)) out.push('hot water ' + Math.round(w.current) + '°');
     }
@@ -24277,7 +24269,7 @@ class LampThermostatDetail extends HTMLElement {
   _paintBox() {
     const self = this, box = this._box, list = this._choices(), t = this._t;
     box.show(list.length > 0 || !!this._duct);
-    box.name(this._config.settings_title || (lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings'));
+    box.name(this._config.settings_title || (this._duct ? 'Air con settings' : lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings'));
     box.say(this._quiet());
     const key = JSON.stringify(list.map(function (c) { return [c.kind, c.options]; }));
     if (key !== this._boxKey) {
