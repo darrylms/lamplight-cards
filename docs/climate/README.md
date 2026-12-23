@@ -28,7 +28,7 @@ Start by finding your home in this table.
   expects. Most homes never need it.
 
 Every option is listed on the card pages: [Climate](../cards/climate.md) for the rooms,
-[Heating](../cards/thermostat.md) for the house and [Rooms](../cards/rooms.md) for the list on your home page.
+[Heating and cooling](../cards/thermostat.md) for the house and [Rooms](../cards/rooms.md) for the list on your home page.
 
 ## Good to know
 

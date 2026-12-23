@@ -1,4 +1,4 @@
-# Heating
+# Heating and cooling
 
 `lamplight-thermostat` · `lamplight-thermostat-detail`
 
@@ -11,13 +11,15 @@ New to this? The [quick starts](../climate/quick-starts.md) have a short config 
 
 ## First, what kind of home is it?
 
-Both cards need to know how your home is heated, so every config starts with `system:`.
+Both cards need to know how your home is heated or cooled, so every config starts with `system:`.
 
 | `system:` | Your home | You give | You can add |
 |---|---|---|---|
-| `thermostat` | One thermostat runs the whole house | `thermostat` | `zones`, `hot_water` |
-| `zones` | A few zones such as Upstairs and Downstairs, and no thermostat above them | `zones` | `modes`, `hot_water` |
-| `rooms` | Every room has its own heating | `rooms` | `modes`, `hot_water` |
+| `thermostat` | One thermostat runs the whole house | `thermostat` | `zones`, `hot_water`, `air` |
+| `zones` | A few zones such as Upstairs and Downstairs, and no thermostat above them | `zones` | `modes`, `hot_water`, `air` |
+| `rooms` | Every room has its own heating or air conditioner | `rooms` | `modes`, `hot_water`, `air` |
+
+`air` is for air conditioners that work beside the heating. See [Air conditioners](#air-conditioners).
 
 Your choice also decides what the popup looks like:
 
