@@ -363,6 +363,7 @@ function lampAcConfig(v, one) {
   list.forEach(function (x) {
     if (!x || typeof x.entity !== 'string' || lampDomain(x.entity) !== 'climate') throw new Error('`air` takes a climate entity.');
     const bad = lampAcFaults(x);
+    lampSourceCheck(x, ['temperature'], true);
     if (bad.length) throw new Error('`' + bad[0] + '` in `air` is not valid for ' + x.entity + '.');
   });
   if (one && list.length > 1) throw new Error('`air` takes one entity in a room.');

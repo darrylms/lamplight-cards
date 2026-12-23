@@ -27,7 +27,9 @@ function lampAirRecord(unit, entry, near, house) {
   const t = house.thermostat, reports = function (d) { return d.ok && d.action !== null; };
   const ids = function (l) { return l.map(function (d) { return d.id; }); };
   const mix = near ? lampHeatingNear(near, t) : house.mix;
-  const at = isNaN(unit.current) && near ? lampMean(near.map(function (d) { return d.current; })) : unit.current;
+  // The room's temperature, in the order of the room's own card (lampClimateRoom): its sensor, its heating, the unit.
+  const warm = near ? lampMean(near.map(function (d) { return d.ok ? d.current : NaN; })) : NaN;
+  const at = unit.sensor ? unit.room_now : isNaN(warm) ? unit.current : warm;
   const heat = [];
   if (t && reports(t)) heat.push([t.id]);
   if (near) heat.push(ids(near.filter(reports))); else if (!heat.length) heat.push(ids(house.zones.filter(reports)));

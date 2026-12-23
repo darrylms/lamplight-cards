@@ -32,7 +32,8 @@ function lampHasKey(config, key) {
 }
 
 // The heating config of a house card, or an Error that names the key and says what to do.
-//   zones   the zones or the rooms, as { entity, name, unit }. `unit` is the ducted air conditioner of a zone
+//   zones   the zones or the rooms, as { entity, name, unit, temperature }. `temperature` is the room's sensor
+//           (lampRoomSensor). `unit` is the ducted air conditioner of a zone
 //           (04f-ducted.js)
 //   noun    what the words call them: 'zones' or 'rooms'
 //   air     the air conditioners, as { entity, name, zone } (lampAcConfig)
@@ -74,6 +75,7 @@ function lampHeatingConfig(config) {
     fail('`modes` takes one entity: a climate, a select or an input_select.');
   }
   lampDuctCheck(list);
+  list.forEach(function (z) { lampSourceCheck(z, ['temperature'], true); });
   const air = lampAcConfig(c.air), listed = list.map(function (z) { return z.entity; }).concat(c.thermostat || []);
   air.forEach(function (x) {
     if (listed.indexOf(x.entity) >= 0) fail('`' + x.entity + '` is in `air` and in the heating. Put it in one of them.');
@@ -99,6 +101,7 @@ function lampHeatingConfig(config) {
 // One entity has one of these places.
 function lampHeatingRoomCheck(config) {
   const own = lampIdList(config && config.climate);
+  lampSourceCheck(config, ['temperature', 'humidity'], own.length + lampIdList(config && config.zone).length + lampIdList(config && config.air).length > 0);
   lampDuctCheck(config && config.zone);
   const both = lampIdList(config && config.zone).filter(function (id) { return own.indexOf(id) >= 0; })[0];
   if (both) throw new Error('`' + both + '` is in both `climate` and `zone`. Put it in one of them.');
