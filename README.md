@@ -220,7 +220,7 @@ I've sorted them by where they usually end up on a dashboard.
   </tr>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="docs/cards/thermostat.md"><img src="docs/images/tiles/heating.webp" alt="The Heating and cooling popup twice: heating to 20.5 degrees with a red dial, and cooling to 22 degrees with a blue one" width="360"></a><br>
+      <a href="docs/cards/thermostat.md"><img src="docs/images/tiles/heating.webp" alt="The Heating and cooling panel, with two of its popups behind it: one heating to 20.5 degrees in red, one cooling to 22 degrees in blue" width="360"></a><br>
       <b><a href="docs/cards/thermostat.md">Heating and cooling</a></b><br>
       <sub>Your thermostat, hot water and air conditioners. <a href="docs/climate/README.md">Find your setup</a></sub>
     </td>
