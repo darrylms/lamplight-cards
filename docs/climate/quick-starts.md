@@ -314,13 +314,14 @@ The lounge has a radiator as well, so its room cards have both `climate` and `ai
 
 ### A panel of its own
 
-Leave your heating panel alone and add a second one for the air conditioners.
+You can have as many of these panels as you like. Leave your heating panel alone and add a second one below it for the
+air conditioners. Each panel opens its own popup:
 
 <p align="center">
-  <img src="../images/setup-ac-panel.png" alt="An Air conditioning panel with 2 rooms cooling, and its popup with a target for the lounge and the bedroom and the study switched off" width="720">
+  <img src="../images/setup-ac-panel.png" alt="Two panels, a Heating one that is idle and an Air conditioning one below it with 2 rooms cooling, and the air conditioning popup with a row for each room" width="720">
 </p>
 
-The air conditioners are its `rooms`:
+On the right is the popup of the second panel. The air conditioners are its `rooms`:
 
 ```yaml
 system: rooms
@@ -330,8 +331,8 @@ rooms:
   - { entity: climate.study_air_conditioner, name: Study }
 ```
 
-The panel calls itself "Air conditioning". It needs a popup of its own, so give that pair a new `hash` and
-`navigation_path`, like `#air-conditioning`.
+The panel calls itself "Air conditioning". Give it and its popup their own `navigation_path` and `hash`, like
+`#air-conditioning`, so they don't open the heating by mistake.
 
 The room cards are the same whichever panel you choose. The bedroom only has an air conditioner, so it only needs
 `air`:
