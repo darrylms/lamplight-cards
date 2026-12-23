@@ -127,16 +127,16 @@ function lampBoxCss() {
     '.sb-row>.sb-cl,.sb-row::after{opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}' +
     '.sb-row[data-open]>.sb-cl,.sb-row[data-open]::after{opacity:1}' +
     '.sb-row>.sb-s{margin:0 -10px}.sb-row .sb-b{padding:0 10px 2px}' +   // the rings reach past the text
-    // The track.
-    '.sb-t{position:relative;box-sizing:border-box;border-radius:14px;padding:3px;overflow:hidden;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}' +
+    // The track. A button is 44px tall to touch (Law 09.1) and draws 40px: its border is clear, at the top and the foot.
+    '.sb-t{position:relative;box-sizing:border-box;border-radius:14px;padding:1px 3px;overflow:hidden;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}' +
     lampModeCss('.sb-m', '255,255,255', LAMP_MODE.white) +
     lampModeFlowCss('.sb-t', '.sb-m') +
     '.sb-t,.sb-t .md-row{gap:0}' +
-    '.sb-t .sb-m{isolation:isolate;height:40px;border-radius:11px;padding:1px 8px;background:none;transition:color .2s}' +
+    '.sb-t .sb-m{isolation:isolate;height:44px;border:solid transparent;border-width:2px 0;border-radius:11px/13px;padding:1px 8px;background:none padding-box;transition:color .2s}' +
     '.sb-t .sb-m::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:11px;z-index:-1;opacity:0;transition:opacity .2s;background:' + L.fill + ';box-shadow:' + L.glow + '}' +
     '.sb-t .sb-m::after{border-radius:11px;opacity:0;transition:opacity .2s;background:' + L.edge + '}' +
     '.sb-t .sb-m[aria-pressed=true]::before,.sb-t .sb-m[aria-pressed=true]::after{opacity:1}' +
-    '.sb-t .sb-m[data-down]{background:rgba(255,255,255,.05)}' +
+    '.sb-t .sb-m[data-down]{background:rgba(255,255,255,.05) padding-box}' +
     '.sb-t .sb-m[aria-pressed=true][data-down]{background:none}.sb-t .sb-m[aria-pressed=true][data-down]::before{opacity:.7}' +
     '.sb-t .sb-m:focus-visible{outline-offset:-3px}' +
     // The power switch: 58 x 32px, with a tap area 44px high.

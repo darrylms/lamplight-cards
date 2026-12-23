@@ -937,10 +937,10 @@ class LampClimateDetail extends HTMLElement {
     return this._room ? this._room.temperature.value : NaN;
   }
 
-  // Now: the reading, the comfort word, the humidity. Reads the raw state for the comfort word, not
-  // `_number`'s null: an unavailable sensor falls through both comparisons and reads as
-  // "Comfortable", the same quirk lamplight-climate keeps. The word takes the humidity into account
-  // by lamplight-climate's rule (lampClimateComfort).
+  // Now: the reading, the comfort word, the humidity. The word takes the humidity into account by
+  // lamplight-climate's rule (lampClimateComfort). With no reading there is no comfort word. The words are
+  // those of the row (90-climate.js, _noReading): "No reading" when it stopped, "No temperature reading" for an
+  // air conditioner that never gives one.
   _paintHero() {
     const tRaw = this._roomTempRaw();
     const tVal = isNaN(tRaw) ? null : tRaw;
@@ -955,7 +955,9 @@ class LampClimateDetail extends HTMLElement {
       : src === 'zone' && room.lead ? '<span>measured at the ' + lampEsc(this._zoneName(room.lead)) + ' thermostat</span>' : '';
     const avg = room && room.temperature.avg && tVal !== null ? '<em>avg</em>' : '';
     const range = lampOptTemp('climate-detail', this._config, 'comfort_range', this._hass);
-    const word = lampClimateComfort(tRaw, hVal, range, this._damp, this._dry, this._words).word;
+    const air = room && room.air, never = air && air.ok && !this._temperature && !(this._daySeries && this._daySeries.pin);
+    const word = tVal === null ? (never ? 'No temperature reading' : 'No reading')
+      : lampClimateComfort(tRaw, hVal, range, this._damp, this._dry, this._words).word;
     const html = '<div class="cd-now"><div class="cd-big">' + (tVal === null ? '--' : lampDisplayNum(this._hass, tVal, 1)) + '<span>°</span>' + avg + '</div>' +
       '<div class="cd-feel"><b>' + lampEsc(word) + '</b>' + (hVal !== null ? '<span>' + Math.round(hVal) + '% humidity</span>' : '') + where + '</div></div>';
     if (html !== this._heroHtml) { this._heroHtml = html; this._heroEl.innerHTML = html; }
