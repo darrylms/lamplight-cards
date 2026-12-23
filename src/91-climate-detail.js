@@ -94,7 +94,8 @@
 // The week then comes from the devices' history (about 90 KB a device), fetched once an hour.
 //
 // Configuration:
-//   temperature     The same sensor as the room's lamplight-climate. Required unless `climate` or `zone` is given
+//   temperature     The same as the room's lamplight-climate: an entity, `area` or `device`. An entity is required
+//                   unless `climate`, `air` or `zone` is given
 //   climate         optional. The room's valves (or its own zone): one entity, a list, or items { entity, name }
 //   zone            optional (step A4). The shared zone that heats the room: an entity or { entity, name }.
 //                   Required unless `temperature` or `climate` is given
@@ -549,9 +550,10 @@ class LampClimateDetail extends HTMLElement {
     this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0;
     this._two = !!this._air && !this._airOnly;
     if (this._watch) this._watch.stop();
-    if (!config.temperature && !this._heated) throw new Error('lamplight-climate-detail needs a `temperature`, `climate`, `air` or `zone`');
+    if (!lampSourceEntity(config.temperature) && !this._heated) throw new Error('lamplight-climate-detail needs a `temperature`, `climate`, `air` or `zone`');
     this._config = config;
-    this._temperature = config.temperature || null;
+    // A named sensor is known now; the area's needs hass (_sensors).
+    this._temperature = lampSourceEntity(config.temperature);
     // The room's own heating (step A3).
     this._names = lampIdNames(config.climate);
     this._windows = lampIdList(config.windows);
@@ -576,7 +578,7 @@ class LampClimateDetail extends HTMLElement {
     this._w3Rows = null;
     this._room = null;
     this._devWeek = null;
-    this._humidity = config.humidity || null;
+    this._humidity = lampSourceEntity(config.humidity);
     this._graph = config.graph || null;
     this._outside = config.outside || null;
     this._line = lampColour(config.line_color || '255,255,255', 'soft');
@@ -593,6 +595,7 @@ class LampClimateDetail extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    this._sensors();
     if (this._child) this._child.hass = hass;
     if (this._dialEl && !this._two) this._dialEl.hass = hass;   // the two rows get it with their records
     if (first) this._startStats();
@@ -603,6 +606,18 @@ class LampClimateDetail extends HTMLElement {
       lampAcLoad(hass, function () { if (self._hass) { self._ioKey = null; self._update(); self._fetchDay(); } });
     }
     this._update();
+  }
+
+  // The sensors of the room (lampRoomSensors). When the household changes the area in Home Assistant, the day and
+  // the week belong to a different sensor, so they are fetched again.
+  _sensors() {
+    const s = lampRoomSensors(this._hass, this._config);
+    if (s.temperature === this._temperature && s.humidity === this._humidity) return;
+    this._temperature = s.temperature;
+    this._humidity = s.humidity;
+    this._daySeries = this._stats = this._devWeek = null;
+    this._ioKey = null;
+    if (this._statsTimer) this._fetchStats();
   }
 
   connectedCallback() {
@@ -657,7 +672,7 @@ class LampClimateDetail extends HTMLElement {
       this._stKey = null;
       if (this._dialMode) {
         const c = this._config, dial = document.createElement('lamplight-thermostat-detail');
-        dial.setConfig({ climate: c.climate, temperature: this._temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
+        dial.setConfig({ climate: c.climate, temperature: c.temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
         this._heatEl.appendChild(dial);
         this._dialEl = dial;
       } else if (this._two) {
@@ -766,7 +781,7 @@ class LampClimateDetail extends HTMLElement {
     if (!this._hass) return;
     const ids = this._temperature ? [this._temperature] : [];
     if (this._humidity) ids.push(this._humidity);
-    const now = Date.now();
+    const now = Date.now(), from = ids.join();
     try {
       const st = ids.length ? await this._hass.connection.sendMessagePromise({
         type: 'recorder/statistics_during_period', period: 'hour', types: ['mean', 'min', 'max'],
@@ -777,6 +792,7 @@ class LampClimateDetail extends HTMLElement {
       // devices' history.
       const tRows = this._temperature ? lampClimateDetailRows(st[this._temperature], now, 192, this._unitConv(this._temperature))
         : await this._deviceHours(now);
+      if (from !== [this._temperature, this._humidity].filter(Boolean).join()) return;   // a sensor changed while this ran
       this._setStats(tRows, this._humidity ? lampClimateDetailRows(st[this._humidity], now) : [], now);
       this._paintBandsAndStrip();
     } catch (e) {
@@ -820,7 +836,7 @@ class LampClimateDetail extends HTMLElement {
     const ids = this._temperature ? [this._temperature] : [];
     if (this._outside) ids.push(this._outside);
     const self = this;
-    const now = Date.now(), t0 = now - 24 * LAMP_CLIMATE_DETAIL_HOUR;
+    const from = this._temperature, now = Date.now(), t0 = now - 24 * LAMP_CLIMATE_DETAIL_HOUR;
     try {
       const r = ids.length ? await this._hass.connection.sendMessagePromise({
         type: 'history/history_during_period', start_time: new Date(t0).toISOString(),
@@ -848,6 +864,7 @@ class LampClimateDetail extends HTMLElement {
         const mean = lampClimateMeanSeries(dr);
         dev = { rows: dr, spells: lampClimateHeatSpells(dr, now), mean: mean.length ? mean : null };
       }
+      if (from !== this._temperature) return;   // the sensor changed while this ran
       this._daySeries = { now: now, pin: this._temperature ? rows(this._temperature) : dev && dev.mean, pout: rows(this._outside), dev: dev };
     } catch (e) {
       // Keep the last good series; the next tick tries again.
@@ -900,7 +917,7 @@ class LampClimateDetail extends HTMLElement {
   _update() {
     if (!this._hass || !this._body) return;
     const room = this._heated
-      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._airOnly ? [] : this._climateIds, zone: this._zoneIds, units: this._units, air: this._air }) : null;
+      ? lampClimateRoom(this._hass, { temperature: this._temperature || 'device', humidity: this._humidity || 'device', climate: this._airOnly ? [] : this._climateIds, zone: this._zoneIds, units: this._units, air: this._air }) : null;
     // The room's one device, when it is an air conditioner.
     const unit = this._unit = room && room.air && !room.two ? room.air : null;
     // A target of one kind does not wait for a mode that uses another kind.

@@ -57,8 +57,9 @@
 //                 extra_lights a list of lights that are not in that group. They
 //                              count in the lights line, the lit state and
 //                              the toggle, and they move the wash
-//                 temperature  a sensor. Omitted shows "--"
-//                 humidity     a sensor. Omitted shows "--"
+//                 temperature  a sensor, `area` or `device` (lampRoomSensor in 04-climate-source.js). Omitted:
+//                              the area's sensor in a room with a device, else "--"
+//                 humidity     the same, for the humidity
 //                 climate      the room's valves or its own heating device: an entity or a
 //                              list. The heating mark, and the readings that have no sensor
 //                 zone         the shared zone that heats the room: an entity or a list. A

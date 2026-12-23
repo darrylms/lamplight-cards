@@ -105,7 +105,8 @@
 // heats; the sheet says "measured at the radiators").
 //
 // Configuration:
-//   temperature     The sensor read for the numerals, the comfort word, the low and high. Required
+//   temperature     The sensor read for the numerals, the comfort word, the low and high: an entity, `area` or
+//                   `device` (04-climate-source.js, lampRoomSensor). Default: area. An entity is required
 //                   unless `climate` or `zone` is given
 //   climate         optional. A climate entity or a list: the room's own zone or valves. Never the
 //                   house thermostat: its target belongs to lamplight-thermostat
@@ -516,7 +517,7 @@ class LampClimate extends HTMLElement {
     // Phase 14 step C: `air:` names the room's air conditioner (04c-devices.js).
     this._air = lampAcConfig(config.air, true)[0] || null;
     this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0 || !!this._air;
-    if (!config.temperature && !this._heated) throw new Error('lamplight-climate needs a `temperature`, `climate`, `air` or `zone`');
+    if (!lampSourceEntity(config.temperature) && !this._heated) throw new Error('lamplight-climate needs a `temperature`, `climate`, `air` or `zone`');
     // A room with two systems (04d-two-systems.js, R4).
     this._two = !!this._air && (this._climateIds.length > 0 || this._zoneIds.length > 0);
     this._names = Object.assign({}, this._zoneNames, lampIdNames(config.climate));
@@ -524,10 +525,11 @@ class LampClimate extends HTMLElement {
     const self = this;
     this._watch = this._two ? new LampTwoWatch(function () { self._key = null; self._update(); }) : null;
     this._config = config;
-    this._temperature = config.temperature || null;
+    // The two sensors. A named one is known now; the area's needs hass (_sensors).
+    this._temperature = lampSourceEntity(config.temperature);
     this._heatRgb = lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep');
     this._coolRgb = lampColour(lampOpt('thermostat', config, 'cooling_color'), 'deep');
-    this._humidity = config.humidity || null;
+    this._humidity = lampSourceEntity(config.humidity);
     this._accent = lampClimateTriple(lampColour(config.accent || LAMP_PALETTE.cornflower.soft, 'soft'));
     this._colors = Object.assign({}, LAMP_CLIMATE_COLORS, config.comfort_colors || {});
     this._words = Object.assign({}, LAMP_CLIMATE_WORDS, config.comfort_words || {});
@@ -547,6 +549,7 @@ class LampClimate extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    this._sensors();
     if (first) this._startDay();
     // The household's device file, when this room has an air conditioner.
     if (!this._acFile && (this._air || Object.keys(this._units).length || this._climateIds.some(function (id) { return lampIsAc(hass, id); }))) {
@@ -555,6 +558,19 @@ class LampClimate extends HTMLElement {
       lampAcLoad(hass, function () { self._key = null; self._update(); });
     }
     this._update();
+  }
+
+  // The sensors of the room (lampRoomSensors). They change when the household changes the area in Home Assistant:
+  // the 24 hours then belong to a different sensor, so they are fetched again.
+  _sensors() {
+    const s = lampRoomSensors(this._hass, this._config), moved = s.temperature !== this._temperature;
+    if (!moved && s.humidity === this._humidity) return;
+    this._temperature = s.temperature;
+    this._humidity = s.humidity;
+    this._key = null;
+    if (!moved) return;
+    this._day = null;
+    if (this._dayTimer) this._fetchDay();
   }
 
   // Re-arm in connectedCallback: Home Assistant detaches and re-attaches cards during a render.
@@ -683,9 +699,11 @@ class LampClimate extends HTMLElement {
   async _fetchDay() {
     if (!this._hass) return;
     try {
-      const now = Date.now();
-      this._day = this._temperature ? await lampClimateDay(this._hass, this._temperature, now)
+      const now = Date.now(), from = this._temperature;
+      const day = from ? await lampClimateDay(this._hass, from, now)
         : lampClimateDayOf(lampClimateMeanSeries(await lampClimateFetchRows(this._hass, this._climateIds.length ? this._climateIds : this._zoneIds.length ? this._zoneIds : [this._air.entity], now - 24 * LAMP_CLIMATE_HOUR, now)), now);
+      if (from !== this._temperature) return;   // the sensor changed while this ran
+      this._day = day;
     } catch (e) {
       // Keep the last good figures; the next tick tries again.
     }
@@ -736,7 +754,7 @@ class LampClimate extends HTMLElement {
     if (key === this._key) return;
     this._key = key;
     this._room = this._heated
-      ? lampClimateRoom(this._hass, { temperature: this._temperature, humidity: this._humidity, climate: this._climateIds, zone: this._zoneIds, units: this._units, air: this._air }) : null;
+      ? lampClimateRoom(this._hass, { temperature: this._temperature || 'device', humidity: this._humidity || 'device', climate: this._climateIds, zone: this._zoneIds, units: this._units, air: this._air }) : null;
     this._paintTemperature();
     this._paintComfort();
     this._paintHeat();
