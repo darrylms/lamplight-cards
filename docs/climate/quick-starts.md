@@ -2,11 +2,12 @@
 
 [← Heating and air conditioning](README.md) · [← Back to the README](../../README.md)
 
-One short config for each kind of home. Copy the one that looks like yours and change the entity names.
-You can find those under **Settings > Devices & services > Entities**. Type `climate.` in the search box.
+A home needs four cards. Two are for the house: a panel for your home page and the popup it opens. The other two
+are for a room: its climate row and the popup behind that. You repeat those two for every room.
 
-Two cards go together every time: a panel for your page and a popup that opens when you tap it. The
-popup's `hash` and the panel's `navigation_path` have to match. Give the popup the same devices as the panel.
+[A house thermostat](#a-house-thermostat) has the full config for all four. Set that up first. For any other kind of
+home you then change a few lines, first for the house and then for the room. Each section shows you which ones and
+what the cards look like afterwards.
 
 - [A house thermostat](#a-house-thermostat)
 - [A heat pump](#a-heat-pump)
@@ -17,13 +18,22 @@ popup's `hash` and the panel's `navigation_path` have to match. Give the popup t
 - [The whole house](#the-whole-house)
 - [Ducted air conditioning](#ducted-air-conditioning)
 
+You can find your entity names under **Settings > Devices & services > Entities**. Type `climate.` in the search
+box.
+
 ## A house thermostat
 
-One thermostat sets the temperature for the whole house. The popup gives you a dial.
+One thermostat sets the temperature for the whole house.
+
+### The house
+
+The popup gives you a dial.
 
 <p align="center">
   <img src="../images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial, the mode buttons and the hot water" width="720">
 </p>
+
+The panel:
 
 ```yaml
 type: custom:lamplight-thermostat
@@ -35,6 +45,8 @@ tap_action:
   action: navigate
   navigation_path: '#heating'
 ```
+
+The popup:
 
 ```yaml
 type: custom:lamplight-popup
@@ -53,35 +65,97 @@ cards:
 
 No hot water in Home Assistant? Leave out both `hot_water` lines.
 
+### A room
+
+With one thermostat for everything, a room has no heating of its own to show. You see how it feels in there and
+how the last 24 hours went.
+
+<p align="center">
+  <img src="../images/setup-thermostat-room.png" alt="The lounge's climate row with the temperature, a comfort word, the humidity and the last 24 hours, and its popup with a chart of the day" width="720">
+</p>
+
+The row, in its panel:
+
+```yaml
+type: custom:lamplight-panel
+accent: marigold
+light_style: accent
+heading:
+  icon: mdi:thermometer
+  label: Lounge
+cards:
+  - type: custom:lamplight-climate
+    temperature: sensor.lounge_temperature
+    humidity: sensor.lounge_humidity
+    accent: marigold
+    tap_action:
+      action: navigate
+      navigation_path: '#lounge-climate'
+```
+
+The popup:
+
+```yaml
+type: custom:lamplight-popup
+hash: '#lounge-climate'
+heading: Lounge
+title: Climate
+icon: 'lamp:thermometer'
+accent: marigold
+header_art: live
+cards:
+  - type: custom:lamplight-climate-detail
+    temperature: sensor.lounge_temperature
+    humidity: sensor.lounge_humidity
+    line_color: marigold
+```
+
+A popup only opens if its `hash` matches the `navigation_path` on the card you tap. That goes for both pairs.
+
+From here on, the lines you see go in two places: on the `lamplight-thermostat` and its `lamplight-thermostat-detail`
+for the house, and on the `lamplight-climate` and its `lamplight-climate-detail` for a room.
+
 ## A heat pump
 
-This works for anything that heats in winter and cools in summer. The config is the one above, with your heat pump
-as the `thermostat`:
+This works for anything that heats in winter and cools in summer.
+
+### The house
+
+<p align="center">
+  <img src="../images/setup-heat-pump.png" alt="A heat pump popup twice: in Cool, with a blue dial set to 22 degrees, and in Auto, with two numbers: heat to 20 and cool to 25" width="720">
+</p>
 
 ```yaml
 system: thermostat
 thermostat: climate.heat_pump
 ```
 
-<p align="center">
-  <img src="../images/setup-heat-pump.png" alt="A heat pump popup twice: in Cool, with a blue dial set to 22 degrees, and in Auto, with two numbers: heat to 20 and cool to 25" width="720">
-</p>
-
 The dial is red while it heats and blue while it cools. If your heat pump takes two targets in Auto, you get both on
 the same dial: heat to 20° and cool to 25°. Tap the one you want to change, then use − and +.
 
 Give the popup a `title` that covers both, like "Heating and cooling". The panel works that out by itself.
 
+### A room
+
+Nothing changes here. The heat pump looks after the whole house, so the room keeps the config it has. This is the
+lounge on the same warm day:
+
+<p align="center">
+  <img src="../images/setup-heat-pump-room.png" alt="The lounge's climate row and popup on a warm day: 25.2 degrees and Warm, with no heating or cooling line" width="720">
+</p>
+
 ## Heating zones
 
 Upstairs and Downstairs each have a target and there's no thermostat above them.
 
-<p align="center">
-  <img src="../images/setup-zones.png" alt="Upstairs heating on the house panel, the bedroom below it with 20° Upstairs on its row, and the popup with a row for each zone" width="720">
-</p>
+### The house
 
-Start from [the house thermostat](#a-house-thermostat) and swap `system` and `thermostat` for these lines, on the panel
-and in the popup:
+There's a chip for each zone on the panel and a row for each in the popup. The dial is gone, because no single target
+covers the house.
+
+<p align="center">
+  <img src="../images/setup-zones.png" alt="A Heating panel that says Upstairs heating, with a chip for each zone, and its popup with a row for Upstairs and one for Downstairs" width="720">
+</p>
 
 ```yaml
 system: zones
@@ -90,25 +164,32 @@ zones:
   - { entity: climate.downstairs, name: Downstairs }
 ```
 
-In a room's own climate panel, `zone` says which zone warms it. That's how the bedroom in the picture knows about
-Upstairs:
+These replace `system: thermostat` and `thermostat`.
+
+### A room
+
+Tell the room which zone warms it. Its row then says "20° Upstairs" while that zone heats, and you can change the
+target from the popup.
+
+<p align="center">
+  <img src="../images/setup-zones-room.png" alt="The bedroom's climate row with a flame and 20° Upstairs, and its popup with a Heating section for the Upstairs zone" width="720">
+</p>
 
 ```yaml
-type: custom:lamplight-climate
-temperature: sensor.bedroom_temperature
-humidity: sensor.bedroom_humidity
 zone: { entity: climate.upstairs, name: Upstairs }
 ```
+
+Every room in the zone shares that target. If you change it in the bedroom, it changes for all of upstairs.
 
 ## Heating room by room
 
 Every room has its own thermostat or radiator valves.
 
-<p align="center">
-  <img src="../images/setup-rooms.png" alt="The dining room heating on the house panel and on its own row, and the popup with the house modes and a row for each room" width="720">
-</p>
+### The house
 
-The house panel and its popup list the rooms:
+<p align="center">
+  <img src="../images/setup-rooms.png" alt="A Heating panel that says Dining room heating, with a chip for each room, and its popup with the house modes and a row for each room" width="720">
+</p>
 
 ```yaml
 system: rooms
@@ -122,58 +203,45 @@ modes: input_select.house_mode
 `modes` is optional. If one entity switches the whole house between Schedule, Away and so on, name it here and its
 buttons go at the top of the popup.
 
-A room names its own valves with `climate`:
+### A room
+
+The heating belongs to this room alone, so it goes in `climate` and not in `zone`. The row says "20° Heating".
+
+<p align="center">
+  <img src="../images/setup-rooms-room.png" alt="The dining room's climate row with a flame and 20° Heating, and its popup with the room's own target" width="720">
+</p>
 
 ```yaml
-type: custom:lamplight-climate
-temperature: sensor.dining_room_temperature
-humidity: sensor.dining_room_humidity
-climate:
-  - climate.dining_room_radiator_window
-  - climate.dining_room_radiator_door
+climate: climate.dining_room
 ```
+
+Are there two radiators in the room? List both valves:
+
+```yaml
+climate:
+  - { entity: climate.bedroom_radiator_window, name: By the window }
+  - { entity: climate.bedroom_radiator_door, name: By the door }
+```
+
+The − and + then set them together. The popup lists what each valve is doing and tells you when a battery is low.
+
+<p align="center">
+  <img src="../images/setup-valves-room.png" alt="A bedroom with two radiator valves: 20° Heating on the row, and a popup with one target and a list of the two valves" width="720">
+</p>
 
 ## One air conditioner
 
-Name the air conditioner with `air`, on the room's row and in its popup.
+There's an air conditioner in one room and that's all you want to show. You only need the two room cards.
 
-```yaml
-type: custom:lamplight-panel
-accent: rose
-light_style: accent
-heading:
-  icon: mdi:thermometer
-  label: Climate
-cards:
-  - type: custom:lamplight-climate
-    temperature: sensor.bedroom_temperature
-    humidity: sensor.bedroom_humidity
-    air: climate.bedroom_air_conditioner
-    accent: rose
-    tap_action:
-      action: navigate
-      navigation_path: '#bedroom-climate'
-```
-
-```yaml
-type: custom:lamplight-popup
-hash: '#bedroom-climate'
-heading: Bedroom
-title: Climate
-icon: 'lamp:thermometer'
-accent: rose
-header_art: live
-cards:
-  - type: custom:lamplight-climate-detail
-    temperature: sensor.bedroom_temperature
-    humidity: sensor.bedroom_humidity
-    air: climate.bedroom_air_conditioner
-    line_color: rose
-```
+### A room
 
 <p align="center">
-  <img src="../images/ac-popup.png" alt="A bedroom's climate popup with an air conditioner: a power switch, Heating with a target of 20 degrees, and the open Air con settings box with the mode, fan speed, swing and preset" width="375">
+  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and the open Air con settings box with the mode, fan speed, swing and preset" width="720">
 </p>
+
+```yaml
+air: climate.bedroom_air_conditioner
+```
 
 The power switch, the state and the target are always there. Everything else sits in the "Air con
 settings" box. Tap the box to open it.
@@ -183,25 +251,35 @@ reading.
 
 ## A room with both
 
-A radiator and an air conditioner share the room. The radiator goes in `climate` and the air conditioner
-goes in `air`. If the room is warmed by a zone, use `zone` in place of `climate`.
+A radiator and an air conditioner share the room.
+
+### A room
+
+The radiator goes in `climate` and the air conditioner goes in `air`. The popup gets a row for each.
+
+<p align="center">
+  <img src="../images/setup-both-room.png" alt="The lounge with its radiator heating to 20 degrees and its air conditioner off, and a popup with a row for each of them" width="720">
+</p>
 
 ```yaml
-type: custom:lamplight-climate
-temperature: sensor.lounge_temperature
-humidity: sensor.lounge_humidity
 climate: climate.lounge_radiator
 air: climate.lounge_air_conditioner
 ```
 
-Put the same two keys in the room's `lamplight-climate-detail`.
+If the room is warmed by a zone, use `zone` in place of `climate`.
+
+What if both are on? Then you get a warning. In the next picture the radiator heats to 20° while the air conditioner
+cools to 18°. Once that has gone on for 10 minutes there's a yellow triangle on the row, and a note in the popup that
+tells you what to change.
 
 <p align="center">
-  <img src="../images/two-systems.png" alt="A lounge with a radiator heating to 20 degrees and an air conditioner cooling to 18, with a yellow triangle on the row and a Working against each other note in the popup" width="720">
+  <img src="../images/two-systems.png" alt="The lounge with its radiator heating to 20 degrees and its air conditioner cooling to 18, with a yellow triangle on the row and a Working against each other note in the popup" width="720">
 </p>
 
-Here the two are fighting: the radiator heats to 20° while the air conditioner cools to 18°. Once that has
-gone on for 10 minutes you get a yellow triangle and a note that tells you what to change.
+### The house
+
+Show the heating the way your home has it, using one of the sections above. To see the air conditioners there too,
+carry on to the next one.
 
 ## The whole house
 
@@ -209,27 +287,29 @@ You have heating and a few air conditioners. Do you think of them as one thing o
 
 ### One panel for everything
 
-Add `air` to your heating panel and to its popup:
+Add `air` to the house cards you already have:
+
+<p align="center">
+  <img src="../images/one-panel.png" alt="A warm day on a Heating and cooling panel: the heating is idle and the lounge is cooling to 21 degrees. Its popup has a dial for the heating and a row for each air conditioner" width="720">
+</p>
 
 ```yaml
-type: custom:lamplight-thermostat
 system: thermostat
 thermostat: climate.house
 air:
   - { entity: climate.lounge_air_conditioner, name: Lounge, zone: climate.lounge_radiator }
   - { entity: climate.bedroom_air_conditioner, name: Bedroom }
   - { entity: climate.study_air_conditioner, name: Study }
-light_from: top-edge
-tap_action:
-  action: navigate
-  navigation_path: '#heating'
 ```
 
 `zone` is optional. It names what heats that room, so the card can tell you when the two work against each
 other there. Without it, the air conditioner is compared with the whole house.
 
+The lounge has a radiator as well, so its room cards have both `climate` and `air`, as in
+[A room with both](#a-room-with-both). Here it is at the same moment:
+
 <p align="center">
-  <img src="../images/one-panel.png" alt="A warm day on a Heating and cooling panel: the heating is idle and the lounge is cooling to 21 degrees. Its popup has a dial for the heating and a row for each air conditioner" width="720">
+  <img src="../images/one-panel-room.png" alt="The lounge at 23.8 degrees with a snowflake and 21° Cooling on its row, and a popup where the radiator is idle and the air conditioner is cooling" width="720">
 </p>
 
 ### A panel of its own
@@ -243,25 +323,27 @@ Leave your heating panel alone and add a second one for the air conditioners.
 The air conditioners are its `rooms`:
 
 ```yaml
-type: custom:lamplight-thermostat
 system: rooms
 rooms:
   - { entity: climate.lounge_air_conditioner, name: Lounge }
   - { entity: climate.bedroom_air_conditioner, name: Bedroom }
   - { entity: climate.study_air_conditioner, name: Study }
-light_from: top-edge
-tap_action:
-  action: navigate
-  navigation_path: '#air-conditioning'
 ```
 
-It calls itself "Air conditioning". It needs its own popup too, with `hash: '#air-conditioning'` and the
-same `system` and `rooms`.
+The panel calls itself "Air conditioning". It needs a popup of its own, so give that pair a new `hash` and
+`navigation_path`, like `#air-conditioning`.
+
+The room cards are the same whichever panel you choose. The bedroom only has an air conditioner, so it only needs
+`air`:
+
+<p align="center">
+  <img src="../images/setup-ac-panel-room.png" alt="The bedroom at 24.3 degrees with a snowflake and 22° Cooling on its row, and its popup with the power switch, the target and the closed settings box" width="720">
+</p>
 
 ### Do they share one outdoor unit?
 
 Most multi-split systems can heat or cool, but not both at the same time. List the units that share an
-outdoor unit and the card will say so when they disagree:
+outdoor unit on the house cards and they will say so when two rooms disagree:
 
 ```yaml
 outdoor:
@@ -276,38 +358,39 @@ outdoor:
 
 Got two outdoor units? Use a list for each: `outdoor: [[climate.a, climate.b], [climate.c, climate.d]]`.
 
+There's nothing to add to the rooms for this.
+
 ## Ducted air conditioning
 
 One big unit blows air through ducts and each room has a vent. In Home Assistant that's one `climate` entity
 for the unit and one for each zone. `unit` ties them together.
 
-The house:
+### The house
+
+<p align="center">
+  <img src="../images/setup-ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and its popup with a dial for the unit and a row for each zone" width="720">
+</p>
 
 ```yaml
-type: custom:lamplight-thermostat
 system: thermostat
 thermostat: climate.ducted_unit
 zones:
   - { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
   - { entity: climate.bedroom_zone, name: Bedroom, unit: climate.ducted_unit }
-light_from: top-edge
-tap_action:
-  action: navigate
-  navigation_path: '#air-conditioning'
 ```
 
-A room, on its row and in its popup:
+### A room
 
-```yaml
-type: custom:lamplight-climate
-temperature: sensor.living_room_temperature
-humidity: sensor.living_room_humidity
-zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
-```
+The room gets its target and a switch for its vent. The mode and the fan belong to the unit, so those stay on the
+house popup.
 
 <p align="center">
-  <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with its target and a Vent switch" width="720">
+  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and a Vent switch" width="720">
 </p>
+
+```yaml
+zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
+```
 
 Don't skip `unit`. A ducted zone can't say whether it's heating or cooling, so without it the card can't
 tell you either.
