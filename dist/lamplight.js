@@ -20623,7 +20623,9 @@ class LampPopup extends HTMLElement {
                  font-family: var(--primary-font-family, Roboto, Noto, sans-serif);
                  color: #fff; }
         .sheet.drag { transition: none; }
-        .scroller { flex: 1; overflow-y: auto; overscroll-behavior: contain;
+        /* overflow-x: a light that reaches past the edge must not add a sideways scroll bar. On a computer the
+           bar takes height, and the sheet then changed its width on every frame (the dial shook, 23 Dec 2026). */
+        .scroller { flex: 1; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
                     -webkit-overflow-scrolling: touch; }
         .grab { position: absolute; top: 8px; left: 50%; width: 36px; height: 5px;
                 margin-left: -18px; border-radius: 3px; background: rgba(255,255,255,0.22);
