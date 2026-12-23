@@ -77,7 +77,7 @@
 //   climate         a room's zone or valves (one entity or a list), in place of `thermostat`
 //   temperature     with `climate`: the room sensor, for the dot on the track
 //   settings_title  the name of the box. Default "Heating settings", "Thermostat settings" when the thermostat can
-//                   also cool, or "Air con settings" when it is the unit of a ducted home
+//                   also cool, or "Air conditioner settings" when it is the unit of a ducted home
 //   heating_color, cooling_color, idle_color, send_delay_ms,
 //   dial_heating_colors, dial_idle_colors                     see 01-defaults.js
 
@@ -947,7 +947,7 @@ class LampThermostatDetail extends HTMLElement {
   _paintBox() {
     const self = this, box = this._box, list = this._choices(), t = this._t;
     box.show(list.length > 0 || !!this._duct);
-    box.name(this._config.settings_title || (this._duct ? 'Air con settings' : lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings'));
+    box.name(this._config.settings_title || (this._duct ? 'Air conditioner settings' : lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings'));
     box.say(this._quiet());
     const key = JSON.stringify(list.map(function (c) { return [c.kind, c.options]; }));
     if (key !== this._boxKey) {

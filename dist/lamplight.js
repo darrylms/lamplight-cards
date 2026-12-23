@@ -2553,7 +2553,7 @@ function lampTwoNote(room, kind) {
   const does = first + be + (heats ? n ? 'heating' : 'on' : 'cooling');
   const air = kind === 'set' ? 'set to ' + (heats ? 'cool' : 'heat') : heats ? 'cooling' : 'heating';
   return { head: kind === 'set' ? 'Set against each other' : 'Working against each other',
-    text: does + ' while the air con is ' + air + '. Set ' + (heats ? it + ' lower than the air con' : 'the air con lower than ' + it) + ', or turn one off.' };
+    text: does + ' while the air conditioner is ' + air + '. Set ' + (heats ? it + ' lower than the air conditioner' : 'the air conditioner lower than ' + it) + ', or turn one off.' };
 }
 
 // Watches one room for a conflict of 10 minutes. `changed` runs when the answer can be new.
@@ -2732,7 +2732,7 @@ function lampAirNotes(records, clash, kinds, nameOf) {
     const does = who === 'the heating' ? (heating ? ' is on' : ' is cooling') + (list.length === 1 ? ' there' : '') : ' is ' + mix;
     out.push({ head: set ? 'Set against each other' : 'Working against each other', rgb: LAMP_MEANINGS.conflict.mark,
       text: list.length === 1 && who === 'the heating'
-        ? lampAirFirst(rooms) + be + (set ? 'set to ' + other : other + 'ing') + ' while its heating' + (heating ? ' is on' : ' cools') + '. Set the air con ' + (heating ? 'higher' : 'lower') + ' than the heating, or turn one off.'
+        ? lampAirFirst(rooms) + be + (set ? 'set to ' + other : other + 'ing') + ' while its heating' + (heating ? ' is on' : ' cools') + '. Set the air conditioner ' + (heating ? 'higher' : 'lower') + ' than the heating, or turn one off.'
         : lampAirFirst(who) + does + ' while ' + rooms + be + (set ? 'set to ' + other : other + 'ing') + '. Set ' + (list.length > 1 ? 'them' : rooms) + (heating ? ' higher' : ' lower') + ' than ' + who + ', or turn one off.' });
   });
   return out;
@@ -15511,7 +15511,7 @@ window.customCards.push({
 //                   Required unless `temperature` or `climate` is given
 //   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
 //                   of a device rule (04c-devices.js)
-//   settings_title  the name of the settings box. Default 'Air con settings'
+//   settings_title  the name of the settings box. Default 'Air conditioner settings'
 //   cooling_color   "r,g,b". The zone line and the state while a device cools. The thermostat's default
 //   windows         optional. The room's window contacts (on = open), for the window note
 //   open_window_minutes   the window note's wait. Default 2
@@ -16631,7 +16631,7 @@ class LampClimateDetail extends HTMLElement {
   // The vent of the room's ducted zone (option B): a settings box, closed at first, under the stepper.
   _paintVent(zone) {
     if (!this._vent) {
-      const self = this, box = lampBoxMake(this._config.settings_title || 'Air con settings', function () { self._vent.size(); });
+      const self = this, box = lampBoxMake(this._config.settings_title || 'Air conditioner settings', function () { self._vent.size(); });
       this._heatEl.appendChild(box.el);
       this._vent = new LampVentControl({ box: box, send: function (c) { self._hass.callService(c.domain, c.service, c.data); }, changed: function () { if (self._room) self._paintHeat(); } });
     }
@@ -16647,13 +16647,15 @@ class LampClimateDetail extends HTMLElement {
 
   _makeAc(shared) {
     const self = this;
-    this._ac = new LampAcControls({ title: this._config.settings_title || 'Air con settings', delay: this._delay, shared: shared,
+    this._ac = new LampAcControls({ title: this._config.settings_title || 'Air conditioner settings', delay: this._delay, shared: shared,
       send: function (c) { self._hass.callService(c.domain, c.service, c.data); }, changed: function () { if (self._room) self._paintHeat(); } });
   }
 
   // A room with two systems: its two rows, the warning and the settings of the unit.
   _paintTwo(room) {
     const hass = this._hass, unit = room.air, names = lampTwoNames(hass, room, this._air, Object.assign({}, this._zoneNames, this._names));
+    // The popup has room for the full words. The row and the panels say "Air con" (the household, 23 December 2026).
+    names.air = this._air.name || 'Air conditioner';
     const zone = room.lead, rows = [lampTwoHeatRow(hass, room, names.heat, this._w3 && zone ? this._zoneName(zone) + ' isn’t heating' : null)];
     if (unit) {
       if (!this._ac) { this._makeAc(true); this._heatEl.appendChild(this._ac.box.el); }
@@ -23399,7 +23401,7 @@ window.customCards.push({
 //   climate         a room's zone or valves (one entity or a list), in place of `thermostat`
 //   temperature     with `climate`: the room sensor, for the dot on the track
 //   settings_title  the name of the box. Default "Heating settings", "Thermostat settings" when the thermostat can
-//                   also cool, or "Air con settings" when it is the unit of a ducted home
+//                   also cool, or "Air conditioner settings" when it is the unit of a ducted home
 //   heating_color, cooling_color, idle_color, send_delay_ms,
 //   dial_heating_colors, dial_idle_colors                     see 01-defaults.js
 
@@ -24269,7 +24271,7 @@ class LampThermostatDetail extends HTMLElement {
   _paintBox() {
     const self = this, box = this._box, list = this._choices(), t = this._t;
     box.show(list.length > 0 || !!this._duct);
-    box.name(this._config.settings_title || (this._duct ? 'Air con settings' : lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings'));
+    box.name(this._config.settings_title || (this._duct ? 'Air conditioner settings' : lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings'));
     box.say(this._quiet());
     const key = JSON.stringify(list.map(function (c) { return [c.kind, c.options]; }));
     if (key !== this._boxKey) {

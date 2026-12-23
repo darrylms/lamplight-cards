@@ -93,7 +93,7 @@ function lampAirNotes(records, clash, kinds, nameOf) {
     const does = who === 'the heating' ? (heating ? ' is on' : ' is cooling') + (list.length === 1 ? ' there' : '') : ' is ' + mix;
     out.push({ head: set ? 'Set against each other' : 'Working against each other', rgb: LAMP_MEANINGS.conflict.mark,
       text: list.length === 1 && who === 'the heating'
-        ? lampAirFirst(rooms) + be + (set ? 'set to ' + other : other + 'ing') + ' while its heating' + (heating ? ' is on' : ' cools') + '. Set the air con ' + (heating ? 'higher' : 'lower') + ' than the heating, or turn one off.'
+        ? lampAirFirst(rooms) + be + (set ? 'set to ' + other : other + 'ing') + ' while its heating' + (heating ? ' is on' : ' cools') + '. Set the air conditioner ' + (heating ? 'higher' : 'lower') + ' than the heating, or turn one off.'
         : lampAirFirst(who) + does + ' while ' + rooms + be + (set ? 'set to ' + other : other + 'ing') + '. Set ' + (list.length > 1 ? 'them' : rooms) + (heating ? ' higher' : ' lower') + ' than ' + who + ', or turn one off.' });
   });
   return out;

@@ -100,7 +100,7 @@
 //                   Required unless `temperature` or `climate` is given
 //   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
 //                   of a device rule (04c-devices.js)
-//   settings_title  the name of the settings box. Default 'Air con settings'
+//   settings_title  the name of the settings box. Default 'Air conditioner settings'
 //   cooling_color   "r,g,b". The zone line and the state while a device cools. The thermostat's default
 //   windows         optional. The room's window contacts (on = open), for the window note
 //   open_window_minutes   the window note's wait. Default 2
@@ -1220,7 +1220,7 @@ class LampClimateDetail extends HTMLElement {
   // The vent of the room's ducted zone (option B): a settings box, closed at first, under the stepper.
   _paintVent(zone) {
     if (!this._vent) {
-      const self = this, box = lampBoxMake(this._config.settings_title || 'Air con settings', function () { self._vent.size(); });
+      const self = this, box = lampBoxMake(this._config.settings_title || 'Air conditioner settings', function () { self._vent.size(); });
       this._heatEl.appendChild(box.el);
       this._vent = new LampVentControl({ box: box, send: function (c) { self._hass.callService(c.domain, c.service, c.data); }, changed: function () { if (self._room) self._paintHeat(); } });
     }
@@ -1236,13 +1236,15 @@ class LampClimateDetail extends HTMLElement {
 
   _makeAc(shared) {
     const self = this;
-    this._ac = new LampAcControls({ title: this._config.settings_title || 'Air con settings', delay: this._delay, shared: shared,
+    this._ac = new LampAcControls({ title: this._config.settings_title || 'Air conditioner settings', delay: this._delay, shared: shared,
       send: function (c) { self._hass.callService(c.domain, c.service, c.data); }, changed: function () { if (self._room) self._paintHeat(); } });
   }
 
   // A room with two systems: its two rows, the warning and the settings of the unit.
   _paintTwo(room) {
     const hass = this._hass, unit = room.air, names = lampTwoNames(hass, room, this._air, Object.assign({}, this._zoneNames, this._names));
+    // The popup has room for the full words. The row and the panels say "Air con" (the household, 23 December 2026).
+    names.air = this._air.name || 'Air conditioner';
     const zone = room.lead, rows = [lampTwoHeatRow(hass, room, names.heat, this._w3 && zone ? this._zoneName(zone) + ' isn’t heating' : null)];
     if (unit) {
       if (!this._ac) { this._makeAc(true); this._heatEl.appendChild(this._ac.box.el); }

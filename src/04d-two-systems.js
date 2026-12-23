@@ -68,7 +68,7 @@ function lampTwoNote(room, kind) {
   const does = first + be + (heats ? n ? 'heating' : 'on' : 'cooling');
   const air = kind === 'set' ? 'set to ' + (heats ? 'cool' : 'heat') : heats ? 'cooling' : 'heating';
   return { head: kind === 'set' ? 'Set against each other' : 'Working against each other',
-    text: does + ' while the air con is ' + air + '. Set ' + (heats ? it + ' lower than the air con' : 'the air con lower than ' + it) + ', or turn one off.' };
+    text: does + ' while the air conditioner is ' + air + '. Set ' + (heats ? it + ' lower than the air conditioner' : 'the air conditioner lower than ' + it) + ', or turn one off.' };
 }
 
 // Watches one room for a conflict of 10 minutes. `changed` runs when the answer can be new.
