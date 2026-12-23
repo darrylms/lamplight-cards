@@ -568,7 +568,7 @@ class LampThermostatDetail extends HTMLElement {
     });
     const t = this._t, w = this._w;
     const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
-      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash, z.closed, z.vent]; }),
+      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, lampRoomNow(z), z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash, z.closed, z.vent]; }),
       lampDuctHouse(house) && ['fan_mode', 'swing_mode', 'swing_horizontal_mode', 'preset_mode'].map(function (k) { return this._hass.states[t.id].attributes[k]; }, this),
       this._modes && [this._modes.ok, this._modes.current, this._modes.options]]);
     if (key === this._key) return;
@@ -683,7 +683,7 @@ class LampThermostatDetail extends HTMLElement {
       const live = z.ok && z.mode !== 'off' && (z.kind === 'single' || range || !!z.fan), st = lampZoneState(z);
       const tint = st === 'heating' ? 'heat' : st === 'cooling' ? 'cool' : null, sc = lampStepColours(tint);
       const name = self._roomZones ? null : lampEntityName(hass, z.id, c.name, [{ type: 'area' }]);
-      const reading = isNaN(z.current) ? '—' : fmt(z.current) + '°';
+      const now = lampRoomNow(z), reading = isNaN(now) ? '—' : fmt(now) + '°';
       r.row.toggleAttribute('data-range', range);
       if (self._roomZones) self._paintRoomZone(r, z, c, st);
       else if (z.air || z.duct) self._paintAirName(r, z, st, reading);

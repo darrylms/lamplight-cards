@@ -35,7 +35,8 @@
 //   hot_water    a water_heater entity. Optional: without it there is no hot water reading
 //   zones        a list of climate entities, or of { entity, name, unit }. `unit` is the ducted air conditioner of
 //                the zone, which can be the `thermostat` (04f-ducted.js). `zones`, or optional with `thermostat`
-//   rooms        the same, for `system: rooms`
+//   rooms        the same, for `system: rooms`. Each room, zone and unit can have `temperature`: a sensor, `area` or
+//                `device` (lampRoomSensor). Default: area for a room and a unit, device for a zone
 //   modes        the entity that holds the house modes: a climate, select or input_select
 //   air          the air conditioners beside the heating: a list of climate entities, or of { entity, name, zone }.
 //                `zone` names what heats that room (a zone or its valves); without it, the whole house does. In a
@@ -180,8 +181,8 @@ class LampThermostat extends LampShell {
     if (!this._content) return;
     const h = this._house, t = h.thermostat, w = h.hot_water, units = h.air.concat(h.room_air);
     this._against = this._watch.look(this._hass, units);
-    const sig = JSON.stringify([this._st, this._against, h.clash.length, units.map(function (r) { return [r.id, r.unit.ok, r.unit.mode, r.unit.action, r.unit.current, r.unit.use]; }), t && [t.ok, t.mode, t.current, t.target, t.low, t.high, t.preset, t.modes.length],
-      w && [w.ok, w.mode], h.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, z.current, z.closed]; }), this._modeNow()]);
+    const sig = JSON.stringify([this._st, this._against, h.clash.length, units.map(function (r) { return [r.id, r.unit.ok, r.unit.mode, r.unit.action, lampRoomNow(r.unit), r.unit.use]; }), t && [t.ok, t.mode, t.current, t.target, t.low, t.high, t.preset, t.modes.length],
+      w && [w.ok, w.mode], h.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, lampRoomNow(z), z.closed]; }), this._modeNow()]);
     if (sig === this._sig) return;
     this._sig = sig;
     this._draw();
@@ -402,7 +403,7 @@ class LampThermostat extends LampShell {
   }
 
   // The rooms under the hairline: one chip each, with the zones first. A unit joins the chip of the zone or room that its
-  // `zone` names, and the reading is then the heating's.
+  // `zone` names, and the reading is then the heating's. A room with a sensor shows that (lampRoomNow).
   _chips(nameOf) {
     const h = this._house, against = this._against || {}, joined = {};
     const chip = function (d, states, unit) {
@@ -411,7 +412,7 @@ class LampThermostat extends LampShell {
       const mode = lampAirClashes(h.clash, id) ? ' · ' + (LAMP_AC_MODES[m] || lampAcWord(m)) : d.closed ? ' · closed' : '';
       const has = function (s) { return states.indexOf(s) >= 0; };
       const state = has('heating') && has('cooling') ? 'both' : has('heating') ? 'heating' : has('cooling') ? 'cooling' : has('resting') ? 'resting' : states[0];
-      return lampZoneChip(nameOf(d.id) + mode, isNaN(d.current) ? '' : Math.round(d.current) + '°', state,
+      return lampZoneChip(nameOf(d.id) + mode, isNaN(lampRoomNow(d)) ? '' : Math.round(lampRoomNow(d)) + '°', state,
         kind ? kind === 'set' ? 'Set against the heating' : 'Working against the heating' : '');
     };
     const list = h.zones.map(function (z) {
