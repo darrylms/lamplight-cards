@@ -103,14 +103,17 @@ Name it with `air`:
 air: climate.bedroom_air_conditioner
 ```
 
-The line then tells you what it's doing. You'll see a snowflake and "22° Cooling", a flame when it heats, a
-drop while it dries or a small fan when it only moves the air. `air` works next to `climate` or `zone` too. The
-line then names both, and a yellow triangle shows up if one has been heating while the other cools for 10
-minutes.
-
 <p align="center">
-  <img src="../images/two-systems.png" alt="A lounge with a radiator heating to 20 degrees and an air conditioner cooling to 18, with a yellow triangle on the row and a Working against each other note in the popup" width="720">
+  <img src="../images/ac-row.png" alt="A bedroom's climate row on a warm day: 25.8 degrees, Warm, with a snowflake and 22° Cooling on the line below" width="375">
 </p>
+
+The line under the comfort word tells you what it's doing. Here the bedroom is warm and the air conditioner is
+bringing it down to 22°. You'd see a flame when it heats, a drop while it dries or a small fan when it only moves
+the air.
+
+`air` works next to `climate` or `zone` too, and the line then names both. If one heats while the other cools for 10
+minutes, a yellow triangle lets you know. The quick start for [a room with both](../climate/quick-starts.md#a-room-with-both)
+shows what that looks like.
 
 There's a lot more to say about air conditioners, so they have [their own pages](../climate/README.md). Start with
 the [quick starts](../climate/quick-starts.md#one-air-conditioner).
