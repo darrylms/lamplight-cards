@@ -4391,10 +4391,11 @@ function lampWarnMark(size, label) {
 // The line may run to a second line, because a translated word can be longer. Text is never cut. The
 // mark stays on the first line, and the second line starts under the text. A part with `whole` never
 // breaks: a temperature. The other parts drop whole when they fit on the next line. `labels`, when
-// given, holds the word of each mark for a screen reader. `rgb` is the drop's colour (lampHeatMark).
-function lampHeatLine(states, size, parts, labels, rgb) {
+// given, holds the word of each mark for a screen reader. `rgb` is the drop's colour (lampHeatMark). `gap` is the space
+// after the marks, in px. Default 5; the Climate row uses 4.
+function lampHeatLine(states, size, parts, labels, rgb, gap) {
   const marks = states.map(function (s, i) { return lampHeatMark(s, size, labels && labels[i], rgb); }).join('');
-  return (marks ? '<span style="flex:none;display:flex;align-items:center;gap:3px;height:1.25em;margin-right:5px">' + marks + '</span>' : '') +
+  return (marks ? '<span style="flex:none;display:flex;align-items:center;gap:3px;height:1.25em;margin-right:' + (gap || 5) + 'px">' + marks + '</span>' : '') +
     '<span style="min-width:0">' + parts.map(function (p) {
       return '<span style="' + (p.whole ? 'white-space:nowrap' : 'display:inline-block') + ';' + p.css + '">' + lampEsc(p.text) + '</span>';
     }).join(' ') + '</span>';
@@ -14441,22 +14442,25 @@ window.customCards.push({
 });
 
 /* ---- src/90-climate.js ---- */
-// lamplight-climate. The room header: the temperature now, the comfort word, and three readings.
+// lamplight-climate. The room header: the temperature now, the comfort word, the humidity and the range of the day.
 //
-// It replaces the second of two `custom:button-card`s inside every Climate panel - the first
-// draws the "Climate" eyebrow and is untouched, this row is the content below it. It is a ROW,
-// not a panel: put it inside a `lamplight-panel`.
+// It is a ROW, not a panel: put it inside a `lamplight-panel`.
 //
-// THE DECISION (14 Nov 2026, design-docs/climate_row_polish_options.html, option 11 "Softer Colour")
-// It replaces option 11 "Mercury Tiles" of 13 Nov 2026 (design-docs/climate_card_options.html).
+// THE TWO LINES (23 Dec 2026, design-docs/climate_right_column_options.html "Two Lines, Not Three", options 4,
+// 8 and 14). It replaces the table of three readings, each with an icon and a label (option 11 "Softer Colour",
+// 14 Nov 2026).
 //
-//     15.3 °C                  [drop]   64%  humidity      the number on the left, its readings
-//     Cool                     [sun]  17.7°  high · 17:53  on the right in one table
-//                              [ice]  14.6°  low · 03:50
-//     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   the wave: the last 24 hours
+//     17.3 °C                             [drop] 64%      the number, and the reading that leads
+//     (Cool)                     15.7–20.5° last 24 h     the comfort word in its pill, and the range
+//     (flame) 20° Upstairs                                the heating line, over the full width
+//     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~     the wave: the last 24 hours
 //
-// There is no hairline and there are no tiles. The grid does the alignment: the figures are one
-// right-aligned column, so the digits line up, and the comfort word sits under the numeral.
+// Each side has a large line and a quiet line, on the same two baselines. The table had 11 small parts, and its
+// three lines sat between the lines of the left side. The times of the high and the low are in the pop-up.
+// The right side changes with what the room has: see _paintReadings. The row without a temperature: _noReading.
+//
+// THE PILL. Every comfort state has one, so that nothing moves when the state changes. A pill for the states
+// that are not comfortable only (option 7) had to go 8px into the margin, and looked out of line.
 //
 // THE GLOW UNDER THE NUMBER
 // Two layers in the room accent, as the wave is: a bloom shaped like the digits (two text shadows),
@@ -14465,20 +14469,11 @@ window.customCards.push({
 // (option 9) as too strong, and a glow in the comfort colour (0.101.0-dev) as odd beside the room's
 // own colour (14 Nov 2026, 0.102.0-dev).
 //
-// THE ICONS (14 Nov 2026, design-docs/climate_row_icons/, option A2 "Soft White, Room Tint")
-// Drawn here, not taken from MDI: a drop, a sun for the high and a frost crystal for the low. They are
-// FLAT: one colour each and no gradient. The household found a lit sun looked like a ball here; the
-// weather card keeps its lit glyphs.
-// The icons are QUIET INK. The colour is white with 20% of the room accent mixed in, and the glyph
-// is drawn at 56% opacity, the in-panel quiet step. The opacity is on the whole SVG, so the frost's
-// crossing strokes do not add up. Measured contrast on the panel is 5.2 to 5.5 in each room: near
-// the labels (5.2), far below the figures (14.8). The wave now carries the room colour, so the
-// icons do not need to stand out. Until 0.102.0-dev they had three fixed colours at contrast 11
-// (the Law 02.2 exception, which stays but is not used here). The full accent is not used: on a
-// lamplight-light row a glowing accent icon means "on", and a reading has no on state.
-// The humidity reading stays in the colour of its figure. The drop is full (d-156's drop filled to
-// the humidity was replaced in d-158), and it glows only from the damp band's top end, the same rule
-// as the drop on the climate sheet.
+// THE DROP (14 Nov 2026, design-docs/climate_row_icons/, option A2 "Soft White, Room Tint")
+// Drawn here, not taken from MDI: full, flat and one colour. It is QUIET INK: white with 20% of the room
+// accent, at 56% opacity. The full accent is not used: on a lamplight-light row a glowing accent icon means
+// "on", and a reading has no on state. The figure has the colour of the humidity. The drop glows only from the
+// damp band's top end, the same rule as the drop on the climate sheet.
 //
 // THE WAVE
 // The crest is the room's temperature over the last 24 hours: sampled every 30 minutes, the last
@@ -14499,20 +14494,23 @@ window.customCards.push({
 // through a quieter middle, so a fade never shows a third hue. The household rejected a fixed turn
 // of -100, -75 or -50 (green starts in the Hallway and the Bathroom, or no blue in the Bedroom).
 //
-// Five layers on one canvas, each faded at the ends: a glow above the crest only (the crest 18px wide,
-// blurred 7px, 16%, faded out before the canvas top), a haze (18px, blurred 11px, 10%), the body (15%
-// at the crest, eased to 2% at the foot), a crest glow (3px, blurred 5px, 30%) and a 0.8px line at 55%.
-// The canvas is 100px tall, 30px taller than the wave needs, so that the glow is not cut flat at the
-// top. The household asked for the glow (the reference has one) and then for less of it: 24px, 9px
-// and 22% was too strong. A triangular dither of one alpha step goes over the result, against banding.
-// The panel does not clip its children, so the canvas rounds its own bottom corners, but only when
-// this row is the last in its panel. In the Lounge the purifier row is under it.
+// THE LIGHT OF THE WAVE (23 Dec 2026, option 14 "Brighter Toward Now")
+// The line is the source of the light: 1.1px, full strength, with 12% white. Its glow lies close to it, the same
+// above and below: 3px blurred 3px at 60%, 9px blurred 6px at 18%, 14px blurred 10px at 6%. The body under it goes
+// from 7% to 1%. All layers have one fade along the day: 30% of the light 24 hours ago, full at 88% of the width,
+// 70% at the right edge, which is now. So the brightest part has the room's own colour, and the edge of the panel
+// does not cut a bright line. The strength of a layer applies one time: until 23 Dec 2026 `layer` also put it
+// on each fade, so the line had 30% in place of 55%, and the glow had no clear source.
+// The crest moves between 66 and 86px of the canvas: with 60 the line crossed the pill on a day with a large swing.
+// The canvas is 100px tall, so that the glow is not cut flat at the top. A triangular dither of one alpha step goes
+// over the result, against banding. The panel does not clip its children, so the canvas rounds its own bottom
+// corners, but only when this row is the last in its panel.
 //
-// THE READINGS
-// The low and the high are of the LAST 24 HOURS, not of the day since midnight (13 Nov 2026: since
-// midnight, the high was the evening's heat still in the room at 00:00). Each figure has its time.
-// The history is read when the card connects and every 10 minutes; a new reading that goes past the
-// low or the high moves it at once, and moves the right end of the wave.
+// THE RANGE
+// The low and the high are of the LAST 24 HOURS, not of the day since midnight (13 Nov 2026: since midnight,
+// the high was the evening's heat still in the room at 00:00). So the words are "last 24 h", not "today".
+// The history is read when the card connects and every 10 minutes; a new reading that goes past the low or the
+// high moves it at once, and moves the right end of the wave.
 //
 // THE COMFORT WORD (27 Nov 2026, design-docs/climate_comfort_options.html, option 2 "Two Facts, One Line")
 // It says the temperature and the humidity together. The temperature gives Cool, Comfortable or Warm
@@ -14526,11 +14524,6 @@ window.customCards.push({
 // (apparent temperature) was measured and not offered: it moves the Cool line by about 1.3 degrees
 // at 16.5 and still does not say the humidity. The sheet's header picture stays on temperature.
 // An unavailable humidity gives the temperature word alone.
-//
-// THE COMFORT WORD DEFAULTS TO "COMFORTABLE" WHEN THE SENSOR HAS NO READING
-// Ported from the live template, on purpose. `parseFloat` of a missing or unavailable state is
-// `NaN`, and `NaN < lo` and `NaN > hi` are both false, so the word falls through to the middle word
-// and colour instead of showing a dash. The large numerals still show "--".
 //
 // A ROOM'S OWN HEATING (4 Dec 2026, design-docs/heating_rooms_options.html rev 4, row option 3 "A Second
 // Word"; master design row 204). With `climate:` (a zone, or the room's valves), a second line under
@@ -14546,9 +14539,8 @@ window.customCards.push({
 //                             it shows with no report: "Dry mode". No target shows where the mode does not
 //                             use one (04c-devices.js, phase 14 step C)
 //     (flame) 23° Radiator  (snowflake) 20° Air con  (triangle)    a room with two systems that are both on
-//                             (04d-two-systems.js, R4). The line has the full width of the row, and the readings
-//                             are the humidity and one range, "17.8–20.8° today". The yellow triangle says that
-//                             the two work against each other; the sheet says what to do
+//                             (04d-two-systems.js, R4). The yellow triangle says that the two work against each
+//                             other; the sheet says what to do
 //     (nothing)          every device off or unavailable
 // Valves with different targets give a range ("19–21° Heating"). The readings and the comfort word
 // do not change: the word says how the room feels, the line says what the heating does about it.
@@ -14563,8 +14555,6 @@ window.customCards.push({
 //                   house thermostat: its target belongs to lamplight-thermostat
 //   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
 //                   of a device rule (04c-devices.js)
-//   readings        optional. The readings at the right, in order: 'humidity', 'high', 'low', 'range' (the low and
-//                   the high as one). Default humidity, high, low; with two systems humidity, range
 //   heating_color   "r,g,b". The line while the room heats. Default the thermostat's ember
 //   cooling_color   "r,g,b". The line while a zone cools the room. Default the thermostat's cooling colour
 //   zone            optional (phase 14 step A4). A climate entity, or { entity, name }: the shared zone
@@ -14573,7 +14563,7 @@ window.customCards.push({
 //                   lead the target and the line. Without `temperature` and with no valve reading, the
 //                   numeral is the zone's reading. A list gives a room two zones or more: the line names
 //                   the one that works, or "Both zones"
-//   humidity        optional. Omitted, the row has two readings
+//   humidity        optional. Omitted, the range of the day takes its place
 //   accent          "r,g,b" | hex | rgb(). The colour of the wave and of the glow under the number. Give the accent that the room's
 //                   lamplight-light rows use (Bedroom 235,110,180). Default '90,150,245'
 //   comfort_range   In the system unit. Default [18, 25] °C ([64.4, 77] °F). Below the low end
@@ -14589,12 +14579,11 @@ window.customCards.push({
 //                   the same break lamplight-rooms uses
 //   damp_range      [60, 70], as on lamplight-climate-detail. The drop glows from the second value,
 //                   and the comfort word says humid from it
-//   hot_icon_color  "r,g,b". The sun. Default: white with 20% of the accent
-//   cold_icon_color "r,g,b". The frost. Default: the same
-//   humid_icon_color "r,g,b". The drop. Default: the same. Each icon is drawn at 56% opacity
+//   humid_icon_color "r,g,b". The drop. Default: white with 20% of the accent. Drawn at 56% opacity
 //   show_wave       true. false draws no wave
 //   tap_action      default { action: more-info } on `temperature`
-//   graph, midnight no longer read (until 0.98.0-dev: the sparkline slot and its midnight mark)
+//   hot_icon_color, cold_icon_color   no longer read (until 1.1.5: the sun and the frost of the high and the low)
+//   graph, midnight                   no longer read (until 0.98.0-dev: the sparkline slot and its midnight mark)
 
 const LAMP_CLIMATE_COLORS = LAMP_MEANINGS.comfort;
 const LAMP_CLIMATE_WORDS = { cool: 'Cool', warm: 'Warm', comfortable: 'Comfortable', humid: 'Humid', dry: 'Dry', and: 'and' };
@@ -14602,6 +14591,8 @@ const LAMP_CLIMATE_HUMIDITY_COLORS = LAMP_MEANINGS.humidity.ramp;
 // The icons: white with this part of the room accent, drawn at this opacity.
 const LAMP_CLIMATE_ICON_TINT = 0.2;
 const LAMP_CLIMATE_ICON_ALPHA = 0.56;
+// The tint of the comfort pill. At 16% the text of a humid room falls to 4.5:1; at 12% the lowest is 4.8:1.
+const LAMP_CLIMATE_PILL = 0.12;
 
 // Where the middle humidity colour sits on the ramp. Not configurable, the same reason
 // lamplight-rooms gives: a third stop that moves is two decisions to explain and nobody has needed
@@ -14631,7 +14622,7 @@ function lampClimateMix(c, d, k) {
 }
 function lampClimateTriple(s) { return String(s).split(',').map(Number); }
 
-// The comfort word, from the raw temperature (NaN falls through to the middle word, see above) and
+// The comfort word, from the raw temperature (NaN falls through to the middle word) and
 // the humidity (null: not read). lamplight-climate-detail uses it too. Returns { key, word }: `key`
 // names the colour in comfort_colors.
 function lampClimateComfort(t, h, range, damp, dryBelow, words) {
@@ -14658,38 +14649,12 @@ function lampClimateHumidityRgb(h, ramp, colors) {
 
 const LAMP_CLIMATE_SVG_STYLE = 'display:block;overflow:visible;opacity:' + LAMP_CLIMATE_ICON_ALPHA;
 
-// The sun: a disc and eight rays.
-function lampClimateSun(c, h) {
-  let rays = '';
-  for (let k = 0; k < 8; k++) rays += '<path transform="rotate(' + (k * 45) + ' 16 16)" d="M16 2.8v3.4"/>';
-  return '<svg viewBox="0 0 32 32" width="' + h + '" height="' + h + '" style="' + LAMP_CLIMATE_SVG_STYLE + '">' +
-    '<g stroke="' + lampClimateRgb(c) + '" stroke-width="2.4" stroke-linecap="round">' + rays + '</g>' +
-    '<circle cx="16" cy="16" r="6.6" fill="' + lampClimateRgb(c) + '"/></svg>';
-}
-
-// The frost: a crystal with six arms.
-function lampClimateFrost(c, h) {
-  let arms = '';
-  for (let k = 0; k < 6; k++) {
-    arms += '<g transform="rotate(' + (k * 60) + ' 16 16)">' +
-      '<path d="M16 16V3.2M16 7.4l-3.2-3M16 7.4l3.2-3M16 11.6l-2.4-2.2M16 11.6l2.4-2.2"/></g>';
-  }
-  return '<svg viewBox="0 0 32 32" width="' + h + '" height="' + h + '" style="' + LAMP_CLIMATE_SVG_STYLE + '">' +
-    '<g fill="none" stroke="' + lampClimateRgb(c) + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + arms + '</g></svg>';
-}
-
 // The drop: full and flat. The white highlight went with the fixed colours (option A2): on a
 // near-white drop it does not show.
 function lampClimateDrop(c, h) {
   const d = 'M13 1.6C12.5 1.6 12.1 1.9 11.8 2.3 8.6 7 3 14.6 3 21.4a10 10 0 0 0 20 0C23 14.6 17.4 7 14.2 2.3 13.9 1.9 13.5 1.6 13 1.6z';
   return '<svg viewBox="0 0 26 34" width="' + (h * 26 / 34).toFixed(2) + '" height="' + h + '" style="' + LAMP_CLIMATE_SVG_STYLE + '">' +
     '<path d="' + d + '" fill="' + lampClimateRgb(c) + '"/></svg>';
-}
-
-// A time of day as text, in the clock of the profile. `hass` is optional: with no hass it is the
-// 24-hour clock, as before phase 13.
-function lampClimateHM(t, hass) {
-  return lampTime(hass, new Date(t));
 }
 
 // The last 24 hours of a sensor: its readings, and the lowest and highest, each with its time.
@@ -14976,7 +14941,7 @@ function lampClimatePanelOf(el) {
   let p = el;
   for (let i = 0; i < 16 && p; i++) {
     p = p.parentNode || p.host;
-    if (p && p.tagName === 'LAMP-PANEL') return p;
+    if (p && p.tagName === 'LAMPLIGHT-PANEL') return p;
   }
   return null;
 }
@@ -14999,14 +14964,12 @@ class LampClimate extends HTMLElement {
     this._air = lampAcConfig(config.air, true)[0] || null;
     this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0 || !!this._air;
     if (!config.temperature && !this._heated) throw new Error('lamplight-climate needs a `temperature`, `climate`, `air` or `zone`');
-    // A room with two systems (04d-two-systems.js, R4): its line has the full width, so the readings are two.
+    // A room with two systems (04d-two-systems.js, R4).
     this._two = !!this._air && (this._climateIds.length > 0 || this._zoneIds.length > 0);
     this._names = Object.assign({}, this._zoneNames, lampIdNames(config.climate));
     if (this._watch) this._watch.stop();
     const self = this;
     this._watch = this._two ? new LampTwoWatch(function () { self._key = null; self._update(); }) : null;
-    const can = ['humidity', 'high', 'low', 'range'], given = Array.isArray(config.readings) ? config.readings : this._two ? ['humidity', 'range'] : ['humidity', 'high', 'low'];
-    this._shown = given.filter(function (r, i) { return can.indexOf(r) >= 0 && given.indexOf(r) === i && (r !== 'humidity' || !!config.humidity); });
     this._config = config;
     this._temperature = config.temperature || null;
     this._heatRgb = lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep');
@@ -15020,10 +14983,7 @@ class LampClimate extends HTMLElement {
     this._damp = Array.isArray(config.damp_range) && config.damp_range.length === 2 ? config.damp_range : lampDefault('climate', 'damp_range');
     this._dry = lampOpt('climate', config, 'dry_below');
     const ink = lampClimateMix([255, 255, 255], this._accent, LAMP_CLIMATE_ICON_TINT);
-    const icon = function (v) { return v ? lampClimateTriple(lampColour(v, 'soft')) : ink; };
-    this._high = icon(config.hot_icon_color);
-    this._low = icon(config.cold_icon_color);
-    this._drop = icon(config.humid_icon_color);
+    this._drop = config.humid_icon_color ? lampClimateTriple(lampColour(config.humid_icon_color, 'soft')) : ink;
     this._wave = lampOpt('climate', config, 'show_wave') !== false;
     this._tap = config.tap_action || { action: 'more-info' };
     this._key = null;
@@ -15093,69 +15053,33 @@ class LampClimate extends HTMLElement {
       this._canvas = cv;
     }
 
+    // THE GRID (see "The two lines" at the top). The rows align on the baseline, so the humidity sits on the
+    // line of the number, and the range on the line of the comfort word. A long comfort phrase wraps in its
+    // pill, and the range stays level with its first line.
     const grid = document.createElement('div');
-    grid.style.cssText = 'position:relative;z-index:1;display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:center';
-
-    // ---- the left: the number, its glow, and the comfort word under it
-    const left = document.createElement('div');
-    left.style.cssText = 'position:relative;min-width:0';
-    this._pool = document.createElement('div');
-    this._pool.style.cssText = 'position:absolute;left:-14px;top:6px;width:230px;height:96px;pointer-events:none';
-    left.appendChild(this._pool);
-    this._tWrap = document.createElement('div');
-    this._tWrap.style.cssText = 'position:relative';
-    left.appendChild(this._tWrap);
-    // The word in its colour is the mark: no box (0.90.0-dev). 12px, the state step: under the numeral
-    // the 15px name step read as too large (household, 14 Nov 2026, 0.102.0-dev), and the 14px body
-    // step still read as a little large (household, 14 Nov 2026, 0.112.0-dev).
-    this._word = document.createElement('div');
-    this._word.style.cssText = 'position:relative;margin-top:' + (this._heated ? 8 : 10) + 'px;font-size:var(--lamplight-t-state);font-weight:500;line-height:1;white-space:nowrap';
-    left.appendChild(this._word);
-    // The second line, only with `climate:` (row 204). Measured at 375px: "20.5° Heating" with its mark is
-    // 96px of the 172px column. A range on the household's phone is 143px of 160. The line may
-    // run to a second line, for a long zone name or a longer word in another language; it is never cut. The
-    // margins take back what the line height of 1.25 adds, so one line keeps the row's height.
+    grid.style.cssText = 'position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:baseline';
+    const cell = function (css) {
+      const e = document.createElement('div');
+      e.style.cssText = css;
+      grid.appendChild(e);
+      return e;
+    };
+    this._pool = cell('position:absolute;left:-14px;top:6px;width:230px;height:96px;pointer-events:none');
+    this._tWrap = cell('position:relative;grid-area:1/1;min-width:0');
+    this._lead = cell('position:relative;grid-area:1/2;justify-self:end;display:flex;align-items:baseline;gap:6px;line-height:1;' +
+      'font-size:var(--lamplight-t-inline);letter-spacing:-0.01em;font-variant-numeric:tabular-nums;white-space:nowrap');
+    // 12px, the state step: under the number, 15px and 14px were too large (household, 14 Nov 2026).
+    // From the number's baseline to the word's: 23px. From the word's to the heating line's: 22px.
+    this._word = cell('position:relative;grid-area:2/1;justify-self:start;box-sizing:border-box;max-width:100%;margin:4px 0 -3px;padding:1.5px 0;' +
+      'border-radius:10px;font-size:var(--lamplight-t-state);line-height:1.25;overflow-wrap:anywhere');
+    this._quiet = cell('position:relative;grid-area:2/2;justify-self:end;font-size:var(--lamplight-t-state);line-height:1.25;' +
+      'font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--lamplight-ink-quiet)');
+    // The heating line (row 204) has the full width under the two columns. It can run to a second line, for a
+    // long zone name or a longer word in another language. It is never cut.
     this._heat = null;
     this._heatKey = null;
     if (this._heated) {
-      this._heat = document.createElement('div');
-      this._heat.style.cssText = 'position:relative;margin:5.5px 0 -1.5px;font-size:var(--lamplight-t-state);line-height:1.25;align-items:flex-start';
-      if (!this._two) left.appendChild(this._heat);
-    }
-    grid.appendChild(left);
-
-    // ---- the right: the readings, one table
-    // Option B "one size down, lighter" (household, 14 Nov 2026, 0.106.0-dev; probe in
-    // design-docs/climate_row_text_sizes/). The figures are 15px at weight 400 on 18px lines; the
-    // icons and the 9px row gap stay, so the table is 72px tall. Until 0.104.0-dev the figures were
-    // 17px at weight 500: a 78px table, heavier than the 36px numeral at weight 300 beside it.
-    // Option C (0.105.0-dev: 3px row gap, smaller icons, a 60px table) was live for one hour; the
-    // household changed to B. The labels stay 11px.
-    const table = document.createElement('div');
-    table.style.cssText = 'display:grid;grid-template-columns:26px auto auto;column-gap:10px;row-gap:9px;align-items:center';
-    this._cells = {};
-    const keys = { humidity: 'hum', high: 'hi', low: 'lo', range: 'range' };
-    this._shown.map(function (r) { return keys[r]; }).forEach(function (k) {
-      const glyph = document.createElement('div');
-      glyph.style.cssText = 'display:flex;justify-content:center;align-items:center;line-height:0';
-      const fig = document.createElement('div');
-      fig.style.cssText = 'font-size:var(--lamplight-t-name);font-weight:400;letter-spacing:-0.01em;line-height:18px;text-align:right;' +
-        'font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--lamplight-ink-strong)';
-      const lab = document.createElement('div');
-      lab.style.cssText = 'font-size:var(--lamplight-t-caption);line-height:14px;white-space:nowrap;' +
-        'font-variant-numeric:tabular-nums;color:var(--lamplight-ink-quiet)';
-      // The low and the high as one: "17.8–20.8° today". It has no icon, so the figure takes that room.
-      if (k === 'range') fig.style.gridColumn = '1/3'; else table.appendChild(glyph);
-      table.appendChild(fig); table.appendChild(lab);
-      self._cells[k] = { glyph: glyph, fig: fig, lab: lab };
-    });
-    grid.appendChild(table);
-    if (this._two) {
-      // The line of the two systems goes under both columns.
-      table.style.alignSelf = 'start';
-      table.style.paddingTop = '9px';
-      grid.appendChild(this._heat);
-      this._heat.style.gridColumn = '1/3';
+      this._heat = cell('position:relative;grid-area:3/1/4/3;margin:8.5px 0 -1px;font-size:var(--lamplight-t-state);line-height:1.25;align-items:flex-start');
     }
     card.appendChild(grid);
     this.shadowRoot.appendChild(card);
@@ -15267,8 +15191,7 @@ class LampClimate extends HTMLElement {
     this._paintWave();
   }
 
-  // The comfort state as { word, colour [r,g,b] }. Reads the raw temperature state, not `_number`'s
-  // null - see the note at the top of this file.
+  // The comfort state as { word, colour [r,g,b] }. Only for a room with a reading: see _noReading.
   _comfort() {
     const t = this._roomTempRaw();
     const h = this._humidity ? this._number(this._humidity) : null;
@@ -15277,41 +15200,70 @@ class LampClimate extends HTMLElement {
     return { word: k.word, colour: lampClimateTriple(this._colors[k.key]) };
   }
 
+  // What the row says when the room has no temperature reading. null: it has one. Two causes:
+  //   { word }              it stopped, or its device does not answer: "--" and "No reading"
+  //   { word, say, line }   an air conditioner that never gives one (infrared control): what the unit does takes
+  //                         the place of the number, and its target goes on the heating line
+  _noReading() {
+    if (this._roomTemp() !== null) return null;
+    const u = this._room && this._room.air, on = u && u.ok && !this._temperature && !(this._day && this._day.rows.length);
+    if (!on) return { word: 'No reading' };
+    if (this._two && lampTwoOn(this._room).heat) return { word: 'No temperature reading' };   // the heating line names the two
+    const s = lampAcSay(u);
+    const target = u.use === 'set' ? lampClimateValueText(lampCombineTargets([u]), s.mark === 'heating' ? 'heat' : s.mark === 'cooling' ? 'cool' : null) : '';
+    return { word: 'No temperature reading', say: s,
+      line: s.limit ? (u.use === 'humidity' ? 'Set to ' : 'Stops at ') + s.limit : target ? 'Set to ' + target + '°' : '' };
+  }
+
   _paintTemperature() {
     const v = this._roomTemp();
     const c = this._accent;
+    const no = this._none = this._noReading();
     this._tWrap.innerHTML = '';
     const num = document.createElement('div');
-    num.style.cssText = 'font-size:var(--lamplight-t-display);font-weight:300;letter-spacing:-0.02em;line-height:1;' +
-      'font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--lamplight-ink-strong)';
+    num.style.cssText = 'font-weight:300;line-height:1;color:var(--lamplight-ink-strong);' + (no && no.say
+      ? 'display:flex;align-items:center;gap:9px;min-height:36px;font-size:var(--lamplight-t-title)'
+      : 'font-size:var(--lamplight-t-display);letter-spacing:-0.02em;font-variant-numeric:tabular-nums;white-space:nowrap');
     // The bloom: the light comes from the digits.
     num.style.textShadow = '0 0 10px ' + lampClimateRgb(c, 0.22) + ', 0 0 28px ' + lampClimateRgb(c, 0.10);
-    num.textContent = v === null ? '--' : lampDisplayNum(this._hass, v, 1);
-    const avg = this._room && this._room.temperature.avg && v !== null;
-    const unit = document.createElement('i');
-    unit.style.cssText = 'font-style:normal;font-size:var(--lamplight-t-body);font-weight:400;letter-spacing:0;' +
-      'color:var(--lamplight-ink-quiet);margin-left:3px';
-    unit.textContent = lampSysTempUnit(this._hass);
-    num.appendChild(unit);
-    // A mean of the room's valves says so (A4 questions 11 and 13).
-    if (avg) {
-      const a = document.createElement('i');
-      a.style.cssText = 'font-style:normal;font-size:var(--lamplight-t-caption);font-weight:500;letter-spacing:.04em;' +
-        'color:var(--lamplight-ink-quiet);margin-left:4px';
-      a.textContent = 'avg';
-      num.appendChild(a);
-    }
     this._tWrap.appendChild(num);
+    if (no && no.say) {
+      num.innerHTML = (no.say.mark ? '<span style="flex:none">' + lampHeatMark(no.say.mark, 26, '', this._dropRgb()) + '</span>' : '') + '<span style="min-width:0">' + lampEsc(no.say.word) + '</span>';
+    } else {
+      num.textContent = v === null ? '--' : lampDisplayNum(this._hass, v, 1);
+      const small = function (text, css) {
+        const e = document.createElement('i');
+        e.style.cssText = 'font-style:normal;letter-spacing:0;color:var(--lamplight-ink-quiet);' + css;
+        e.textContent = text;
+        num.appendChild(e);
+      };
+      // The unit is small and close to the digits, so that the number leads.
+      small(lampSysTempUnit(this._hass), 'font-size:var(--lamplight-t-state);font-weight:400;margin-left:2px');
+      // A mean of the room's valves says so (A4 questions 11 and 13).
+      if (this._room && this._room.temperature.avg && v !== null) small('avg', 'font-size:var(--lamplight-t-caption);font-weight:500;letter-spacing:.04em;margin-left:4px');
+    }
     // The pool under the number: an eased fall over seven stops, 6.5% at the centre.
     const pool = [[0, 0.065], [0.18, 0.055], [0.36, 0.038], [0.54, 0.022], [0.72, 0.010], [0.88, 0.003], [1, 0]]
       .map(function (s) { return lampClimateRgb(c, s[1]) + ' ' + (s[0] * 100) + '%'; }).join(',');
     this._pool.style.background = 'radial-gradient(ellipse closest-side at 38% 50%,' + pool + ')';
   }
 
+  // The comfort word in its pill: a light tint of the word's own colour, with no outline. Its edge is 2px in
+  // from the content edge, in line with the ink of the digits and of the flame. No reading: quiet text, no pill.
   _paintComfort() {
-    const k = this._comfort();
-    this._word.textContent = k.word;
-    this._word.style.color = lampClimateRgb(k.colour);
+    const st = this._word.style, no = this._none, k = no ? null : this._comfort();
+    this._word.textContent = no ? no.word : k.word;
+    st.color = no ? 'var(--lamplight-ink-quiet)' : lampClimateRgb(k.colour);
+    st.background = no ? 'none' : lampClimateRgb(k.colour, LAMP_CLIMATE_PILL);
+    st.fontWeight = no ? 400 : 500;
+    st.marginLeft = no ? '0' : '2px';
+    st.paddingLeft = st.paddingRight = no ? '0' : '8px';
+  }
+
+  // The colour of the drop while the unit dries: the colour of the humidity figure. undefined: no reading.
+  _dropRgb() {
+    const h = this._humidity ? this._number(this._humidity) : this._room && !isNaN(this._room.humidity.value) ? this._room.humidity.value : null;
+    return h === null ? undefined : lampClimateHumidityRgb(h, this._ramp, this._humColors);
   }
 
   // The second line: what the room's heating does now, as the devices report it (lampClimateRowLine).
@@ -15319,11 +15271,11 @@ class LampClimate extends HTMLElement {
   _paintHeat() {
     if (!this._heat) return;
     const two = this._two && this._room && this._room.air;
-    const l = !this._room ? null : two ? lampTwoLine(this._hass, this._room, this._air, this._names) : lampClimateRowLine(this._hass, this._room, this._zoneNames);
+    const no = this._none;
+    const l = !this._room ? null : no && no.say ? (no.line ? { text: no.line, tone: 'quiet' } : null) : two ? lampTwoLine(this._hass, this._room, this._air, this._names) : lampClimateRowLine(this._hass, this._room, this._zoneNames);
     const against = two ? this._watch.look(this._hass, this._room) : null;
     // Draw the line only when it says something new: a mark is an SVG with its own gradient.
-    const h = this._humidity ? this._number(this._humidity) : this._room && !isNaN(this._room.humidity.value) ? this._room.humidity.value : null;
-    const drop = l && h !== null && ((l.marks && l.marks[0] === 'drying') || (l.pieces && l.pieces[1].mark === 'drying')) ? lampClimateHumidityRgb(h, this._ramp, this._humColors) : undefined;
+    const drop = l && ((l.marks && l.marks[0] === 'drying') || (l.pieces && l.pieces[1].mark === 'drying')) ? this._dropRgb() : undefined;
     const key = JSON.stringify([l, drop, against]);
     if (key === this._heatKey) return;
     this._heatKey = key;
@@ -15332,19 +15284,19 @@ class LampClimate extends HTMLElement {
     const tone = { heat: 'rgb(' + this._heatRgb + ')', cool: 'rgb(' + this._coolRgb + ')', strong: 'var(--lamplight-ink-strong)', quiet: 'var(--lamplight-ink-quiet)' };
     if (l.pieces) {
       this._heat.style.flexWrap = 'wrap';
-      this._heat.style.gap = '4px 16px';
+      this._heat.style.gap = '4px 12px';
       const spoken = { heating: 'Heating', cooling: 'Cooling', drying: 'Drying', fan: 'Fan only' };
       this._heat.innerHTML = l.pieces.map(function (p) {
-        const words = (p.value ? [{ text: p.value + '°', whole: true, css: 'color:' + tone[p.tone] + (p.tone === 'quiet' ? '' : ';font-weight:500') + ';margin-right:2px' }] : [])
+        const words = (p.value ? [{ text: p.value + '°', whole: true, css: 'color:' + tone[p.tone] + (p.tone === 'quiet' ? '' : ';font-weight:500') }] : [])
           .concat({ text: p.name, css: 'color:' + tone.quiet + ';overflow-wrap:anywhere' });
-        return '<span style="display:inline-flex;align-items:flex-start;min-width:0">' + lampHeatLine(p.mark ? [p.mark] : [], 16, words, [spoken[p.mark]], drop) + '</span>';
+        return '<span style="display:inline-flex;align-items:flex-start;min-width:0">' + lampHeatLine(p.mark ? [p.mark] : [], 16, words, [spoken[p.mark]], drop, 4) + '</span>';
       }).join('') + (against ? '<span style="display:flex;align-items:center;height:1.25em">' + lampWarnMark(16, lampTwoNote(this._room, against).head) + '</span>' : '');
       return;
     }
     this._heat.style.flexWrap = '';
     this._heat.style.gap = '';
     if (l.icon) {
-      this._heat.innerHTML = '<ha-icon icon="' + l.icon + '" aria-hidden="true" style="--mdc-icon-size:16px;flex:none;display:flex;height:1.25em;align-items:center;margin-right:6px;color:rgba(255,255,255,.62)"></ha-icon><span style="min-width:0">' + lampEsc(l.text) + '</span>';
+      this._heat.innerHTML = '<ha-icon icon="' + l.icon + '" aria-hidden="true" style="--mdc-icon-size:16px;flex:none;display:flex;height:1.25em;align-items:center;margin-right:4px;color:rgba(255,255,255,.62)"></ha-icon><span style="min-width:0">' + lampEsc(l.text) + '</span>';
       this._heat.style.color = tone[l.tone];
       return;
     }
@@ -15354,13 +15306,13 @@ class LampClimate extends HTMLElement {
       if (i) parts.push({ text: '·', css: 'color:' + tone.quiet });
       parts.push({ text: n.text, css: 'color:' + tone[n.tone] + ';font-weight:500;overflow-wrap:anywhere' });
     });
-    else if (l.word) parts.push({ text: l.value + '°', whole: true, css: 'color:' + tone[l.tone] + ';font-weight:500;margin-right:2px' },
+    else if (l.word) parts.push({ text: l.value + '°', whole: true, css: 'color:' + tone[l.tone] + ';font-weight:500' },
       { text: l.word, css: 'color:' + tone.quiet + ';overflow-wrap:anywhere' });
     else parts.push({ text: l.text, css: 'color:' + tone[l.tone] + (l.tone === 'quiet' ? '' : ';font-weight:500') });
     if (l.rest) parts.push({ text: l.rest, css: 'color:' + tone[l.tone] });
     // A screen reader hears the state from the mark when the line has the zone's name in place of the word.
     const said = !l.names && (!l.word || l.word === 'Heating' || l.word === 'Cooling');
-    this._heat.innerHTML = lampHeatLine(l.marks, 16, parts, said ? null : l.marks.map(function (m) { return m === 'heating' ? 'Heating' : 'Cooling'; }), drop);
+    this._heat.innerHTML = lampHeatLine(l.marks, 16, parts, said ? null : l.marks.map(function (m) { return m === 'heating' ? 'Heating' : 'Cooling'; }), drop, 4);
   }
 
   // The low and the high, with a new reading taken in.
@@ -15375,32 +15327,31 @@ class LampClimate extends HTMLElement {
     return { lo: lo, hi: hi };
   }
 
+  // The right side: the reading that leads, and the quiet line under it. The rule for every room:
+  //   a humidity sensor       the humidity leads and the range goes under it. A sensor that stopped shows "--" and
+  //                           keeps its place, so that the row does not move
+  //   no humidity sensor      the range leads, in a softer ink than the number: it is not a second reading of now
+  //   one value all day       one figure on the quiet line. It never leads
+  //   no history yet          no range. No temperature reading: no range, and no "--" for the humidity
   _paintReadings() {
-    const x = this._extremes();
-    const put = function (cell, r, word, glyph) {
-      cell.glyph.innerHTML = glyph;
-      cell.fig.textContent = r ? lampDisplayNum(this._hass, r.v, 1) + '°' : '--';
-      cell.lab.textContent = r && this._day ? word + ' · ' + lampClimateHM(r.t, this._hass) : word;
-    }.bind(this);
-    if (this._cells.hi) put(this._cells.hi, x.hi, 'high', lampClimateSun(this._high, 18));
-    if (this._cells.lo) put(this._cells.lo, x.lo, 'low', lampClimateFrost(this._low, 17));
-    if (this._cells.range) {
-      const f = function (r) { return lampDisplayNum(this._hass, r.v, 1); }.bind(this);
-      this._cells.range.fig.textContent = x.lo && x.hi ? f(x.lo) + '–' + f(x.hi) + '°' : '--';
-      this._cells.range.lab.textContent = 'today';
+    const x = this._extremes(), no = this._none;
+    const f = function (r) { return lampDisplayNum(this._hass, r.v, 1); }.bind(this);
+    let range = null, flat = false;
+    if (!no && this._day && x.lo && x.hi) {
+      flat = f(x.lo) === f(x.hi);
+      range = (flat ? f(x.lo) : f(x.lo) + '–' + f(x.hi)) + '°';
     }
-    if (this._cells.hum) {
-      const h = this._number(this._humidity);
-      const c = this._cells.hum;
-      const col = h === null ? [255, 255, 255] : lampClimateHumidityRgb(h, this._ramp, this._humColors);
-      c.glyph.innerHTML = lampClimateDrop(this._drop, 17);
-      // The drop glows from the damp band's top end, as the sheet's drop does.
-      c.glyph.style.filter = h !== null && h >= this._damp[1] ? 'drop-shadow(0 0 3px ' + lampClimateRgb(this._drop, 0.45) + ')' : 'none';
-      // A whole number, as on the Rooms row and the pop-up (critique F20, 31 Oct 2026).
-      c.fig.textContent = h === null ? '--' : Math.round(h) + '%';
-      c.fig.style.color = h === null ? 'rgba(255,255,255,0.30)' : lampClimateRgb(col);
-      c.lab.textContent = 'humidity';
-    }
+    const h = this._humidity ? this._number(this._humidity) : null;
+    const wet = !!this._humidity && !(no && h === null), leads = !wet && range !== null && !flat;
+    this._lead.style.display = wet || leads ? 'flex' : 'none';
+    this._lead.style.color = !wet ? 'var(--lamplight-ink-mid)' : h === null ? 'rgba(255,255,255,0.30)' : lampClimateRgb(lampClimateHumidityRgb(h, this._ramp, this._humColors));
+    // The drop glows from the damp band's top end, as the sheet's drop does.
+    const glow = h !== null && h >= this._damp[1] ? ';filter:drop-shadow(0 0 3px ' + lampClimateRgb(this._drop, 0.45) + ')' : '';
+    // A whole number, as on the Rooms row and the pop-up (critique F20, 31 Oct 2026).
+    this._lead.innerHTML = wet ? '<span role="img" aria-label="Humidity" style="align-self:center;line-height:0' + glow + '">' + lampClimateDrop(this._drop, 15) + '</span><span>' + (h === null ? '--' : Math.round(h) + '%') + '</span>'
+      : leads ? '<span>' + range + '</span>' : '';
+    this._quiet.style.display = range === null ? 'none' : '';
+    this._quiet.innerHTML = range === null ? '' : (leads ? '' : '<span style="color:var(--lamplight-ink-mid);margin-right:5px">' + range + '</span>') + 'last 24 h';
   }
 
   _paintWave() {
@@ -15432,7 +15383,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: 'lamplight-climate',
   name: 'Lamplight Climate Row',
-  description: 'A room header: the temperature and its comfort word, the humidity, the low and high of the last 24 hours, and a wave of the day.',
+  description: 'A room header: the temperature and its comfort word, the humidity, the range of the last 24 hours, and a wave of the day.',
   preview: false
 });
 

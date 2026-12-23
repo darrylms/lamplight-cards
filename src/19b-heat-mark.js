@@ -91,10 +91,11 @@ function lampWarnMark(size, label) {
 // The line may run to a second line, because a translated word can be longer. Text is never cut. The
 // mark stays on the first line, and the second line starts under the text. A part with `whole` never
 // breaks: a temperature. The other parts drop whole when they fit on the next line. `labels`, when
-// given, holds the word of each mark for a screen reader. `rgb` is the drop's colour (lampHeatMark).
-function lampHeatLine(states, size, parts, labels, rgb) {
+// given, holds the word of each mark for a screen reader. `rgb` is the drop's colour (lampHeatMark). `gap` is the space
+// after the marks, in px. Default 5; the Climate row uses 4.
+function lampHeatLine(states, size, parts, labels, rgb, gap) {
   const marks = states.map(function (s, i) { return lampHeatMark(s, size, labels && labels[i], rgb); }).join('');
-  return (marks ? '<span style="flex:none;display:flex;align-items:center;gap:3px;height:1.25em;margin-right:5px">' + marks + '</span>' : '') +
+  return (marks ? '<span style="flex:none;display:flex;align-items:center;gap:3px;height:1.25em;margin-right:' + (gap || 5) + 'px">' + marks + '</span>' : '') +
     '<span style="min-width:0">' + parts.map(function (p) {
       return '<span style="' + (p.whole ? 'white-space:nowrap' : 'display:inline-block') + ';' + p.css + '">' + lampEsc(p.text) + '</span>';
     }).join(' ') + '</span>';
