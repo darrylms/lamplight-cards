@@ -9,6 +9,10 @@ screen, the [quick starts](quick-starts.md) are quicker.
 
 There are two levels and each has its own cards.
 
+<p align="center">
+  <img src="../images/rooms-and-house.png" alt="The same moment on three cards: the house panel says Dining room heating, the dining room row says 20° Heating, and the rooms card has a flame beside the dining room" width="720">
+</p>
+
 A room is about how it feels in there. [`lamplight-climate`](../cards/climate.md) is the row and
 `lamplight-climate-detail` is its popup. The temperature and the comfort word come first. What the heating
 or the air conditioner is doing comes after that.
@@ -20,7 +24,8 @@ target is for the whole house and not for the hallway.
 The [rooms card](../cards/rooms.md) sits in between. It shows a small flame or snowflake next to each room
 that's being heated or cooled.
 
-They all read the same entities, so they never disagree. You don't have to use all of them.
+They all read the same entities, so they never disagree. In the picture the dining room is heating, and you can see it
+on all three. You don't have to use them all.
 
 ## Which key does what
 
@@ -89,9 +94,13 @@ what you'd hope to see on a hot day.
 At the top you get the power switch, the state and the target. The ring on the switch is lit and on the right
 when the unit is on. When it's off, it's plain and on the left.
 
+<p align="center">
+  <img src="../images/ac-popup-states.png" alt="A bedroom air conditioner twice: heating to 20 degrees with a closed settings box that says Eco and swing sideways, and switched off with its five modes in view" width="720">
+</p>
+
 The rest is in the "Air con settings" box: mode, fan speed, swing and preset. You only see what your unit has.
 It's closed each time you open the popup. If something isn't at its usual setting, the closed box says so
-under its name, like "Eco · swing sideways". That way you won't wonder why the room is taking so long to cool.
+under its name, like "Eco · swing sideways". That way you won't wonder why the room is taking so long.
 
 When the unit is off, the box goes away and the modes are in plain view. Pick one and the unit starts.
 
@@ -116,6 +125,10 @@ When one heats and the other cools for 10 minutes, the room's row gets a yellow 
 > The radiator is heating while the air con is cooling. Set the radiator lower than the air con, or turn one
 > off.
 
+<p align="center">
+  <img src="../images/two-systems.png" alt="A lounge with a radiator heating to 20 degrees and an air conditioner cooling to 18, with a yellow triangle on the row and a Working against each other note in the popup" width="720">
+</p>
+
 If your air conditioner doesn't report what it's doing, the title is "Set against each other". The card then
 goes by the settings: the unit is set to cool, its target is below the room's temperature and the heating is
 running. It's a fair sign, but not proof.
@@ -134,19 +147,31 @@ air:
 If `zone` is also one of the panel's own zones or rooms, the two share one chip. It's red on the left and blue on
 the right while both are running.
 
+<p align="center">
+  <img src="../images/panel-conflict.png" alt="A Heating and cooling panel where the lounge has one chip, half red and half blue, with a yellow triangle" width="375">
+</p>
+
 ### Units that share an outdoor unit
 
 This is a different problem with a similar name. If two units share one outdoor unit and one is set to heat
 while the other is set to cool, one of them has to wait. With `outdoor` set, the panel says "Heat and Cool
 clash" and the popup names the rooms.
 
+<p align="center">
+  <img src="../images/outdoor-clash.png" alt="An Air conditioning panel that says Heat and Cool clash, and its popup with a note that names the lounge and the bedroom" width="720">
+</p>
+
 ## What the house panel tells you
 
 With only heating, the line under the temperature says what it's doing and the target is on the right. Add `air`
 and each system gets a line of its own, with its own target. The rooms are below the thin line, one chip each.
 
+<p align="center">
+  <img src="../images/panel-lines.png" alt="Four house panels: a house that heats, then a warm day with one, two and three rooms cooling" width="720">
+</p>
+
 One room is named: "Lounge cooling". From two it counts: "2 rooms cooling". If their targets differ, you see the
-range, like "set to 18–20°". When some rooms cool and others heat there's no target, because one range for both
+range, like "set to 21–22°". When some rooms cool and others heat there's no target, because one range for both
 would tell you nothing.
 
 The chips never take more than two lines. Rooms that are resting drop off first, then the last rooms in your
@@ -160,6 +185,10 @@ The little house in the corner shows anything that's running. It can hold a flam
 A zone in a ducted system has a vent and usually a target. The mode and the fan belong to the unit. That's why
 the popup says "unit on Cool · fan auto" under the state: change the mode on the house popup and every zone
 follows.
+
+<p align="center">
+  <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with its target and a Vent switch" width="720">
+</p>
 
 You can open and close the vent in the room's popup. While the unit is off there's no vent control, because
 on some systems opening a vent also starts the unit. A closed vent says "Vent closed" and has no target to set.

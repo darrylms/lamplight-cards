@@ -11,6 +11,7 @@ Start by finding your home in this table.
 | Your home | Start here |
 |---|---|
 | One thermostat for the whole house | [A house thermostat](quick-starts.md#a-house-thermostat) |
+| A heat pump that heats and cools | [A heat pump](quick-starts.md#a-heat-pump) |
 | Heating zones, like Upstairs and Downstairs | [Heating zones](quick-starts.md#heating-zones) |
 | Radiator valves or a thermostat in each room | [Heating room by room](quick-starts.md#heating-room-by-room) |
 | An air conditioner in a room | [One air conditioner](quick-starts.md#one-air-conditioner) |
