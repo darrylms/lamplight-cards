@@ -270,7 +270,7 @@ air: climate.lounge_air_conditioner
 If the room is warmed by a zone, use `zone` in place of `climate`.
 
 What if both are on? Then you get a warning. In the next picture the radiator heats to 20° while the air conditioner
-cools to 18°. Once that has gone on for 10 minutes there's a yellow triangle on the row, and a note in the popup that
+cools to 18°. Once that has gone on for 10 minutes there's an amber triangle on the row, and a note in the popup that
 tells you what to change.
 
 <p align="center">

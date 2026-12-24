@@ -233,8 +233,9 @@ Here's the panel with only heating, and then with one, two and three rooms cooli
   <img src="../images/panel-lines.png" alt="Four house panels: a house that heats, then a warm day with one, two and three rooms cooling" width="720">
 </p>
 
-If heating and cooling ever run in the same room, its chip fades from red to blue. After 10 minutes a small yellow
-triangle joins it, and the popup tells you what to change. You can read more about that in
+When the house is heating and cooling at the same time, the light at the top of the panel shows both colors. If it's all
+in one room, that room's chip fades from red to blue. Give it 10 minutes and you'll see a warning under the temperature,
+"Lounge is heated and cooled at once", and the popup tells you what to change. You can read more about that in
 [Heating and cooling at the same time](../climate/how-it-fits-together.md#heating-and-cooling-at-the-same-time).
 
 Would you rather keep them apart? Give the air conditioners a panel of their own, with `system: rooms`:

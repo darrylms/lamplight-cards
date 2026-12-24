@@ -123,7 +123,7 @@ Each state has its own small mark.
 | Snowflake | It's cooling | "22° Cooling" |
 | Drop | The air conditioner is in Dry | "Drying · stops at 18°" |
 | Fan | It's in Fan only | "Fan only" |
-| Yellow triangle | Heating and cooling are working against each other | the note is in the popup |
+| Amber triangle | Heating and cooling are working against each other | the note is in the popup |
 
 <p align="center">
   <img src="../images/ac-rows.png" alt="Four climate rows: one that dries and stops at 18 degrees, one in Fan only, one with its vent closed, and one with no temperature reading that says Cooling, set to 22 degrees" width="720">
@@ -180,7 +180,7 @@ Want another name on the box? Use `settings_title`.
 It's easy to miss. The boiler comes on at six, the air conditioner is still set to 18° from yesterday, and the
 two spend the evening undoing each other's work.
 
-When one heats and the other cools for 10 minutes, the room's row gets a yellow triangle. The popup explains:
+When one heats and the other cools for 10 minutes, the room's row gets an amber triangle. The popup explains:
 
 > **Working against each other**
 > The radiator is heating while the air conditioner is cooling. Set the radiator lower than the air conditioner, or turn one
@@ -207,6 +207,12 @@ air:
 
 If `zone` is also one of the panel's own zones or rooms, the two share one chip. It fades from red to blue
 while both are running.
+
+After 10 minutes the panel says so under the temperature: "Lounge is heated and cooled at once". From two rooms it
+counts instead, like "2 rooms are heated and cooled at once". Which ones? Look for the red and blue chips.
+
+An air conditioner that doesn't report what it's doing can't light up its chip. So you'll read "Lounge is set to heat
+and cool at once", and the panel names every room it means.
 
 <p align="center">
   <img src="../images/panel-conflict.png" alt="A Heating and cooling panel where the lounge has one chip that fades from red to blue, with a yellow triangle" width="375">

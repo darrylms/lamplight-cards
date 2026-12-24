@@ -125,7 +125,7 @@ bringing it down to 22°. You'd see a flame when it heats, a drop while it dries
 the air.
 
 `air` works next to `climate` or `zone` too, and the line then names both. If one heats while the other cools for 10
-minutes, a yellow triangle lets you know. Most of the time only one of them is working:
+minutes, an amber triangle lets you know. Most of the time only one of them is working:
 
 <p align="center">
   <img src="../images/setup-both-room.png" alt="The lounge with its radiator heating to 20 degrees and its air conditioner off, and a popup with a row for each of them" width="720">
