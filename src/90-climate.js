@@ -100,7 +100,7 @@
 //                             it shows with no report: "Dry mode". No target shows where the mode does not
 //                             use one (04c-devices.js, phase 14 step C)
 //     (flame) 23° Radiator  (snowflake) 20° Air con  (triangle)    a room with two systems that are both on
-//                             (04d-two-systems.js, R4). The yellow triangle says that the two work against each
+//                             (04d-two-systems.js, R4). The amber triangle says that the two work against each
 //                             other; the sheet says what to do
 //     (nothing)          every device off or unavailable
 // Valves with different targets give a range ("19–21° Heating"). The readings and the comfort word

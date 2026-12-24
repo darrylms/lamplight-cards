@@ -77,11 +77,15 @@ function lampHeatMark(state, size, label, rgb) {
       ' 16.2 30 19 30 21 28.2 21 25.2 21 21 17.8 18.4 18.2 13.2Z"/></svg>';
 }
 
-// The warning triangle: two systems of a room work against each other (04d-two-systems.js). `label` is for a
-// screen reader.
+// The warning triangle: two systems of a room work against each other (04d-two-systems.js). It is solid, with the
+// weight of the flame and the snowflake, and its mark is dark. `label` is for a screen reader; leave it out when the
+// words stand beside the triangle.
 function lampWarnMark(size, label) {
-  return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" role="img" aria-label="' + lampEsc(label) + '" fill="none" stroke="rgb(' + LAMP_MEANINGS.conflict.mark + ')" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block">' +
-    '<path d="M12 4.2 20.8 19.4H3.2Z"/><path d="M12 10v4.2M12 16.6v.2"/></svg>';
+  const c = 'rgb(' + LAMP_MEANINGS.conflict.mark + ')';
+  return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" ' + (label ? 'role="img" aria-label="' + lampEsc(label) + '"' : 'aria-hidden="true"') +
+    ' style="flex:none;display:block;overflow:visible" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M12 3.6 21 19.4H3Z" fill="' + c + '" stroke="' + c + '" stroke-width="3"/>' +
+    '<path d="M12 8.6v5.2M12 17.3v.1" fill="none" stroke="rgb(28,22,12)" stroke-width="2.4"/></svg>';
 }
 
 // A line that a mark leads, as HTML for an element with `display:flex;align-items:flex-start;

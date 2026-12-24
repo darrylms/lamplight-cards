@@ -101,6 +101,18 @@ function lampAirNotes(records, clash, kinds, nameOf) {
   return out;
 }
 
+// The warning line of the panel, or '' (24 December 2026, design-docs/both_light_options.html, warning 6 with "Count
+// from Two"). `kinds` is as in lampAirNotes. One room has its name; from two the line counts, and the chips show which.
+// A unit that reports nothing is only "set to" cool, and its chip does not show it, so then the rooms have their names.
+function lampAirWarning(records, kinds, nameOf) {
+  const list = records.filter(function (r) { return kinds[r.id]; });
+  if (!list.length) return '';
+  const set = list.some(function (r) { return kinds[r.id] === 'set'; });
+  const names = list.map(function (r) { return nameOf(r.id); }), n = names.length;
+  const who = n === 1 ? names[0] : set ? names.slice(0, -1).join(', ') + ' and ' + names[n - 1] : n + ' rooms';
+  return who + (n > 1 ? ' are ' : ' is ') + (set ? 'set to heat and cool' : 'heated and cooled') + ' at once';
+}
+
 // Watches the units of a house for a conflict of 10 minutes: one LampTwoWatch for each unit.
 class LampAirWatch {
   constructor(changed) { this._changed = changed; this._of = {}; }

@@ -5,7 +5,7 @@
 // 91-climate-detail.js draw them.
 //
 //   the row     R4: each system that is on has its mark, its target and its name. One system alone has the usual
-//               line. A yellow triangle follows when the two work against each other
+//               line. An amber triangle follows when the two work against each other
 //   the sheet   S2: a row for each system, the warning (M2), then the settings of the air conditioner
 //
 // THE CONFLICT
