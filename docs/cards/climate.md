@@ -140,7 +140,7 @@ zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
 ```
 
 <p align="center">
-  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and a Vent switch" width="720">
+  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and the closed Air conditioner settings box" width="720">
 </p>
 
 Here are four more lines you might see. The last room has no temperature sensor and its air conditioner doesn't measure
@@ -306,7 +306,7 @@ mode, the fan and the rest. [How it fits together](../climate/how-it-fits-togeth
 walks you through it.
 
 <p align="center">
-  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and the open Air con settings box with the mode, fan speed, swing and preset" width="720">
+  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and the open Air conditioner settings box with the mode, fan speed, swing and preset" width="720">
 </p>
 
 Does the room feel cold while the heating rests? The popup may say "The thermostat reads 20.5°", and

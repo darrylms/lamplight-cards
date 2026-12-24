@@ -248,7 +248,7 @@ the popup says "unit on Cool · fan auto" under the state: change the mode on th
 follows.
 
 <p align="center">
-  <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with its target and a Vent switch" width="720">
+  <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with its target and a Vent switch in the open Air conditioner settings box" width="720">
 </p>
 
 You can open and close the vent in the room's popup. Tap "Air conditioner settings" to find it. While the unit is off

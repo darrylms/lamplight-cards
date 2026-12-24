@@ -24,7 +24,7 @@ carries on even when Home Assistant is down.
 There's nothing to add to your cards:
 
 <p align="center">
-  <img src="../images/schedule-own.png" alt="Two Heating panels, one with a small clock beside set to 20° and one that says Mode Boost, and the popup with the buttons Schedule, On, Off and Boost" width="720">
+  <img src="../images/schedule-own.png" alt="Two Heating panels, one with a small clock beside set to 20° and one that says Mode Boost, and the popup with the open Heating settings box and its buttons Schedule, On, Off and Boost" width="720">
 </p>
 
 - While the thermostat follows its schedule there's a small clock beside the target, like on the first panel.
