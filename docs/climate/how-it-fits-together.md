@@ -32,7 +32,7 @@ on all three. You don't have to use them all.
 | Key | Where | It names |
 |---|---|---|
 | `area` | A room | The room's area in Home Assistant, for its temperature and humidity |
-| `climate` | A room | The room's own heating: its thermostat or its radiator valves |
+| `climate` | A room | The room's own heating: its thermostat or its TRVs |
 | `zone` | A room | The heating zone it shares with other rooms, or its ducted zone |
 | `air` | A room | The room's air conditioner. One entity |
 | `thermostat`, `zones`, `rooms` | The house | The heating, or a panel's own air conditioners. [`system` decides which](../cards/thermostat.md#first-what-kind-of-home-is-it) |
@@ -51,7 +51,7 @@ speeds, its swing, or a Dry or Fan mode. A few units offer none of these. For th
 `air` always works it's the one to use.
 
 In a room that also has radiators, always use `air` for the air conditioner. Inside the `climate` list it would
-be treated as one more radiator valve.
+be treated as one more TRV.
 
 ## Which temperature a room shows
 
@@ -70,7 +70,7 @@ you change it in the area and you're done.
 You can write the area's name or its ID, so `Living room` works as well. When the card says "No area sensor" it found the
 area but nobody has picked a sensor for it. "No such area" is usually a typo.
 
-In a room with its own valves or air conditioner you can leave `area` out. The card then looks up which area those
+In a room with its own TRVs or air conditioner you can leave `area` out. The card then looks up which area those
 devices are in. And if the area has no sensor, it uses what the devices read.
 
 ### Special cases
@@ -80,7 +80,7 @@ Most homes can skip this part. You can still set `temperature` and `humidity` on
 | You write | The card uses |
 |---|---|
 | `temperature: sensor.crib_temperature` | That sensor. Good for a second spot in the same area, since an area can only have one temperature sensor |
-| `temperature: device` | The valve's or the air conditioner's own reading, even if the area has a sensor |
+| `temperature: device` | The TRV's or the air conditioner's own reading, even if the area has a sensor |
 
 Cards from an older version that name their sensors keep working just as they did.
 
@@ -97,9 +97,9 @@ A few more things to know:
 
 ### Why isn't it heating?
 
-A radiator valve or a wall thermostat goes by its own reading and not by your room sensor. A valve sits right on the
+A TRV or a wall thermostat goes by its own reading and not by your room sensor. A TRV sits right on the
 radiator, so it can decide the room is warm while you're still cold. When that happens the popup tells you, right under
-what the heating is doing: "The thermostat reads 20.5°". It says thermostat for a valve too, since that's the part that
+what the heating is doing: "The thermostat reads 20.5°". It says thermostat for a TRV too, since that's the part that
 measures. For an air conditioner it says "The air conditioner reads 21.5°".
 
 <p align="center">
@@ -107,11 +107,11 @@ measures. For an air conditioner it says "The air conditioner reads 21.5°".
 </p>
 
 It works the other way too, for a room that's warm enough and still heating. You only see the line when the room is at
-least half a degree (1°F) off its target and the device thinks it's fine. A hot valve that reads high while the room
+least half a degree (1°F) off its target and the device thinks it's fine. A hot TRV that reads high while the room
 warms up is normal, so then it stays quiet.
 
-Do you see it a lot? Some valves can take their reading from a room sensor. Look for a setting like "external temperature
-sensor" in the valve's own options. If yours can't, set the target a degree higher.
+Do you see it a lot? Some TRVs can take their reading from a room sensor. Look for a setting like "external temperature
+sensor" in the TRV's own options. If yours can't, set the target a degree higher.
 
 ## The words and marks
 
@@ -273,7 +273,7 @@ you first.
 | The room has no sensor, but its devices do measure | Their reading. The popup says where it came from, like "measured at the air conditioner" |
 
 There's no comfort word without a temperature. A cheap room sensor is worth it. An air conditioner
-measures up near the ceiling and a valve sits on a hot radiator.
+measures up near the ceiling and a TRV sits on a hot radiator.
 
 ## What the cards don't do
 

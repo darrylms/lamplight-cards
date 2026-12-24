@@ -3,8 +3,8 @@
 [← Back to the README](../../README.md)
 
 Lamplight can show and control most of what heats or cools a home: a house thermostat, heating zones,
-radiator valves, split air conditioners and ducted systems. You can mix them too. Plenty of homes have a
-boiler downstairs and an air conditioner in the bedroom.
+TRVs (thermostatic radiator valves), split air conditioners and ducted systems. You can mix them too. Plenty of
+homes have a boiler downstairs and an air conditioner in the bedroom.
 
 Start by finding your home in this table.
 
@@ -13,7 +13,7 @@ Start by finding your home in this table.
 | One thermostat for the whole house | [A house thermostat](quick-starts.md#a-house-thermostat) |
 | A heat pump that heats and cools | [A heat pump](quick-starts.md#a-heat-pump) |
 | Heating zones, like Upstairs and Downstairs | [Heating zones](quick-starts.md#heating-zones) |
-| Radiator valves or a thermostat in each room | [Heating room by room](quick-starts.md#heating-room-by-room) |
+| TRVs or a thermostat in each room | [Heating room by room](quick-starts.md#heating-room-by-room) |
 | An air conditioner in a room | [One air conditioner](quick-starts.md#one-air-conditioner) |
 | A radiator and an air conditioner in the same room | [A room with both](quick-starts.md#a-room-with-both) |
 | Heating plus several air conditioners | [The whole house](quick-starts.md#the-whole-house) |

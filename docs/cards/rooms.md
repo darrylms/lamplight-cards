@@ -47,7 +47,7 @@ half off.
 
 - A light or a light group for each room.
 - Optional: a temperature and a humidity sensor for each room.
-- Optional: the room's radiator valves, or the heating zone it's in.
+- Optional: the room's TRVs, or the heating zone it's in.
 
 ### Quick start
 
@@ -109,7 +109,7 @@ Each room:
 | `extra_lights` | none | More lights that are not in the group. They count too |
 | `area` | the area of the room's devices | The room's area in Home Assistant, by its name or its ID. The row uses the temperature and humidity sensors [you picked for it](../climate/how-it-fits-together.md#which-temperature-a-room-shows). With no sensor and no device that measures, it shows "--" |
 | `temperature`, `humidity` | the area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases) |
-| `climate` | none | The room's own valves or thermostat: one entity or a list |
+| `climate` | none | The room's own TRVs or thermostat: one entity or a list |
 | `zone` | none | The shared heating zone the room is in: one entity or a list. Don't put the same entity in both |
 | `air` | none | The room's air conditioner: one entity, or `{ entity, name }` |
 | `tap_action` | none | What a tap does. Without it, the row doesn't respond to a tap |
@@ -141,7 +141,7 @@ If you don't set a `color`, the chip is orange, which means "needs a look".
 
 ### Example: show which rooms are heating or cooling
 
-Does a room have its own valves or thermostat? Add them with `climate`. If it shares a heating zone
+Does a room have its own TRVs or thermostat? Add them with `climate`. If it shares a heating zone
 with other rooms, name the zone with `zone`. Both work as they do on the
 [Climate row](climate.md#a-room-with-its-own-heating).
 
@@ -158,12 +158,12 @@ rooms:
 ```
 
 You'll see a small flame next to the temperature while the room is heating, or a blue snowflake while
-it's cooling. The rest of the time there's no mark at all. A valve can also be open while its zone is
+it's cooling. The rest of the time there's no mark at all. A TRV can also be open while its zone is
 resting. No heat is reaching the room then, so you won't see a flame.
 
-The temperature is the one from the bedroom's area. No sensor there? Then it comes from the valve. With two or
-more valves you get their average, and a room with only a `zone` shows the zone's reading. It's better to have a
-room sensor though. A valve sits right on the radiator and can read a degree or three high while it's hot.
+The temperature is the one from the bedroom's area. No sensor there? Then it comes from the TRV. With two or
+more TRVs you get their average, and a room with only a `zone` shows the zone's reading. It's better to have a
+room sensor though. A TRV sits right on the radiator and can read a degree or three high while it's hot.
 
 An air conditioner goes in `air`, the same as on the [Climate row](climate.md#a-room-with-an-air-conditioner):
 

@@ -11,7 +11,7 @@ There are three ways to set one up:
 | You have | Use |
 |---|---|
 | A thermostat with a schedule in its own app | [Its own schedule](#a-thermostat-with-its-own-schedule) |
-| A thermostat or radiator valves without one | [A schedule helper](#a-schedule-in-home-assistant), built into Home Assistant |
+| A thermostat or TRVs without one | [A schedule helper](#a-schedule-in-home-assistant), built into Home Assistant |
 | A lot of rooms or a week that's hard to describe | [An add-on](#an-add-on) |
 
 Pick one per thermostat. Two schedules on the same device will keep changing each other's target.

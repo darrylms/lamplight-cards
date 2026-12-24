@@ -30,14 +30,14 @@ This is a row and not a panel, so put it inside a [`lamplight-panel`](panel.md).
 
 ### A room with its own heating
 
-If a room has its own heating zone (Tado, evohome, Wiser and the like) or smart radiator valves, add
+If a room has its own heating zone (Tado, evohome, Wiser and the like) or TRVs, add
 them with `climate`. A small line then appears under the comfort word. While the room heats
 you'll see a small flame and the target in ember, like "20.5° Heating". A cooling room gets a snowflake
 and the target in blue. When the heating is resting the line just says "Set to 20.5°" in grey, and if
-every valve is off it goes away.
+every TRV is off it goes away.
 
 The comfort word doesn't change. It still tells you how the room feels, and the new line tells you what
-the heating is doing about it. Two valves set to different targets show both ends, like
+the heating is doing about it. Two TRVs set to different targets show both ends, like
 "19–21° Heating". A heat pump or air conditioner that holds the room between two numbers only shows the one
 it's working to, like "20° Heating" or "24° Cooling". At rest you get both: "Set to 20–24°". A line that's
 too long for the row carries on underneath, so nothing gets cut off.
@@ -57,10 +57,10 @@ too long for the row carries on underneath, so nothing gets cut off.
 Only put a room's own devices here. The house thermostat belongs on
 [`lamplight-thermostat`](thermostat.md), because its target is for the whole house.
 
-These are the lines you'll see most: heating, resting, two valves with different targets, and a range at rest.
+These are the lines you'll see most: heating, resting, two TRVs with different targets, and a range at rest.
 
 <p align="center">
-  <img src="../images/climate-lines.png" alt="Four climate rows: 20.5° Heating with a flame, Set to 20° in grey, 19–21° Heating for two valves, and Set to 20–24° for a range at rest" width="720">
+  <img src="../images/climate-lines.png" alt="Four climate rows: 20.5° Heating with a flame, Set to 20° in grey, 19–21° Heating for two TRVs, and Set to 20–24° for a range at rest" width="720">
 </p>
 
 #### A room in a shared zone
@@ -80,10 +80,10 @@ and the line says "Set to 20.5°".
   <img src="../images/setup-zones-room.png" alt="The bedroom's climate row with a flame and 20° Upstairs, and its popup with a Heating section for the Upstairs zone" width="720">
 </p>
 
-A room with no valves takes its target and its state from the zone. If it has valves as well, the valves
-lead and the zone is just the heat source. A valve can be open while the zone rests. No heat is coming
+A room with no TRVs takes its target and its state from the zone. If it has TRVs as well, the TRVs
+lead and the zone is just the heat source. A TRV can be open while the zone rests. No heat is coming
 then, so there's no flame and the line says "Set to 20°". With no room sensor the number comes from the
-valves, then from the zone.
+TRVs, then from the zone.
 
 Don't put the same entity in both `climate` and `zone`. The card will tell you to pick one.
 
@@ -158,7 +158,7 @@ the [quick starts](../climate/quick-starts.md#one-air-conditioner).
 - An area in Home Assistant with a temperature sensor [picked in its settings](../climate/how-it-fits-together.md#which-temperature-a-room-shows). A device in `climate`, `zone` or
   `air` that measures the temperature works too.
 - Optional: a humidity sensor, picked in the same place.
-- Optional: the room's heating zone, radiator valves or air conditioner.
+- Optional: the room's heating zone, TRVs or air conditioner.
 - Home Assistant's history (the recorder, which is on by default), for the wave and the 24-hour range.
 
 ### Quick start
@@ -187,7 +187,7 @@ Give each row its room's color so that the wave matches the lights in that room.
 |---|---|---|
 | `area` | the area of the room's devices | The room's area in Home Assistant, by its name or its ID. The card uses the temperature and humidity sensors [you picked for it](../climate/how-it-fits-together.md#which-temperature-a-room-shows). A room with no `climate`, `zone` or `air` needs this one |
 | `temperature`, `humidity` | the area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the area's, or `device` |
-| `climate` | none | The room's own heating zone or radiator valves: one entity or a list |
+| `climate` | none | The room's own heating zone or TRVs: one entity or a list |
 | `air` | none | The room's air conditioner: one entity, or `{ entity, name }`. The entry can also hold [corrections for the unit](../climate/device-file.md) |
 | `zone` | none | The shared heating zone the room is in, such as Upstairs. One entity, `{ entity, name }` or a list with the main zone first. Its name shows while it heats. For a [ducted zone](../climate/quick-starts.md#ducted-air-conditioning) add `unit` |
 | `heating_color` | ember, `232,88,72` | The color of the target while the room heats. The flame keeps its own colors |
@@ -216,7 +216,7 @@ temperature, in a room with no sensor, shows what it's doing in place of the num
 "No area sensor" means nobody has picked a temperature sensor for the area yet. [Here's where you do
 that](../climate/how-it-fits-together.md#which-temperature-a-room-shows).
 
-No room sensor but you have valves? The row uses the average of what the valves read. It works, but a valve
+No room sensor but you have TRVs? The row uses the average of what the TRVs read. It works, but a TRV
 sits right on the radiator, so it reads a degree or three high while the radiator is hot. A separate room
 sensor gives you the honest number.
 
@@ -250,9 +250,9 @@ normal day.
 Give the popup the same `climate` (or `zone`) as the row and it gets a Heating section between the
 temperature and the chart. It shows what the heating is doing next to the target, with a minus and a plus
 ring either side. You'll see a flame and "Heating", a snowflake and "Cooling", or "Set to 20.5°" when
-it's resting. If your valves have different targets, the range is there too. Each tap moves the
+it's resting. If your TRVs have different targets, the range is there too. Each tap moves the
 target one step. The card waits a second after your last tap and then sends the new target to every
-valve in the room, so they all end up on the same number. If two valves were set differently, the
+TRV in the room, so they all end up on the same number. If two TRVs were set differently, the
 first tap brings them together.
 
 While the room heats, the target is a little warmer than white and has a soft ember glow under it. A
@@ -268,22 +268,22 @@ confirms the new number. The two never get closer than 1.5° (3°F). When one re
   <img src="../images/climate-range-room.png" alt="A garden room that heats: 20° Heating on the row, and a popup with Heat 20 and Cool 24 between the minus and the plus" width="720">
 </p>
 
-A room with a `zone` and no valves sets the zone, and says so: "for all of Upstairs". Anything else
-in that zone changes too, so the line is worth reading. With valves and a zone, the
-valves lead and a quiet line tells you what the zone is doing, like "Upstairs is heating". Two zones get
+A room with a `zone` and no TRVs sets the zone, and says so: "for all of Upstairs". Anything else
+in that zone changes too, so the line is worth reading. With TRVs and a zone, the
+TRVs lead and a quiet line tells you what the zone is doing, like "Upstairs is heating". Two zones get
 a line each.
 
-Is the room in two zones, with no valves? Then you get a row for each one, in the order you listed them.
+Is the room in two zones, with no TRVs? Then you get a row for each one, in the order you listed them.
 The row shows the zone's name, what it's doing ("Heating", "Cooling" or "Resting") and its own minus and
 plus, so you can turn up Upstairs and leave Downstairs alone. Other rooms in that zone change with it.
 
-#### When the valves and the zone disagree
+#### When the TRVs and the zone disagree
 
-Sometimes the valves ask for heat and the zone never calls for it. Maybe the zone is set lower than the room, like
+Sometimes the TRVs ask for heat and the zone never calls for it. Maybe the zone is set lower than the room, like
 here. Someone turned the bedroom up to 21°, but Upstairs is set to 19° and it's warm enough already.
 
 <p align="center">
-  <img src="../images/climate-zone-rests.png" alt="A bedroom at 17.4 degrees with its valves set to 21: the row says Set to 21° with no flame, and the popup says in red that Upstairs is set to 19°, so it isn't heating. Both valves read open, Upstairs resting" width="720">
+  <img src="../images/climate-zone-rests.png" alt="A bedroom at 17.4 degrees with its TRVs set to 21: the row says Set to 21° with no flame, and the popup says in red that Upstairs is set to 19°, so it isn't heating. Both TRVs read open, Upstairs resting" width="720">
 </p>
 
 If that goes on for 2 minutes the popup says "Set to 21°" with no glow, and a line in ember tells you why: "Upstairs is
@@ -312,20 +312,20 @@ walks you through it.
 Does the room feel cold while the heating rests? The popup may say "The thermostat reads 20.5°", and
 [that's your answer](../climate/how-it-fits-together.md#why-isnt-it-heating).
 
-With more than one valve you also get a TRVs list.
+With more than one TRV you also get a TRVs list.
 
 <p align="center">
-  <img src="../images/setup-valves-room.png" alt="A bedroom with two radiator valves: 20° Heating on the row, and a popup with one target and a list of the two valves" width="720">
+  <img src="../images/setup-valves-room.png" alt="A bedroom with two TRVs: 20° Heating on the row, and a popup with one target and a list of the two TRVs" width="720">
 </p>
 
-Each valve has its own reading and its target. A
-valve that's letting heat in has a small flame next to its reading and a brighter name. One that's open
-while its zone rests says "open · Upstairs resting" and gets no flame. A valve that's dropped off the
+Each TRV has its own reading and its target. A
+TRV that's letting heat in has a small flame next to its reading and a brighter name. One that's open
+while its zone rests says "open · Upstairs resting" and gets no flame. A TRV that's dropped off the
 network says "not answering". This is handy when a room won't warm up: if one radiator says 23° and the other says 19.8°, the second one
-probably isn't working. If a valve's battery runs low (20% or less) you'll see "battery low" next to
+probably isn't working. If a TRV's battery runs low (20% or less) you'll see "battery low" next to
 its name.
 
-The list is for reading only. The buttons above set every valve in the room to the same target.
+The list is for reading only. The buttons above set every TRV in the room to the same target.
 
 Add the room's window sensors with `windows` and you'll get a "Window open while heating" note when a
 window has been open for 2 minutes while the heating is on. You can change the wait with
@@ -358,7 +358,7 @@ mist under its crystal is thicker. It's at 71% right now, so its word says "Cool
 
 - The same `area` as the room's row.
 - Optional: an outside temperature sensor.
-- Optional: the room's heating zone, radiator valves or air conditioner, and its window sensors.
+- Optional: the room's heating zone, TRVs or air conditioner, and its window sensors.
 - About 8 days of history before the "worth a look" checks can compare with the week before.
 
 ### Quick start
@@ -391,8 +391,8 @@ cards:
 | `temperature`, `humidity` | the area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the area's, or `device` |
 | `air` | none | The room's air conditioner, the same as on the row |
 | `settings_title` | `Air conditioner settings` | The name of the settings box |
-| `climate` | none | The room's own heating zone or valves. Each one can be an entity or `{ entity, name }` to give a radiator your own name |
-| `zone` | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. The valves lead when you give both |
+| `climate` | none | The room's own heating zone or TRVs. Each one can be an entity or `{ entity, name }` to give a radiator your own name |
+| `zone` | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. The TRVs lead when you give both |
 | `control` | `stepper` | `dial` swaps the buttons for the heating popup's dial. It does nothing in a room with both heating and an air conditioner |
 | `windows` | none | The room's window sensors, for the "Window open while heating" note |
 | `open_window_minutes` | `2` | How long a window has to be open while the heating is on before you see the note |
@@ -416,7 +416,7 @@ Without a humidity sensor, there is no humidity reading and no "humid" note. Wit
 only shows the room. If you leave out `graph`, the sheet ends after its own chart.
 
 Without `climate`, `zone` or `air` there's no Heating section, no target line and no radiators. A room with
-valves and no temperature sensor uses the average of the valves, shows "avg" beside the number, and says
+TRVs and no temperature sensor uses the average of the TRVs, shows "avg" beside the number, and says
 "measured at the radiators" under it so you know where the number comes from. If the reading comes from an air
 conditioner it says "measured at the air conditioner", and a room with only a zone says "measured at the Upstairs
 thermostat".

@@ -185,7 +185,7 @@ Every room in the zone shares that target. If you change it in the bedroom, it c
 
 ## Heating room by room
 
-Every room has its own thermostat or radiator valves.
+Every room has its own thermostat or TRVs.
 
 ### The house
 
@@ -217,7 +217,7 @@ The heating belongs to this room alone, so it goes in `climate` and not in `zone
 climate: climate.dining_room
 ```
 
-Are there two radiators in the room? List both valves:
+Are there two radiators in the room? List both TRVs:
 
 ```yaml
 climate:
@@ -225,10 +225,10 @@ climate:
   - { entity: climate.bedroom_radiator_door, name: By the door }
 ```
 
-The − and + then set them together. The popup lists what each valve is doing and tells you when a battery is low.
+The − and + then set them together. The popup lists what each TRV is doing and tells you when a battery is low.
 
 <p align="center">
-  <img src="../images/setup-valves-room.png" alt="A bedroom with two radiator valves: 20° Heating on the row, and a popup with one target and a list of the two valves" width="720">
+  <img src="../images/setup-valves-room.png" alt="A bedroom with two TRVs: 20° Heating on the row, and a popup with one target and a list of the two TRVs" width="720">
 </p>
 
 ## One air conditioner
