@@ -129,6 +129,8 @@ const LAMP_MOVE = { rate: 12, ms: 700, frame: 14, scale: 4, quiet: 1000 };
 // stop search starts from the last pixel's stop, and a row skips the pixels
 // outside a layer's clear last stop. The noise is an xorshift, not
 // Math.random; it has the same triangular spread.
+// A layer with `across`, [[place, 'r,g,b'], ...], takes its colour from the place across the card and only its
+// strength from the stops (LAMP_BOTH, 10-wash.js).
 // `dither` 0 draws no noise (THE MOVING LIGHT: a stretched noise pixel would show). Default 1.
 function lampPaintCanvas(ctx, layers, w, h, dither) {
   const amp = dither === undefined ? 1 : dither;
@@ -170,6 +172,17 @@ function lampPaintCanvas(ctx, layers, w, h, dither) {
     const cx = l.cx * w, rx = l.rx * w,
       cy = l.cyPx !== undefined ? l.cyPx : l.cy * h,
       ry = l.ryPx !== undefined ? l.ryPx : l.ry * h;
+    let col = null;
+    if (l.across) {
+      const at = l.across.map(function (s) { return s[0]; }), rgb = l.across.map(function (s) { return s[1].split(',').map(Number); });
+      col = new Float64Array(3 * w);
+      for (let x = 0, j = 1; x < w; x++) {
+        const f = (x + 0.5) / w;
+        while (j < at.length - 1 && at[j] < f) j++;
+        const u = Math.min(1, Math.max(0, (f - at[j - 1]) / (at[j] - at[j - 1])));
+        for (let i = 0; i < 3; i++) col[3 * x + i] = rgb[j - 1][i] + (rgb[j][i] - rgb[j - 1][i]) * u;
+      }
+    }
     const dx2 = new Float64Array(w);
     for (let x = 0; x < w; x++) { const dx = (x + 0.5 - cx) / rx; dx2[x] = dx * dx; }
     // Outside the last stop the layer is the last stop. When that stop is clear
@@ -180,7 +193,7 @@ function lampPaintCanvas(ctx, layers, w, h, dither) {
     const skip = sorted && pos[0] < pos[last] && A[last] === 0 && R[last] === 0 && G[last] === 0 && B[last] === 0 &&
       Math.abs(rx) < 1e5 && isFinite(s2);
     P.push({ n: n, pos: pos, R: R, G: G, B: B, A: A, dR: dR, dG: dG, dB: dB, dA: dA, dP: dP,
-      sorted: sorted, cx: cx, cy: cy, rx: Math.abs(rx), ry: ry, dx2: dx2, dy2: 0, j: 1,
+      sorted: sorted, cx: cx, cy: cy, rx: Math.abs(rx), ry: ry, dx2: dx2, dy2: 0, j: 1, col: col,
       skip: skip, s2: s2, lo: 0, hi: w });
   }
   const K = P.length;
@@ -227,6 +240,7 @@ function lampPaintCanvas(ctx, layers, w, h, dither) {
           sr = q.R[j - 1] + q.dR[j] * u; sg = q.G[j - 1] + q.dG[j] * u;
           sb = q.B[j - 1] + q.dB[j] * u; sa = q.A[j - 1] + q.dA[j] * u;
         }
+        if (q.col) { sr = q.col[3 * x] * sa; sg = q.col[3 * x + 1] * sa; sb = q.col[3 * x + 2] * sa; }
         r = r * (1 - sa) + sr; g = g * (1 - sa) + sg; b = b * (1 - sa) + sb;
       }
       seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;

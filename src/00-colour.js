@@ -72,28 +72,50 @@ function lampEmber(rgb) {
   return lampToRgb(lampTowardRed(h, 12), s * 0.92, v * 0.79);
 }
 
-// Multiply the OKLCH chroma of a colour by f. The OKLab lightness and hue stay.
-// OKLCH chroma is fair across hues; an HSV saturation is not. Used by the
-// pop-up header glyph (94-popup.js). A result outside sRGB is clipped per channel.
-function lampTemper(rgb, f) {
+// "r,g,b" to OKLab and back. A result outside sRGB is clipped per channel.
+function lampToOklab(rgb) {
   const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
-  const gam = (x) => {
-    x = Math.min(1, Math.max(0, x));
-    return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055));
-  };
   const [r, g, b] = rgb.split(',').map(Number).map(lin);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720453 * s;
-  const A = (1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s) * f;
-  const B = (0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s) * f;
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720453 * s,
+          1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+          0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+function lampFromOklab(L, A, B) {
+  const gam = (x) => {
+    x = Math.min(1, Math.max(0, x));
+    return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055));
+  };
   const l3 = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3);
   const m3 = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3);
   const s3 = Math.pow(L - 0.0894841775 * A - 1.2914855480 * B, 3);
   return [gam(4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3),
           gam(-1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3),
           gam(-0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3)].join(',');
+}
+
+// Multiply the OKLCH chroma of a colour by f. The OKLab lightness and hue stay.
+// OKLCH chroma is fair across hues; an HSV saturation is not. Used by the
+// pop-up header glyph (94-popup.js).
+function lampTemper(rgb, f) {
+  const [L, A, B] = lampToOklab(rgb);
+  return lampFromOklab(L, A * f, B * f);
+}
+
+// The colour a part u (0 to 1) of the way from one colour to another, along the short way round the hues. A straight
+// mix of red and blue is grey in the middle; this one is plum. The middle is darker by 0.09 and has 22% less
+// chroma, as in the household's picture (design-docs/both_light_options.html, option 5b).
+function lampHueMix(a, b, u) {
+  const p = lampToOklab(a), q = lampToOklab(b), dip = Math.sin(Math.PI * u);
+  const hp = Math.atan2(p[2], p[1]);
+  let d = Math.atan2(q[2], q[1]) - hp;
+  if (d > Math.PI) d -= 2 * Math.PI;
+  if (d < -Math.PI) d += 2 * Math.PI;
+  const cp = Math.hypot(p[1], p[2]), cq = Math.hypot(q[1], q[2]);
+  const C = (cp + (cq - cp) * u) * (1 - 0.22 * dip), h = hp + d * u;
+  return lampFromOklab(p[0] + (q[0] - p[0]) * u - 0.09 * dip, C * Math.cos(h), C * Math.sin(h));
 }
 
 // Read an accent as "r,g,b". Three forms are permitted:
