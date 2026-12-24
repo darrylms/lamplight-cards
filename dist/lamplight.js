@@ -79,28 +79,50 @@ function lampEmber(rgb) {
   return lampToRgb(lampTowardRed(h, 12), s * 0.92, v * 0.79);
 }
 
-// Multiply the OKLCH chroma of a colour by f. The OKLab lightness and hue stay.
-// OKLCH chroma is fair across hues; an HSV saturation is not. Used by the
-// pop-up header glyph (94-popup.js). A result outside sRGB is clipped per channel.
-function lampTemper(rgb, f) {
+// "r,g,b" to OKLab and back. A result outside sRGB is clipped per channel.
+function lampToOklab(rgb) {
   const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
-  const gam = (x) => {
-    x = Math.min(1, Math.max(0, x));
-    return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055));
-  };
   const [r, g, b] = rgb.split(',').map(Number).map(lin);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720453 * s;
-  const A = (1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s) * f;
-  const B = (0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s) * f;
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720453 * s,
+          1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+          0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+function lampFromOklab(L, A, B) {
+  const gam = (x) => {
+    x = Math.min(1, Math.max(0, x));
+    return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055));
+  };
   const l3 = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3);
   const m3 = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3);
   const s3 = Math.pow(L - 0.0894841775 * A - 1.2914855480 * B, 3);
   return [gam(4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3),
           gam(-1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3),
           gam(-0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3)].join(',');
+}
+
+// Multiply the OKLCH chroma of a colour by f. The OKLab lightness and hue stay.
+// OKLCH chroma is fair across hues; an HSV saturation is not. Used by the
+// pop-up header glyph (94-popup.js).
+function lampTemper(rgb, f) {
+  const [L, A, B] = lampToOklab(rgb);
+  return lampFromOklab(L, A * f, B * f);
+}
+
+// The colour a part u (0 to 1) of the way from one colour to another, along the short way round the hues. A straight
+// mix of red and blue is grey in the middle; this one is plum. The middle is darker by 0.09 and has 22% less
+// chroma, as in the household's picture (design-docs/both_light_options.html, option 5b).
+function lampHueMix(a, b, u) {
+  const p = lampToOklab(a), q = lampToOklab(b), dip = Math.sin(Math.PI * u);
+  const hp = Math.atan2(p[2], p[1]);
+  let d = Math.atan2(q[2], q[1]) - hp;
+  if (d > Math.PI) d -= 2 * Math.PI;
+  if (d < -Math.PI) d += 2 * Math.PI;
+  const cp = Math.hypot(p[1], p[2]), cq = Math.hypot(q[1], q[2]);
+  const C = (cp + (cq - cp) * u) * (1 - 0.22 * dip), h = hp + d * u;
+  return lampFromOklab(p[0] + (q[0] - p[0]) * u - 0.09 * dip, C * Math.cos(h), C * Math.sin(h));
 }
 
 // Read an accent as "r,g,b". Three forms are permitted:
@@ -568,8 +590,10 @@ const LAMP_MEANINGS = {
   plug: { light: '250,152,30' },
   // A counter on the rooms card that needs a look. An open window is not one: it takes window-open.
   attention: { mark: '235,120,70' },
-  // Two systems of a room work against each other (step C). Yellow: amber and red mean heat on these cards.
-  conflict: { mark: '232,195,74' },
+  // Two systems of a room work against each other (step C). mark: the solid triangle, a soft amber that is still
+  // 37 degrees of OKLCH hue from the flame below it. ink: the words beside it, a warm cream (13.4:1). Until
+  // 24 Dec 2026 both were the yellow 232,195,74 (design-docs/both_light_options.html, warning 6).
+  conflict: { mark: '242,180,72', ink: '244,218,154' },
   // The battery bands and the battery mark (d-135, d-152).
   battery: { alert: '235,120,70', notice: '232,195,74', hand: '78,200,130', full: '78,200,130' },
   // The purifier's filter: the bands of the sheet and the alert of the hero.
@@ -2621,7 +2645,7 @@ function lampAcPowerCall(unit, on) {
 // 91-climate-detail.js draw them.
 //
 //   the row     R4: each system that is on has its mark, its target and its name. One system alone has the usual
-//               line. A yellow triangle follows when the two work against each other
+//               line. An amber triangle follows when the two work against each other
 //   the sheet   S2: a row for each system, the warning (M2), then the settings of the air conditioner
 //
 // THE CONFLICT
@@ -2869,6 +2893,18 @@ function lampAirNotes(records, clash, kinds, nameOf) {
         : lampAirFirst(who) + does + ' while ' + rooms + be + (set ? 'set to ' + other : other + 'ing') + '. Set ' + (list.length > 1 ? 'them' : rooms) + (heating ? ' higher' : ' lower') + ' than ' + who + ', or turn one off.' });
   });
   return out;
+}
+
+// The warning line of the panel, or '' (24 December 2026, design-docs/both_light_options.html, warning 6 with "Count
+// from Two"). `kinds` is as in lampAirNotes. One room has its name; from two the line counts, and the chips show which.
+// A unit that reports nothing is only "set to" cool, and its chip does not show it, so then the rooms have their names.
+function lampAirWarning(records, kinds, nameOf) {
+  const list = records.filter(function (r) { return kinds[r.id]; });
+  if (!list.length) return '';
+  const set = list.some(function (r) { return kinds[r.id] === 'set'; });
+  const names = list.map(function (r) { return nameOf(r.id); }), n = names.length;
+  const who = n === 1 ? names[0] : set ? names.slice(0, -1).join(', ') + ' and ' + names[n - 1] : n + ' rooms';
+  return who + (n > 1 ? ' are ' : ' is ') + (set ? 'set to heat and cool' : 'heated and cooled') + ' at once';
 }
 
 // Watches the units of a house for a conflict of 10 minutes: one LampTwoWatch for each unit.
@@ -3620,6 +3656,62 @@ function lampEdgeWash(H, fill, b, grain, bounce) {
     'radial-gradient(62% 123px at 84% -6px, rgba(' + H + ',' + lampCssNum(b) + ') 0%, rgba(' + H + ',' + B(0.35) + ') 38%, rgba(' + H + ',' + B(0.1) + ') 100%) border-box'
   );
   return layers.join(',\n    ');
+}
+
+// THE LIGHT OF TWO STATES (24 Dec 2026, design-docs/both_light_options.html, option 5b "A Match")
+// A house that heats and cools at once has one light with both colours: the warm one from the left, plum, then the
+// cold one at the corner. It is the accent light above with three changes:
+//   the colour   comes from the place across the card (`across`), not from the distance to the source. A layer keeps
+//                its strength in its stops. The colours run along the hues (lampHueMix), so the middle is not grey
+//   the source   is wider and stands further left, so that both colours have room. Its peak is about the same (x 1.02)
+//   the bounce   is grey and weaker (x 0.6): a room that heats and cools has a red to blue chip there, and a
+//                red bounce was too much with it
+// The top has 4.5 of mean chroma, against 3.9 on a panel that heats and 3.8 on one that cools. The lowest contrast
+// of a text stays 5.1:1. The rim has the same colours and fades toward the foot, as every rim does.
+//
+// CSS has no gradient that takes its colour across and its strength from an ellipse. So the CSS wash, which shows
+// only with `smooth_gradient: false`, has three lights in place of the source: warm, plum and cold. They were
+// fitted to the canvas: 0.8 of 255 away on average, 8 at most.
+const LAMP_BOTH = {
+  // [place across the card, part of the way from warm to cold]
+  ramp: [[0.40, 0], [0.56, 0.03], [0.68, 0.19], [0.78, 0.51], [0.88, 0.86], [0.95, 1]],
+  source: 1.02, sheen: 0.18, bounce: 0.6, grey: '139,144,155',
+  // The three lights of the CSS: the centre, the width, the part of the peak, the part of the way
+  css: [[0.56, 0.51, 0.68, 0], [0.73, 0.27, 0.61, 0.51], [0.92, 0.30, 0.61, 1]]
+};
+
+function lampBothLayers(hot, cold, fill, bounce, edge) {
+  const across = LAMP_BOTH.ramp.map(function (s) { return [s[0], lampHueMix(hot, cold, s[1])]; });
+  const F = function (k) { return lampRound(fill * k, 4); }, none = '0,0,0';
+  const L = edge
+    ? [{ rx: 0.72, ryPx: 123, cx: 0.72, cyPx: -6, across: across, stops: lampEasedStops(none, F(LAMP_BOTH.source), 14, 2.0) },
+       { rx: 1.05, ryPx: 198, cx: 1.0, cyPx: 0, across: across, stops: lampEasedStops(none, F(LAMP_BOTH.sheen), 10, 1.6) }]
+    : [{ rx: 1.06, ry: 0.92, cx: 0.78, cy: -0.16, across: across,
+         stops: lampSmoothStops([[none, F(LAMP_BOTH.source), 0], [none, F(LAMP_BOTH.source * 13 / 30), 0.30], [none, F(LAMP_BOTH.source * 0.15), 0.52], [none, 0, 0.76]]) }];
+  if (bounce) {
+    L.push({ rx: 1.50, ry: 0.90, cx: 0.08, cy: 1,
+      stops: lampSmoothStops([[LAMP_BOTH.grey, lampRound(bounce * LAMP_BOTH.bounce * (edge ? LAMP_EDGE_BOUNCE : 1), 4), 0], [LAMP_BOTH.grey, 0, 0.66]]) });
+  }
+  L.push({ solid: 'ground' });
+  return L;
+}
+
+function lampBothWash(hot, cold, fill, b, grain, bounce, edge) {
+  // The three lights, for the source and for the rim: `peak` is the strength, `p` how it falls.
+  const lights = function (peak, p, box) {
+    return LAMP_BOTH.css.map(function (c) {
+      const l = { rx: c[1], cx: c[0], stops: lampEasedStops(lampHueMix(hot, cold, c[3]), peak * c[2], 8, p) };
+      return lampRadialCss(Object.assign(l, edge ? { ryPx: 123, cyPx: -6 } : { ry: 0.70, cy: -0.16 })) + ' ' + box;
+    }).reverse();
+  };
+  let layers = grain ? ['url(' + LAMP_GRAIN + ') padding-box'] : [];
+  layers = layers.concat(lights(fill * LAMP_BOTH.source, 2.0, 'padding-box'));
+  lampBothLayers(hot, cold, fill, bounce, edge).forEach(function (l) {
+    if (!l.solid && !l.across) layers.push(lampRadialCss(l) + ' padding-box');
+  });
+  const foot = 'rgba(' + LAMP_BOTH.grey + ',' + lampCssNum(lampRound(b * 0.1, 4)) + ')';
+  return layers.concat('linear-gradient(' + LAMP_GROUND + ', ' + LAMP_GROUND + ') padding-box', lights(b, 1.4, 'border-box'),
+    'linear-gradient(' + foot + ', ' + foot + ') border-box').join(',\n    ');
 }
 
 // The six things a panel may not drop: the accent, the 20px radius, the one
@@ -4546,11 +4638,15 @@ function lampHeatMark(state, size, label, rgb) {
       ' 16.2 30 19 30 21 28.2 21 25.2 21 21 17.8 18.4 18.2 13.2Z"/></svg>';
 }
 
-// The warning triangle: two systems of a room work against each other (04d-two-systems.js). `label` is for a
-// screen reader.
+// The warning triangle: two systems of a room work against each other (04d-two-systems.js). It is solid, with the
+// weight of the flame and the snowflake, and its mark is dark. `label` is for a screen reader; leave it out when the
+// words stand beside the triangle.
 function lampWarnMark(size, label) {
-  return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" role="img" aria-label="' + lampEsc(label) + '" fill="none" stroke="rgb(' + LAMP_MEANINGS.conflict.mark + ')" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block">' +
-    '<path d="M12 4.2 20.8 19.4H3.2Z"/><path d="M12 10v4.2M12 16.6v.2"/></svg>';
+  const c = 'rgb(' + LAMP_MEANINGS.conflict.mark + ')';
+  return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" ' + (label ? 'role="img" aria-label="' + lampEsc(label) + '"' : 'aria-hidden="true"') +
+    ' style="flex:none;display:block;overflow:visible" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M12 3.6 21 19.4H3Z" fill="' + c + '" stroke="' + c + '" stroke-width="3"/>' +
+    '<path d="M12 8.6v5.2M12 17.3v.1" fill="none" stroke="rgb(28,22,12)" stroke-width="2.4"/></svg>';
 }
 
 // A line that a mark leads, as HTML for an element with `display:flex;align-items:flex-start;
@@ -5281,6 +5377,8 @@ const LAMP_MOVE = { rate: 12, ms: 700, frame: 14, scale: 4, quiet: 1000 };
 // stop search starts from the last pixel's stop, and a row skips the pixels
 // outside a layer's clear last stop. The noise is an xorshift, not
 // Math.random; it has the same triangular spread.
+// A layer with `across`, [[place, 'r,g,b'], ...], takes its colour from the place across the card and only its
+// strength from the stops (LAMP_BOTH, 10-wash.js).
 // `dither` 0 draws no noise (THE MOVING LIGHT: a stretched noise pixel would show). Default 1.
 function lampPaintCanvas(ctx, layers, w, h, dither) {
   const amp = dither === undefined ? 1 : dither;
@@ -5322,6 +5420,17 @@ function lampPaintCanvas(ctx, layers, w, h, dither) {
     const cx = l.cx * w, rx = l.rx * w,
       cy = l.cyPx !== undefined ? l.cyPx : l.cy * h,
       ry = l.ryPx !== undefined ? l.ryPx : l.ry * h;
+    let col = null;
+    if (l.across) {
+      const at = l.across.map(function (s) { return s[0]; }), rgb = l.across.map(function (s) { return s[1].split(',').map(Number); });
+      col = new Float64Array(3 * w);
+      for (let x = 0, j = 1; x < w; x++) {
+        const f = (x + 0.5) / w;
+        while (j < at.length - 1 && at[j] < f) j++;
+        const u = Math.min(1, Math.max(0, (f - at[j - 1]) / (at[j] - at[j - 1])));
+        for (let i = 0; i < 3; i++) col[3 * x + i] = rgb[j - 1][i] + (rgb[j][i] - rgb[j - 1][i]) * u;
+      }
+    }
     const dx2 = new Float64Array(w);
     for (let x = 0; x < w; x++) { const dx = (x + 0.5 - cx) / rx; dx2[x] = dx * dx; }
     // Outside the last stop the layer is the last stop. When that stop is clear
@@ -5332,7 +5441,7 @@ function lampPaintCanvas(ctx, layers, w, h, dither) {
     const skip = sorted && pos[0] < pos[last] && A[last] === 0 && R[last] === 0 && G[last] === 0 && B[last] === 0 &&
       Math.abs(rx) < 1e5 && isFinite(s2);
     P.push({ n: n, pos: pos, R: R, G: G, B: B, A: A, dR: dR, dG: dG, dB: dB, dA: dA, dP: dP,
-      sorted: sorted, cx: cx, cy: cy, rx: Math.abs(rx), ry: ry, dx2: dx2, dy2: 0, j: 1,
+      sorted: sorted, cx: cx, cy: cy, rx: Math.abs(rx), ry: ry, dx2: dx2, dy2: 0, j: 1, col: col,
       skip: skip, s2: s2, lo: 0, hi: w });
   }
   const K = P.length;
@@ -5379,6 +5488,7 @@ function lampPaintCanvas(ctx, layers, w, h, dither) {
           sr = q.R[j - 1] + q.dR[j] * u; sg = q.G[j - 1] + q.dG[j] * u;
           sb = q.B[j - 1] + q.dB[j] * u; sa = q.A[j - 1] + q.dA[j] * u;
         }
+        if (q.col) { sr = q.col[3 * x] * sa; sg = q.col[3 * x + 1] * sa; sb = q.col[3 * x + 2] * sa; }
         r = r * (1 - sa) + sr; g = g * (1 - sa) + sg; b = b * (1 - sa) + sb;
       }
       seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
@@ -14709,7 +14819,7 @@ window.customCards.push({
 //                             it shows with no report: "Dry mode". No target shows where the mode does not
 //                             use one (04c-devices.js, phase 14 step C)
 //     (flame) 23° Radiator  (snowflake) 20° Air con  (triangle)    a room with two systems that are both on
-//                             (04d-two-systems.js, R4). The yellow triangle says that the two work against each
+//                             (04d-two-systems.js, R4). The amber triangle says that the two work against each
 //                             other; the sheet says what to do
 //     (nothing)          every device off or unavailable
 // Valves with different targets give a range ("19–21° Heating"). The readings and the comfort word
@@ -19379,7 +19489,8 @@ function lampHouseWordHtml(st, colours) {
   return one(st.word, lampHouseLit(st.state) ? 'rgb(' + lampHouseColour(st.state, colours) + ')' : 'var(--lamplight-ink-soft)');
 }
 
-// The colour of a state: the word, the panel fill and the dial. Idle and off take the rest colour.
+// The colour of a state: the word, the panel fill and the dial. Idle and off take the rest colour. `both` has no one
+// colour: the light of the panel and the glow of the sheet draw the two (LAMP_BOTH, 10-wash.js; lampHeroHouse).
 function lampHouseColour(state, colours) {
   return state === 'heating' || state === 'both' ? colours.heating : state === 'cooling' ? colours.cooling : colours.idle;
 }
@@ -19394,9 +19505,10 @@ function lampHeroHouse(o) {
   if (o.from) g += img(o.from, 'lp-out');
   g += img(o.plate, o.from ? 'lp-in' : '');
   const lit = lampHouseLit(o.state);
-  // The glow behind the title stands on the flame: x 270 of 375, y 86.
+  // The glow behind the title stands on the flame: x 270 of 375, y 86. With `cold`, the house heats and cools: the warm
+  // glow moves left and a cold one stands at the right.
   return { svg: '<svg width="' + o.W + '" height="220" viewBox="0 0 ' + o.W + ' 220">' + g + '</svg>',
-    x: o.W - 105, y: 86, at: lit ? o.acc : '0,0,0' };
+    x: o.W - (o.cold ? 145 : 105), y: 86, at: lit ? o.acc : '0,0,0', more: o.cold ? { x: o.W - 50, y: 86, at: o.cold } : null };
 }
 
 /* ---- src/93i-thermostat.js ---- */
@@ -19422,11 +19534,13 @@ function lampHeroHouse(o) {
 //           the hairline, what it does at the left and its target at the right. The hot water moves up to the numeral.
 //           The rooms are under the hairline, one chip each: a unit joins the chip of the room that its `zone` names, and
 //           the chip is warm and cold when both work. The picture and the light show both systems (lampHouseLook)
-//   warning a 14px triangle in the chip of a unit that has worked against the heating of its room for 10 minutes
-//           (W2, design-docs/aircon_sheet_options.html). It adds no height
+//   warning a line of its own under the numeral, when a unit has worked against the heating of its room for 10 minutes:
+//           "Lounge is heated and cooled at once", then "2 rooms are ..." (warning 6, design-docs/both_light_options.html).
+//           It adds 27px. Until 24 December 2026 a triangle stood in the chip, where red beside it looked like danger
 //
 // THE LIGHT. The accent family, as lamplight-waste: the fill in the state colour, at the full fill
-// while the device heats or cools, at `idle_fill` of it while it rests, and none when it is off.
+// while the device heats or cools, at `idle_fill` of it while it rests, and none when it is off. While the house
+// heats and cools at once, the light goes from the heating colour to the cooling one (LAMP_BOTH, 10-wash.js).
 //
 // THE FIT. The readings stand below the floor of the house (54px from the top), so they use the full width. When the two
 // sides of a line do not fit, both wrap, and nothing is cut. The icons are gone: each value has its word.
@@ -19461,7 +19575,7 @@ function lampHeroHouse(o) {
 // Each layer is a horizontal gradient, and the glow and the rise have a vertical mask. No layer has a blur.
 // `both` goes from the warm fill to the cold one through burgundy and plum, on the full width: a straight mix
 // of red and blue is grey in the middle. Its glow is one light: two lights leave a pale patch where they cross.
-// It says that both systems work now, not that something is wrong. The triangle says that, after 10 minutes.
+// It says that both systems work now, not that something is wrong. The warning line says that, after 10 minutes.
 // A resting chip has the base and a 7% white fill. No chip has a border colour.
 // The 1px transparent border must stay: the layers are placed from inside it.
 //
@@ -19514,7 +19628,7 @@ const LAMP_CHIP_LAYERS = (function () {
 const LAMP_CHIP_REST = '<span style="position:absolute;pointer-events:none;z-index:-1;inset:-1px;border-radius:inherit;background:rgba(255,255,255,.07)"></span>';
 
 // One chip as HTML. `state` is a zone's state (lampZoneState), or `both` for a room that is heated and cooled at
-// once: heating, cooling and both glow. `warn` is the words of the triangle, or nothing.
+// once: heating, cooling and both glow. `warn` is true for a room of the warning line.
 function lampZoneChip(name, reading, state, warn) {
   const L = LAMP_CHIP_LAYERS[state];
   // What lampChipPlan needs: a warning gives way last, and a chip at rest first.
@@ -19522,7 +19636,6 @@ function lampZoneChip(name, reading, state, warn) {
   return '<span' + data + ' style="position:relative;isolation:isolate;overflow:visible;display:inline-flex;align-items:center;gap:0;' +
     'font-size:var(--lamplight-t-state);color:' + (L ? 'var(--lamplight-ink-strong)' : 'var(--lamplight-ink-mid)') + ';' +
     'border:1px solid transparent;border-radius:999px;padding:4px 10px;background:' + LAMP_GROUND + '">' + (L || LAMP_CHIP_REST) +
-    (warn ? '<span style="position:relative;display:inline-flex;margin-right:5px">' + lampWarnMark(14, warn) + '</span>' : '') +
     lampEsc(name) + (reading ? '&nbsp;<b style="font-weight:500' + (L ? ';color:var(--lamplight-ink-strong)' : '') + '">' + lampEsc(reading) + '</b>' : '') +
     '</span>';
 }
@@ -19587,6 +19700,24 @@ class LampThermostat extends LampShell {
     const full = super._fill(edge);
     const s = this._look.state;
     return lampHouseLit(s) ? full : s === 'idle' ? full * this._idleFill : 0;
+  }
+
+  // While the house heats and cools, one light has both colours (LAMP_BOTH, 10-wash.js).
+  _both() {
+    if (!this._house) this._read();
+    return this._look.state === 'both';
+  }
+
+  _background() {
+    if (!this._both()) return super._background();
+    const edge = this._config.light_from === 'top-edge', fill = this._fill(edge), own = this._config.edge_strength;
+    return lampBothWash(this._colours.heating, this._colours.cooling, fill, own !== undefined ? own : edge ? LAMP_EDGE_RIM : fill, this._grain, this._bounce(), edge);
+  }
+
+  _washLayers() {
+    if (!this._both() || !this._grain) return super._washLayers();
+    const edge = this._config.light_from === 'top-edge';
+    return lampBothLayers(this._colours.heating, this._colours.cooling, this._fill(edge), this._bounce(), edge);
   }
 
   _onHass() {
@@ -19759,11 +19890,16 @@ class LampThermostat extends LampShell {
     const nameOf = this._zoneName.bind(this), both = h.air.length > 0;
     // Option 1: the numeral and the target on one baseline, then the state word and the facts on the next. The lines are
     // 4px lower than with two systems, so that the target clears the floor of the house.
+    // The warning. A long name or a translation can take a second line.
+    const words = lampAirWarning(h.air.concat(h.room_air), this._against || {}, nameOf);
+    const warning = words ? '<div class="lamp-warning" style="display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:6px;margin-top:9px;font-size:var(--lamplight-t-state);' +
+      'line-height:18px;font-weight:500;color:rgb(' + LAMP_MEANINGS.conflict.ink + ')"><span style="height:18px;display:flex;align-items:center">' + lampWarnMark(16) + '</span>' +
+      '<span>' + lampEsc(words) + '</span></div>' : '';
     const top = both
-      ? '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:14px">' + num + right + '</div>' + this._systems(target, clock('right'), setTo, nameOf)
+      ? '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:14px">' + num + right + '</div>' + warning + this._systems(target, clock('right'), setTo, nameOf)
       : '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-top:4px">' + num +
         (target ? '<div style="white-space:nowrap;line-height:1;font-size:var(--lamplight-t-inline);letter-spacing:-0.01em;font-variant-numeric:tabular-nums;color:var(--lamplight-ink-strong)">' +
-          setTo + target + clock('left') + '</div>' : '') + '</div>' +
+          setTo + target + clock('left') + '</div>' : '') + '</div>' + warning +
         '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-top:5.5px">' +
           '<div style="flex:0 1 auto;min-width:0;font-size:var(--lamplight-t-state);font-weight:500;line-height:1.25">' + lampHouseWordHtml(this._counted(st, h.zones, h, nameOf), this._colours) + '</div>' + right + '</div>';
 
@@ -19830,10 +19966,13 @@ class LampThermostat extends LampShell {
       // In a clash the chip has the mode too: "Bedroom · Cool".
       const id = unit ? unit.id : d.id, m = unit ? unit.unit.mode : d.mode, kind = against[id];
       const mode = lampAirClashes(h.clash, id) ? ' · ' + (LAMP_AC_MODES[m] || lampAcWord(m)) : d.closed ? ' · closed' : '';
+      // The warning says that this room is heated and cooled, so its chip shows both. Without a `zone` the whole house
+      // heats the room, and the chip alone would only be blue.
+      const mix = kind === 'against' && (unit || h.room_air.filter(function (r) { return r.id === id; })[0]).mix;
+      if (mix) states = states.concat(mix);
       const has = function (s) { return states.indexOf(s) >= 0; };
       const state = has('heating') && has('cooling') ? 'both' : has('heating') ? 'heating' : has('cooling') ? 'cooling' : has('resting') ? 'resting' : states[0];
-      return lampZoneChip(nameOf(d.id) + mode, isNaN(lampRoomNow(d)) ? '' : Math.round(lampRoomNow(d)) + '°', state,
-        kind ? kind === 'set' ? 'Set against the heating' : 'Working against the heating' : '');
+      return lampZoneChip(nameOf(d.id) + mode, isNaN(lampRoomNow(d)) ? '' : Math.round(lampRoomNow(d)) + '°', state, !!kind);
     };
     const list = h.zones.map(function (z) {
       const r = h.air.filter(function (x) { return x.by === z.id; })[0];
@@ -20431,6 +20570,7 @@ class LampPopup extends HTMLElement {
       const col = (k) => lampColour(lampOpt('thermostat', c, k), 'deep');
       const cols = { heating: col('heating_color'), cooling: col('cooling_color'), idle: col('idle_color') };
       const acc = lampTemper(lampHouseColour(state, cols), LAMP_HERO_CHROMA);
+      const cold = state === 'both' ? lampTemper(cols.cooling, LAMP_HERO_CHROMA) : null;
       // The line under the title: with no house thermostat, which zone heats or cools (Picture 3's names).
       // The dial says it when there is a thermostat. Nothing while the zones rest. The dial does not say what the
       // air conditioners of `air:` do, so the line does: "Lounge cooling" under a picture that cools.
@@ -20445,7 +20585,7 @@ class LampPopup extends HTMLElement {
       key = [W, 'house', plate].join('|');
       make = () => {
         this._houseShown = plate;
-        return lampHeroHouse(Object.assign(o, { acc: acc, state: state, plate: plate, from: from }));
+        return lampHeroHouse(Object.assign(o, { acc: acc, cold: cold, state: state, plate: plate, from: from }));
       };
     } else if (h.form === 'trace') {
       const d = this._heroData;
@@ -20557,8 +20697,9 @@ class LampPopup extends HTMLElement {
     this._heroGilded = !!r.gilded;
     this.$gw.classList.add('arc');
     this.$gw.innerHTML = r.svg;
-    this.$glow.style.background = "url('" + LAMP_GRAIN + "'), radial-gradient(40% 55% at " + (r.x / W * 100).toFixed(1) + '% ' +
-      (r.y / 220 * 100).toFixed(1) + '%, rgba(' + r.at + ',0.08), rgba(' + r.at + ',0) 75%), ' +
+    // `more` is a second light: the house that heats and cools at once.
+    this.$glow.style.background = "url('" + LAMP_GRAIN + "'), " + [r].concat(r.more || []).map((g) =>
+      'radial-gradient(40% 55% at ' + (g.x / W * 100).toFixed(1) + '% ' + (g.y / 220 * 100).toFixed(1) + '%, rgba(' + g.at + ',0.08), rgba(' + g.at + ',0) 75%), ').join('') +
       'linear-gradient(to bottom, rgba(0,0,0,0.25), rgba(0,0,0,0) 70%)';
     this._applyGlyphState();
   }

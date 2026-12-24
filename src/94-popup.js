@@ -571,6 +571,7 @@ class LampPopup extends HTMLElement {
       const col = (k) => lampColour(lampOpt('thermostat', c, k), 'deep');
       const cols = { heating: col('heating_color'), cooling: col('cooling_color'), idle: col('idle_color') };
       const acc = lampTemper(lampHouseColour(state, cols), LAMP_HERO_CHROMA);
+      const cold = state === 'both' ? lampTemper(cols.cooling, LAMP_HERO_CHROMA) : null;
       // The line under the title: with no house thermostat, which zone heats or cools (Picture 3's names).
       // The dial says it when there is a thermostat. Nothing while the zones rest. The dial does not say what the
       // air conditioners of `air:` do, so the line does: "Lounge cooling" under a picture that cools.
@@ -585,7 +586,7 @@ class LampPopup extends HTMLElement {
       key = [W, 'house', plate].join('|');
       make = () => {
         this._houseShown = plate;
-        return lampHeroHouse(Object.assign(o, { acc: acc, state: state, plate: plate, from: from }));
+        return lampHeroHouse(Object.assign(o, { acc: acc, cold: cold, state: state, plate: plate, from: from }));
       };
     } else if (h.form === 'trace') {
       const d = this._heroData;
@@ -697,8 +698,9 @@ class LampPopup extends HTMLElement {
     this._heroGilded = !!r.gilded;
     this.$gw.classList.add('arc');
     this.$gw.innerHTML = r.svg;
-    this.$glow.style.background = "url('" + LAMP_GRAIN + "'), radial-gradient(40% 55% at " + (r.x / W * 100).toFixed(1) + '% ' +
-      (r.y / 220 * 100).toFixed(1) + '%, rgba(' + r.at + ',0.08), rgba(' + r.at + ',0) 75%), ' +
+    // `more` is a second light: the house that heats and cools at once.
+    this.$glow.style.background = "url('" + LAMP_GRAIN + "'), " + [r].concat(r.more || []).map((g) =>
+      'radial-gradient(40% 55% at ' + (g.x / W * 100).toFixed(1) + '% ' + (g.y / 220 * 100).toFixed(1) + '%, rgba(' + g.at + ',0.08), rgba(' + g.at + ',0) 75%), ').join('') +
       'linear-gradient(to bottom, rgba(0,0,0,0.25), rgba(0,0,0,0) 70%)';
     this._applyGlyphState();
   }

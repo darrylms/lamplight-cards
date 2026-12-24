@@ -148,7 +148,8 @@ function lampHouseWordHtml(st, colours) {
   return one(st.word, lampHouseLit(st.state) ? 'rgb(' + lampHouseColour(st.state, colours) + ')' : 'var(--lamplight-ink-soft)');
 }
 
-// The colour of a state: the word, the panel fill and the dial. Idle and off take the rest colour.
+// The colour of a state: the word, the panel fill and the dial. Idle and off take the rest colour. `both` has no one
+// colour: the light of the panel and the glow of the sheet draw the two (LAMP_BOTH, 10-wash.js; lampHeroHouse).
 function lampHouseColour(state, colours) {
   return state === 'heating' || state === 'both' ? colours.heating : state === 'cooling' ? colours.cooling : colours.idle;
 }
@@ -163,7 +164,8 @@ function lampHeroHouse(o) {
   if (o.from) g += img(o.from, 'lp-out');
   g += img(o.plate, o.from ? 'lp-in' : '');
   const lit = lampHouseLit(o.state);
-  // The glow behind the title stands on the flame: x 270 of 375, y 86.
+  // The glow behind the title stands on the flame: x 270 of 375, y 86. With `cold`, the house heats and cools: the warm
+  // glow moves left and a cold one stands at the right.
   return { svg: '<svg width="' + o.W + '" height="220" viewBox="0 0 ' + o.W + ' 220">' + g + '</svg>',
-    x: o.W - 105, y: 86, at: lit ? o.acc : '0,0,0' };
+    x: o.W - (o.cold ? 145 : 105), y: 86, at: lit ? o.acc : '0,0,0', more: o.cold ? { x: o.W - 50, y: 86, at: o.cold } : null };
 }

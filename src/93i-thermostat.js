@@ -20,11 +20,13 @@
 //           the hairline, what it does at the left and its target at the right. The hot water moves up to the numeral.
 //           The rooms are under the hairline, one chip each: a unit joins the chip of the room that its `zone` names, and
 //           the chip is warm and cold when both work. The picture and the light show both systems (lampHouseLook)
-//   warning a 14px triangle in the chip of a unit that has worked against the heating of its room for 10 minutes
-//           (W2, design-docs/aircon_sheet_options.html). It adds no height
+//   warning a line of its own under the numeral, when a unit has worked against the heating of its room for 10 minutes:
+//           "Lounge is heated and cooled at once", then "2 rooms are ..." (warning 6, design-docs/both_light_options.html).
+//           It adds 27px. Until 24 December 2026 a triangle stood in the chip, where red beside it looked like danger
 //
 // THE LIGHT. The accent family, as lamplight-waste: the fill in the state colour, at the full fill
-// while the device heats or cools, at `idle_fill` of it while it rests, and none when it is off.
+// while the device heats or cools, at `idle_fill` of it while it rests, and none when it is off. While the house
+// heats and cools at once, the light goes from the heating colour to the cooling one (LAMP_BOTH, 10-wash.js).
 //
 // THE FIT. The readings stand below the floor of the house (54px from the top), so they use the full width. When the two
 // sides of a line do not fit, both wrap, and nothing is cut. The icons are gone: each value has its word.
@@ -59,7 +61,7 @@
 // Each layer is a horizontal gradient, and the glow and the rise have a vertical mask. No layer has a blur.
 // `both` goes from the warm fill to the cold one through burgundy and plum, on the full width: a straight mix
 // of red and blue is grey in the middle. Its glow is one light: two lights leave a pale patch where they cross.
-// It says that both systems work now, not that something is wrong. The triangle says that, after 10 minutes.
+// It says that both systems work now, not that something is wrong. The warning line says that, after 10 minutes.
 // A resting chip has the base and a 7% white fill. No chip has a border colour.
 // The 1px transparent border must stay: the layers are placed from inside it.
 //
@@ -112,7 +114,7 @@ const LAMP_CHIP_LAYERS = (function () {
 const LAMP_CHIP_REST = '<span style="position:absolute;pointer-events:none;z-index:-1;inset:-1px;border-radius:inherit;background:rgba(255,255,255,.07)"></span>';
 
 // One chip as HTML. `state` is a zone's state (lampZoneState), or `both` for a room that is heated and cooled at
-// once: heating, cooling and both glow. `warn` is the words of the triangle, or nothing.
+// once: heating, cooling and both glow. `warn` is true for a room of the warning line.
 function lampZoneChip(name, reading, state, warn) {
   const L = LAMP_CHIP_LAYERS[state];
   // What lampChipPlan needs: a warning gives way last, and a chip at rest first.
@@ -120,7 +122,6 @@ function lampZoneChip(name, reading, state, warn) {
   return '<span' + data + ' style="position:relative;isolation:isolate;overflow:visible;display:inline-flex;align-items:center;gap:0;' +
     'font-size:var(--lamplight-t-state);color:' + (L ? 'var(--lamplight-ink-strong)' : 'var(--lamplight-ink-mid)') + ';' +
     'border:1px solid transparent;border-radius:999px;padding:4px 10px;background:' + LAMP_GROUND + '">' + (L || LAMP_CHIP_REST) +
-    (warn ? '<span style="position:relative;display:inline-flex;margin-right:5px">' + lampWarnMark(14, warn) + '</span>' : '') +
     lampEsc(name) + (reading ? '&nbsp;<b style="font-weight:500' + (L ? ';color:var(--lamplight-ink-strong)' : '') + '">' + lampEsc(reading) + '</b>' : '') +
     '</span>';
 }
@@ -185,6 +186,24 @@ class LampThermostat extends LampShell {
     const full = super._fill(edge);
     const s = this._look.state;
     return lampHouseLit(s) ? full : s === 'idle' ? full * this._idleFill : 0;
+  }
+
+  // While the house heats and cools, one light has both colours (LAMP_BOTH, 10-wash.js).
+  _both() {
+    if (!this._house) this._read();
+    return this._look.state === 'both';
+  }
+
+  _background() {
+    if (!this._both()) return super._background();
+    const edge = this._config.light_from === 'top-edge', fill = this._fill(edge), own = this._config.edge_strength;
+    return lampBothWash(this._colours.heating, this._colours.cooling, fill, own !== undefined ? own : edge ? LAMP_EDGE_RIM : fill, this._grain, this._bounce(), edge);
+  }
+
+  _washLayers() {
+    if (!this._both() || !this._grain) return super._washLayers();
+    const edge = this._config.light_from === 'top-edge';
+    return lampBothLayers(this._colours.heating, this._colours.cooling, this._fill(edge), this._bounce(), edge);
   }
 
   _onHass() {
@@ -357,11 +376,16 @@ class LampThermostat extends LampShell {
     const nameOf = this._zoneName.bind(this), both = h.air.length > 0;
     // Option 1: the numeral and the target on one baseline, then the state word and the facts on the next. The lines are
     // 4px lower than with two systems, so that the target clears the floor of the house.
+    // The warning. A long name or a translation can take a second line.
+    const words = lampAirWarning(h.air.concat(h.room_air), this._against || {}, nameOf);
+    const warning = words ? '<div class="lamp-warning" style="display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:6px;margin-top:9px;font-size:var(--lamplight-t-state);' +
+      'line-height:18px;font-weight:500;color:rgb(' + LAMP_MEANINGS.conflict.ink + ')"><span style="height:18px;display:flex;align-items:center">' + lampWarnMark(16) + '</span>' +
+      '<span>' + lampEsc(words) + '</span></div>' : '';
     const top = both
-      ? '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:14px">' + num + right + '</div>' + this._systems(target, clock('right'), setTo, nameOf)
+      ? '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:14px">' + num + right + '</div>' + warning + this._systems(target, clock('right'), setTo, nameOf)
       : '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-top:4px">' + num +
         (target ? '<div style="white-space:nowrap;line-height:1;font-size:var(--lamplight-t-inline);letter-spacing:-0.01em;font-variant-numeric:tabular-nums;color:var(--lamplight-ink-strong)">' +
-          setTo + target + clock('left') + '</div>' : '') + '</div>' +
+          setTo + target + clock('left') + '</div>' : '') + '</div>' + warning +
         '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-top:5.5px">' +
           '<div style="flex:0 1 auto;min-width:0;font-size:var(--lamplight-t-state);font-weight:500;line-height:1.25">' + lampHouseWordHtml(this._counted(st, h.zones, h, nameOf), this._colours) + '</div>' + right + '</div>';
 
@@ -428,10 +452,13 @@ class LampThermostat extends LampShell {
       // In a clash the chip has the mode too: "Bedroom · Cool".
       const id = unit ? unit.id : d.id, m = unit ? unit.unit.mode : d.mode, kind = against[id];
       const mode = lampAirClashes(h.clash, id) ? ' · ' + (LAMP_AC_MODES[m] || lampAcWord(m)) : d.closed ? ' · closed' : '';
+      // The warning says that this room is heated and cooled, so its chip shows both. Without a `zone` the whole house
+      // heats the room, and the chip alone would only be blue.
+      const mix = kind === 'against' && (unit || h.room_air.filter(function (r) { return r.id === id; })[0]).mix;
+      if (mix) states = states.concat(mix);
       const has = function (s) { return states.indexOf(s) >= 0; };
       const state = has('heating') && has('cooling') ? 'both' : has('heating') ? 'heating' : has('cooling') ? 'cooling' : has('resting') ? 'resting' : states[0];
-      return lampZoneChip(nameOf(d.id) + mode, isNaN(lampRoomNow(d)) ? '' : Math.round(lampRoomNow(d)) + '°', state,
-        kind ? kind === 'set' ? 'Set against the heating' : 'Working against the heating' : '');
+      return lampZoneChip(nameOf(d.id) + mode, isNaN(lampRoomNow(d)) ? '' : Math.round(lampRoomNow(d)) + '°', state, !!kind);
     };
     const list = h.zones.map(function (z) {
       const r = h.air.filter(function (x) { return x.by === z.id; })[0];
