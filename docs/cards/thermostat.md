@@ -233,7 +233,7 @@ Here's the panel with only heating, and then with one, two and three rooms cooli
   <img src="../images/panel-lines.png" alt="Four house panels: a house that heats, then a warm day with one, two and three rooms cooling" width="720">
 </p>
 
-If heating and cooling ever run in the same room, its chip has both colors. After 10 minutes a small yellow
+If heating and cooling ever run in the same room, its chip fades from red to blue. After 10 minutes a small yellow
 triangle joins it, and the popup tells you what to change. You can read more about that in
 [Heating and cooling at the same time](../climate/how-it-fits-together.md#heating-and-cooling-at-the-same-time).
 

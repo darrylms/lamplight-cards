@@ -205,11 +205,11 @@ air:
   - { entity: climate.lounge_air_conditioner, name: Lounge, zone: climate.lounge_radiator }
 ```
 
-If `zone` is also one of the panel's own zones or rooms, the two share one chip. It's red on the left and blue on
-the right while both are running.
+If `zone` is also one of the panel's own zones or rooms, the two share one chip. It fades from red to blue
+while both are running.
 
 <p align="center">
-  <img src="../images/panel-conflict.png" alt="A Heating and cooling panel where the lounge has one chip, half red and half blue, with a yellow triangle" width="375">
+  <img src="../images/panel-conflict.png" alt="A Heating and cooling panel where the lounge has one chip that fades from red to blue, with a yellow triangle" width="375">
 </p>
 
 ### Units that share an outdoor unit
