@@ -49,60 +49,77 @@
 //                more-info on the thermostat
 //   plus every key of the shell (20-shell.js). The card forces the accent family.
 
-// ---- The zone chip (C6 · Glowing Chip, A4 revisions 7 and 9) ----
-// The chip of the household's reference, rebuilt in CSS and fitted to it (design-docs/heating_a4/glowfit/).
-// Each chip is solid: a base in the panel's ground colour, so a chip covers the light of the chips above it.
-// A chip that heats or cools has, inside it: a light line and a light bloom on the bottom edge, faded out by
-// a mask from 4.5px to 19px under the chip; a see-through fill; a short sheen inside and under the edge. A
-// resting chip has the base and a 7% white fill. No chip has a border colour. The cold chip has the warm
-// chip's layers and strengths, in the blue of the stepper light (E2, equal in lightness and chroma).
-// The fills are not the fit's: on the ground they have 28% more chroma at the same lightness. The warm hue is
-// 7 degrees nearer to red and the cold hue 5 degrees nearer to pure blue (the household's choice, 19 Dec 2026).
-// Build traps: the 1px transparent border must stay (the layers are placed from inside it and the fade was
-// tuned with it); the mask needs a wrapper larger than the chip, or the blur is cut.
+// ---- The zone chip (the Glowing Chip, C6 of A4; its light since 24 December 2026 is option 12) ----
+// Fitted to the household's picture, with a softer lower edge (design-docs/conflict_chip_phone.html, option 12).
+// A chip that heats, cools, or does both has four layers, from the back to the front:
+//   the glow    under the chip, 20px deep. It starts 5px inside, so that no gap shows at the round ends
+//   the fill    solid, so a chip covers the glow of the chips above it
+//   the rise    the fill becomes lighter toward the lower edge
+//   the edge    a line of 1.2px on the lower edge
+// Each layer is a horizontal gradient, and the glow and the rise have a vertical mask. No layer has a blur.
+// `both` goes from the warm fill to the cold one through burgundy and plum, on the full width: a straight mix
+// of red and blue is grey in the middle. Its glow is one light: two lights leave a pale patch where they cross.
+// It says that both systems work now, not that something is wrong. The triangle says that, after 10 minutes.
+// A resting chip has the base and a 7% white fill. No chip has a border colour.
+// The 1px transparent border must stay: the layers are placed from inside it.
+//
+// The stops, in % of the width. `glowA` and `edgeA` are the strengths of the glow and the edge at each stop.
+const LAMP_CHIP_AT = [0, 7, 14, 26, 38, 50, 63, 75, 87, 94, 100];
+const LAMP_CHIP_ONE = { glowA: [0, .096, .24, .4, .448, .464, .448, .4, .24, .096, 0],
+  edgeA: [0, .019, .095, .137, .152, .16, .152, .137, .095, .019, 0] };
 const LAMP_CHIP_LIGHT = {
-  heating: { glow: '255,87,61', fill: '221,73,56,.40', sheen: '255,87,61' },
-  cooling: { glow: '78,152,255', fill: '59,122,245,.40', sheen: '78,152,255' }
+  heating: Object.assign({ fill: ['112,44,38'], glow: ['238,78,52'], edge: ['255,110,80'],
+    rise: ['112,44,38', '116,45,39', '127,49,40', '145,54,43', '154,57,44', '156,58,45', '154,57,44', '145,54,43', '127,49,40', '116,45,39', '112,44,38'] }, LAMP_CHIP_ONE),
+  cooling: Object.assign({ fill: ['31,65,125'], glow: ['42,132,250'], edge: ['70,180,255'],
+    rise: ['31,65,125', '31,67,129', '32,72,140', '33,80,157', '34,84,166', '34,85,168', '34,84,166', '33,80,157', '32,72,140', '31,67,129', '31,65,125'] }, LAMP_CHIP_ONE),
+  both: {
+    fill: ['126,46,38', '127,46,38', '125,46,40', '118,50,51', '108,52,65', '92,53,79', '78,56,94', '64,62,109', '44,68,123', '32,63,120', '32,62,116'],
+    rise: ['124,48,41', '126,48,44', '128,53,60', '126,58,77', '120,60,93', '107,64,110', '92,72,129', '70,78,144', '44,80,149', '32,66,123', '32,62,118'],
+    glow: ['224,85,120', '224,88,132', '226,92,149', '228,105,179', '231,112,203', '229,120,231', '198,126,244', '155,132,251', '105,142,255', '90,145,255', '80,145,255'],
+    edge: ['255,110,130', '255,112,138', '255,120,150', '255,130,205', '248,133,230', '240,135,255', '205,150,255', '170,163,255', '120,170,255', '110,170,255', '110,170,255'],
+    glowA: [0, .072, .216, .368, .4, .4, .384, .336, .168, .04, 0],
+    edgeA: [0, .011, .084, .133, .129, .122, .129, .129, .038, 0, 0] }
 };
-const LAMP_CHIP_MASK = (function () {
-  const ms = 4.5, me = 19, n = 10, st = [];
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, a = 1 - t * t * (3 - 2 * t);
-    st.push('rgba(0,0,0,' + a.toFixed(3) + ') calc(100% - ' + (40 - (ms + t * (me - ms))).toFixed(2) + 'px)');
-  }
-  return 'linear-gradient(to bottom, #000 calc(100% - ' + (40 - ms).toFixed(2) + 'px), ' + st.join(', ') + ')';
-})();
 
-// One chip as HTML. `state` is a zone's state (lampZoneState): heating and cooling glow. `warn` is the words of
-// the triangle, or nothing. The state `both` is a room that is heated and cooled at once: warm at the left, cold at the right.
-function lampZoneChip(name, reading, state, warn) {
-  const both = state === 'both', L = LAMP_CHIP_LIGHT[both ? 'heating' : state], K = both ? LAMP_CHIP_LIGHT.cooling : L;
-  const light = function (key, a, from) {
-    const c = function (x) { return 'rgba(' + x[key] + (a ? ',' + a : '') + ')'; };
-    return both ? 'linear-gradient(90deg,' + c(L) + ' ' + from + '%,' + c(K) + ' ' + (100 - from) + '%)' : c(L);
+// The layers of each state as HTML, made once.
+const LAMP_CHIP_LAYERS = (function () {
+  const layer = 'position:absolute;pointer-events:none;';
+  const across = function (colours, alphas) {
+    return 'linear-gradient(90deg,' + LAMP_CHIP_AT.map(function (at, i) {
+      return 'rgba(' + (colours[i] || colours[0]) + ',' + (alphas ? alphas[i] : 1) + ') ' + at + '%';
+    }).join(',') + ')';
   };
+  // [px from the start, strength] pairs as a mask.
+  const mask = function (to, stops) {
+    const m = 'linear-gradient(to ' + to + ',' + stops.map(function (s) { return 'rgba(0,0,0,' + s[1] + ') ' + s[0] + 'px'; }).join(',') + ')';
+    return '-webkit-mask-image:' + m + ';mask-image:' + m;
+  };
+  const glowFade = mask('bottom', [[0, 1], [6.7, 1], [7.2, .943], [7.6, .886], [8.55, .78], [9.5, .667], [10.9, .505], [12.3, .37],
+    [14.1, .257], [16.4, .143], [18.8, .076], [21.6, .038], [24.3, .01], [26, 0]]);
+  const riseFade = mask('top', [[0, 1], [1.4, 1], [2.8, .85], [4.6, .6], [7.4, .36], [12.5, .15], [19.5, 0]]);
+  const out = {};
+  Object.keys(LAMP_CHIP_LIGHT).forEach(function (state) {
+    const L = LAMP_CHIP_LIGHT[state];
+    out[state] =
+      '<span style="' + layer + 'z-index:-1;left:-1px;right:-1px;top:calc(100% - 5px);height:26px;background:' + across(L.glow, L.glowA) + ';' + glowFade + '"></span>' +
+      '<span style="' + layer + 'z-index:-1;inset:-1px;border-radius:inherit;overflow:hidden;background:' + across(L.fill) + '">' +
+        '<span style="position:absolute;inset:0;background:' + across(L.rise) + ';' + riseFade + '"></span>' +
+        '<span style="position:absolute;left:0;right:0;bottom:0;height:1.2px;background:' + across(L.edge, L.edgeA) + '"></span>' +
+      '</span>';
+  });
+  return out;
+})();
+const LAMP_CHIP_REST = '<span style="position:absolute;pointer-events:none;z-index:-1;inset:-1px;border-radius:inherit;background:rgba(255,255,255,.07)"></span>';
+
+// One chip as HTML. `state` is a zone's state (lampZoneState), or `both` for a room that is heated and cooled at
+// once: heating, cooling and both glow. `warn` is the words of the triangle, or nothing.
+function lampZoneChip(name, reading, state, warn) {
+  const L = LAMP_CHIP_LAYERS[state];
   // What lampChipPlan needs: a warning gives way last, and a chip at rest first.
   const data = ' data-rank="' + (warn ? 2 : L || state === 'unavailable' ? 1 : 0) + '" data-state="' + state + '"';
-  const layer = 'position:absolute;pointer-events:none;';
-  let inner = '';
-  if (L) {
-    inner =
-      '<span style="' + layer + 'z-index:-1;inset:-40px;-webkit-mask-image:' + LAMP_CHIP_MASK + ';mask-image:' + LAMP_CHIP_MASK + '">' +
-        '<span style="position:absolute;border-radius:50%;left:calc(12% + 30.4px);right:calc(12% + 30.4px);top:calc(100% - 40.37px);' +
-          'height:2.14px;background:' + light('glow', '.80', 20) + ';filter:blur(2.62px)"></span>' +
-        '<span style="position:absolute;border-radius:50%;left:calc(11.5% + 30.8px);right:calc(11.5% + 30.8px);top:calc(100% - 43.21px);' +
-          'height:7.87px;background:' + light('glow', '.43', 20) + ';filter:blur(9.6px)"></span>' +
-      '</span>' +
-      '<span style="' + layer + 'z-index:-1;inset:-1px;border-radius:inherit;background:' + (both ? '' : 'radial-gradient(36% 1.7px at 50% 100%, rgba(' +
-        L.sheen + ',.12), rgba(' + L.sheen + ',.096) 40%, rgba(' + L.sheen + ',0) 100%), ') + light('fill', '', 25) + '"></span>' +
-      (both ? '' : '<span style="' + layer + 'z-index:0;left:30%;right:30%;top:calc(100% + 1px);height:1.2px;filter:blur(.3px);' +
-        'background:linear-gradient(90deg, rgba(' + L.sheen + ',0), rgba(' + L.sheen + ',.17) 50%, rgba(' + L.sheen + ',0))"></span>');
-  } else {
-    inner = '<span style="' + layer + 'z-index:-1;inset:-1px;border-radius:inherit;background:rgba(255,255,255,.07)"></span>';
-  }
   return '<span' + data + ' style="position:relative;isolation:isolate;overflow:visible;display:inline-flex;align-items:center;gap:0;' +
     'font-size:var(--lamplight-t-state);color:' + (L ? 'var(--lamplight-ink-strong)' : 'var(--lamplight-ink-mid)') + ';' +
-    'border:1px solid transparent;border-radius:999px;padding:4px 10px;background:' + LAMP_GROUND + '">' + inner +
+    'border:1px solid transparent;border-radius:999px;padding:4px 10px;background:' + LAMP_GROUND + '">' + (L || LAMP_CHIP_REST) +
     (warn ? '<span style="position:relative;display:inline-flex;margin-right:5px">' + lampWarnMark(14, warn) + '</span>' : '') +
     lampEsc(name) + (reading ? '&nbsp;<b style="font-weight:500' + (L ? ';color:var(--lamplight-ink-strong)' : '') + '">' + lampEsc(reading) + '</b>' : '') +
     '</span>';
@@ -404,6 +421,7 @@ class LampThermostat extends LampShell {
 
   // The rooms under the hairline: one chip each, with the zones first. A unit joins the chip of the zone or room that its
   // `zone` names, and the reading is then the heating's. A room with a sensor shows that (lampRoomNow).
+  // The rows are 10px apart and the chips 6px, so that a glow can fade before the row below cuts it.
   _chips(nameOf) {
     const h = this._house, against = this._against || {}, joined = {};
     const chip = function (d, states, unit) {
@@ -423,7 +441,7 @@ class LampThermostat extends LampShell {
       // The heating of its room is not in this card, but `zone` names it.
       return chip(r.unit, [lampZoneState(r.unit)].concat(r.by && r.mix === 'heating' ? 'heating' : []), r);
     }));
-    return list.length ? '<div class="lamp-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06)">' + list.join('') + '</div>' : '';
+    return list.length ? '<div class="lamp-chips" style="display:flex;gap:10px 6px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06)">' + list.join('') + '</div>' : '';
   }
 }
 
