@@ -466,7 +466,7 @@ cards:
 a sensor for it.
 
 <p align="center">
-  <img src="images/guide-climate.png" alt="The bedroom climate panel: 17.3 degrees, Cool, with the humidity and the range of the last 24 hours" width="300">
+  <img src="images/guide-climate.png" alt="The bedroom climate panel: 17.2 degrees, Cool, with the humidity and the range of the last 24 hours" width="300">
   <img src="images/guide-climate-popup.png" alt="The bedroom climate popup, with the last 24 hours as a chart" width="300">
 </p>
 

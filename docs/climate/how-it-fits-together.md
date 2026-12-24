@@ -187,7 +187,7 @@ When one heats and the other cools for 10 minutes, the room's row gets an amber 
 > off.
 
 <p align="center">
-  <img src="../images/two-systems.png" alt="A lounge with a radiator heating to 20 degrees and an air conditioner cooling to 18, with a yellow triangle on the row and a Working against each other note in the popup" width="720">
+  <img src="../images/two-systems.png" alt="A lounge with a radiator heating to 20 degrees and an air conditioner cooling to 18, with an amber triangle on the row and a Working against each other note in the popup" width="720">
 </p>
 
 If your air conditioner doesn't report what it's doing, the title is "Set against each other". The card then
@@ -215,7 +215,7 @@ An air conditioner that doesn't report what it's doing can't light up its chip. 
 and cool at once", and the panel names every room it means.
 
 <p align="center">
-  <img src="../images/panel-conflict.png" alt="A Heating and cooling panel where the lounge has one chip that fades from red to blue, with a yellow triangle" width="375">
+  <img src="../images/panel-conflict.png" alt="A Heating and cooling panel lit red on the left and blue on the right, with an amber triangle and Lounge is heated and cooled at once under the temperature, and a lounge chip that fades from red to blue" width="375">
 </p>
 
 ### Units that share an outdoor unit

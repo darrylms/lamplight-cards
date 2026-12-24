@@ -283,7 +283,7 @@ Sometimes the valves ask for heat and the zone never calls for it. Maybe the zon
 here. Someone turned the bedroom up to 21°, but Upstairs is set to 19° and it's warm enough already.
 
 <p align="center">
-  <img src="../images/climate-zone-rests.png" alt="A bedroom at 16.4 degrees with its valves set to 21: the row says Set to 21° with no flame, and the popup says in red that Upstairs is set to 19°, so it isn't heating. Both valves read open, Upstairs resting" width="720">
+  <img src="../images/climate-zone-rests.png" alt="A bedroom at 17.4 degrees with its valves set to 21: the row says Set to 21° with no flame, and the popup says in red that Upstairs is set to 19°, so it isn't heating. Both valves read open, Upstairs resting" width="720">
 </p>
 
 If that goes on for 2 minutes the popup says "Set to 21°" with no glow, and a line in ember tells you why: "Upstairs is

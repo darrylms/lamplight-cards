@@ -274,7 +274,7 @@ cools to 18°. Once that has gone on for 10 minutes there's an amber triangle on
 tells you what to change.
 
 <p align="center">
-  <img src="../images/two-systems.png" alt="The lounge with its radiator heating to 20 degrees and its air conditioner cooling to 18, with a yellow triangle on the row and a Working against each other note in the popup" width="720">
+  <img src="../images/two-systems.png" alt="The lounge with its radiator heating to 20 degrees and its air conditioner cooling to 18, with an amber triangle on the row and a Working against each other note in the popup" width="720">
 </p>
 
 ### The house
