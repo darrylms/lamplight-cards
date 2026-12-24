@@ -14665,8 +14665,11 @@ window.customCards.push({
 // brighter than its glow, and it came forward from the panel. Its glow lies close to it, the same
 // above and below: 3px blurred 3px at 60%, 9px blurred 6px at 18%, 14px blurred 10px at 6%. The body under it goes
 // from 7% to 1%. All layers have one light along the day: it rises from 24 hours ago to now, so the brightest part has
-// the room's own colour. Over the last 16% of the width at each end it eases down, to 15% at the left edge and 38% at
-// the right edge. So the edge of the panel does not cut a bright line, and the line still arrives there. The strength of a layer applies one time: until 23 Dec 2026 `layer` also put it
+// the room's own colour. Then it eases down, to 40% at the right edge; the left edge has 15%. So the edge of the panel
+// does not cut a bright line, and the line still arrives there. The light is one smooth curve. A first version faded
+// over the last 16% only: the light changed from a slow rise to a steep fall inside 15px, and the household saw the
+// place where the fade started, as a line that went fuzzy. The width of the line did not change there; its contrast
+// fell. So the glow now also fades a little more than the line at the right (26%), and the line stays clear. The strength of a layer applies one time: until 23 Dec 2026 `layer` also put it
 // on each fade, so the line had 30% in place of 55%, and the glow had no clear source.
 // The crest moves between 66 and 86px of the canvas: with 60 the line crossed the pill on a day with a large swing.
 // The canvas is 100px tall, so that the glow is not cut flat at the top. A triangular dither of one alpha step goes
@@ -14775,11 +14778,10 @@ const LAMP_CLIMATE_REFETCH_MS = 10 * 60 * 1000;
 // 66px above the highest crest is for the glow.
 const LAMP_CLIMATE_WAVE_H = 100;
 const LAMP_CLIMATE_WAVE_TOP = 66, LAMP_CLIMATE_WAVE_RISE = 20;
-// The light along the day, [position, strength], for every layer: faint 24 hours ago, brightest near now.
-const LAMP_CLIMATE_WAVE_DAY = [[0, 0.30], [0.12, 0.50], [0.45, 0.66], [0.88, 1], [1, 1]];
-// The ends of the wave: the part of that light that stays at the left and at the right edge, and how far in
-// from each edge the fade goes, as a share of the width.
-const LAMP_CLIMATE_WAVE_ENDS = { left: 0.50, right: 0.38, reach: 0.16 };
+// The light along the day, as knots of [position, strength, slope] on one smooth curve: faint 24 hours ago, brightest
+// at three quarters of the width, softer at the right edge. DAY is for the line and the body, GLOW for the glow.
+const LAMP_CLIMATE_WAVE_DAY = [[0, 0.15, 2.0], [0.24, 0.50, 0.85], [0.50, 0.72, 0.85], [0.75, 0.94, 0], [1, 0.40, -3.0]];
+const LAMP_CLIMATE_WAVE_GLOW = [[0, 0.15, 2.0], [0.24, 0.50, 0.85], [0.50, 0.72, 0.85], [0.74, 0.92, 0], [1, 0.26, -3.2]];
 // The left colour: the accent turned toward this HSL hue, by at least the first and at most the
 // second number of degrees.
 const LAMP_CLIMATE_WAVE_COOL = 222;
@@ -14975,18 +14977,15 @@ function lampClimateWaveStops(a) {
   return out;
 }
 
-// The light along the day with its two eased ends, as [position, strength] stops for a gradient.
-function lampClimateWaveLight() {
-  const E = LAMP_CLIMATE_WAVE_ENDS, D = LAMP_CLIMATE_WAVE_DAY, N = 40, out = [];
-  const ease = function (from, d) {
-    const t = Math.min(1, d / E.reach);
-    return from + (1 - from) * t * t * (3 - 2 * t);
-  };
+// The knots of a light curve as [position, strength] stops for a gradient. Hermite cubics join the knots, so the
+// slope never jumps: the eye sees a jump in the slope as a mark on the line.
+function lampClimateWaveLight(knots) {
+  const N = 40, out = [];
   for (let i = 0, j = 0; i <= N; i++) {
     const x = i / N;
-    while (x > D[j + 1][0]) j++;
-    const a = D[j], b = D[j + 1];
-    out.push([x, (a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])) * ease(E.left, x) * ease(E.right, 1 - x)]);
+    while (x > knots[j + 1][0]) j++;
+    const a = knots[j], b = knots[j + 1], h = b[0] - a[0], t = (x - a[0]) / h, u = 1 - t;
+    out.push([x, a[1] * (1 + 2 * t) * u * u + a[2] * h * t * u * u + b[1] * t * t * (3 - 2 * t) - b[2] * h * t * t * u]);
   }
   return out;
 }
@@ -15077,18 +15076,19 @@ function lampClimateWave(canvas, o) {
       c.strokeStyle = hues(c); trace(c); c.stroke();
     }
   };
-  const day = fade(ctx, lampClimateWaveLight());
+  const day = fade(ctx, lampClimateWaveLight(LAMP_CLIMATE_WAVE_DAY));
+  const glow = fade(ctx, lampClimateWaveLight(LAMP_CLIMATE_WAVE_GLOW));
   // 1. The haze round the line.
-  layer(function (c, sb) { strokeLine(c, 14, 0.06, sb); }, 10, [day, glowTop]);
+  layer(function (c, sb) { strokeLine(c, 14, 0.06, sb); }, 10, [glow, glowTop]);
   // 2. The near glow.
-  layer(function (c, sb) { strokeLine(c, 9, 0.18, sb); }, 6, [day, glowTop]);
+  layer(function (c, sb) { strokeLine(c, 9, 0.18, sb); }, 6, [glow, glowTop]);
   // 3. The body under the crest.
   layer(function (c) {
     trace(c); c.lineTo(w, h); c.lineTo(0, h); c.closePath();
     c.fillStyle = hues(c); c.fill();
   }, filters ? 1.2 : 0, [fade(ctx, DOWN, true), day]);
   // 4. The glow on the line.
-  layer(function (c, sb) { strokeLine(c, 3, 0.60, sb); }, 3, [day]);
+  layer(function (c, sb) { strokeLine(c, 3, 0.60, sb); }, 3, [glow]);
   // 5. The line, in the colour only.
   layer(function (c) { strokeLine(c, 1.1, 0.72, 0); }, 0, [day]);
   // The panel's bottom corners, when this row is the panel's last.
