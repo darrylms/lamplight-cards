@@ -249,7 +249,7 @@ Most air conditioners that share one outdoor unit can't heat and cool at the sam
 a warning appears when one is set to heat and another to cool:
 
 <p align="center">
-  <img src="../images/outdoor-clash.png" alt="An Air conditioning panel that says Heat and Cool clash, and its popup with a note that names the lounge and the bedroom" width="720">
+  <img src="../images/outdoor-clash.png" alt="An Air conditioning panel that says Heating and cooling clash, and its popup with a note that names the lounge and the bedroom" width="720">
 </p>
 
 ### Ducted air conditioning

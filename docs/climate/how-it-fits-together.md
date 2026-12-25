@@ -220,10 +220,10 @@ and cool at once" and it lists every room that's affected.
 ### Units that share an outdoor unit
 
 If two units share one outdoor unit and one is set to heat while the other is set to cool then one of them has to wait. With
-the `outdoor` key the panel says "Heat and Cool clash" and the popup identifies the rooms.
+the `outdoor` key the panel says "Heating and cooling clash" and the popup identifies the rooms.
 
 <p align="center">
-  <img src="../images/outdoor-clash.png" alt="An Air conditioning panel that says Heat and Cool clash, and its popup with a note that names the lounge and the bedroom" width="720">
+  <img src="../images/outdoor-clash.png" alt="An Air conditioning panel that says Heating and cooling clash, and its popup with a note that names the lounge and the bedroom" width="720">
 </p>
 
 ## What the house panel shows

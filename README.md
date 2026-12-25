@@ -221,7 +221,7 @@ The climate cards show a warning when something wastes energy or stops a room fr
   is on then the room's popup shows "Window open
   while heating".
 - If air conditioners [share one outdoor unit](docs/climate/how-it-fits-together.md#units-that-share-an-outdoor-unit) and one is set to heat while another is set to cool then the
-  house panel says "Heat and Cool clash".
+  house panel says "Heating and cooling clash".
 - If a room is cold but isn't heating then the popup can show [the reason](docs/cards/climate.md#when-the-trvs-and-the-zone-disagree), like "Upstairs is set to 19°, so it isn't
   heating".
 

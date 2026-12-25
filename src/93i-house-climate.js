@@ -44,7 +44,7 @@
 //                `zone` names what heats that room (a zone or its valves); without it, the whole house does. In a
 //                panel of its own, the air conditioners are the `rooms`, and each can have a `zone` too
 //   outdoor      the air conditioners that share one outdoor unit: a list, or a list of lists. The panel then says
-//                "Heat and Cool clash" when they disagree
+//                "Heating and cooling clash" when they disagree
 //   heading      { label }. Default "Heating", or "Heating & cooling" when the thermostat can cool or with `air:`
 //   heating_color, cooling_color, idle_color, idle_fill   see 01-defaults.js
 //   tap_action   { action: "navigate", navigation_path: "#heating" } opens the sheet. Default:

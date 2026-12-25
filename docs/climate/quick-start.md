@@ -405,7 +405,7 @@ outdoor:
 ```
 
 <p align="center">
-  <img src="../images/outdoor-clash.png" alt="An Air conditioning panel that says Heat and Cool clash, and its popup with a note: the lounge is on Heat and the bedroom on Cool, and they share one outdoor unit" width="720">
+  <img src="../images/outdoor-clash.png" alt="An Air conditioning panel that says Heating and cooling clash, and its popup with a note: the lounge is set to heat and the bedroom to cool, and they share one outdoor unit" width="720">
 </p>
 
 For two outdoor units use a list for each: `outdoor: [[climate.a, climate.b], [climate.c, climate.d]]`.

@@ -44,7 +44,7 @@ function lampAirClash(records, outdoor) {
     const hot = on.filter(function (r) { return r.unit.mode === 'heat'; });
     const cold = on.filter(function (r) { return r.unit.mode === 'cool' || r.unit.mode === 'dry'; });
     const cool = cold.some(function (r) { return r.unit.mode === 'cool'; });
-    return hot.length && cold.length ? { hot: hot, cold: cold, word: 'Heat and ' + (cool ? 'Cool' : 'Dry') + ' clash' } : null;
+    return hot.length && cold.length ? { hot: hot, cold: cold, word: 'Heating and ' + (cool ? 'cooling' : 'drying') + ' clash' } : null;
   }).filter(Boolean);
 }
 
@@ -53,7 +53,7 @@ function lampAirClashes(clash, id) {
 }
 
 // What the units do together, as lampHouseState says it: { state, word, clash }. A unit that is on and gives no
-// report is not "Resting": one is named with its mode, more are counted.
+// report is not "Resting": one is named with its mode, more are counted. The words are "set to heat", never "on heat".
 function lampAirState(records, clash, nameOf) {
   const units = records.map(function (r) { return r.unit; }), m = lampZoneMix(units);
   const st = lampHouseState({ thermostat: null, zones: units, mix: m.mix, heating_ids: m.heating_ids, cooling_ids: m.cooling_ids, noun: 'rooms' }, nameOf);
@@ -61,7 +61,7 @@ function lampAirState(records, clash, nameOf) {
   if (st.state !== 'idle') return st;
   const on = units.filter(function (u) { return u.ok && u.mode !== 'off'; });
   const silent = on.filter(function (u) { return u.action === null || lampAcSay(u).mark; });
-  if (silent.length) st.word = on.length === 1 ? nameOf(on[0].id) + ' on ' + (LAMP_AC_MODES[on[0].mode] || lampAcWord(on[0].mode)) : on.length + ' rooms on';
+  if (silent.length) st.word = on.length === 1 ? nameOf(on[0].id) + ' set to ' + (LAMP_AC_MODES[on[0].mode] || lampAcWord(on[0].mode)).toLowerCase() : on.length + ' rooms on';
   return st;
 }
 
@@ -77,11 +77,11 @@ function lampAirFirst(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 // One note names all the rooms (V1).
 function lampAirNotes(records, clash, kinds, nameOf) {
   const out = clash.map(function (c) {
-    const many = c.hot.length + c.cold.length > 2, cool = c.cold.some(function (r) { return r.unit.mode === 'cool'; }) ? 'Cool' : 'Dry';
+    const many = c.hot.length + c.cold.length > 2, cool = c.cold.some(function (r) { return r.unit.mode === 'cool'; }) ? 'cool' : 'dry';
     return { head: c.word, rgb: LAMP_MEANINGS.attention.mark,
-      text: lampAirFirst(lampAirNames(c.hot, nameOf)) + (c.hot.length > 1 ? ' are' : ' is') + ' on Heat and ' + lampAirNames(c.cold, nameOf) +
-        (c.cold.length > 1 ? ' are' : c.hot.length > 1 ? ' is' : '') + ' on ' + cool + '. They share one outdoor unit, which can’t heat and cool at once, so ' +
-        (many ? 'some of them wait. Set them all' : 'one of them waits. Set both') + ' to the same mode.' };
+      text: lampAirFirst(lampAirNames(c.hot, nameOf)) + (c.hot.length > 1 ? ' are' : ' is') + ' set to heat and ' + lampAirNames(c.cold, nameOf) +
+        (c.cold.length > 1 ? ' are set' : c.hot.length > 1 ? ' is set' : '') + ' to ' + cool + '. They share one outdoor unit, so ' +
+        (many ? 'some have to wait. Set them all' : 'one has to wait. Set both') + ' to the same mode.' };
   });
   ['heating', 'cooling'].forEach(function (mix) {
     const list = records.filter(function (r) { return kinds[r.id] && r.mix === mix; });
