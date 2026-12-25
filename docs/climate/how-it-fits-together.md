@@ -1,6 +1,6 @@
-# How the heating and air conditioning cards fit together
+# How the climate cards fit together
 
-[← Heating and air conditioning](README.md) · [← Back to the README](../../README.md)
+[← Climate systems](README.md) · [← Back to the README](../../README.md)
 
 This page explains what the cards read, what they show and why. The [quick starts](quick-starts.md) have configs to copy.
 

@@ -1,4 +1,4 @@
-# Heating and air conditioning
+# Climate systems
 
 [← Back to the README](../../README.md)
 

@@ -1,6 +1,6 @@
 # The device file
 
-[← Heating and air conditioning](README.md) · [← Back to the README](../../README.md)
+[← Climate systems](README.md) · [← Back to the README](../../README.md)
 
 Home Assistant reports what an air conditioner can do and the cards read it from there. For most units that's enough and
 this page isn't needed.

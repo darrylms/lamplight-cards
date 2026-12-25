@@ -1,6 +1,6 @@
 # Example configs by hardware
 
-[← Heating and air conditioning](README.md) · [← Back to the README](../../README.md)
+[← Climate systems](README.md) · [← Back to the README](../../README.md)
 
 Find your make in the tables below. The last column links to its config. Each config has the lines for the
 house cards and for a room. They go in the same places as in the [quick starts](quick-starts.md), which also have the full

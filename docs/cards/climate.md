@@ -266,7 +266,7 @@ conditioner is doing instead.
   <img src="../images/ac-rows.png" alt="Four climate rows: one that dries and stops at 18 degrees, one in Fan only, one with its vent closed, and one with no temperature reading that says Cooling" width="720">
 </p>
 
-[Heating and air conditioning](../climate/README.md) has more about air conditioners. The
+[Climate systems](../climate/README.md) has more about air conditioners. The
 [quick start](../climate/quick-starts.md#one-air-conditioner) has the config for one.
 
 ### You need

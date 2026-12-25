@@ -147,7 +147,7 @@ the way then the popup says so.
   <img src="docs/images/popups.png" alt="Three popups in full: a smart plug with its energy record, a room's climate with the last 24 hours, and every window in the home at night" width="720">
 </p>
 
-### Heating and air conditioning
+### Climate systems
 
 Home Assistant has a `climate` entity for each thermostat, TRV and air conditioner. The climate cards
 show and control them for the whole house and for each room. They work with one thermostat, heating
@@ -176,7 +176,7 @@ changed in the room's popup.
   <img src="docs/images/setup-rooms-room.png" alt="The dining room's climate row with a flame and 20° Heating, and its popup with the room's own target" width="640">
 </p>
 
-[Heating and air conditioning](docs/climate/README.md) has a table of the different kinds of home with a
+[Climate systems](docs/climate/README.md) has a table of the different kinds of home with a
 quick start for each one.
 
 ### See the important things only when needed
@@ -394,7 +394,7 @@ something else then the card's own page explains what it needs and what the alte
   panel and popup.
 - [Build a dashboard from scratch](docs/build-a-dashboard.md) goes through the whole example
   dashboard step by step.
-- [Heating and air conditioning](docs/climate/README.md) helps you find the setup that matches your
+- [Climate systems](docs/climate/README.md) helps you find the setup that matches your
   home and has a quick start for each one.
 - [How it works](docs/how-it-works.md) explains panels, light, accent colors and popups.
 - [Styling](docs/styling.md) has the color palette and shows you how to change the look.

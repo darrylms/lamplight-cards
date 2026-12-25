@@ -1,6 +1,6 @@
 # Heating schedules
 
-[← Heating and air conditioning](README.md) · [← Back to the README](../../README.md)
+[← Climate systems](README.md) · [← Back to the README](../../README.md)
 
 A heating schedule sets a different temperature for different times, for example 20° in the evening and 17° at night. The
 Lamplight cards don't run a schedule themselves because a card only works while the dashboard is open. The schedule runs in the

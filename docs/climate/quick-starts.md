@@ -1,6 +1,6 @@
-# Heating and air conditioning: quick starts
+# Climate systems: quick starts
 
-[← Heating and air conditioning](README.md) · [← Back to the README](../../README.md)
+[← Climate systems](README.md) · [← Back to the README](../../README.md)
 
 A home needs four cards. Two are for the house: a panel for the home page and the popup it opens. The other two
 are for a room: its climate row and the popup that the row opens. Those two are repeated for every room.
