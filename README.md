@@ -27,16 +27,16 @@ The cards are shared here in case you find them useful.
 #### So what are they?
 
 Most of the panels have a dark background and one accent color with light coming in from the right
-edge. On the rooms card and the light panels, that light moves towards whatever is switched on,
-and it gets a bit stronger as you turn on more. On the rooms card the whole card gets lighter too, even over on the
-left, so a house with every light on really does look warmer than one with a single lamp.
+edge. On the rooms card and the light panels the light moves towards whatever is switched on. It gets
+a bit stronger as more lights turn on. The whole rooms card gets lighter too so a house with every
+light on looks warmer than one with a single lamp.
 
 <p align="center">
   <img src="docs/images/rooms-follow.png" alt="The rooms card twice: the bedroom lit, with the glow at the bottom, then the lounge, hallway and study lit, with the glow higher up and the whole card lighter" width="640">
 </p>
 
 On panels that show information, like climate, windows and waste, the light stays where it is. The
-weather card does its own thing and the house scenes glow on their own.
+weather card has a painted sky instead and the lamps on the house scenes card glow on their own.
 
 <p align="center">
   <img src="docs/images/weather-day.png" alt="The weather card on a sunny day, with its painted sky" width="400">
@@ -48,28 +48,27 @@ weather card does its own thing and the house scenes glow on their own.
 Here is how it all looks together:
 
 <p align="center">
-  <img src="docs/images/hero.png" alt="Lamplight on a phone: the weather, the bins, every room, the house scenes and the two footer strips" width="375">
+  <img src="docs/images/hero.png" alt="Lamplight on a phone: the weather, the bins, every room, the heating, the house scenes and the two small panels at the foot" width="375">
 </p>
 
 > [!NOTE]
-> Lamplight is still in development. There is no
-> visual editor so everything is set up in YAML. Don't let that put you off. Every page in
-> these docs has an example that you can copy and paste.
+> Lamplight is still in development. There is no visual editor so everything is set up in YAML.
+> Every page in these docs has an example that you can copy and paste.
 
 ## Highlights
 
 ### The light cards have a glow to them
 
-Turning on a light causes the panel's light to drift towards that row. Turn on three and the whole panel
-warms up. You can see which lights are lit before you scan the text. 
+Turning on a light causes the panel's light to drift towards that row. With three lights on, the whole panel
+warms up. This shows which lights are lit before you read the text. 
 
 <p align="center">
   <img src="docs/images/light-follows.png" alt="The same lights panel twice: one lamp on at the bottom, then all three on. The sliders have the optional slider lock" width="640">
 </p>
 
-You can give each room its own accent color and the glow picks it up, so no two rooms feel quite the
-same. Each room gets its own panels too. In this picture the lounge has an air purifier, the study puts
-its smart plugs at the top, and the bedroom shows its windows. The hallway just has its lights.
+Each room can have its own accent color and the glow uses it. Each room can also have its own panels.
+In this picture the lounge has an air purifier, the study has its smart plugs at the top and the
+bedroom shows its windows. The hallway only has its lights.
 
 <p align="center">
   <img src="docs/images/rooms-accents-fan.png" alt="Four room pages fanned out in a row, each with its own glow: the lounge in amber with an air purifier, the study in purple with smart plugs above the lights, the bedroom in pink with its windows, and the hallway in blue with its lights" width="800">
@@ -78,20 +77,19 @@ its smart plugs at the top, and the bedroom shows its windows. The hallway just 
 ### Unified look and feel
 
 Most of the cards use the same dark panel so they match even though their light behaves differently.
-You choose a color for each panel from a list of names (`marigold`, `lagoon`, `rose` and [so on](docs/styling.md)). 
-It saves you from messing with RGB values.
+You choose a color for each panel from a list of names (`marigold`, `lagoon`, `rose` and [so on](docs/styling.md))
+so there's no need to work out RGB values.
 
-If there is a standard Home Assistant card that you'd like to use, put it in a Lamplight panel. It
-will pick up the same colors (though it might need some additional styling).
+A standard Home Assistant card can go in a Lamplight panel too. It takes on the same colors but it
+might need some additional styling.
 
 ### Custom weather card with its own popup
 
-This is often the first card people notice. The sky is painted, and it follows both the weather and
-the sun. It's bright blue at midday and turns a warm gold as the sun goes down. Rain brings grey
-streaks, and a clear night has stars. The moon comes out after dark in its real phase for that night,
-and slips behind the clouds if there are any. On a hot day the sun burns amber. In a thunderstorm the
-clouds turn purple. The sky blends from one light to the next during the day, so you won't see it
-jump between pictures.
+The sky is painted and it follows both the weather and the sun. It's bright blue at midday and turns
+a warm gold as the sun goes down. Rain brings grey streaks and a clear night has stars. The moon comes
+out after dark in its real phase for that night. If there are clouds it sits behind them. On a hot day
+the sun is amber and in a thunderstorm the clouds turn purple. The sky blends slowly from one light to
+the next during the day.
 
 <p align="center">
   <img src="docs/images/weather-day.png" alt="The weather card on a sunny day at noon" width="400">
@@ -105,10 +103,10 @@ jump between pictures.
 Below the sky are the next few hours and a one-line summary of the weather. If rain looks likely
 there is a rain chart at the bottom. Weather warnings are shown too.
 
-Tap the card and the Today popup slides up. It has the whole day in it: the high and low, sunrise and
-sunset, a sentence about how the day will go, and a single timeline of what's coming. When rain is on
-the way you can see when it starts, how heavy it gets and when it clears. Note that the tap needs one
-extra step to set up, which is on the
+Tapping the card opens the Today popup. It covers the whole day: the high and low, sunrise and
+sunset, a sentence about how the day will go and a single timeline of what's coming. When rain is on
+the way the timeline shows when it starts, how heavy it gets and when it clears. The tap needs one
+extra step to set up. It's described on the
 [weather page](docs/cards/weather.md#open-the-today-popup-with-a-tap).
 
 <p align="center">
@@ -117,47 +115,78 @@ extra step to set up, which is on the
 
 ### The same sky persists through the dashboard
 
-The weather isn't limited to the weather card. Some of the other cards use it too.
+Some of the other cards use the weather too.
 
-The same moon, in the same phase, is on the arc in the Today popup and in the windows popups. The
-phase is worked out from the date so you don't need another sensor for it.
+The Today popup and the windows popups show the same moon in the same phase. The phase is worked out
+from the date so it doesn't need a sensor.
 
-Open the windows popup for a room and you are looking out at that same sky, with the weather and time
-of day as they are right now. On a clear day it's blue, with the sun in the window and its light
-spilling onto the floor. Cloud or fog makes everything soft and grey. If the night is clear, you get
-the moon and a paler light instead.
+The windows popup for a room shows that same sky through the window with the current weather and time
+of day. On a clear day it's blue with the sun in the window and its light on the floor. Cloud or fog
+makes everything soft and grey. A clear night has the moon and a paler light.
 
 <p align="center">
   <img src="docs/images/window-weather-room.png" alt="The top of the bedroom windows popup three times: a clear day with the sun in the window, a cloudy day, and a clear night with the moon" width="640">
 </p>
 
-The smaller details use weather data as well. In the climate popup, the outside temperature for the
-last 24 hours is drawn on the same graph as the room's temperature so that you can see how the two compare. 
-It reads the temperature sensor from your weather integration. The windows popups look ahead instead, and 
-check the forecast for rain, snow or cold in the next few hours.
+The smaller details use weather data as well. The climate popup draws the outside temperature for the
+last 24 hours on the same graph as the room's temperature so that the two can be compared. It reads
+the temperature sensor from your weather integration. The windows popups check the forecast for rain,
+snow or cold in the next few hours.
 
 ### Popups for smart plugs, climate and window sensors
 
-Tap a panel and a sheet slides up with the details. The picture at the top shows you what it's about.
-A smart plug glows while it's drawing power and a battery is filled to its level. For climate, it's a
-frost crystal when the room is cold and a sun when it's warm.
+Tapping a panel opens a popup with the details. The picture at the top shows the current state.
+A smart plug glows while it's drawing power and a battery is filled to its level. The climate popup
+has a frost crystal when the room is cold and a sun when it's warm.
 
-The window popups are a highlight. The light in them is the real light outside. Sunlight comes in at
-the sun's actual height and softens under cloud. At night you get moonlight. And if a window is open
-with rain or cold on the way, the popup says so.
+The light in the windows popups matches the light outside. Sunlight comes in at the sun's actual
+height and softens under cloud. At night there is moonlight. If a window is open with rain or cold on
+the way then the popup says so.
 
 <p align="center">
   <img src="docs/images/popups.png" alt="Three popups in full: a smart plug with its energy record, a room's climate with the last 24 hours, and every window in the home at night" width="720">
 </p>
 
+### Heating and air conditioning
+
+Home Assistant has a `climate` entity for each thermostat, TRV and air conditioner. The climate cards
+show and control them for the whole house and for each room. They work with one thermostat, heating
+zones, TRVs in every room, split air conditioners and ducted systems.
+
+The house panel shows the temperature, what the heating is doing and the target. A flame burns in the
+house icon while the heating is on. The popup has a dial for the target and the hot water modes.
+
+<p align="center">
+  <img src="docs/images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and the closed Heating settings box" width="640">
+</p>
+
+With air conditioners beside the heating, each system has its own line on the panel and each room has a
+chip. A heated room glows red and a cooled room glows blue. If the two work against each other in the
+same room for 10 minutes then a warning appears.
+
+<p align="center">
+  <img src="docs/images/one-panel.png" alt="A warm day on a Heating and cooling panel: the heating is idle and the lounge is cooling to 21 degrees. Its popup has a dial for the heating and a row for each air conditioner" width="640">
+</p>
+
+Each room has a climate row with the temperature, a comfort word, the humidity and the last 24 hours. A
+line below the comfort word shows what the room's own heating or air conditioner is doing. The target is
+changed in the room's popup.
+
+<p align="center">
+  <img src="docs/images/setup-rooms-room.png" alt="The dining room's climate row with a flame and 20° Heating, and its popup with the room's own target" width="640">
+</p>
+
+[Heating and air conditioning](docs/climate/README.md) has a table of the different kinds of home with a
+quick start for each one.
+
 ### See the important things only when needed
 
-Most of the time Lamplight keeps quiet. When something needs your attention, the card that knows about
-it will tell you in plain words. Once you have sorted it out, the note goes away.
+When something needs your attention a note in plain words appears on the card it belongs to. The note
+goes away once it's been dealt with.
 
-Weather warnings get the most room. On the weather card, a warning is shown in the color of its level,
-along with when it starts or ends. The Today popup puts it right at the top and marks the hours it
-covers on the timeline.
+Weather warnings are the most prominent. The weather card shows a warning in the color of its level
+along with when it starts or ends. The Today popup shows it at the top and marks the hours it covers
+on the timeline.
 
 <p align="center">
   <img src="docs/images/heads-up-cards.png" alt="The weather card with an amber wind warning, and below it the two small panels: a battery at 14% that needs replacing, and an open window with a warning mark" width="375">
@@ -167,23 +196,20 @@ covers on the timeline.
   <img src="docs/images/heads-up-popups.png" alt="Three popups with something to say: the Today popup with an amber wind warning marked on its timeline, a bedroom window left open during the warning, and a bathroom that's cool and humid now, and has been humid most of the week" width="720">
 </p>
 
-There are some smaller nudges too:
+There are some smaller notes too:
 
-- If you leave a window open while a warning, rain, snow or cold is on the way, the windows popup lets
-  you know. The small windows panel gets a mark as well. In fact, an open window shows up on
+- If a window is open while a warning, rain, snow or cold is on the way then the windows popup says so.
+  The small windows panel shows a mark as well. An open window appears on
   [five cards at once](docs/cards/windows.md#one-open-window-everywhere-it-matters).
-- The batteries panel turns orange when a battery runs low and tells you which one to replace. You'll
-  also find it under Replace soon in the batteries popup.
-- The climate popup only adds a "Worth a look" note when there is something to see. That could be a room
-  that's been humid for most of the week, or one that's much colder or warmer than the week before.
-
-On a quiet day you won't see any of these.
+- The batteries panel turns orange when a battery runs low and identifies which one to replace. The
+  batteries popup lists it under Replace soon.
+- The climate popup adds a "Worth a look" note when a room has been humid for most of the week or is
+  much colder or warmer than the week before.
 
 ### A batteries card and popup that can find its entities
 
-Add the batteries card and it will find every battery in your home by itself. They are sorted into
-"replace soon", "worth noticing" and "fine", so you know which one to change next. You don't have a
-list to keep up to date.
+The batteries card finds every battery in your home by itself so there is no list to keep up to date.
+The popup sorts them into "replace soon", "worth noticing" and "fine".
 
 <p align="center">
   <img src="docs/images/battery-strip.png" alt="The batteries panel on its own, showing its lowest battery: the Lounge dimmer at 32%" width="186"><br>
@@ -194,14 +220,13 @@ list to keep up to date.
 
 Lamplight works without any other plugins. If you already use
 [Bubble Card](https://github.com/Clooos/Bubble-Card) or
-[mini-graph-card](https://github.com/kalkih/mini-graph-card), it can make use of them. Bubble Card gives
-each light a brightness slider, and mini-graph-card adds graphs to the popups. Without them every card
-still works and still looks finished.
+[mini-graph-card](https://github.com/kalkih/mini-graph-card) then it can make use of them. Bubble Card gives
+each light a brightness slider and mini-graph-card adds graphs to the popups.
 
 ## The cards
 
-There are 24 cards in 15 groups, and each group has its own page. Tap a picture to go there.
-I've sorted them by where they usually end up on a dashboard.
+There are 24 cards in 15 groups and each group has its own page. Select a picture to open it.
+The groups are sorted by where the cards usually go on a dashboard.
 
 ### On the home page
 
@@ -300,7 +325,7 @@ I've sorted them by where they usually end up on a dashboard.
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/popups.md"><img src="docs/images/tiles/popups.webp" alt="Two popups side by side: a network plug and a room climate" width="360"></a><br>
       <b><a href="docs/cards/popups.md">Popups</a></b><br>
-      <sub>The sliding sheet itself, and the popup for air purifiers</sub>
+            <sub>The popup itself and the content for air purifiers</sub>
     </td>
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/smart-plugs.md"><img src="docs/images/tiles/plugs.webp" alt="A smart plug popup for the modem, with its energy record" width="360"></a><br>
@@ -313,12 +338,12 @@ I've sorted them by where they usually end up on a dashboard.
 ## Quick start
 
 1. In Home Assistant, go to **Settings > Marketplace** and select **Add from link**.
-   Enter `darrylms/lamplight-cards`, choose **Dashboards** if it asks for a type, and select **Add**.
+   Enter `darrylms/lamplight-cards`, choose **Dashboards** if it asks for a type and select **Add**.
    Then open **Lamplight Cards**, select **Install** and reload your browser. The Marketplace copies
    the cards and their pictures and adds the dashboard resource for you.
 
-   If you are on Home Assistant 2026.10 or earlier, use HACS in the same way. To install it by hand
-   instead, follow the steps in [Getting started](docs/getting-started.md).
+      On Home Assistant 2026.10 and earlier use HACS in the same way. To install it by hand
+   follow the steps in [Getting started](docs/getting-started.md).
 
 2. Edit your dashboard, add a **Manual** card and paste in the text below. Remember to change
    `light.living_room` to one of your own lights.
@@ -339,7 +364,7 @@ I've sorted them by where they usually end up on a dashboard.
        accent: marigold
    ```
 
-3. Turn the light on and watch the panel light up. You're done.
+3. Turn the light on. The panel lights up.
 
 <p align="center">
   <img src="docs/images/quick-start.png" alt="The quick-start panel with the light off, then on" width="640">
@@ -347,46 +372,44 @@ I've sorted them by where they usually end up on a dashboard.
 
 ## Full example dashboard
 
-If you want the whole thing, [Build a dashboard from scratch](docs/build-a-dashboard.md) takes you
-through it one card at a time. You start with a new, empty dashboard and the dark background. Next
-is the home page, and then a page for each room, until you have the dashboard in these pictures.
-Every step has a block to copy and a picture of what you should end up with. You don't need to know
-YAML.
+[Build a dashboard from scratch](docs/build-a-dashboard.md) goes through the whole dashboard in these
+pictures one card at a time. It starts with a new, empty dashboard and the dark background. Next is the
+home page and then a page for each room. Every step has a block to copy and most have a picture of the
+result. You don't need to know YAML.
 
 ## What you need
 
-You need Home Assistant 2026.9 or later. The cards were designed to be phone-first, and everything
-is checked at 375 pixels wide, but they're perfectly happy in a desktop browser too. Bubble Card and
-mini-graph-card are optional. See [Companion cards](docs/companions.md) for more about them.
+You need Home Assistant 2026.9 or later. The cards are designed for a phone first and everything is
+checked at 375 pixels wide. They also work in a desktop browser. Bubble Card and mini-graph-card are
+optional. See [Companion cards](docs/companions.md) for more about them.
 
-A couple of the cards depend on a particular integration. The weather warnings were built around the
-UK Met Office, and the waste card reads
+Two of the cards were built around a particular integration. The weather warnings use the format of the
+UK Met Office and the waste card reads
 [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule). If you use
-something else, look at the card's own page. It tells you what the card needs and what you can do
-instead.
+something else then the card's own page explains what it needs and what the alternatives are.
 
 ## Learn more
 
 - [Getting started](docs/getting-started.md) covers installing, the picture folders and your first
   panel and popup.
 - [Build a dashboard from scratch](docs/build-a-dashboard.md) goes through the whole example
-  dashboard, step by step.
+  dashboard step by step.
 - [Heating and air conditioning](docs/climate/README.md) helps you find the setup that matches your
-  home, with quick starts for each one.
+  home and has a quick start for each one.
 - [How it works](docs/how-it-works.md) explains panels, light, accent colors and popups.
 - [Styling](docs/styling.md) has the color palette and shows you how to change the look.
 - [Weather sensors](docs/weather-sensors.md) is about what the weather cards read. It includes a full
   Met Office example.
-- [Companion cards](docs/companions.md) is where Bubble Card and mini-graph-card come in.
+- [Companion cards](docs/companions.md) explains how to use Bubble Card and mini-graph-card with Lamplight.
 
 ## About the pictures
 
 The weather card has 28 sky pictures. They were all made with an AI image generator (ChatGPT) and
-then cut to size, which is worth being upfront about. The window pictures are drawn by a program.
-The room in the banner is a small scene made in Blender, though the two cards on its wall are real
-screenshots. Everything else is drawn in code by the cards themselves.
+then cut to size. The window pictures are drawn by a program. The room in the banner is a small scene
+made in Blender and the two cards on its wall are real screenshots. Everything else is drawn in code
+by the cards themselves.
 
 ## Licence
 
-Lamplight is free to use under the [MIT licence](LICENSE), and that includes both the code and the
+Lamplight is free to use under the [MIT licence](LICENSE). That includes both the code and the
 pictures.
