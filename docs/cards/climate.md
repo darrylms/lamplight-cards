@@ -285,7 +285,8 @@ conditioner is doing instead.
 - An Area in Home Assistant with a temperature sensor [defined in its settings](../climate/how-it-fits-together.md#which-temperature-a-room-shows). A device in `climate`, `zone` or
   `air` that measures the temperature works too.
 - Optional: a humidity sensor, defined in the same place.
-- Optional: the room's heating zone, TRVs or air conditioner.
+- Optional: the room's heating zone, TRVs or air conditioner. A fan isn't one of this card's options. It has
+  [a row of its own](#a-room-with-a-fan) and the `fan` key is on [the popup's card](#lamplight-climate-detail).
 - Home Assistant's history (the recorder, which is on by default), for the wave and the 24-hour range.
 
 ### Quick start
@@ -489,9 +490,6 @@ The picture at the top of the popup shows the room's temperature. Below 20.5° (
 room cools. From 20.5° it's a sun, which grows and turns from pale yellow to amber as the room warms. If the air is damp there
 is a soft mist under it.
 
-A room with no temperature reading shows its air conditioner instead. The air is blue when it cools, orange when it heats and
-white in Fan only. If the room only has a fan then the picture is the fan, with blades that blur more at a higher speed.
-
 <p align="center">
   <img src="../images/climate-popup.png" alt="A room's climate popup, with the last 24 hours drawn as a chart" width="375">
 </p>
@@ -502,6 +500,13 @@ its crystal is thicker.
 
 <p align="center">
   <img src="../images/climate-popup-notes.png" alt="Three climate popups: a cool bedroom with a frost crystal and a Colder than usual note, a warm study with a sun and a Warmer than usual note, and a bathroom reading Cool and humid, with a misty crystal and a Humid most of the week note" width="760">
+</p>
+
+A room with no temperature reading shows its air conditioner instead. The air is blue when it cools, orange when it heats and
+white in Fan only. If the room only has a fan then the picture is the fan, with blades that blur more at a higher speed.
+
+<p align="center">
+  <img src="../images/climate-popup-no-reading.png" alt="The top of four climate popups with no temperature reading: an air conditioner with blue air for cooling, orange air for heating and white air for Fan only, and a fan with three blades" width="760">
 </p>
 
 ### You need
@@ -566,7 +571,8 @@ cards:
 Without a humidity sensor there is no humidity reading and no "humid" note. Without the `outside` key the chart
 only shows the room. Without the `graph` key the popup has no extra graph.
 
-Without the `climate`, `zone` or `air` key there's no Heating section, no target line and no TRVs list. A room with TRVs and
+Without the `climate`, `zone` or `air` key there's no Heating section, no target line and no TRVs list. Without the `fan` key
+there's no Fan section. A room with TRVs and
 no temperature sensor uses the average of the TRVs, shows "avg" beside the number and says "measured at the radiators" under
 it. A reading from an air conditioner says "measured at the air conditioner". A room with only a zone says "measured at the
 Upstairs thermostat".
