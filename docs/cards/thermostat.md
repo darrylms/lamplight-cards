@@ -15,13 +15,12 @@ Both cards need to know how your home is heated or cooled, so every config start
 
 | `system:` | Your home | For example | You provide | You can add |
 |---|---|---|---|---|
-| `thermostat` | One thermostat runs the boiler, heat pump or ducted system for the whole house. There can be zones or TRVs below it | Nest, ecobee, Hive, AirTouch | `thermostat` | `zones`, `hot_water`, `air` |
-| `zones` | A few zones such as Upstairs and Downstairs, or radiators and underfloor heating, and no thermostat above them | Hive Multizone, a heat pump with two zones | `zones` | `modes`, `hot_water`, `air` |
-| `rooms` | Every room has its own TRV, thermostat or air conditioner | Tado, Drayton Wiser, Zigbee TRVs, Heatmiser Neo, a multi-split | `rooms` | `modes`, `hot_water`, `air` |
+| `thermostat` | One thermostat runs the boiler, heat pump or ducted system for the whole house. There can be zones or TRVs below it | Hive, Nest, ecobee, Honeywell Home, the controls of a Vaillant, Viessmann or Worcester Bosch boiler, AirTouch, Advantage Air | `thermostat` | `zones`, `hot_water`, `air` |
+| `zones` | A few zones such as Upstairs and Downstairs, or radiators and underfloor heating, and no thermostat above them | Hive Multizone, a Nest on each floor, a Mitsubishi Ecodan or Vaillant aroTHERM heat pump with two zones | `zones` | `modes`, `hot_water`, `air` |
+| `rooms` | Every room has its own TRV, thermostat or air conditioner | Tado, Drayton Wiser, evohome, Netatmo, Zigbee TRVs, underfloor heating with Heatmiser Neo or Warmup, a Daikin or Mitsubishi multi-split | `rooms` | `modes`, `hot_water`, `air` |
 
-The hardware is only there as an example. Any device with a `climate` entity works. The
-[climate guide](../climate/README.md) has a longer table with a quick start for each kind of home, and the
-[example configs](../climate/examples.md) are sorted by make.
+The hardware is only there as an example. Any device with a `climate` entity works. You can look up more makes in the
+[example configs](../climate/examples.md). The [climate guide](../climate/README.md) has a quick start for each kind of home.
 
 `air` is for air conditioners that work beside the heating. See [Air conditioners](#air-conditioners).
 
