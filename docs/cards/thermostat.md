@@ -5,7 +5,7 @@
 These cards are for your home's heating and cooling. The panel shows how warm the house is, whether
 anything is running and what it's set to. The target is changed in the popup.
 
-The [quick starts](../climate/quick-starts.md) have a short config for each kind of home.
+The [quick start](../climate/quick-starts.md) has a short config for each kind of home.
 
 [← Back to the README](../../README.md)
 

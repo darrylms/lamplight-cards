@@ -1,4 +1,4 @@
-# Climate systems: quick starts
+# Climate systems: quick start
 
 [← Climate systems](README.md) · [← Back to the README](../../README.md)
 

@@ -3,7 +3,7 @@
 [← Climate systems](README.md) · [← Back to the README](../../README.md)
 
 Find your make in the tables below. The last column links to its config. Each config has the lines for the
-house cards and for a room. They go in the same places as in the [quick starts](quick-starts.md), which also have the full
+house cards and for a room. They go in the same places as in the [quick start](quick-starts.md), which also has the full
 config for all four cards.
 
 If your make isn't here then use [the table on the first page](README.md) to find your setup. Any device with a `climate`
@@ -135,7 +135,7 @@ area: lounge
 
 An ecobee room sensor can be the Area's temperature sensor.
 
-Quick starts: [a house thermostat](quick-starts.md#a-house-thermostat) and [a heat pump](quick-starts.md#a-heat-pump).
+Quick start: [a house thermostat](quick-starts.md#a-house-thermostat) and [a heat pump](quick-starts.md#a-heat-pump).
 
 ### Hive with TRVs
 
@@ -425,7 +425,7 @@ zones:
 hot_water: water_heater.hot_water
 ```
 
-Quick starts: [a house thermostat](quick-starts.md#a-house-thermostat) and [heating zones](quick-starts.md#heating-zones).
+Quick start: [a house thermostat](quick-starts.md#a-house-thermostat) and [heating zones](quick-starts.md#heating-zones).
 
 ### Underfloor heating in every room
 
@@ -481,7 +481,7 @@ air: climate.bedroom_air_conditioner
 
 Leave out the `outdoor` key if every room has an outdoor unit of its own.
 
-Quick starts: [one air conditioner](quick-starts.md#one-air-conditioner), [a room with both](quick-starts.md#a-room-with-both)
+Quick start: [one air conditioner](quick-starts.md#one-air-conditioner), [a room with both](quick-starts.md#a-room-with-both)
 and [the whole house](quick-starts.md#the-whole-house).
 
 ### An air conditioner with a Sensibo
