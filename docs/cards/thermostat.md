@@ -5,7 +5,7 @@
 These cards are for your home's heating and cooling. The panel shows how warm the house is, whether
 anything is running and what it's set to. The target is changed in the popup.
 
-The [quick start](../climate/quick-starts.md) has a short config for each kind of home.
+The [quick start](../climate/quick-start.md) has a short config for each kind of home.
 
 [← Back to the README](../../README.md)
 
@@ -37,7 +37,7 @@ The popup has a dial for the whole house.
 
 If your heating system has zones as well then add them with the `zones` key. Each zone has a chip on the panel and a row
 under the dial with its own target. The quick start is
-[a thermostat with zones](../climate/quick-starts.md#a-thermostat-with-zones).
+[a thermostat with zones](../climate/quick-start.md#a-thermostat-with-zones).
 
 <p align="center">
   <img src="../images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two knobs, the closed settings box and a row for Upstairs and the garden room" width="720">
@@ -144,7 +144,7 @@ comes from the top edge.
 | `system` | required | `thermostat`, `zones` or `rooms` |
 | `thermostat` | none | The thermostat for the whole house. Needed with `system: thermostat` |
 | `hot_water` | none | The hot water. Adds a "Hot water" reading |
-| `zones` | none | A list of zones. Each one is an entity, or `{ entity, name, temperature }` to set a name or a sensor. Each zone has a small chip at the foot. For a [ducted system](../climate/quick-starts.md#ducted-air-conditioning) add `unit` |
+| `zones` | none | A list of zones. Each one is an entity, or `{ entity, name, temperature }` to set a name or a sensor. Each zone has a small chip at the foot. For a [ducted system](../climate/quick-start.md#ducted-air-conditioning) add `unit` |
 | `rooms` | none | The same kind of list, for `system: rooms`. They can be air conditioners too |
 | `air` | none | The air conditioners beside the heating. A list of entities, or `{ entity, name, zone, temperature }`. `zone` specifies what heats that room |
 | `outdoor` | none | The air conditioners that share one outdoor unit. A list, or a list of lists. The panel shows a warning when one is set to heat and another to cool |
@@ -243,7 +243,7 @@ The air conditioners can also have a panel of their own with `system: rooms`:
   <img src="../images/setup-ac-panel.png" alt="A Heating panel that is idle, an Air conditioning panel below it with 2 rooms cooling, and the air conditioning popup with a row for each room" width="720">
 </p>
 
-The [quick start for the whole house](../climate/quick-starts.md#the-whole-house) has the config for both ways.
+The [quick start for the whole house](../climate/quick-start.md#the-whole-house) has the config for both ways.
 
 Most air conditioners that share one outdoor unit can't heat and cool at the same time. List them in the `outdoor` key and
 a warning appears when one is set to heat and another to cool:
@@ -261,7 +261,7 @@ vent is shown on its chip and on its row.
   <img src="../images/setup-ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and its popup with a dial for the unit, the closed settings box and a row for each zone" width="720">
 </p>
 
-Each zone needs the `unit` key. The [ducted quick start](../climate/quick-starts.md#ducted-air-conditioning) has the config.
+Each zone needs the `unit` key. The [ducted quick start](../climate/quick-start.md#ducted-air-conditioning) has the config.
 
 ### House modes
 

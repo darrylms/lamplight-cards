@@ -194,7 +194,7 @@ appears. Here only the radiator is on:
   <img src="../images/setup-both-room.png" alt="The lounge with its radiator heating to 20 degrees and its air conditioner off, and a popup with a row for each of them" width="720">
 </p>
 
-The quick start for [a room with both](../climate/quick-starts.md#a-room-with-both) has a picture of the warning.
+The quick start for [a room with both](../climate/quick-start.md#a-room-with-both) has a picture of the warning.
 
 ### A room with a ducted vent
 
@@ -267,7 +267,7 @@ conditioner is doing instead.
 </p>
 
 [Climate systems](../climate/README.md) has more about air conditioners. The
-[quick start](../climate/quick-starts.md#one-air-conditioner) has the config for one.
+[quick start](../climate/quick-start.md#one-air-conditioner) has the config for one.
 
 ### You need
 
@@ -305,7 +305,7 @@ Use the room's color for `accent` so that the wave matches the lights in that ro
 | `temperature`, `humidity` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the Area's, or `device` |
 | `climate` | none | The room's own heating zone or TRVs: one entity or a list |
 | `air` | none | The room's air conditioner: one entity, or `{ entity, name }`. The entry can also hold [corrections for the unit](../climate/device-file.md) |
-| `zone` | none | The shared heating zone the room is in, such as Upstairs. One entity, `{ entity, name }` or a list with the main zone first. Its name shows while it heats. For a [ducted zone](../climate/quick-starts.md#ducted-air-conditioning) add `unit` |
+| `zone` | none | The shared heating zone the room is in, such as Upstairs. One entity, `{ entity, name }` or a list with the main zone first. Its name shows while it heats. For a [ducted zone](../climate/quick-start.md#ducted-air-conditioning) add `unit` |
 | `heating_color` | ember, `232,88,72` | The color of the target while the room heats. The flame keeps its own colors |
 | `accent` | `90,150,245` | The room's color, for the wave and the glow under the number |
 | `comfort_range` | `[18, 25]` °C (`[64.4, 77]` °F) | Below the first number is "Cool" and above the second is "Warm". In your system units |

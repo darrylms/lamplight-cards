@@ -2,7 +2,7 @@
 
 [← Climate systems](README.md) · [← Back to the README](../../README.md)
 
-This page explains what the cards read, what they show and why. The [quick start](quick-starts.md) has configs to copy.
+This page explains what the cards read, what they show and why. The [quick start](quick-start.md) has configs to copy.
 
 ## Rooms and the house
 

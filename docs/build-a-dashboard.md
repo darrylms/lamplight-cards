@@ -235,7 +235,7 @@ the same color.
 
 Skip this step if Home Assistant doesn't control your heating or air conditioning. This panel shows the
 temperature of the house, what the heating is doing and the target. The example is for a home with one
-thermostat. The [quick start](climate/quick-starts.md) has the config for other kinds of home.
+thermostat. The [quick start](climate/quick-start.md) has the config for other kinds of home.
 
 ```yaml
 type: custom:lamplight-thermostat

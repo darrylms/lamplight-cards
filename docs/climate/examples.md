@@ -3,7 +3,7 @@
 [← Climate systems](README.md) · [← Back to the README](../../README.md)
 
 Find your make in the tables below. The last column links to its config. Each config has the lines for the
-house cards and for a room. They go in the same places as in the [quick start](quick-starts.md), which also has the full
+house cards and for a room. They go in the same places as in the [quick start](quick-start.md), which also has the full
 config for all four cards.
 
 If your make isn't here then use [the table on the first page](README.md) to find your setup. Any device with a `climate`
@@ -135,7 +135,7 @@ area: lounge
 
 An ecobee room sensor can be the Area's temperature sensor.
 
-Quick start: [a house thermostat](quick-starts.md#a-house-thermostat) and [a heat pump](quick-starts.md#a-heat-pump).
+Quick start: [a house thermostat](quick-start.md#a-house-thermostat) and [a heat pump](quick-start.md#a-heat-pump).
 
 ### Hive with TRVs
 
@@ -168,9 +168,9 @@ Leave out the `zone` key if your TRVs can start the boiler themselves, for examp
 thermostat then no longer decides whether the radiator gets warm.
 
 If you have Hive Multizone then each zone has its own thermostat. Use the config for
-[heating zones](quick-starts.md#heating-zones).
+[heating zones](quick-start.md#heating-zones).
 
-Quick start: [a thermostat with zones](quick-starts.md#a-thermostat-with-zones).
+Quick start: [a thermostat with zones](quick-start.md#a-thermostat-with-zones).
 
 ### A heat pump with two zones
 
@@ -197,7 +197,7 @@ zone: { entity: climate.heat_pump_zone_1, name: Radiators }
 > [!IMPORTANT]
 > MELCloud has one power state for the whole system. If you turn one zone off then the other zone and the hot water stop too.
 
-Quick start: [heating zones](quick-starts.md#heating-zones).
+Quick start: [heating zones](quick-start.md#heating-zones).
 
 ### Tado
 
@@ -227,7 +227,7 @@ climate: climate.bedroom
 
 A Tado air conditioning controller goes in the `air` key instead of `climate`.
 
-Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
+Quick start: [heating room by room](quick-start.md#heating-room-by-room).
 
 ### Drayton Wiser
 
@@ -278,7 +278,7 @@ If someone sets Away in the Wiser app then the buttons on the card don't follow.
 Bosch Smart Home, Genius Hub, Homematic IP and Plugwise Adam also have one entity for each room or heating zone and use the same
 config for the rooms.
 
-Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
+Quick start: [heating room by room](quick-start.md#heating-room-by-room).
 
 ### Netatmo
 
@@ -304,7 +304,7 @@ area: bedroom
 climate: climate.bedroom
 ```
 
-Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
+Quick start: [heating room by room](quick-start.md#heating-room-by-room).
 
 ### evohome
 
@@ -360,7 +360,7 @@ controller itself then the buttons on the card don't follow.
 The controller can also go in the `modes` key itself. That needs no helper but there's no button to go back to the normal
 schedule.
 
-Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
+Quick start: [heating room by room](quick-start.md#heating-room-by-room).
 
 ### Zigbee or Matter TRVs
 
@@ -390,7 +390,7 @@ climate:
 If a thermostat runs the boiler for these TRVs then use the [Hive example](#hive-with-trvs). The config is the same for any
 make.
 
-Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
+Quick start: [heating room by room](quick-start.md#heating-room-by-room).
 
 ### Vaillant, Viessmann or Worcester Bosch
 
@@ -425,7 +425,7 @@ zones:
 hot_water: water_heater.hot_water
 ```
 
-Quick start: [a house thermostat](quick-starts.md#a-house-thermostat) and [heating zones](quick-starts.md#heating-zones).
+Quick start: [a house thermostat](quick-start.md#a-house-thermostat) and [heating zones](quick-start.md#heating-zones).
 
 ### Underfloor heating in every room
 
@@ -454,7 +454,7 @@ defined in the Area, the cards show the temperature of the room instead.
 If only the bathroom has underfloor heating and a thermostat runs the rest of the house then use the
 [Hive example](#hive-with-trvs) with the floor's thermostat in place of a TRV.
 
-Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
+Quick start: [heating room by room](quick-start.md#heating-room-by-room).
 
 ### Daikin or Mitsubishi multi-split
 
@@ -481,8 +481,8 @@ air: climate.bedroom_air_conditioner
 
 Leave out the `outdoor` key if every room has an outdoor unit of its own.
 
-Quick start: [one air conditioner](quick-starts.md#one-air-conditioner), [a room with both](quick-starts.md#a-room-with-both)
-and [the whole house](quick-starts.md#the-whole-house).
+Quick start: [one air conditioner](quick-start.md#one-air-conditioner), [a room with both](quick-start.md#a-room-with-both)
+and [the whole house](quick-start.md#the-whole-house).
 
 ### An air conditioner with a Sensibo
 
@@ -514,7 +514,7 @@ The same lines go in the unit's entry on the house cards. For several units or c
 [the device file](device-file.md) instead. That page lists everything that can be changed. It works for any air conditioner and
 not only for infrared ones.
 
-Quick start: [one air conditioner](quick-starts.md#one-air-conditioner).
+Quick start: [one air conditioner](quick-start.md#one-air-conditioner).
 
 ### AirTouch or Advantage Air
 
@@ -542,4 +542,4 @@ Both integrations also create `cover` entities for dampers. The cards can't use 
 
 These makes don't need the device file. The cards already have the details of their target, fan speeds and presets.
 
-Quick start: [ducted air conditioning](quick-starts.md#ducted-air-conditioning).
+Quick start: [ducted air conditioning](quick-start.md#ducted-air-conditioning).

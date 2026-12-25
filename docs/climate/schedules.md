@@ -102,8 +102,8 @@ There is no clock beside the target because the thermostat itself has no schedul
 
 ### Add an Away button
 
-This is for a home with [zones](quick-starts.md#heating-zones) or
-[heating room by room](quick-starts.md#heating-room-by-room). Those popups can show the house modes as buttons.
+This is for a home with [zones](quick-start.md#heating-zones) or
+[heating room by room](quick-start.md#heating-room-by-room). Those popups can show the house modes as buttons.
 
 Make a **Dropdown** helper called "House mode" with the options `schedule` and `away`. Add it to both house cards:
 
