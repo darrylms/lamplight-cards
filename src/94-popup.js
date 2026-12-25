@@ -267,6 +267,7 @@ class LampPopup extends HTMLElement {
     if (this._arcEntity) this._paintArc();
     this._plugShown = null;                             // nothing moves when the sheet opens
     this._houseShown = null;
+    this._airShown = null;
     this._tlShown = null;
     if (this._hero) { this._heroFetch(); this._paintHero(); }
     this.$sheet.offsetHeight;
@@ -445,7 +446,8 @@ class LampPopup extends HTMLElement {
     // A room with valves and no room sensor: the picture follows the mean of the valves (step A3).
     // A room in a shared zone (step A4): the same, with the zone as the last reading.
     // A room with only an air conditioner (`air:`, step C): its own reading.
-    if (t === 'lamplight-climate-detail' && (lampSourceEntity(c.temperature) || c.area || lampIdList(c.climate).length || lampIdList(c.zone).length || c.air)) return { form: 'comfort' };
+    // A room with no reading: its air conditioner or its fan (_airHero, 93j-air.js).
+    if (t === 'lamplight-climate-detail' && (lampSourceEntity(c.temperature) || c.area || lampIdList(c.climate).length || lampIdList(c.zone).length || c.air || c.fan)) return { form: 'comfort' };
     // The plug sheets draw the plug itself, lit by its state (8 Nov 2026, design-docs/plug_hero_options.html,
     // option 4). Until then they drew the 24-hour trace, as the purifier still does.
     if (t === 'lamplight-plug-detail' && c.entity) return { form: 'plug', eid: c.entity };
@@ -461,6 +463,22 @@ class LampPopup extends HTMLElement {
     if (t === 'lamplight-windows-detail' && Array.isArray(c.rooms) && c.rooms.length) return { form: 'sun' };
     return null;
   }
+
+  // The device to draw for a room with no temperature reading: { kind, state, speed, rgb }, or null when the room has
+  // a reading or no such device. The air conditioner comes before the fan. The first unit that is on speaks for many.
+  _airHero() {
+    if (!this._hass || !this._hero || this._hero.form !== 'comfort') return null;
+    const hass = this._hass, c = lampFanConfig(hass, this._cardsConfig[0]);
+    if (!isNaN(lampClimateRoom(hass, c).temperature.value)) return null;
+    const own = lampAcConfig(c.air), acs = (own.length ? own : lampIdList(c.climate).filter((id) => lampIsAc(hass, id)).map((id) => ({ entity: id })))
+      .map((x) => lampAcUnit(hass, x.entity, x)).filter(Boolean);
+    if (acs.length) return Object.assign({ kind: 'ac' }, lampAcHeroState(acs.find((u) => u.ok && u.mode !== 'off') || acs[0]));
+    const fan = lampFanUnit(hass, lampFanEntry(c.fan));
+    return fan ? Object.assign({ kind: 'fan' }, lampFanHeroState(fan)) : null;
+  }
+
+  // The space that the picture of the climate sheet needs, from the sheet's right edge.
+  _comfortRoom(air) { return !air ? LAMP_FROST_SUN_ROOM : air.kind === 'fan' ? LAMP_FAN_HERO.room : LAMP_AC_HERO.right + LAMP_AC_HERO.min + LAMP_AC_HERO.spill; }
 
   // The last 24 hours of the trace, fetched when the sheet opens and kept for 5 minutes (a failed fetch, 1 minute).
   async _heroFetch() {
@@ -487,7 +505,8 @@ class LampPopup extends HTMLElement {
     const W = this.$sheet.clientWidth;
     if (!W) return;
     const hass = this._hass, end = Math.round(this._titleEnd()) + 12, left = Math.max(W - 161, end);
-    const room = h.form === 'panes' ? end <= W - 161 : h.form === 'comfort' ? end <= W - LAMP_FROST_SUN_ROOM
+    const air = this._airHero();
+    const room = h.form === 'panes' ? end <= W - 161 : h.form === 'comfort' ? end <= W - this._comfortRoom(air)
       : h.form === 'plug' ? end <= W - LAMP_PLUG_ROOM + LAMP_PLUG_SLIDE : h.form === 'purifier' ? end <= W - LAMP_PURIFIER_ROOM
       : h.form === 'house' ? end <= W - LAMP_HOUSE_ROOM : W - 19 - left >= LAMP_ARC_MIN;
     let smoke = false;
@@ -509,7 +528,15 @@ class LampPopup extends HTMLElement {
       const tc = lampSysToC(hass, lampClimateRoom(hass, c).temperature.value);
       const temp = isNaN(tc) ? null : tc, hum = num(lampRoomSensors(hass, c).humidity);
       const damp = Array.isArray(c.damp_range) && c.damp_range.length === 2 ? c.damp_range : LAMP_DEFAULTS['climate-detail'].damp_range;
-      if (temp === null) gilded();
+      if (temp !== null) this._airShown = null;
+      if (temp === null && air) {
+        const prev = this._airShown, w = lampAcHeroWidth(W, end), same = (a, b) => a.state === b.state && a.speed === b.speed && String(a.rgb) === String(b.rgb);
+        key = [W, 'air', air.kind, air.state, air.speed, air.rgb, air.kind === 'ac' ? w : ''].join('|');
+        make = () => {
+          this._airShown = air;
+          return (air.kind === 'fan' ? lampHeroFan : lampHeroAc)(Object.assign(o, air, { w: w, from: prev && prev.kind === air.kind && !same(prev, air) ? prev : null }));
+        };
+      } else if (temp === null) gilded();
       else {
         // The shape changes only LAMP_FROST_SUN.margin past the middle, so a room that sits there keeps one.
         const X = LAMP_FROST_SUN.mid, m = LAMP_FROST_SUN.margin;
@@ -738,7 +765,7 @@ class LampPopup extends HTMLElement {
     // The climate picture needs LAMP_FROST_SUN_ROOM (the temperature arc needed LAMP_COMFORT_ROOM, 198, until
     // 15 Nov 2026); until 0.76.1-dev this used the trace's limit, and the ring was dropped.
     const lim = form === 'panes' ? W - 161 : form === 'plug' ? W - LAMP_PLUG_ROOM + LAMP_PLUG_SLIDE : form === 'purifier' ? W - LAMP_PURIFIER_ROOM
-      : form === 'house' ? W - LAMP_HOUSE_ROOM : form === 'comfort' ? W - LAMP_FROST_SUN_ROOM : W - 19 - LAMP_ARC_MIN;
+      : form === 'house' ? W - LAMP_HOUSE_ROOM : form === 'comfort' ? W - this._comfortRoom(this._airHero()) : W - 19 - LAMP_ARC_MIN;
     el.classList.remove('two');
     el.style.maxWidth = '';
     let fit = false;
