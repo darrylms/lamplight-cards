@@ -16,7 +16,7 @@ window is open.
 ### What it does
 
 There is one row for each room. It has the room's icon and name, how many lights are on, the temperature
-and humidity, and a toggle for all of its lights. The panel's light gathers around the rooms that are
+and humidity, and a toggle for all of its lights. The panel's light moves to the rooms that are
 lit and the whole card gets brighter as more lights turn on. Tapping a row can open the room's page.
 
 This card is already a panel so don't put it inside a `lamplight-panel`.
@@ -119,7 +119,7 @@ Each room:
 ### Example: show open windows on the room's row
 
 A chip counts how many of its entities are on and hides when the count is zero. The
-[Windows](windows.md#one-open-window-everywhere-it-matters) page shows the other cards that show an open
+[Windows](windows.md#where-an-open-window-is-shown) page shows the other cards that show an open
 window.
 
 ```yaml
@@ -161,7 +161,7 @@ no flame.
 
 The temperature is the one from the bedroom's Area. If the Area has no sensor then the TRV's reading is
 used. With two or more TRVs the row shows their average. A room with only a `zone` shows the zone's
-reading. A room sensor is more accurate because a TRV sits on the radiator and can read one to three
+reading. A room sensor is more accurate because a TRV is attached to the radiator and can read one to three
 degrees high while it's hot.
 
 An air conditioner goes in the `air` key, the same as on the

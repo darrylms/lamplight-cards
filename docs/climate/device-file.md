@@ -62,7 +62,7 @@ The `match` key identifies the units. Every key in it has to match.
 | `platform` | The integration, like `daikin` or `mqtt` |
 | `manufacturer`, `model`, `sw_version` | What the device's page in Home Assistant says |
 
-When more than one rule matches a unit they all apply. If they disagree then the more exact rule takes priority. This allows
+When more than one rule matches a unit they all apply. If they disagree then the more specific rule takes priority. This allows
 one rule for all your units and another for a unit that's different.
 
 ## What you can change
@@ -104,7 +104,7 @@ If the same setting is in more than one place then the first of these takes prio
 
 1. the `air` entry in the card
 2. your device file
-3. what the unit reports right now
+3. what the unit currently reports
 4. the built-in list
 
 ## If it doesn't work

@@ -164,7 +164,7 @@ tap_action:
 > opens `#batteries` and the small windows panel opens `#windows`. If you use either of them then add
 > the matching popup as well.
 
-The [Popups](cards/popups.md) page has the rest.
+The [Popups](cards/popups.md) page has more details.
 
 ## If something is wrong
 
@@ -172,7 +172,7 @@ The [Popups](cards/popups.md) page has the rest.
 |---|---|
 | A red box that says a key is missing, for example "lamplight-row needs a kind" | Add the key it names. The error always says which one. |
 | "Custom element doesn't exist" | The resource isn't loading. Reload the browser and then check the resource path. |
-| A card works but a picture is missing | Check that the `lamplight-sky/` and `lamplight-windows/` folders sit beside `lamplight.js`. |
+| A card works but a picture is missing | Check that the `lamplight-sky/` and `lamplight-windows/` folders are in the same folder as `lamplight.js`. |
 | You copied the files but still see the old version | Change the `?v=` number on the resource and reload. |
 | You added a picture file later but it still doesn't show | Home Assistant remembers a missing file for a long time. Change the `?v=` number and reload. |
 | A tap does nothing | If the card opens a popup then check that a `lamplight-popup` with that exact hash is on the same view. |

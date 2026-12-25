@@ -8,14 +8,14 @@ You don't need to know YAML. Every step has a block to copy and says what to cha
 [← Back to the README](../README.md)
 
 <p align="center">
-  <img src="images/hero.png" alt="The finished home page: the weather, the bins, every room, the heating, the house scenes and the two small panels at the foot" width="300">
+  <img src="images/hero.png" alt="The finished home page: the weather, the bins, every room, the heating, the house scenes and the two small panels at the bottom" width="300">
   <img src="images/room-bedroom.png" alt="The finished bedroom page, with its lights on" width="300">
 </p>
 
 ## Before you start
 
 - **Install Lamplight first.** [Getting started](getting-started.md) explains how.
-- **Find your entity names.** The examples on this page use made-up names, such as `light.bedroom`
+- **Find your entity names.** The names on this page are only examples, such as `light.bedroom`
   or `sensor.paper_cardboard`. Change each one to your own. To find yours go to
   **Settings > Devices & services > Entities** and search.
 - **Choose the sensors of each Area.** Home Assistant allows an Area to have its own temperature and
@@ -150,7 +150,7 @@ title: >-
 
 The title is "The day ahead" in the morning and "Later today" in the afternoon. From 7 in the
 evening, or once the sun has set, it's "Tomorrow" because the popup then shows the next day. Home
-Assistant updates the title as the day goes on.
+Assistant updates the title during the day.
 
 If you have weather warning sensors then add the four `warning_` keys from [Weather
 sensors](weather-sensors.md) to both cards.
@@ -274,7 +274,7 @@ If the hot water isn't in Home Assistant then leave out both `hot_water` lines.
 ### Step 7: The house scenes
 
 This card has a lamp for each of your everyday routines. Tapping a lamp runs its script. The lamp stays
-lit while the lights are still the way the script left them.
+lit while the lights still match what the script set.
 
 ```yaml
 type: custom:lamplight-panel
@@ -326,7 +326,7 @@ The example dashboard also has a row of chips at the bottom. They are a
 
 ### Step 8: Batteries and windows
 
-At the foot of the page are two small panels side by side. The batteries panel finds every battery
+At the bottom of the page are two small panels side by side. The batteries panel finds every battery
 in your home by itself. The windows panel needs your window sensors.
 
 ```yaml
@@ -394,7 +394,7 @@ cards:
 If phones or watches appear in the batteries list then add the `exclude` key with their sensors to both
 battery cards. The [Batteries](cards/batteries.md) page has an example.
 
-### Step 9: A little space at the end
+### Step 9: Space at the end
 
 The last card is a spacer. It keeps the bottom panels away from the edge of the screen:
 
@@ -415,7 +415,7 @@ Home Assistant allows a view to be a subview. A subview isn't in the row of tabs
 back arrow. The room pages are subviews that open from the rooms card.
 
 1. Open the **Raw configuration editor** again.
-2. Find the end of the file and paste this in, lined up with `- title: Home`:
+2. Find the end of the file and paste this in with the same indentation as `- title: Home`:
 
 ```yaml
   - title: Bedroom
@@ -455,7 +455,7 @@ The header has no `accent` key. Its glow is the same soft silver in every room a
 is on. The panels below show the room's color.
 
 <p align="center">
-  <img src="images/guide-header.png" alt="The bedroom header twice: with the lights on, a soft silver glow sits behind the name, and with them off it's dark" width="640">
+  <img src="images/guide-header.png" alt="The bedroom header twice: with the lights on, a soft silver glow is behind the name, and with them off it's dark" width="640">
 </p>
 
 ### Step 12: The climate

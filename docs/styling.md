@@ -14,7 +14,7 @@ what it's drawing.
   <img src="images/palette.png" alt="The Lamplight palette, with each color's soft tone on the left and its deep tone on the right" width="760">
 </p>
 
-The first ten are the colors from the home where Lamplight was made. They are bright and lively.
+The first ten are the colors from the home where Lamplight was made. They are all bright.
 
 | Name | Soft | Deep |
 |---|---|---|
@@ -29,8 +29,8 @@ The first ten are the colors from the home where Lamplight was made. They are br
 | `cerulean` | 79,166,233 | 40,140,255 |
 | `periwinkle` | 130,134,236 | 90,96,255 |
 
-The next eight are for your rooms. Four of them are bright and four are quiet. A quiet color gives
-the panel a gentler glow.
+The next eight are for your rooms. Four of them are bright and four are muted. A muted color gives
+the panel a softer glow.
 
 | Name | Soft | Deep | Kind |
 |---|---|---|---|
@@ -38,12 +38,12 @@ the panel a gentler glow.
 | `citron` | 196,181,93 | 197,175,24 | bright yellow |
 | `pear` | 142,196,93 | 120,194,24 | bright lime |
 | `amethyst` | 196,101,243 | 190,24,251 | bright violet |
-| `sage` | 153,189,159 | 136,187,146 | quiet green |
-| `clay` | 212,155,129 | 214,137,102 | quiet terracotta |
-| `denim` | 116,144,206 | 83,118,201 | quiet blue |
-| `sand` | 196,177,147 | 196,171,129 | quiet beige |
+| `sage` | 153,189,159 | 136,187,146 | muted green |
+| `clay` | 212,155,129 | 214,137,102 | muted terracotta |
+| `denim` | 116,144,206 | 83,118,201 | muted blue |
+| `sand` | 196,177,147 | 196,171,129 | muted beige |
 
-The last four were made for waste bins. Their chip, glow and label are tuned to read well on the
+The last four were made for waste bins. Their chip, glow and label are adjusted to be easy to read on the
 [waste card](cards/waste.md). They can be used on other cards too.
 
 | Name | Color | Made for |
@@ -62,7 +62,7 @@ All of these colors except the four for waste bins are also available as glass o
 
 ## Soft and deep
 
-Each color has two tones. The soft one is for small things like an icon tile or a line in a chart.
+Each color has two tones. The soft one is for small elements like an icon tile or a line in a chart.
 The deep one is for the light of a whole panel. The name is enough because each card knows which tone
 to use.
 
@@ -92,7 +92,7 @@ You can use these names for any color key. Write them with a hyphen.
 | `conflict` | Heating and cooling are working against each other | 242,180,72 |
 | `plug-light` | The glow of a smart plug that is on | 250,152,30 |
 | `panel-rest` | A panel with nothing to report, for example the waste panel with no bin due | 143,160,189 |
-| `page-ink` | Quiet text on the dashboard background, outside a panel | 143,160,189 |
+| `page-ink` | Secondary text on the dashboard background, outside a panel | 143,160,189 |
 | `weather-notice`, `weather-moderate`, `weather-severe`, `weather-extreme` | Weather warning levels | see below |
 
 On a few cards these colors can be changed for that card only, such as the comfort colors on a climate
@@ -136,7 +136,7 @@ The settings for these are called tokens.
 | `t-room` | `18px` | A room name |
 | `t-title` | `24px` | A popup title |
 | `t-display` | `36px` | A large number |
-| `t-reading` | `56px` | The big reading on a climate popup |
+| `t-reading` | `56px` | The large reading on a climate popup |
 | `ink-quiet`, `ink-soft`, `ink-mid`, `ink-strong` | white at 50%, 56%, 72%, 92% | The four text brightnesses |
 
 A token can be set in two places.
@@ -167,13 +167,13 @@ theme. If a token is misspelled the card shows an error with the list of names.
 
 ## What you can't change
 
-The light itself is fixed. That includes how bright it gets, where it sits and how it fades. Those
-numbers only work as a set and they keep the text readable on every color. For a different look,
+The light itself is fixed. That includes its brightness, its position and how it fades. Those
+values only work together and they keep the text readable on every color. For a different look,
 use another color or [light style](how-it-works.md#three-light-styles).
 
 ## Smooth gradients
 
-Some screens show faint bands in a dark gradient. Lamplight lays a very fine grain over the light
+Some screens show faint bands in a dark gradient. Lamplight adds a very fine grain to the light
 to hide them. It can be turned off on any panel:
 
 ```yaml

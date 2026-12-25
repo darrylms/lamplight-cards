@@ -7,7 +7,7 @@ popups.
 
 ## The panel
 
-Most Lamplight cards sit on the same panel. It has a dark background, a soft rim and light that falls
+Most Lamplight cards use the same panel. It has a dark background, a soft rim and light that comes
 in from the right edge. There are two exceptions. The weather card has a painted sky and the house
 scenes have no panel light because their lamps glow on their own. What the light does depends on the
 panel's [light style](#three-light-styles).
@@ -25,7 +25,7 @@ The `light_style` key decides how the light behaves.
 
 | Style | What the light does | Good for |
 |---|---|---|
-| `activity` (the default) | Moves to the rows that are on and gets a bit stronger as more of them turn on. On the rooms card it spreads across the whole card. When nothing is on, the panel has a faint glow. | Lights, rooms and anything else that switches on and off |
+| `activity` (the default) | Moves to the rows that are on and gets slightly brighter as more of them turn on. On the rooms card it spreads across the whole card. When nothing is on, the panel has a faint glow. | Lights, rooms and anything else that switches on and off |
 | `accent` | Shines steadily from the top-right corner. | Panels that show information, such as climate or windows |
 | `off` | No light. The panel is dark and the cards inside it glow on their own. | Cards that already have their own light, such as the house scenes |
 
@@ -43,7 +43,7 @@ With `light_from: top-edge` the light comes from the top edge instead of the cor
 ## What moves the light
 
 With `light_style: activity` the panel watches the entities in its `entities` list. List them in the
-same order as the rows from top to bottom. The light then gathers around the rows that are on:
+same order as the rows from top to bottom. The light then moves to the rows that are on:
 
 ```yaml
 type: custom:lamplight-panel
@@ -64,7 +64,7 @@ cards:
     accent: marigold
 ```
 
-When only the kitchen light is on, the glow sits low in the panel. When the top light turns on as well,
+When only the kitchen light is on, the glow is low in the panel. When the top light turns on as well,
 the glow moves up between the two. The whole panel is lit once all three are on.
 
 <p align="center">
@@ -105,7 +105,7 @@ accent:
       accent: periwinkle
 ```
 
-## Your other cards fit in
+## Other cards in a panel
 
 Any card can go in a Lamplight panel. A standard Home Assistant card such as an entities card or a
 gauge takes on the Lamplight look. Its own border is removed, its text turns white and its switches
@@ -158,8 +158,8 @@ The parts are `area`, `device`, `entity` and `floor`, plus `text` for your own w
 `type: text` with `text: Mum's` underneath). Home Assistant joins them with a space and leaves out
 any that are empty. If you rename an Area in Home Assistant then the card shows the new name.
 
-The parts are joined just as they are so a word can appear twice. A light called "Bedroom floor lamp"
-in the Bedroom comes out as "Bedroom Bedroom floor lamp". In that case `entity` on its own is enough.
+The parts are joined without any changes so a word can appear twice. A light called "Bedroom floor lamp"
+in the Bedroom becomes "Bedroom Bedroom floor lamp". In that case `entity` on its own is enough.
 
 If none of the parts gives a name then the card uses the entity's own name. Name parts work
 anywhere a `name` key belongs to an entity, including the `names` list on the batteries card. A chip
@@ -171,18 +171,18 @@ Home Assistant has one set of units for the whole home. They are set in **Settin
 General**. Lamplight shows temperatures and rain in those units.
 
 Each user's profile sets how a number, a time or a date looks. To open yours select your name at the
-foot of the sidebar. Lamplight follows these settings:
+bottom of the sidebar. Lamplight follows these settings:
 
 | Profile setting | What it changes on the cards | For example |
 |---|---|---|
 | Language | The names of days and months, and the usual order of a date | "Saturday 28 November" in English (UK), "Samstag, 28. November" in German |
-| Number format | The mark before the decimals, on every number that has them: temperatures, rain and a plug's watts and kWh | "21.5°" with a point, "21,5°" with a comma |
+| Number format | The decimal separator, on every number that has them: temperatures, rain and a plug's watts and kWh | "21.5°" with a point, "21,5°" with a comma |
 | Time format | The 12-hour or the 24-hour clock | "5:53 PM" or "17:53" |
 | Date format | The order of day and month, if it's set to something other than the language's | "28 Nov" or "Nov 28" |
 | Time zone | The clock the cards use for the times and for what counts as "today" and "tonight" | Your phone's zone, or your home's wherever you are |
 
 With the number format on Auto it follows your language: English has a point and German has a comma.
-Lamplight never puts a mark between the thousands so a plug that has used 1234 kWh shows "1234"
+Lamplight never uses a thousands separator so a plug that has used 1234 kWh shows "1234"
 with any setting. Whole numbers such as humidity (61%) or a battery level look the same with every
 setting.
 
@@ -194,7 +194,7 @@ converts the default for you.
 
 The words on the cards don't follow your profile yet. They are only in English.
 
-### When a line runs short of room
+### When a line is too long
 
 Some lines on the cards are narrow so a few times and dates have a shorter form. Each card measures
 its own text on your screen. The width depends on the device's font, screen width and text size
@@ -205,7 +205,7 @@ example on a phone set to larger text. This is what can change:
 |---|---|---|
 | Forecast hours on the weather card, the Today popup and the charts (12-hour clock only) | 3:00 PM | Always 3 PM because these times are on the hour |
 | The warning strip on the weather card | Thunderstorms · from 11:00 PM tomorrow · 2 warnings | The count is removed first. Then the time becomes "from Sun 11:00 PM". If that still doesn't fit the strip takes a second line. The time is never removed |
-| The date at the top of the Today popup | Saturday 28 November | 28 November. The sunrise mark below still names the day |
+| The date at the top of the Today popup | Saturday 28 November | 28 November. The sunrise mark below still shows the day |
 | The rain rate in the Today popup | 2.1 mm an hour | 2.1 mm/h (or "in/h" for inches) |
 
 On the 24-hour clock the forecast hours stay as they are ("15:00"). Other long lines, such as the rows
@@ -215,7 +215,7 @@ in the windows popup, wrap onto a second line.
 
 Lamplight is designed for a phone first and everything is checked on a screen 375 pixels wide. It
 looks best in a single column. To keep the last card clear of the phone's bottom bar add a spacer
-at the foot of the view:
+at the bottom of the view:
 
 ```yaml
 type: custom:lamplight-spacer

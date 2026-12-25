@@ -48,7 +48,7 @@ weather card has a painted sky instead and the lamps on the house scenes card gl
 Here is how it all looks together:
 
 <p align="center">
-  <img src="docs/images/hero.png" alt="Lamplight on a phone: the weather, the bins, every room, the heating, the house scenes and the two small panels at the foot" width="375">
+  <img src="docs/images/hero.png" alt="Lamplight on a phone: the weather, the bins, every room, the heating, the house scenes and the two small panels at the bottom" width="375">
 </p>
 
 > [!NOTE]
@@ -59,8 +59,8 @@ Here is how it all looks together:
 
 ### The light cards have a glow to them
 
-Turning on a light causes the panel's light to drift towards that row. With three lights on, the whole panel
-warms up. This shows which lights are lit before you read the text. 
+Turning on a light causes the panel's light to move towards that row. With three lights on, the whole panel
+glows. This shows which lights are lit before you read the text. 
 
 <p align="center">
   <img src="docs/images/light-follows.png" alt="The same lights panel twice: one lamp on at the bottom, then all three on. The sliders have the optional slider lock" width="640">
@@ -78,7 +78,7 @@ bedroom shows its windows. The hallway only has its lights.
 
 Most of the cards use the same dark panel so they match even though their light behaves differently.
 You choose a color for each panel from a list of names (`marigold`, `lagoon`, `rose` and [so on](docs/styling.md))
-so there's no need to work out RGB values.
+so there's no need to look up RGB values.
 
 A standard Home Assistant card can go in a Lamplight panel too. It takes on the same colors but it
 might need some additional styling.
@@ -86,8 +86,8 @@ might need some additional styling.
 ### Custom weather card with its own popup
 
 The sky is painted and it follows both the weather and the sun. It's bright blue at midday and turns
-a warm gold as the sun goes down. Rain brings grey streaks and a clear night has stars. The moon comes
-out after dark in its real phase for that night. If there are clouds it sits behind them. On a hot day
+a warm gold as the sun goes down. Rain brings grey streaks and a clear night has stars. The moon appears
+after dark in its real phase for that night. If there are clouds it's behind them. On a hot day
 the sun is amber and in a thunderstorm the clouds turn purple. The sky blends slowly from one light to
 the next during the day.
 
@@ -104,8 +104,8 @@ Below the sky are the next few hours and a one-line summary of the weather. If r
 there is a rain chart at the bottom. Weather warnings are shown too.
 
 Tapping the card opens the Today popup. It covers the whole day: the high and low, sunrise and
-sunset, a sentence about how the day will go and a single timeline of what's coming. When rain is on
-the way the timeline shows when it starts, how heavy it gets and when it clears. The tap needs one
+sunset, a one-sentence summary of the day and a single timeline of the hours ahead. When rain is
+forecast the timeline shows when it starts, how heavy it is and when it stops. The tap needs one
 extra step to set up. It's described on the
 [weather page](docs/cards/weather.md#open-the-today-popup-with-a-tap).
 
@@ -117,7 +117,7 @@ extra step to set up. It's described on the
 
 Some of the other cards use the weather too.
 
-The Today popup and the windows popups show the same moon in the same phase. The phase is worked out
+The Today popup and the windows popups show the same moon in the same phase. The phase is calculated
 from the date so it doesn't need a sensor.
 
 The windows popup for a room shows that same sky through the window with the current weather and time
@@ -140,8 +140,8 @@ A smart plug glows while it's drawing power and a battery is filled to its level
 has a frost crystal when the room is cold and a sun when it's warm.
 
 The light in the windows popups matches the light outside. Sunlight comes in at the sun's actual
-height and softens under cloud. At night there is moonlight. If a window is open with rain or cold on
-the way then the popup says so.
+height and softens under cloud. At night there is moonlight. If a window is open and rain or cold is
+expected then the popup says so.
 
 <p align="center">
   <img src="docs/images/popups.png" alt="Three popups in full: a smart plug with its energy record, a room's climate with the last 24 hours, and every window in the home at night" width="720">
@@ -153,7 +153,7 @@ Home Assistant has a `climate` entity for each thermostat, TRV and air condition
 show and control them for the whole house and for each room. They work with one thermostat, heat pumps,
 heating zones, TRVs in every room, split air conditioners and ducted systems.
 
-The house panel shows the temperature, what the heating is doing and the target. A flame burns in the
+The house panel shows the temperature, what the heating is doing and the target. A flame appears in the
 house icon while the heating is on. The popup has a dial for the target and the hot water modes.
 
 <p align="center">
@@ -198,7 +198,7 @@ quick start for each one.
 ### See the important things only when needed
 
 When something needs your attention a note in plain words appears on the card it belongs to. The note
-goes away once it's been dealt with.
+disappears once the problem is resolved.
 
 Weather warnings are the most prominent. The weather card shows a warning in the color of its level
 along with when it starts or ends. The Today popup shows it at the top and marks the hours it covers
@@ -209,15 +209,15 @@ on the timeline.
 </p>
 
 <p align="center">
-  <img src="docs/images/heads-up-popups.png" alt="Three popups with something to say: the Today popup with an amber wind warning marked on its timeline, a bedroom window left open during the warning, and a bathroom that's cool and humid now, and has been humid most of the week" width="720">
+  <img src="docs/images/heads-up-popups.png" alt="Three popups with a note: the Today popup with an amber wind warning marked on its timeline, a bedroom window left open during the warning, and a bathroom that's cool and humid now, and has been humid most of the week" width="720">
 </p>
 
 There are some smaller notes too:
 
-- If a window is open while a warning, rain, snow or cold is on the way then the windows popup says so.
+- If a window is open and rain, snow, cold or a weather warning is expected then the windows popup says so.
   The small windows panel shows a mark as well. An open window appears on
-  [five cards at once](docs/cards/windows.md#one-open-window-everywhere-it-matters).
-- The batteries panel turns orange when a battery runs low and identifies which one to replace. The
+  [five cards at once](docs/cards/windows.md#where-an-open-window-is-shown).
+- The batteries panel turns orange when a battery is low and identifies which one to replace. The
   batteries popup lists it under Replace soon.
 - The climate popup adds a "Worth a look" note when a room has been humid for most of the week or is
   much colder or warmer than the week before.
@@ -256,7 +256,7 @@ The groups are sorted by where the cards usually go on a dashboard.
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/rooms.md"><img src="docs/images/tiles/rooms.webp" alt="The rooms card, with three rooms lit" width="360"></a><br>
       <b><a href="docs/cards/rooms.md">Rooms</a></b><br>
-      <sub>Every room at a glance: lights, temperature, humidity, open windows</sub>
+      <sub>Every room on one card: lights, temperature, humidity, open windows</sub>
     </td>
   </tr>
   <tr>
@@ -298,7 +298,7 @@ The groups are sorted by where the cards usually go on a dashboard.
 <table>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="docs/cards/room-header.md"><img src="docs/images/tiles/header.webp" alt="A room header for the bathroom, with a glow along its foot" width="360"></a><br>
+      <a href="docs/cards/room-header.md"><img src="docs/images/tiles/header.webp" alt="A room header for the bathroom, with a glow along its bottom edge" width="360"></a><br>
       <b><a href="docs/cards/room-header.md">Room header</a></b><br>
       <sub>The top of a room's page, with a glow when a lamp is on</sub>
     </td>
@@ -327,7 +327,7 @@ The groups are sorted by where the cards usually go on a dashboard.
       <sub>Temperature, humidity and comfort, with a popup that explains them</sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <a href="docs/cards/chips.md"><img src="docs/images/tiles/chips.webp" alt="Three chips at the foot of a panel" width="360"></a><br>
+      <a href="docs/cards/chips.md"><img src="docs/images/tiles/chips.webp" alt="Three chips at the bottom of a panel" width="360"></a><br>
       <b><a href="docs/cards/chips.md">Chips</a></b><br>
       <sub>A row of small buttons for the things you do most</sub>
     </td>

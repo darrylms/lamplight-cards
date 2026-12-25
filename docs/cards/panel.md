@@ -15,7 +15,7 @@ helper cards for the layout of a view.
 
 ### What it does
 
-A dark panel with a soft rim and light that falls in from the corner. Any cards can go inside it. In the
+A dark panel with a soft rim and light that comes in from the corner. Any cards can go inside it. In the
 default light style the light moves to the rows that are on and gets brighter as more of them turn on.
 
 ### You need
@@ -80,7 +80,7 @@ Without the `entities` key an `activity` panel keeps its faint resting glow.
 ### What it does
 
 Puts two cards side by side with the same gap as the rest of your view. It was made for the small
-batteries panel and the small windows panel at the foot of a view. Any two cards can be used.
+batteries panel and the small windows panel at the bottom of a view. Any two cards can be used.
 
 ### Quick start
 
@@ -110,7 +110,7 @@ cards:
 
 ### What it does
 
-Adds empty space at the foot of a view so that the last card isn't hidden behind the phone's
+Adds empty space at the bottom of a view so that the last card isn't hidden behind the phone's
 bottom bar.
 
 ### Quick start

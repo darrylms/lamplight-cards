@@ -3,8 +3,8 @@
 `lamplight-routines`
 
 This card shows your everyday routines (Morning, Evening, Good night and so on) as a row of lamps.
-Tapping a lamp runs its routine. The lamp stays lit while the lights are still the way the routine left
-them.
+Tapping a lamp runs its routine. The lamp stays lit while the lights still match what the routine
+set.
 
 [← Back to the README](../../README.md)
 
@@ -78,7 +78,7 @@ Each routine takes its name and icon from its script. To change them add the `na
 ## Buttons under the scenes
 
 In the pictures the row of buttons under the lamps is a second card in the same panel. It's a
-[`lamplight-chips`](chips.md) card. A slightly darker strip and a thin line keep the chips apart from
+[`lamplight-chips`](chips.md) card. A slightly darker strip and a thin line separate the chips from
 the routines.
 
 Add it to `cards` in the panel under the routines:
@@ -135,7 +135,7 @@ own `tap_action`, like the **All lights off** chip above.
 ### Showing buttons only in some months
 
 The `months` key is a list of month numbers from 1 for January to 12 for December. A chip only shows in
-the months on its list. The other chips close up so that there is no gap.
+the months on its list. The other chips move together so that there is no gap.
 
 The `months` key can go in two places:
 
@@ -151,9 +151,9 @@ The months don't have to be in order or next to each other. For example `[12, 1,
 `[6, 7, 8]` is summer. The card takes the month from the device it's showing on. A new month starts at
 midnight without a reload.
 
-### Asking before a button acts
+### Ask for confirmation
 
-With the `confirm` key a chip asks first. A tap opens a small dialog. The action only runs after a tap on
+With the `confirm` key a chip asks for confirmation. A tap opens a small dialog. The action only runs after a tap on
 the confirm button.
 
 | Key | Default | What it does |
@@ -183,7 +183,7 @@ The [Chips](chips.md) page has all the chip settings.
 | `lamp_style` | `glass` | `glass` (a glass lamp), `icon` (a backlit line icon) or `orb` (a glass orb). `icon` and `orb` need `layout: grid` |
 | `columns` | `3` | The lamps in each row of the grid |
 | `lit_lamps` | `all` | `one` only lights the routine that is most fully set |
-| `light_spill` | `false` | `true` lets the lit icon's light spill softly across the card. Only with `lamp_style: icon` |
+| `light_spill` | `false` | `true` lets the lit icon's light spread softly across the card. Only with `lamp_style: icon` |
 | `brightness_tolerance` | `3` | How close a light's brightness must be to the scene's, from 0 to 255 |
 
 Each routine:
@@ -195,7 +195,7 @@ Each routine:
 | `name`, `icon` | from the script | Your own words and icon. `name` can also use [name parts](../how-it-works.md#names-and-icons) |
 | `rooms` | none | The scenes this routine sets: `{ scene, light }` for each |
 | `glow_color`, `glass_color`, `glass_tint` | from the accent | Fine-tune the lamp's colors |
-| `lamp_height` | built in | On the path, how high the lamp sits, in pixels from the top |
+| `lamp_height` | built in | On the path, the position of the lamp in pixels from the top |
 | `tap_action` | run the script | Any Home Assistant action |
 
 </details>

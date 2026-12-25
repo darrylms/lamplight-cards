@@ -8,7 +8,7 @@ a light in the room is on.
 [← Back to the README](../../README.md)
 
 <p align="center">
-  <img src="../images/header.png" alt="The top of the bathroom page twice: on the left the spotlights are on and a soft glow sits behind the name, on the right they are off and the header is dark" width="640">
+  <img src="../images/header.png" alt="The top of the bathroom page twice: on the left the spotlights are on and a soft glow is behind the name, on the right they are off and the header is dark" width="640">
 </p>
 
 ## lamplight-header

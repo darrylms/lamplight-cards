@@ -73,10 +73,10 @@ With `header_art: live` the picture at the top of the popup is made from the car
 |---|---|
 | `lamplight-plug-detail` | The plug, glowing amber while it uses power. See [Smart plugs](smart-plugs.md#what-the-card-shows) |
 | `lamplight-climate-detail` | A frost crystal when cool or a sun when warm, with mist under it when the air is damp |
-| `lamplight-purifier-detail` | A trace of the last 24 hours of air quality |
+| `lamplight-purifier-detail` | A graph of the last 24 hours of air quality |
 | `lamplight-batteries` | The batteries, each filled to its level |
 | `lamplight-windows-detail` (one room) | The sky through the window panes, with the sun or moon when it's clear. An open window has a soft blue light in the gap |
-| `lamplight-windows-detail` (whole home) | A room with a tree outside, and today's weather coming in through the leaves |
+| `lamplight-windows-detail` (whole home) | A room with a tree outside the window, and the current weather |
 
 The header shows the `icon` until the data arrives.
 

@@ -19,7 +19,7 @@ entity works.
 "Built in" means that the integration comes with Home Assistant. "Community" means that other users made it and that it's
 installed from the Marketplace (HACS in older versions of Home Assistant).
 
-The configs follow what each integration says it does and haven't been tried on the hardware itself. If something is different
+The configs follow what each integration says it does and haven't been tested on the hardware itself. If something is different
 on yours please [open an issue](https://github.com/darrylms/lamplight-cards/issues).
 
 ## Thermostats and TRVs
@@ -91,7 +91,7 @@ If the underfloor heating is one zone of a heat pump or a boiler then use
 
 ## The configs
 
-The entity names are made up. Replace them with yours.
+The entity names are only examples. Replace them with yours.
 
 Some integrations don't report when a room is heating. evohome and Roth Touchline are two of them. The temperatures, the
 targets and the − and + still work but there's no flame and the house panel says "Resting".
@@ -273,7 +273,7 @@ actions:
       entity_id: switch.wiser_away_mode
 ```
 
-If someone sets Away in the Wiser app then the buttons on the card don't follow.
+If someone sets Away in the Wiser app then the buttons on the card don't update.
 
 Bosch Smart Home, Genius Hub, Homematic IP and Plugwise Adam also have one entity for each room or heating zone and use the same
 config for the rooms.
@@ -336,7 +336,7 @@ For buttons like Eco and Away make a **Dropdown** helper called "House mode" wit
 modes: input_select.house_mode
 ```
 
-This automation passes the choice on to the controller:
+This automation sends the selected mode to the controller:
 
 ```yaml
 alias: evohome house mode
@@ -355,7 +355,7 @@ actions:
 ```
 
 Not every controller has all of these modes. Leave out the ones that yours doesn't have. If someone changes the mode on the
-controller itself then the buttons on the card don't follow.
+controller itself then the buttons on the card don't update.
 
 The controller can also go in the `modes` key itself. That needs no helper but there's no button to go back to the normal
 schedule.
@@ -364,7 +364,7 @@ Quick start: [heating room by room](quick-start.md#heating-room-by-room).
 
 ### Zigbee or Matter TRVs
 
-This is for TRVs that are paired with ZHA, Zigbee2MQTT or Matter. Each TRV is a `climate` entity. Tado X belongs here too
+This is for TRVs that are paired with ZHA, Zigbee2MQTT or Matter. Each TRV is a `climate` entity. Tado X is included here
 because it connects to Home Assistant through Matter.
 
 The house:

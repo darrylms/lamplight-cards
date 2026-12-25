@@ -61,7 +61,7 @@ device. The sentence under the number says the same in words.
 
 | State | The plug at the top | The sentence, for example |
 |---|---|---|
-| In use | Glowing amber with a warm pool of light under it | "On, about its usual. 10 – 12 W today." |
+| In use | Glowing amber with a soft amber light under it | "On, about its usual. 10 – 12 W today." |
 | Idle | A thin amber ring | "On, under 1 W. Usually 11 W." |
 | Off | Dark | "Off. It was on 6 of the last 7 days." |
 | No answer | Faded | "No answer. The last reading was 11 W, at 18:02." |
@@ -129,7 +129,7 @@ See [Putting it together](#putting-it-together).
 | `icon_in_header` | `false` | `true` hides the drawing beside the number. Without `header_art` the popup's `icon` at the top lights up with the device. With `header_art: live` the painted plug stays at the top. See [the two pictures](#the-plug-at-the-top-and-the-drawing-beside-the-number) |
 | `active_watts` | `1` | The watts at which the device counts as in use |
 | `usual_tolerance` | `0.2` | How far from the weekly average still counts as "about its usual" (0.2 is 20%) |
-| `power_graph`, `usage_graph` | none | Any card for the foot of the popup. See [Companion cards](../companions.md#mini-graph-card-graphs-in-the-popups) |
+| `power_graph`, `usage_graph` | none | Any card for the bottom of the popup. See [Companion cards](../companions.md#mini-graph-card-graphs-in-the-popups) |
 
 </details>
 
@@ -142,7 +142,7 @@ has some history for the plug the sentence only says "On and drawing."
 ## Ask before turning off
 
 Some devices shouldn't be switched off by accident, like the router. With `confirm_off: true` on the
-row a tap on its toggle asks first. It doesn't ask when the device is turned back on.
+row a tap on its toggle asks for confirmation. It doesn't ask when the device is turned back on.
 
 ```yaml
 - type: custom:lamplight-row

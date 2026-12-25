@@ -2,7 +2,7 @@
 
 `lamplight-light` · `lamplight-scenes`
 
-A row for each light with its brightness and color, and a list of scenes that folds away.
+A row for each light with its brightness and color, and a collapsible list of scenes.
 
 [← Back to the README](../../README.md)
 
@@ -115,7 +115,7 @@ toggle.
 
 ### What it does
 
-A list of scenes that folds away under a single line, "Scenes", with a count beside it. Tapping the line
+A collapsible list of scenes. While it's closed it's a single line, "Scenes", with a count beside it. Tapping the line
 opens it. The active scene is marked. That is the last scene used on the light if the light hasn't
 changed since.
 
@@ -154,8 +154,8 @@ scenes:
 |---|---|---|
 | `scenes` | required | The scenes: `{ entity, name }` for each. Without `name` the scene's own name is used |
 | `light` | none | The light the scenes belong to. Without it no scene is marked |
-| `title` | Scenes | The word on the folded line |
-| `icon` | a chevron | The icon on the folded line |
+| `title` | Scenes | The word on the line |
+| `icon` | a chevron | The icon on the line |
 | `accent` | warm orange | The color of the active mark |
 | `show_count` | `true` | Show how many scenes there are |
 | `expanded` | `false` | Start open |

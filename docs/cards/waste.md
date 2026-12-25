@@ -12,7 +12,7 @@ This card shows which bin goes out next and when. The whole panel takes that bin
 
 ## What it does
 
-A panel that shows the next collection with the bin, the day and a countdown. It stands out more on
+A panel that shows the next collection with the bin, the day and a countdown. It's more prominent on
 the evening before. A second line shows the collection after that ("Then …"). If more than one bin goes
 out on the same day then all of them are shown.
 
@@ -116,7 +116,7 @@ Each bin:
 ## Without the extras
 
 With `show_following_collection: false` the card only shows the next collection. If there is no
-collection coming up the panel is a quiet blue-grey.
+collection coming up the panel is a muted blue-grey.
 
 ## Tips
 

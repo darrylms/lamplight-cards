@@ -5,12 +5,12 @@ each one goes and what Lamplight shows without it.
 
 [← Back to the README](../README.md)
 
-## At a glance
+## Summary
 
-| Card | Where it plugs in | Without it |
+| Card | Where it's used | Without it |
 |---|---|---|
 | [Bubble Card](https://github.com/Clooos/Bubble-Card) | The brightness slider on a light row | The light row has no slider. Everything else works, including the on/off toggle. |
-| [mini-graph-card](https://github.com/kalkih/mini-graph-card) | The graph at the foot of the climate and plug popups | The climate popup still draws its own 24-hour chart. The plug popup shows its readings in words. |
+| [mini-graph-card](https://github.com/kalkih/mini-graph-card) | The graph at the bottom of the climate and plug popups | The climate popup still draws its own 24-hour chart. The plug popup shows its readings in words. |
 | [layout-card](https://github.com/thomasloven/lovelace-layout-card) | The view, as a single column | Any single-column view works. |
 
 > [!NOTE]
@@ -64,7 +64,7 @@ slider looks like the one on the right.
 
 ### Without Bubble Card
 
-Leave out the `slider` key. The row is a little shorter and keeps everything else: the name, how
+Leave out the `slider` key. The row is slightly shorter and keeps everything else: the name, how
 many bulbs are lit, the brightness, the color and the toggle. Tapping the icon opens Home
 Assistant's own light controls.
 
@@ -111,5 +111,5 @@ and looks best in a single column.
 
 ## Any other card
 
-Any card can go in a Lamplight panel and it takes on the Lamplight look. See [Your other
-cards fit in](how-it-works.md#your-other-cards-fit-in).
+Any card can go in a Lamplight panel and it takes on the Lamplight look. See [Other cards in a
+panel](how-it-works.md#other-cards-in-a-panel).

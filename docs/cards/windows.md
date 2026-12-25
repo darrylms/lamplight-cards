@@ -2,7 +2,7 @@
 
 `lamplight-window-strip` · `lamplight-windows-detail`
 
-A small panel for the foot of your main view and popups with the details. They show whether a window is
+A small panel for the bottom of your main view and popups with the details. They show whether a window is
 open and what the weather is like outside.
 
 [← Back to the README](../../README.md)
@@ -11,7 +11,7 @@ open and what the weather is like outside.
   <img src="../images/windows-house-day.png" alt="The whole-home windows popup on a sunny afternoon: sunlight falls through the window, one window is open, and it will stay dry until 21:00" width="375">
 </p>
 
-## One open window, everywhere it matters
+## Where an open window is shown
 
 An open window shows on every card that has its sensor. The pictures below show the bedroom's left
 window 35 minutes after it was opened on a cold morning. In order:
@@ -99,7 +99,7 @@ ones. When a window is open the right-hand side of the drawing swings out and th
 When they're all closed the panel shows "None opened today" or the time the last window was closed.
 
 With a weather entity a small round pill with an icon appears next to the number when a window is open
-and rain, cold or a weather warning is on the way. Tapping the panel opens `#windows`.
+and rain, cold or a weather warning is expected. Tapping the panel opens `#windows`.
 
 <p align="center">
   <img src="../images/strips.png" alt="The battery strip and the window strip side by side" width="375">
@@ -167,7 +167,7 @@ usual.
 
 This is the bedroom popup after dark, four times. At the top left everything is closed. At the top
 right one window is open on a mild evening. At the bottom left the same window is open with a cold
-night on the way. At the bottom right it's open during an amber wind warning.
+night expected. At the bottom right it's open during an amber wind warning.
 
 <p align="center">
   <img src="../images/windows-room-states.png" alt="The bedroom windows popup four times: all closed; one window open on a mild evening with no weather band; open with a band saying it will feel like 2 degrees by 19:00; and open with an amber wind warning band" width="560">
@@ -214,7 +214,7 @@ open window by day or by night.
   <img src="../images/window-weather-room.png" alt="The top of the bedroom windows popup three times: a clear day with the sun in the window, a cloudy day, and a clear night with the moon" width="760">
 </p>
 
-If a window is open and rain, snow, cold or a weather warning is on the way then a weather band appears,
+If a window is open and rain, snow, cold or a weather warning is expected then a weather band appears,
 as in the pictures above.
 
 ### You need

@@ -25,7 +25,7 @@ night has stars. They blend smoothly into each other as the sun moves.
 Below the sky the card shows:
 
 - The current temperature and weather in plain words. The feels-like temperature is added when it's
-  2 degrees or more away from the real one.
+  2 degrees or more away from the actual temperature.
 - The next four hours, each with a temperature and a weather picture.
 - One line about the hours ahead. Rain takes priority, for example "Dry until 15:00 · rain, 60%". On a
   dry day the line shows a strong wind, a high UV level or the time of the next sunrise or sunset.
@@ -84,7 +84,7 @@ The `lamp-arc` icon draws the path of the sun across the day at the top of the p
 | `warning_start_sensor`, `warning_end_sensor` | none | When the warning starts and ends |
 | `gust_sensor` | none | Wind gusts, for a weather entity that doesn't have its own gust speed |
 | `feels_like_sensor` | none | The feels-like temperature |
-| `feels_like_gap` | `2` °C (`3.6` °F) | How far the feels-like temperature has to be from the real one before the card shows it. A number without a unit, such as `3`. In your system units |
+| `feels_like_gap` | `2` °C (`3.6` °F) | How far the feels-like temperature has to be from the actual temperature before the card shows it. A number without a unit, such as `3`. In your system units |
 | `rain_bands` | `[0.2, 1, 4]` mm (about `[0.008, 0.04, 0.16]` in) | Rain in an hour that counts as light, moderate and heavy. Below the first number it's "a trace". In your system units |
 | `uv_sensor` | none | The UV index |
 | `outlook_hours` | `12` | How far ahead the rain line and the rain chart look, in hours |
@@ -140,11 +140,11 @@ The day below has a cold start, heavy rain and strong gusts through the middle o
 spell and a clear, frosty night. The rain has its own chart and an hour-by-hour breakdown.
 
 <p align="center">
-  <img src="../images/today-rain.png" alt="The Today popup on a busy day: a rain chart, heavy rain from 11:00 to 15:00 shown hour by hour, gusts to 62 km/h, and a frosty night" width="375">
+  <img src="../images/today-rain.png" alt="The Today popup on a wet and windy day: a rain chart, heavy rain from 11:00 to 15:00 shown hour by hour, gusts to 62 km/h, and a frosty night" width="375">
 </p>
 
-After dark the popup shows tomorrow. The moon takes the sun's place on the arc. The timeline starts
-with the night. It shows how cold it gets and whether it stays clear. Then it goes on to the next day.
+After dark the popup shows tomorrow. The moon replaces the sun on the arc. The timeline starts
+with the night. It shows how cold it gets and whether it stays clear. Then it continues with the next day.
 
 <p align="center">
   <img src="../images/today-night.png" alt="The Today popup at night, titled Tomorrow: the moon on the arc, the night and the next day in one sentence, and a timeline from tonight into tomorrow" width="375">
@@ -171,7 +171,7 @@ See [Open the Today popup with a tap](#open-the-today-popup-with-a-tap).
 | `warning_sensor`, `warning_count_sensor` | none | The weather warning and how many there are |
 | `warning_start_sensor`, `warning_end_sensor` | none | When the warning starts and ends. With both the timeline marks the hours it covers |
 | `forecast_type` | `hourly` | The forecast to read |
-| `feels_like_gap` | `2` °C (`3.6` °F) | How far the feels-like temperature has to be from the real one before the popup shows it. A number without a unit, such as `3`. In your system units |
+| `feels_like_gap` | `2` °C (`3.6` °F) | How far the feels-like temperature has to be from the actual temperature before the popup shows it. A number without a unit, such as `3`. In your system units |
 | `rain_bands` | `[0.2, 1, 4]` mm (about `[0.008, 0.04, 0.16]` in) | Rain in an hour that counts as light, moderate and heavy. Below the first number it's "a trace". In your system units |
 
 </details>
@@ -183,7 +183,7 @@ warning is shown without its times.
 
 ### A title that changes through the day
 
-In the evening the popup shows tomorrow so a fixed title like "Today" no longer fits. A popup's `title`
+In the evening the popup shows tomorrow so a fixed title like "Today" is no longer correct. A popup's `title`
 can be a template that changes with the time:
 
 ```yaml
@@ -201,9 +201,9 @@ can be a template that changes with the time:
 ```
 
 The title is "The day ahead" in the morning and "Later today" in the afternoon. From 7 in the
-evening, or once the sun has set, it's "Tomorrow". Home Assistant updates the title as the day goes on.
+evening, or once the sun has set, it's "Tomorrow". Home Assistant updates the title during the day.
 
 ### Tips
 
-- Use the same sensors for the weather card and the Today popup so that they agree.
+- Use the same sensors for the weather card and the Today popup so that both show the same information.
 - Forecasts change during the day. The popup updates when the forecast does.

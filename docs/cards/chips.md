@@ -3,12 +3,12 @@
 `lamplight-chips`
 
 A row of small buttons for common actions, like a scene for the evening or turning off every light. The
-row can go at the foot of a panel or in a panel of its own.
+row can go at the bottom of a panel or in a panel of its own.
 
 [← Back to the README](../../README.md)
 
 <p align="center">
-  <img src="../images/chips.png" alt="Three chips at the foot of the House Scenes panel: Christmas evening, Christmas off and All lights off" width="375">
+  <img src="../images/chips.png" alt="Three chips at the bottom of the House Scenes panel: Christmas evening, Christmas off and All lights off" width="375">
 </p>
 
 ## lamplight-chips
@@ -83,7 +83,7 @@ Each chip:
 
 </details>
 
-### Example: a chip that asks first
+### Example: a chip that asks for confirmation
 
 ```yaml
 type: custom:lamplight-chips

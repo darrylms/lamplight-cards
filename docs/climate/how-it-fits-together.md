@@ -99,7 +99,7 @@ These rules also apply:
 
 ### Why isn't it heating?
 
-A TRV or a wall thermostat goes by its own reading and not by the room sensor. A TRV sits on the radiator so it can read that
+A TRV or a wall thermostat uses its own reading and not the room sensor. A TRV is attached to the radiator so it can read that
 the room is warm enough while the rest of the room is still cold. When that happens the popup says so under what the heating is
 doing: "The thermostat reads 20.5°". The word is thermostat for a TRV too. For an air conditioner it says "The air conditioner
 reads 21.5°".
@@ -169,7 +169,7 @@ A room that also has a radiator has a row for each system. There is no power swi
 it belongs to. "Off" is the last of the air conditioner's modes instead. On the house popup, tap a room's name to open the
 settings of its air conditioner.
 
-A tap shows on the screen at once. If the air conditioner hasn't confirmed it after 5 seconds then the control goes back to
+A tap shows on the screen immediately. If the air conditioner hasn't confirmed it after 5 seconds then the control goes back to
 what the unit last reported. This means that the unit didn't get the command or refused it.
 
 The `settings_title` key changes the name of the box.
@@ -188,10 +188,10 @@ row. The popup explains:
   <img src="../images/two-systems.png" alt="A lounge with a radiator heating to 20 degrees and an air conditioner cooling to 18, with an amber triangle on the row and a Working against each other note in the popup" width="720">
 </p>
 
-If the air conditioner doesn't report what it's doing then the title is "Set against each other". The card then goes by the
+If the air conditioner doesn't report what it's doing then the title is "Set against each other". The card then uses the
 settings: the unit is set to cool, its target is below the room's temperature and the heating is running.
 
-The card waits 10 minutes because a short overlap is normal when one system takes over from the other. The time comes from Home
+The card waits 10 minutes because a short overlap is normal when the room changes from one system to the other. The time comes from Home
 Assistant's history so reloading the page doesn't start it again.
 
 The house panel can show a warning as well. The `zone` key on the air conditioner specifies what heats its room:
@@ -265,7 +265,7 @@ first.
 | The room has no sensor but its devices do measure | Their reading. The popup says where it came from, like "measured at the air conditioner" |
 
 There's no comfort word without a temperature. A room sensor is more accurate than the devices because an air conditioner
-measures near the ceiling and a TRV sits on a hot radiator.
+measures near the ceiling and a TRV is attached to a hot radiator.
 
 ## What the cards don't do
 
@@ -274,5 +274,5 @@ measures near the ceiling and a TRV sits on a hot radiator.
 - A room's popup has no warning about the last open vent because it only reads its own vent.
 - The cards don't run a schedule. Your thermostat or Home Assistant does that. [Heating schedules](schedules.md) explains how
   to set one up.
-- The cards don't switch anything on their own. They show a warning when two systems disagree but they don't change either
+- The cards don't switch anything on their own. They show a warning when two systems work against each other but they don't change either
   of them.

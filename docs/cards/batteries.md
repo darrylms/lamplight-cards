@@ -2,7 +2,7 @@
 
 `lamplight-battery-strip` · `lamplight-batteries`
 
-A small panel for the foot of your main view and a popup with the details. They show which battery needs
+A small panel for the bottom of your main view and a popup with the details. They show which battery needs
 changing next.
 
 [← Back to the README](../../README.md)
@@ -27,7 +27,7 @@ The small panel opens a popup called `#batteries`. Put this popup on the same vi
     - type: custom:lamplight-batteries
 ```
 
-The small batteries panel goes well beside the small windows panel in a
+The small batteries panel fits beside the small windows panel in a
 [`lamplight-strips`](panel.md#lamplight-strips) card. The
 [Windows](windows.md#putting-it-together) page has the config for both.
 
@@ -69,15 +69,15 @@ The same keys as [`lamplight-batteries`](#lamplight-batteries), plus:
 
 > [!IMPORTANT]
 > The small panel and the popup don't share their settings. Use the same `exclude`, `names` and
-> `thresholds` for both so that they agree about which battery is lowest.
+> `thresholds` for both so that both show the same lowest battery.
 
 ## lamplight-batteries
 
 ### What it does
 
 This is the body of the `#batteries` popup. It finds every battery sensor in Home Assistant and
-sorts them into Replace soon, Worth noticing and Fine. Full batteries are folded away at the end to
-keep the list short. The header shows the batteries themselves, each filled to its level.
+sorts them into Replace soon, Worth noticing and Fine. Full batteries are in a collapsed list at the end to
+keep the popup short. The header shows the batteries themselves, each filled to its level.
 
 ### You need
 
@@ -97,13 +97,13 @@ type: custom:lamplight-batteries
 | Key | Default | What it does |
 |---|---|---|
 | `exclude` | none | Batteries to leave out, for example a phone that reports its battery |
-| `names` | from the sensor | Better names: `{ entity_id: { name, model, short } }`. `short` is used where space is tight |
-| `categories` | the model | A word for each model, for the folded list: `{ "Hue dimmer switch": dimmer }` |
+| `names` | from the sensor | Better names: `{ entity_id: { name, model, short } }`. `short` is used where space is limited |
+| `categories` | the model | A word for each model, for the collapsed list: `{ "Hue dimmer switch": dimmer }` |
 | `thresholds` | `{ replace_soon: 20, worth_noticing: 39, fine: 99 }` | Where each band ends, in % |
 
 </details>
 
-### Example: tidy names
+### Example: your own names
 
 ```yaml
 type: custom:lamplight-batteries

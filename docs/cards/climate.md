@@ -16,8 +16,8 @@ explains the last day in plain words.
 ### What it does
 
 A row with the current temperature and a comfort word below it. On the right are the humidity and the range of the
-temperature in the last 24 hours, like "17.7–20.2° last 24 h". A soft wave along the bottom in the room's color traces the
-same 24 hours. It's faint at the start and gets brighter towards now.
+temperature in the last 24 hours, like "17.7–20.2° last 24 h". A soft wave along the bottom in the room's color shows the
+same 24 hours. It's faint at the start and gets brighter towards the current time.
 
 The comfort word uses the humidity as well as the temperature. Between 18° and 25° (64° and 77° in Fahrenheit) with normal
 humidity it says "Comfortable" in green. Colder is "Cool" and hotter is "Warm". If the temperature is fine but the air is
@@ -136,7 +136,7 @@ is the target and not the temperature upstairs. When the zone rests the line say
 </p>
 
 A room with no TRVs takes its target and its state from the zone. If it has TRVs as well then the TRVs take priority over
-the zone. A TRV can be open while the zone rests. No heat is coming then so there's no flame and the line says "Set to
+the zone. A TRV can be open while the zone rests. No heat reaches the room then so there's no flame and the line says "Set to
 20°". Without a room sensor the temperature comes from the TRVs and then from the zone.
 
 Don't put the same entity in both `climate` and `zone`. The card shows an error.
@@ -323,7 +323,7 @@ Use the room's color for `accent` so that the wave matches the lights in that ro
 
 ### Without the extras
 
-Without a humidity sensor the 24-hour range takes its place and is a little larger. On a new install the wave and the range
+Without a humidity sensor the 24-hour range takes its place and is slightly larger. On a new install the wave and the range
 appear once there is some history.
 
 If the temperature sensor stops then the row says "--" and "No reading". In a room with no sensor, an air conditioner that
@@ -332,7 +332,7 @@ doesn't measure the temperature shows what it's doing in place of the number.
 "No area sensor" means that the Area has no temperature sensor defined yet.
 [Which temperature a room shows](../climate/how-it-fits-together.md#which-temperature-a-room-shows) explains how to set it.
 
-In a room with TRVs and no room sensor, the row uses the average reading of the TRVs. A TRV sits on the radiator and can read
+In a room with TRVs and no room sensor, the row uses the average reading of the TRVs. A TRV is attached to the radiator and can read
 one to three degrees high while the radiator is hot. A separate room sensor is more accurate.
 
 ### Tips
@@ -388,15 +388,15 @@ zone change with it.
 
 #### When the TRVs and the zone disagree
 
-The TRVs can ask for heat while the zone doesn't call for it. Here the bedroom was turned up to 21° but Upstairs is set to
+The TRVs can ask for heat while the zone doesn't call for it. Here the bedroom's target was raised to 21° but Upstairs is set to
 19° and is already warm enough.
 
 <p align="center">
   <img src="../images/climate-zone-rests.png" alt="A bedroom at 17.4 degrees with its TRVs set to 21: the row says Set to 21° with no flame, and the popup says in red that Upstairs is set to 19°, so it isn't heating. Both TRVs read open, Upstairs resting" width="720">
 </p>
 
-After 2 minutes the popup says "Set to 21°" with no glow because no heat is coming. A line in ember says why: "Upstairs is
-set to 19°, so it isn't heating". To warm the bedroom turn Upstairs up.
+After 2 minutes the popup says "Set to 21°" with no glow because no heat reaches the room. A line in ember says why: "Upstairs is
+set to 19°, so it isn't heating". To warm the bedroom raise the target of Upstairs.
 
 #### A dial instead of the buttons
 
@@ -523,7 +523,7 @@ cards:
 | `night_hours` | `[23, 7]` | When night starts and ends, for the shading |
 | `damp_range` | `[60, 70]` | The humidity bands for "humid" (%). The comfort word says humid from the second number |
 | `comfort_range`, `comfort_words`, `dry_below` | as the row | The same as on `lamplight-climate`. Use the same values on both so that they show the same word |
-| `graph` | none | Any card for the foot of the popup, for example a [mini-graph-card](../companions.md#mini-graph-card-graphs-in-the-popups) |
+| `graph` | none | Any card for the bottom of the popup, for example a [mini-graph-card](../companions.md#mini-graph-card-graphs-in-the-popups) |
 
 </details>
 

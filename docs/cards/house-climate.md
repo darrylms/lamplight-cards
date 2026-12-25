@@ -95,7 +95,7 @@ thermostat that only has on and off has no schedule so it never shows a mode.
 
 The house icon in the top right corner shows what the heating is doing. It has a flame inside it while the heating runs.
 When the heating is on but resting it has three small champagne dashes and a faint light along the ground. When the
-heating is off it has a silver power symbol. If the thermostat stops answering then the house is empty.
+heating is off it has a silver power symbol. If the thermostat stops responding then the house is empty.
 
 The panel's light is at full strength while the house heats and softer while it rests. When the heating is off only the
 edge of the panel is lit.
@@ -144,7 +144,7 @@ comes from the top edge.
 | `system` | required | `thermostat`, `zones` or `rooms` |
 | `thermostat` | none | The thermostat for the whole house. Needed with `system: thermostat` |
 | `hot_water` | none | The hot water. Adds a "Hot water" reading |
-| `zones` | none | A list of zones. Each one is an entity, or `{ entity, name, temperature }` to set a name or a sensor. Each zone has a small chip at the foot. For a [ducted system](../climate/quick-start.md#ducted-air-conditioning) add `unit` |
+| `zones` | none | A list of zones. Each one is an entity, or `{ entity, name, temperature }` to set a name or a sensor. Each zone has a small chip at the bottom. For a [ducted system](../climate/quick-start.md#ducted-air-conditioning) add `unit` |
 | `rooms` | none | The same kind of list, for `system: rooms`. They can be air conditioners too |
 | `air` | none | The air conditioners beside the heating. A list of entities, or `{ entity, name, zone, temperature }`. `zone` specifies what heats that room |
 | `outdoor` | none | The air conditioners that share one outdoor unit. A list, or a list of lists. The panel shows a warning when one is set to heat and another to cool |
@@ -163,7 +163,7 @@ The panel also takes the [panel's own options](panel.md), such as `light_from`.
 ### Without the extras
 
 - Without the `hot_water` key there's no hot water reading.
-- Without the `zones` or `rooms` key there are no chips at the foot.
+- Without the `zones` or `rooms` key there are no chips at the bottom.
 - When the heating is off there's no target so the "set to" line is hidden.
 - For a thermostat that has a range the line shows both numbers, like "set to 19–23°".
 
@@ -199,7 +199,7 @@ The words under the number show which zones or rooms are running:
 
 With `system: thermostat` the words show what the thermostat is doing and not what the zones are doing.
 
-Each zone or room has a chip at the foot with its name and temperature. A chip that's heating glows ember
+Each zone or room has a chip at the bottom with its name and temperature. A chip that's heating glows ember
 along the bottom edge and a cooling one glows blue. Resting chips have no glow.
 
 A room or an air conditioner shows
@@ -272,7 +272,7 @@ Lamplight has a word for the usual names: auto, schedule, eco, away, home, comfo
 day off, custom, manual, heat and off (AutoWithEco and HeatingOff too). Capitals, spaces and
 underscores don't matter.
 
-Any other name is shown much as it is. The card can't tell if it means "schedule" so it shows the word all the time. If you
+Any other name is shown almost unchanged. The card doesn't know if it means "schedule" so it always shows the word. If you
 create an `input_select` for the modes then use options such as `schedule`, `away` and `eco`.
 
 ## lamplight-house-climate-detail
@@ -310,11 +310,11 @@ This is the popup of a thermostat that only heats, with its settings box open:
 </p>
 
 Under the dial is a box called "Heating settings". It's closed when the popup opens. Tap it to open it. While the box is
-closed any setting that isn't as usual is shown under its name, like "Schedule off".
+closed any setting that differs from the usual one is shown under its name, like "Schedule off".
 
 The box has the thermostat's own modes: "Schedule", "On" and "Off". If the thermostat can also cool then "On" is called
 "Heat" and "Off" is at the end. If it has a boost mode then there is a "Boost" button too. The active mode has a soft
-silver light at its foot.
+silver light along its bottom edge.
 
 With the `hot_water` key the box also has the hot water modes. If the tank reports its temperature then the box shows it,
 like "Tank 52°". If the tank's temperature can be set then it has a "Tank" row with its own − and +. The tank's own limits
@@ -331,7 +331,7 @@ and a + button. The card sends the new target a second after the last tap. While
 along the top and a glow under the target. Both are blue for a cooling zone. A resting zone only has a thin line above it. A
 zone that's off says "Off" and has no buttons. A zone with two targets shows "Heat" and "Cool" between its buttons and its
 temperature is under its name. With a house thermostat, a note under the zones says that each zone heats when the house thermostat
-calls.
+calls for heat.
 
 With `system: zones` or `system: rooms` there's no dial because there's no single target. A line under the popup's title
 shows which ones are running in the same words as the panel: "Upstairs heating" or "Heating and cooling". The line is

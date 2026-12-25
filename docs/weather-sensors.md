@@ -30,7 +30,7 @@ hour of the forecast. A field that your integration doesn't provide is left out 
 
 | Forecast field | Used for |
 |---|---|
-| `condition`, `temperature`, `datetime` | The sky, the hourly forecast, the day's story |
+| `condition`, `temperature`, `datetime` | The sky, the hourly forecast, the summary of the day |
 | `precipitation_probability` | The rain line, the rain chart, the Today timeline, the window weather band |
 | `precipitation` | How much rain falls, from "a trace" to "heavy", with the amount. Without it the cards only give the chance of rain |
 | `apparent_temperature` | How cold or warm the day feels, on the Today popup and the window band |
@@ -49,7 +49,7 @@ For wind gusts the weather entity takes priority over the gust sensor. The senso
 entity has no gust. Its unit can be km/h, mph or m/s because the card reads the sensor's own unit.
 
 The weather card only shows the feels-like temperature when it's at least 2 degrees away from the
-real one. A UV index of 6 or more appears in the rain line if there is no rain or strong wind on the way.
+actual temperature. A UV index of 6 or more appears in the rain line if no rain or strong wind is forecast.
 
 ## The warning sensors
 
@@ -213,7 +213,7 @@ warning_end_sensor: sensor.weather_warning_end
 - The feed lists each warning as an item. The first sensor uses the most severe one and keeps its
   title without the list of regions, for example "Yellow warning of wind".
 - The times in the feed have no year, for example "valid from 2300 Thu 22 Oct to 1300 Fri 23 Oct".
-  The start and end sensors add the year and turn the time into ISO 8601.
+  The start and end sensors add the year and convert the time to ISO 8601.
 - The start and end sensors are not timestamp sensors. A timestamp sensor would log an error every time
   there's no warning because the state is `none`.
 - Home Assistant can't read the feed as structured data because of its content type. The templates
@@ -227,7 +227,7 @@ When there is no warning the warning sensor shows `none` and the count shows `0`
 
 ## Example: another provider
 
-Template sensors can turn the warnings of another weather service into the format above. This example
+Template sensors can convert the warnings of another weather service to the format above. This example
 uses the [Meteoalarm](https://www.home-assistant.io/integrations/meteoalarm/) integration, which covers
 much of Europe. Its `awareness_level` attribute looks like `3; orange; Severe`, and its `awareness_type`
 looks like `8; forest-fire`.
@@ -259,7 +259,7 @@ template:
 ```
 
 Meteoalarm's orange becomes `Amber` so that the card uses the right color. For any other service
-open its sensor in **Developer tools > States** and look among its attributes for the level, the
+open its sensor in **Developer tools > States** and look in its attributes for the level, the
 type and the times. Then change the template to match. This example hasn't been tested on a live
 system.
 

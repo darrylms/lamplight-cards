@@ -26,8 +26,8 @@ kinds:
 | `contact` | A door or window sensor (read only) | Its state and a battery mark when the battery is low |
 
 Below is one of each. From the top they are a plug using 11 W, an air purifier on auto, a scene
-that ran yesterday evening and an open window whose sensor battery is getting low. The
-[Windows](windows.md#one-open-window-everywhere-it-matters) page shows the other cards that change when a
+that ran yesterday evening and an open window whose sensor battery is low. The
+[Windows](windows.md#where-an-open-window-is-shown) page shows the other cards that change when a
 window opens.
 
 <p align="center">

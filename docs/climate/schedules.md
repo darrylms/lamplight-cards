@@ -19,7 +19,7 @@ Only use one of them for each thermostat. Two schedules on the same device keep 
 ## A thermostat with its own schedule
 
 Hive, Tado, evohome and many others have a schedule of their own, which is set in the maker's app. It keeps running when Home
-Assistant is down.
+Assistant isn't running.
 
 The cards don't need any extra config:
 
@@ -66,7 +66,7 @@ temperatures and a short automation that sends them to the thermostat.
 temperature: 20
 ```
 
-Do this for every block. Two blocks can touch, for example to go straight from 19° to 21°. The night doesn't need a block
+Do this for every block. Two blocks can touch, for example to change directly from 19° to 21°. The night doesn't need a block
 because the automation sets the temperature between the blocks.
 
 ### 2. Make the automation
