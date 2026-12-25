@@ -43,7 +43,7 @@ Start with the room's `area`. What you add to it depends on what heats or cools 
 | [Has a fan](#a-room-with-a-fan) | A ceiling fan, a tower fan, or a desk fan on a smart plug | `fan`, on the popup only. The fan also gets [a row of its own](rows.md) |
 
 The hardware is only an example. Any device with a `climate` entity works. The
-[example configs](../climate/examples.md) list more makes.
+[example configs](../climate/examples.md) list more manufacturers.
 
 Use the same keys on the row and on the room's popup, [`lamplight-climate-detail`](#lamplight-climate-detail).
 
@@ -163,7 +163,7 @@ The target is changed in the room's popup.
 
 ### A room with an air conditioner
 
-A split unit from Daikin, Mitsubishi Electric or any other make is one `climate` entity. An older unit with an infrared
+A split unit from Daikin, Mitsubishi Electric or any other manufacturer is one `climate` entity. An older unit with an infrared
 remote is one too if a Sensibo controls it. Put it in the `air` key:
 
 ```yaml

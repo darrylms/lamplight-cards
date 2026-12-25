@@ -18,7 +18,7 @@ Only use one of them for each thermostat. Two schedules on the same device keep 
 
 ## A thermostat with its own schedule
 
-Hive, Tado, evohome and many others have a schedule of their own, which is set in the maker's app. It keeps running when Home
+Hive, Tado, evohome and many others have a schedule of their own, which is set in the manufacturer's app. It keeps running when Home
 Assistant isn't running.
 
 The cards don't need any extra config:
@@ -36,11 +36,11 @@ The cards read this from the thermostat's `auto` mode. A thermostat without that
 ### If you change the target by hand
 
 The − and + also work while a schedule runs. The thermostat decides how long the new target lasts. Some keep it until the next
-change in the schedule and others until it's cancelled. The maker's app may have a setting for this.
+change in the schedule and others until it's cancelled. The manufacturer's app may have a setting for this.
 
 This is what some integrations do:
 
-| Make | A new target lasts |
+| Manufacturer or model | A new target lasts |
 |---|---|
 | evohome | Until the next change in the schedule |
 | Tado | What you set in the integration's options: until the next change in the schedule, until you cancel it, or what the Tado app says. Normally it's the Tado app |

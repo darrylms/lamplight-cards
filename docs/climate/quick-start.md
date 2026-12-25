@@ -21,7 +21,7 @@ few lines of it, first for the house and then for the room. Each section has tho
 **Do this first:** define a temperature sensor and a humidity sensor for each Area in
 [the Area's settings](how-it-fits-together.md#which-temperature-a-room-shows). A room card then only needs the `area` key.
 
-The [example configs](examples.md) are sorted by make, from Hive and Drayton Wiser to Vaillant, Heatmiser and Daikin.
+The [example configs](examples.md) are sorted by manufacturer, from Hive and Drayton Wiser to Vaillant, Heatmiser and Daikin.
 
 You can find your entity names under **Settings > Devices & services > Entities**. Type `climate.` in the search
 box.

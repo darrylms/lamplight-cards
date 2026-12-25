@@ -156,7 +156,7 @@ filter rows.
 
 ### Tips
 
-- Each make of purifier has its own preset modes. Check the names for yours in **Developer tools >
+- Each purifier model has its own preset modes. Check the names for yours in **Developer tools >
   States** and copy them into the `modes` key.
 - For the row that turns the purifier on and off use a [`lamplight-row`](rows.md#lamplight-row)
   with `kind: fan`.

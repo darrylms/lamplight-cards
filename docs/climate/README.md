@@ -24,8 +24,8 @@ particular brands. They work with any device that has a `climate` entity in Home
 ## The pages
 
 - [Quick start](quick-start.md): a short config to copy for each kind of home.
-- [Example configs](examples.md): the config for each make of thermostat, boiler, heat pump, underfloor heating or air
-  conditioner.
+- [Example configs](examples.md): configs by manufacturer for thermostats, boilers, heat pumps, underfloor heating
+  and air conditioners.
 - [How it fits together](how-it-fits-together.md): what the cards read, what the words and marks mean and how
   a room, a zone and the house relate to each other.
 - [Heating schedules](schedules.md): how to set a different temperature for the evening and the night, and what the cards

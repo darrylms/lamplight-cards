@@ -2,11 +2,11 @@
 
 [← Climate systems](README.md) · [← Back to the README](../../README.md)
 
-Find your make in the tables below. The last column links to its config. Each config has the lines for the
+Find your manufacturer or model in the tables below. The last column links to its config. Each config has the lines for the
 house cards and for a room. They go in the same places as in the [quick start](quick-start.md), which also has the full
 config for all four cards.
 
-If your make isn't here then use [the table on the first page](README.md) to find your setup. Any device with a `climate`
+If yours isn't here then use [the table on the first page](README.md) to find your setup. Any device with a `climate`
 entity works.
 
 - [Thermostats and TRVs](#thermostats-and-trvs)
@@ -24,7 +24,7 @@ on yours please [open an issue](https://github.com/darrylms/lamplight-cards/issu
 
 ## Thermostats and TRVs
 
-| Make | Integration | Config |
+| Manufacturer or model | Integration | Config |
 |---|---|---|
 | Hive | Built in | [Hive with TRVs](#hive-with-trvs) |
 | Google Nest | Built in | [ecobee or Nest](#ecobee-or-nest) |
@@ -36,7 +36,7 @@ on yours please [open an issue](https://github.com/darrylms/lamplight-cards/issu
 | Honeywell evohome | Built in | [evohome](#evohome) |
 | Netatmo | Built in | [Netatmo](#netatmo) |
 | Bosch Smart Home, Genius Hub, Homematic IP or Plugwise Adam | Built in | [Drayton Wiser](#drayton-wiser), which works the same way |
-| Zigbee TRVs from any make | Built in, as ZHA or MQTT | [Zigbee or Matter TRVs](#zigbee-or-matter-trvs) |
+| Zigbee TRVs from any manufacturer | Built in, as ZHA or MQTT | [Zigbee or Matter TRVs](#zigbee-or-matter-trvs) |
 
 ## Boilers
 
@@ -45,7 +45,7 @@ look for the thermostat in the table above.
 
 Some boilers have their own smart controls:
 
-| Make | Integration | Config |
+| Manufacturer or model | Integration | Config |
 |---|---|---|
 | Vaillant, with the myVAILLANT app | [Community](https://github.com/signalkraft/mypyllant-component) | [Vaillant, Viessmann or Worcester Bosch](#vaillant-viessmann-or-worcester-bosch) |
 | Viessmann, with the ViCare app | Built in | [Vaillant, Viessmann or Worcester Bosch](#vaillant-viessmann-or-worcester-bosch) |
@@ -54,7 +54,7 @@ Some boilers have their own smart controls:
 
 ## Heat pumps
 
-| Make | Integration | Config |
+| Manufacturer or model | Integration | Config |
 |---|---|---|
 | Vaillant aroTHERM | [Community](https://github.com/signalkraft/mypyllant-component) | [Vaillant, Viessmann or Worcester Bosch](#vaillant-viessmann-or-worcester-bosch) |
 | Viessmann Vitocal | Built in, as ViCare | [Vaillant, Viessmann or Worcester Bosch](#vaillant-viessmann-or-worcester-bosch) |
@@ -65,7 +65,7 @@ Some boilers have their own smart controls:
 
 Underfloor heating usually has a thermostat in every room. The config is the same for water and electric systems.
 
-| Make | Integration | Config |
+| Manufacturer or model | Integration | Config |
 |---|---|---|
 | Heatmiser Neo, with a NeoHub | [Community](https://github.com/MindrustUK/Heatmiser-for-home-assistant) | [Underfloor heating in every room](#underfloor-heating-in-every-room) |
 | Warmup 4iE | [Community](https://github.com/ha-warmup/warmup) | [Underfloor heating in every room](#underfloor-heating-in-every-room) |
@@ -80,7 +80,7 @@ If the underfloor heating is one zone of a heat pump or a boiler then use
 
 ## Air conditioning
 
-| Make | Integration | Config |
+| Manufacturer or model | Integration | Config |
 |---|---|---|
 | Daikin, Gree or LG ThinQ | Built in | [Daikin or Mitsubishi multi-split](#daikin-or-mitsubishi-multi-split) |
 | Mitsubishi Electric | Built in, as MELCloud | [Daikin or Mitsubishi multi-split](#daikin-or-mitsubishi-multi-split) |
@@ -111,7 +111,7 @@ The buttons come from the `modes` key, which works with `system: zones` and `sys
 popup shows the thermostat's own modes. There's a Boost button too if the thermostat has a boost preset, like Hive.
 
 When a target is changed by hand, the thermostat decides how long that lasts.
-[Heating schedules](schedules.md#if-you-change-the-target-by-hand) lists what some makes do.
+[Heating schedules](schedules.md#if-you-change-the-target-by-hand) lists what some thermostats do.
 
 ### ecobee or Nest
 
@@ -388,7 +388,7 @@ climate:
 ```
 
 If a thermostat runs the boiler for these TRVs then use the [Hive example](#hive-with-trvs). The config is the same for any
-make.
+manufacturer.
 
 Quick start: [heating room by room](quick-start.md#heating-room-by-room).
 
@@ -540,6 +540,6 @@ zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
 
 Both integrations also create `cover` entities for dampers. The cards can't use those.
 
-These makes don't need the device file. The cards already have the details of their target, fan speeds and presets.
+These models don't need the device file. The cards already have the details of their target, fan speeds and presets.
 
 Quick start: [ducted air conditioning](quick-start.md#ducted-air-conditioning).
