@@ -263,7 +263,7 @@ Here are three fans: one that's on, one with its Sleep preset and a desk fan on 
   <img src="../images/climate-fan-rows.png" alt="Three fan rows: a ceiling fan that says on, a tower fan that says sleep, and a desk fan in grey that says off" width="375">
 </p>
 
-This section is about a separate fan. The fan of an air conditioner is part of `air`, and its speed is in the room's popup.
+This section is about a standalone fan. The fan of an air conditioner is part of `air`, and its speed will appear in the room's popup.
 
 ### More lines you might see
 
