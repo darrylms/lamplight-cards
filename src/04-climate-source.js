@@ -213,12 +213,21 @@ function lampRoomReading(hass, id, kind) {
 // A SHARED ZONE DOES NOT USE ITS AREA BY DEFAULT. Its thermostat can stand in the hallway and heat a whole floor.
 const LAMP_ROOM_SOURCES = ['area', 'device'];
 
-// The area of an entity: its own, else the area of its device. null with none.
+// What the device of an entity says for `key`, else what its parent device says. null with none.
+// From HA 2026.9 a device can have child devices, for example one for each part of a controller. A child has no
+// manufacturer or model, and with no area of its own it is in the area of its parent. There is one level only.
+function lampDeviceFact(hass, id, key) {
+  const e = hass && hass.entities && hass.entities[id], all = hass && hass.devices;
+  const d = e && e.device_id && all && all[e.device_id];
+  if (!d) return null;
+  const up = d.parent_device_id && all[d.parent_device_id];
+  return d[key] || (up && up[key]) || null;
+}
+
+// The area of an entity: its own, else the area of its device or of the parent device. null with none.
 function lampAreaOf(hass, id) {
   const e = hass && hass.entities && hass.entities[id];
-  if (!e) return null;
-  const d = e.device_id && hass.devices && hass.devices[e.device_id];
-  return e.area_id || (d && d.area_id) || null;
+  return e ? e.area_id || lampDeviceFact(hass, id, 'area_id') : null;
 }
 
 // The ID of the area that `area:` names, or null: the ID itself, else the name (capitals do not count). A renamed area

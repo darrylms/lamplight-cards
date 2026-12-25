@@ -121,8 +121,8 @@ function lampAcMerge(under, over) {
 // What the registry says about an entity, with the names that a rule's `match` uses.
 function lampAcFacts(hass, id) {
   const ent = hass && hass.entities && hass.entities[id] || {};
-  const dev = ent.device_id && hass.devices && hass.devices[ent.device_id] || {};
-  return { entity: id, platform: ent.platform, manufacturer: dev.manufacturer, model: dev.model, sw_version: dev.sw_version };
+  const dev = function (k) { return lampDeviceFact(hass, id, k); };
+  return { entity: id, platform: ent.platform, manufacturer: dev('manufacturer'), model: dev('model'), sw_version: dev('sw_version') };
 }
 
 // The profile of one unit: { given, built }. `given` is what the household says, in its file and then in
