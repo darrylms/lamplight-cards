@@ -212,6 +212,25 @@ on the timeline.
   <img src="docs/images/heads-up-popups.png" alt="Three popups with a note: the Today popup with an amber wind warning marked on its timeline, a bedroom window left open during the warning, and a bathroom that's cool and humid now, and has been humid most of the week" width="720">
 </p>
 
+The climate cards show a warning when something wastes energy or stops a room from heating:
+
+- If a room is [heated and cooled at the same time](docs/climate/how-it-fits-together.md#heating-and-cooling-at-the-same-time)
+  for 10 minutes then an amber triangle appears on its climate
+  row. The popup explains what to change. The house panel can show this warning too.
+- If a [window has been open](docs/cards/climate.md#a-window-open-while-heating) for 2 minutes while the heating
+  is on then the room's popup shows "Window open
+  while heating".
+- If air conditioners [share one outdoor unit](docs/climate/how-it-fits-together.md#units-that-share-an-outdoor-unit) and one is set to heat while another is set to cool then the
+  house panel says "Heat and Cool clash".
+- If a room is cold but isn't heating then the popup can show [the reason](docs/cards/climate.md#when-the-trvs-and-the-zone-disagree), like "Upstairs is set to 19°, so it isn't
+  heating".
+
+<p align="center">
+  <img src="docs/images/two-systems.png" alt="A lounge with its radiator heating to 20 degrees and its air conditioner cooling to 18, with an amber triangle on the row and a Working against each other note in the popup" width="640">
+</p>
+
+
+
 There are some smaller notes too:
 
 - If a window is open and rain, snow, cold or a weather warning is expected then the windows popup says so.
