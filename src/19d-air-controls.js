@@ -4,12 +4,13 @@
 //
 //   power      on or off. No question first. A unit that Home Assistant cannot turn on has no switch while it is
 //              off: the household picks a mode, and that starts it
-//   box        the mode as a track, the fan speed as a stepper, then Swing and Preset, which open in place, one
-//              at a time. In Fan only the fan speed is not here: it has the place of the target in the sheet
+//   box        the mode as a track, the fan speed, then Swing and Preset, which open in place, one at a time.
+//              The fan speeds are words in their row when they fit beside its name on one line, else a stepper (H2,
+//              25 December 2026). The row has the same height in both
 //   off_modes  the modes in view while the unit is off. To start it is then the one thing to do
-//   speeds     only with `speeds`: the fan speeds in Fan only as one line of words. `speeds_fit` is false when they do
-//              not fit on one line, or are a percentage: the sheet then shows its stepper in their place (layout D
-//              of design-docs/fan_sheet_options.html, 25 December 2026)
+//   speeds     only with `speeds`, for a fan: the speeds as one line of words, out of the box. `speeds_fit` is false when
+//              they do not fit on one line, or are a percentage: the section then shows its stepper in their place
+//              (layout D of design-docs/fan_sheet_options.html, 25 December 2026)
 // A FAN (`is_fan`, 04g-fan.js) uses them too. It has no modes, and it can have a Direction.
 // In a room with two systems (`shared`) the heading is for both, so a power switch there does not say which one it
 // means. Off is then the last word of the mode track, and the box stays while the unit is off, with the modes alone.
@@ -21,7 +22,9 @@ const LAMP_AC_WAIT_MS = 5000;
 
 class LampAcControls {
   // o: { title, box, delay, shared, fan_row, speeds, send(call), changed() }. `box` is a box that is there already (lampRowBoxMake).
-  // `fan_row` keeps the fan speed in the box in Fan only: no other stepper has it (the sheet of a ducted unit).
+  // `fan_row` keeps the fan speed in the box in Fan only: the sheet of an air conditioner and of a ducted unit. Until
+  // 25 December 2026 the sheet had it above the box, and the box moved down 50px at a press on Fan. Without `fan_row` the
+  // unit's own row has it (a room with two systems).
   // `changed` runs when a control has a new value to show.
   constructor(o) {
     this._o = o;
@@ -110,6 +113,13 @@ class LampAcControls {
     return t;
   }
 
+  // The fan speeds as words. A press sends the speed.
+  _speedTrack(u) {
+    const self = this;
+    return this._track(u.fan.list.map(function (v) { return { value: v, word: lampAcFanWord(u.fan, v) }; }), 'Fan speed', 'fan',
+      function (v) { self._want('fan', v, [lampAcFanCall(self._unit, v)]); });
+  }
+
   _choice(key, label, options, pick) {
     const self = this, r = document.createElement('div');
     r.className = 'sb-r';
@@ -138,8 +148,7 @@ class LampAcControls {
     this.speeds.textContent = '';
     this._speeds = null;
     if (this._o.speeds && u.ok && u.mode === 'fan_only' && u.fan && u.fan.list.length > 1 && !u.fan.percent) {
-      this._speeds = this._track(u.fan.list.map(function (v) { return { value: v, word: lampAcFanWord(u.fan, v) }; }), 'Fan speed', 'fan',
-        function (v) { self._want('fan', v, [lampAcFanCall(self._unit, v)]); });
+      this._speeds = this._speedTrack(u);
       this.speeds.appendChild(this._speeds);
     }
     const pickMode = function (v) { self._mode(v); };
@@ -148,7 +157,7 @@ class LampAcControls {
     first.className = 'sb-first';
     if (modes.length > 1) first.appendChild(this._track(modes, 'Mode', 'mode', pickMode));
     body.appendChild(first);
-    this._fan = null;
+    this._fan = this._words = null;
     const rows = u.mode !== 'off';
     if (rows && u.fan && u.fan.list.length > 1 && (u.mode !== 'fan_only' || this._o.fan_row)) {
       const r = document.createElement('div');
@@ -159,6 +168,13 @@ class LampAcControls {
       b[0].addEventListener('click', function () { self.fanStep(-1); });
       b[1].addEventListener('click', function () { self.fanStep(1); });
       this._fan = { word: r.querySelector('.sb-w'), down: b[0], up: b[1] };
+      if (!u.fan.percent) {
+        const el = document.createElement('div'), track = this._speedTrack(u);
+        el.className = 'sb-fw';
+        el.appendChild(track);
+        r.firstChild.appendChild(el);
+        this._words = { el: el, track: track, step: r.querySelector('.cd-step') };
+      }
       body.appendChild(r);
     }
     if (rows && u.swing && u.swing.choices.length > 1) body.appendChild(this._choice('swing', 'Swing', u.swing.choices, function (v) { self._want('swing', v, lampAcSwingCalls(self._unit, v)); }));
@@ -190,7 +206,9 @@ class LampAcControls {
     this.power.style.display = unit.ok && lampAcPowerCall(unit, !on) ? '' : 'none';
     this.box.show((on || (shared && unit.ok)) && this.has_box);
     this.off_modes.style.display = unit.ok && !on ? '' : 'none';
-    this.box.say(on ? unit.quiet : '');
+    // In Fan only the speed is the one thing that the unit does, so the closed box always says it.
+    const speed = this._o.fan_row && unit.mode === 'fan_only' && unit.fan ? 'Fan ' + this.fanNow().word.toLowerCase() : '';
+    this.box.say(!on ? '' : [speed, unit.quiet].filter(Boolean).join(' · '));
     this._tracks.forEach(function (t) {
       // While the unit is off no mode is lit. A mode that was pressed is lit until the unit reports it.
       lampTrackSet(t, t._key === 'start' ? (self._wants.mode ? self._wants.mode.v : null) : self._shown(t._key));
@@ -223,8 +241,20 @@ class LampAcControls {
   size() {
     this.box.size();
     if (this._o.speeds) this._fit();
-    const speeds = this._speeds;
-    this._tracks.forEach(function (t) { if (t !== speeds) lampModeLayout(t, !!t._open); });
+    const speeds = this._speeds, words = this._words;
+    this._tracks.forEach(function (t) { if (t !== speeds && !(words && t === words.track)) lampModeLayout(t, !!t._open); });
+    if (words) this._fitWords(words);
+  }
+
+  // Do the speeds fit in their row on one line? If not, the stepper has the row.
+  _fitWords(w) {
+    w.el.style.display = '';
+    w.step.style.display = 'none';
+    if (!w.track.clientWidth) return;
+    lampModeLayout(w.track, false);
+    if (w.track.querySelectorAll('.md-row').length === 1) return;
+    w.el.style.display = 'none';
+    w.step.style.display = '';
   }
 
   // Do the speeds fit on one line now? The track says it itself: it measures its words on this device.

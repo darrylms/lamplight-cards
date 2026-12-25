@@ -80,12 +80,12 @@
 //   heading        a power switch at the right
 //   state          "Heating" or "Cooling" when the unit reports it, else the mode: "Cool mode". "Drying" with
 //                  "stops cooling at 21°", and "Fan only", each with its mark (19b-heat-mark.js)
-//   stepper        the target. In Dry it is the limit, or the humidity on a unit that dries to one. In Fan only
-//                  it is the fan speed. In a mode that uses no target there is no stepper
+//   stepper        the target. In Dry it is the limit, or the humidity on a unit that dries to one. In a mode that uses
+//                  no target, and in Fan only, there is no stepper
 //   settings box   the mode, the fan speed, the swing and the preset (19d-air-controls.js)
 //   off            "Off" and the modes in view, with no stepper and no box
-// In Fan only the speeds are one line of words when they fit on one line, else a stepper (layout D of
-// design-docs/fan_sheet_options.html, 25 December 2026). The settings box is "Settings", because the heading names the
+// The fan speed is in the settings box in every mode, so nothing moves when the mode changes (H2, 25 December 2026; the
+// picture is design-docs/air_flow/fan_in_settings.png). The settings box is "Settings", because the heading names the
 // device; in a room with two systems it is "Air conditioner settings". With no temperature reading and nothing to say
 // about the humidity there is no Now: the sheet starts with the device, which says "no temperature reading".
 // A FAN (`fan:`, 04g-fan.js) has a section of its own (19f-fan-section.js), below the heating or the air conditioner.
@@ -1103,19 +1103,12 @@ class LampClimateDetail extends HTMLElement {
     lampStepWire(row, function (n) { self._nudge(n); });
   }
 
-  // In Fan only the stepper is the fan speed.
-  _fanOnly() {
-    const u = this._unit;
-    return !!(u && this._ac && u.ok && u.mode === 'fan_only' && u.fan && u.fan.list.length > 1);
-  }
-
   _live() {
     const c = this._ctl;
     return !!c && c.ok && (c.kind === 'single' || c.kind === 'range');
   }
 
   _nudge(n) {
-    if (this._fanOnly()) { this._ac.fanStep(n); return; }
     if (!this._live()) return;
     if (this._ctl.kind === 'range') { this._rc.nudge(this._ctl, this._work, n); return; }
     this._want((this._pending ? this._pending.v : this._ctl.target) + n * this._ctl.step);
@@ -1220,7 +1213,7 @@ class LampClimateDetail extends HTMLElement {
     // The zone line is a block of its own, so only the first part needs a break before it.
     const html = parts.join('');
     if (sub.innerHTML !== html) sub.innerHTML = html;
-    const live = this._live(), fan = this._fanOnly();
+    const live = this._live();
     const fmt = function (v) { return lampDisplayNum(hass, v, ctl.humidity ? 0 : 1); };
     const two = live && ctl.kind === 'range', lr = this._lrEl, host = el.querySelector('.cd-heat');
     val.style.display = two ? 'none' : '';
@@ -1236,19 +1229,14 @@ class LampClimateDetail extends HTMLElement {
       white = lampRangeWhite(lr, o);
       chg = lampRangeChange(lr, o);
     } else {
-      const f = fan ? this._ac.fanNow() : null;
-      val.className = fan ? 'cd-val sb-w big' : 'cd-val';
-      if (f) val.textContent = f.word;
-      else val.innerHTML = live ? fmt(this._pending ? this._pending.v : ctl.target) + '<i>' + (ctl.humidity ? '%' : '°') + '</i>'
+      val.innerHTML = live ? fmt(this._pending ? this._pending.v : ctl.target) + '<i>' + (ctl.humidity ? '%' : '°') + '</i>'
         : ctl.kind === 'range' ? fmt(ctl.low) + '–' + fmt(ctl.high) + '<i>°</i>' : '—';
       const unit = val.querySelector('i');
       if (unit) { unit.style.color = sc ? val.style.color : ''; unit.style.opacity = sc ? '.8' : ''; }
     }
-    const fn = fan ? this._ac.fanNow() : null;
-    host.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = fn ? !(b.dataset.n === '1' ? fn.up : fn.down) : !live; });
+    host.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = !live; });
     // An air conditioner in a mode with no target has no stepper (d-202).
-    // The fan speeds on one line take the place of the stepper.
-    host.querySelector('.cd-step').style.display = ((unit || duct) && !live && !fan) || (fan && this._ac.speeds_fit) ? 'none' : '';
+    host.querySelector('.cd-step').style.display = (unit || duct) && !live ? 'none' : '';
     lampStepFoot(host, fig, tint, foot);
     lampStepSel(host, white, LAMP_RANGE_FOOT);
     lampStepChange(host, chg && chg.fig, chg && chg.tint, LAMP_RANGE_FOOT);
@@ -1284,7 +1272,7 @@ class LampClimateDetail extends HTMLElement {
 
   _makeAc(shared) {
     const self = this;
-    this._ac = new LampAcControls({ title: this._config.settings_title || (shared ? 'Air conditioner settings' : 'Settings'), delay: this._delay, shared: shared, speeds: !shared,
+    this._ac = new LampAcControls({ title: this._config.settings_title || (shared ? 'Air conditioner settings' : 'Settings'), delay: this._delay, shared: shared, fan_row: !shared,
       send: function (c) { self._hass.callService(c.domain, c.service, c.data); }, changed: function () { if (self._room) self._paintHeat(); } });
   }
 
@@ -1344,7 +1332,6 @@ class LampClimateDetail extends HTMLElement {
       eb.firstChild.textContent = 'Air conditioning';
       eb.classList.add('sw');
       eb.appendChild(this._ac.power);
-      this._heatEl.appendChild(this._ac.speeds);
       this._heatEl.appendChild(this._ac.off_modes);
       this._heatEl.appendChild(this._ac.box.el);
     }

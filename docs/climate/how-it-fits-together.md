@@ -140,8 +140,8 @@ light.
 ### What happens to the target
 
 In Heat and Cool the target is the temperature the unit works towards. In Dry it's a limit so the card says "stops at". Some
-units have a target humidity in Dry and the card shows that. In Fan only there's no target so the popup shows the fan speed in
-its place.
+units have a target humidity in Dry and the card shows that. In Fan only there's no target so the popup doesn't
+show one.
 
 Some air conditioners still report their old target in Fan only. The card hides it because it has no effect.
 
@@ -165,11 +165,11 @@ its name, like "Eco · swing sideways".
 
 When the unit is off the box is hidden and the popup shows the modes. Selecting one starts the unit.
 
-In Fan only the fan speeds are buttons if they fit on one line. If they don't fit then the minus and plus buttons change the
-speed.
+The fan speeds are buttons if they fit on one line. If they don't fit then the minus and plus buttons change the speed. In Fan
+only the closed box always shows the speed.
 
 A room that also has a radiator has a row for each system, and the box is called "Air conditioner settings". There is no power switch because it wouldn't be clear which system
-it belongs to. "Off" is the last of the air conditioner's modes instead. On the house popup, tap a room's name to open the
+it belongs to. "Off" is the last of the air conditioner's modes instead. In Fan only the air conditioner's row shows the fan speed in place of the target. On the house popup, tap a room's name to open the
 settings of its air conditioner.
 
 A tap shows on the screen immediately. If the air conditioner hasn't confirmed it after 5 seconds then the control goes back to

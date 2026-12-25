@@ -478,7 +478,7 @@ class LampPopup extends HTMLElement {
   }
 
   // The space that the picture of the climate sheet needs, from the sheet's right edge.
-  _comfortRoom(air) { return !air ? LAMP_FROST_SUN_ROOM : air.kind === 'fan' ? LAMP_FAN_HERO.room : LAMP_AC_HERO.right + LAMP_AC_HERO.min + LAMP_AC_HERO.spill; }
+  _comfortRoom(air) { return !air ? LAMP_FROST_SUN_ROOM : air.kind === 'fan' ? LAMP_FAN_HERO.room : LAMP_AC_HERO.room; }
 
   // The last 24 hours of the trace, fetched when the sheet opens and kept for 5 minutes (a failed fetch, 1 minute).
   async _heroFetch() {

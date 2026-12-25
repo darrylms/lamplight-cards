@@ -2,7 +2,8 @@
 // conditioner. Pictures 5b and 6 of design-docs/fan_sheet_options.html, 25 Dec 2026. They replace the wind icon,
 // which said only that there is no reading. With a reading the header is the snowflake or the sun.
 //
-// Both are traced from two pictures of the household and drawn in code: there is no image file.
+// Both are traced from two pictures of the household and drawn in code. Only the air of the air conditioner is a picture
+// (93k-air-plates.js): code did not match its fine strands (version G of design-docs/air_flow/, 25 Dec 2026).
 //
 // THE FAN (lampHeroFan)
 //   off      a dark rotor
@@ -25,7 +26,9 @@
 const LAMP_AIR_LIGHT = { quiet: [176, 188, 204], cool: [70, 150, 235], heat: [226, 142, 78] };
 // The space from the sheet's right edge that each picture needs. The air conditioner gets smaller for a long title.
 const LAMP_FAN_HERO = { cx: 101, cy: 71, r: 47, room: 158 };
-const LAMP_AC_HERO = { right: 62, w: 132, min: 92, y: 38, spill: 18 };
+// `reach` is how far the strands go to the left of the case, in widths of the case. `room` is for the smallest case.
+// `tall` and `light` are the height and the light of the air, against the household's image: at full height it meets the switch.
+const LAMP_AC_HERO = { right: 62, w: 132, min: 92, y: 38, reach: 0.3, room: 182, tall: 0.85, light: 0.85 };
 
 const LAMP_FAN_BLADE = 'M-40-20C-150-95-237-190-237-290-237-410-90-498 46-498 130-498 204-460 204-400 204-330 130-290 75-215 45-170 30-130 30-60Z';
 const LAMP_FAN_EDGE = 'M-222-215C-232-240-237-265-237-290-237-410-90-498 46-498';
@@ -87,12 +90,9 @@ function lampHeroFan(o) {
 
 // ---- the air conditioner
 
-const LAMP_AC_FLOWS = [['M128 122C116 176 78 205 34 226-4 243-32 258-60 278', 1], ['M276 122C264 176 228 203 188 224 156 240 134 256 112 274', 0.9],
-  ['M394 118C386 172 356 204 318 226 292 240 276 252 262 268', 1], ['M397 122C404 174 428 208 462 232 482 246 500 258 516 272', 0.5]];
-
 // The width of the case beside a title that ends at `end`, or 0 when there is no room.
 function lampAcHeroWidth(W, end) {
-  const A = LAMP_AC_HERO, w = Math.min(A.w, W - A.right - A.spill - end);
+  const A = LAMP_AC_HERO, w = Math.min(A.w, (W - A.right - end) / (1 + A.reach));
   return w >= A.min ? w : 0;
 }
 
@@ -102,14 +102,10 @@ function lampHeroAc(o) {
   const S = [150, 152, 170], m = (t) => lampAirMix([22, 23, 30], S, t), X = (a) => f(x + a * u), Y = (b) => f(y + b * u), dark = (s) => s === 'off' || s === 'gone';
   const url = (n) => 'url(#' + id + n + ')', B = (n, a, g) => '<g filter="' + url(n) + '" opacity="' + a + '">' + g + '</g>';
   // Behind the case: the air.
-  const air = (q, i) => {
+  const air = (q) => {
     if (q.state !== 'on') return '';
-    const c = q.rgb, F = (n) => '<g transform="translate(' + f(x) + ' ' + f(y) + ') scale(' + u.toFixed(4) + ')" fill="none" stroke="url(#' + i + 'g)" stroke-linecap="round" stroke-width="' + n + '">' +
-      LAMP_AC_FLOWS.map((d) => '<path d="' + d[0] + '" stroke-opacity="' + d[1] + '"/>').join('') + '</g>';
-    return '<defs><linearGradient id="' + i + 'g" gradientUnits="userSpaceOnUse" x1="0" y1="122" x2="0" y2="276">' + lampAirStop(0, lampAirMix(c, W, 0.45)) + lampAirStop(0.45, lampAirMix(c, W, 0.12), 0.85) + lampAirStop(1, c, 0) + '</linearGradient>' +
-      '<linearGradient id="' + i + 'p" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="' + f(L - 2) + '" y2="' + f(L + 40) + '">' + lampAirStop(0, c, 0.5) + lampAirStop(1, c, 0) + '</linearGradient></defs>' +
-      '<path d="M' + X(60) + ' ' + f(L - 2) + 'H' + X(410) + 'L' + X(500) + ' ' + f(L + 40) + 'H' + X(-10) + 'Z" fill="url(#' + i + 'p)" opacity=".62" filter="' + url('c') + '"/>' +
-      B('c', 0.7, F(26)) + B('b', 0.62, F(13)) + B('a', 0.5, F(7)) + F(3.6);
+    const P = LAMP_AIR_PLATES[Object.keys(LAMP_AIR_LIGHT).find((k) => String(LAMP_AIR_LIGHT[k]) === String(q.rgb))] || LAMP_AIR_PLATES.quiet;
+    return '<image href="' + P.src + '" x="' + f(x + P.x * w) + '" y="' + f(L + P.y * w * A.tall) + '" width="' + f(P.w * w) + '" height="' + f(P.h * w * A.tall) + '" preserveAspectRatio="none" opacity="' + A.light + '"/>';
   };
   // On the case: the slot's edge, its light and the lamp.
   const slot = (q) => {
@@ -118,7 +114,7 @@ function lampHeroAc(o) {
       (!on ? '' : B('b', 0.85, bar('fill="rgb(' + c + ')" stroke="rgb(' + c + ')" stroke-width="3"')) + B('a', 0.8, bar('fill="rgb(' + lampAirMix(c, W, 0.4) + ')" stroke="rgb(' + lampAirMix(c, W, 0.3) + ')" stroke-width="1"')) +
         bar('fill="rgb(' + lampAirMix(c, W, 0.86) + ')"') + '<circle cx="' + X(429) + '" cy="' + Y(60) + '" r="4.4" fill="' + url('d') + '"/><circle cx="' + X(429) + '" cy="' + Y(60) + '" r="1.6" fill="rgb(255,247,232)"/>');
   };
-  const defs = lampAirBlur(id + 'a', o.W, 1) + lampAirBlur(id + 'b', o.W, 3.4) + lampAirBlur(id + 'c', o.W, 9) + lampAirBlur(id + 's', o.W, 5) +
+  const defs = lampAirBlur(id + 'a', o.W, 1) + lampAirBlur(id + 'b', o.W, 3.4) + lampAirBlur(id + 's', o.W, 5) +
     '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="0" y2="1">' + lampAirStop(0, m(0.78)) + lampAirStop(0.3, m(0.52)) + lampAirStop(0.68, m(0.34)) + lampAirStop(1, m(0.27)) + '</linearGradient>' +
     '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1">' + lampAirStop(0, [214, 216, 232]) + lampAirStop(0.2, [168, 170, 190], 0.6) + lampAirStop(1, [168, 170, 190], 0.18) + '</linearGradient>' +
     '<radialGradient id="' + id + 'd">' + lampAirStop(0, [255, 226, 178], 0.75) + lampAirStop(1, [255, 206, 140], 0) + '</radialGradient>';
