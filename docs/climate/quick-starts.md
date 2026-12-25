@@ -23,14 +23,15 @@ what the cards look like afterwards.
 [the area's settings](how-it-fits-together.md#which-temperature-a-room-shows). After that a room card only needs the
 name of its `area`.
 
-There are also [example configs](examples.md) for hardware like Hive, Tado, evohome and AirTouch.
+There are also [example configs by make](examples.md), from Hive and Drayton Wiser to Vaillant, Heatmiser and Daikin.
 
 You can find your entity names under **Settings > Devices & services > Entities**. Type `climate.` in the search
 box.
 
 ## A house thermostat
 
-One thermostat sets the temperature for the whole house. Example: [ecobee or Nest](examples.md#ecobee-or-nest).
+One thermostat sets the temperature for the whole house. Examples: [ecobee or Nest](examples.md#ecobee-or-nest)
+and [Vaillant, Viessmann or Worcester Bosch](examples.md#vaillant-viessmann-or-worcester-bosch).
 
 ### The house
 
@@ -122,7 +123,8 @@ for the house, and on the `lamplight-climate` and its `lamplight-climate-detail`
 
 ## A heat pump
 
-This works for anything that heats in winter and cools in summer. Example: [ecobee or Nest](examples.md#ecobee-or-nest).
+This works for anything that heats in winter and cools in summer. Examples: [ecobee or Nest](examples.md#ecobee-or-nest) and
+[Vaillant, Viessmann or Worcester Bosch](examples.md#vaillant-viessmann-or-worcester-bosch).
 
 ### The house
 
@@ -231,8 +233,10 @@ Every room in the zone shares that target. If you change it in the bedroom, it c
 
 ## Heating room by room
 
-Every room has its own thermostat or TRVs. Examples: [Tado](examples.md#tado), [evohome](examples.md#evohome) and
-[Zigbee TRVs](examples.md#zigbee-trvs).
+Every room has its own thermostat or TRVs. Examples: [Tado](examples.md#tado),
+[Drayton Wiser](examples.md#drayton-wiser), [evohome](examples.md#evohome),
+[Zigbee or Matter TRVs](examples.md#zigbee-or-matter-trvs) and
+[underfloor heating](examples.md#underfloor-heating-in-every-room).
 
 ### The house
 
