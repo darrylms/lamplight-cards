@@ -1,20 +1,19 @@
 # How it works
 
-There are a few ideas behind Lamplight. The rest of the cards make more sense once you know them.
+This page explains what the Lamplight cards have in common: the panel, its light, the accent color and
+popups.
 
 [← Back to the README](../README.md)
 
 ## The panel
 
-Most Lamplight cards sit on the same panel, which has a dark background, a soft rim and light that
-falls in from the right edge. There are two exceptions. The weather card has a painted sky instead,
-and the house scenes have no panel light because their lamps glow on their own. What the light does
-depends on the panel's [light style](#three-light-styles).
+Most Lamplight cards sit on the same panel. It has a dark background, a soft rim and light that falls
+in from the right edge. There are two exceptions. The weather card has a painted sky and the house
+scenes have no panel light because their lamps glow on their own. What the light does depends on the
+panel's [light style](#three-light-styles).
 
 You can use the panel on its own (`custom:lamplight-panel`) and put your cards inside it. Some
 cards, such as the rooms card and the waste card, already have the panel built in.
-
-Because the panel is shared, your dashboard matches even when you mix a lot of different cards.
 
 ## Three light styles
 
@@ -26,7 +25,7 @@ The `light_style` key decides how the light behaves.
 
 | Style | What the light does | Good for |
 |---|---|---|
-| `activity` (the default) | Moves to the rows that are on, and gets a bit stronger as more of them turn on. On the rooms card it spreads across the whole card. With nothing on, the panel rests in a faint glow. | Lights, rooms, anything you switch on and off |
+| `activity` (the default) | Moves to the rows that are on and gets a bit stronger as more of them turn on. On the rooms card it spreads across the whole card. When nothing is on, the panel has a faint glow. | Lights, rooms and anything else that switches on and off |
 | `accent` | Shines steadily from the top-right corner. | Panels that show information, such as climate or windows |
 | `off` | No light. The panel is dark and the cards inside it glow on their own. | Cards that already have their own light, such as the house scenes |
 
@@ -39,13 +38,12 @@ cards:
     area: living_room
 ```
 
-If you would like the light to come from the top edge instead of the corner, add
-`light_from: top-edge`.
+With `light_from: top-edge` the light comes from the top edge instead of the corner.
 
 ## What moves the light
 
-With `light_style: activity`, the panel watches the things in its `entities` list. List them in the
-same order as the rows, from top to bottom, and the light will gather around the rows that are on:
+With `light_style: activity` the panel watches the entities in its `entities` list. List them in the
+same order as the rows from top to bottom. The light then gathers around the rows that are on:
 
 ```yaml
 type: custom:lamplight-panel
@@ -66,8 +64,8 @@ cards:
     accent: marigold
 ```
 
-If you turn on the kitchen light, the glow sits low in the panel. Turn on the top light as well and
-it moves up between the two. The whole panel is lit once all three are on.
+When only the kitchen light is on, the glow sits low in the panel. When the top light turns on as well,
+the glow moves up between the two. The whole panel is lit once all three are on.
 
 <p align="center">
   <img src="images/light-follows.png" alt="The same lights panel twice: one lamp on at the bottom, then all three on. The sliders have the optional slider lock" width="640">
@@ -78,10 +76,10 @@ it moves up between the two. The whole panel is lit once all three are on.
 Each panel has one color, called its accent. It's easiest to set it with a palette name like
 `marigold` or `lagoon`. All the names are in [Styling](styling.md).
 
-The color can also change with what's happening at home. There are two rules for this.
+The color can also follow the state of your entities. There are two rules for this.
 
 `first-on` takes the color of the first entity in the list that is on. `fallback` sets the color to
-use when none of them are. This windows panel turns sky blue when a window opens:
+use when none of them are on. This windows panel turns sky blue when a window opens:
 
 ```yaml
 accent:
@@ -94,8 +92,8 @@ accent:
   fallback: denim
 ```
 
-`most-recently-triggered` takes the color of whichever entity ran last. Here, a scenes panel takes
-the color of the last routine you ran:
+`most-recently-triggered` takes the color of the entity that ran last. This scenes panel takes the
+color of the last routine that ran:
 
 ```yaml
 accent:
@@ -109,9 +107,9 @@ accent:
 
 ## Your other cards fit in
 
-You can put any card in a Lamplight panel, not only Lamplight ones. A standard Home Assistant card
-(an entities card or a gauge, say) takes on the Lamplight look. Its own border goes, its text turns
-white, and its switches and icons use the panel's color.
+Any card can go in a Lamplight panel. A standard Home Assistant card such as an entities card or a
+gauge takes on the Lamplight look. Its own border is removed, its text turns white and its switches
+and icons use the panel's color.
 
 ```yaml
 type: custom:lamplight-panel
@@ -123,33 +121,32 @@ cards:
       - switch.coffee_machine
 ```
 
-If you would rather have a card keep its own colors, add `restyle_children: false` to the panel.
+To let the cards keep their own colors add `restyle_children: false` to the panel.
 
 ## Popups
 
-A popup is a sheet that slides up from the bottom of the screen with more detail. Each one has a
-hash, which is a name that starts with `#`, such as `#today`. Any card can open it by going to that
-hash, so you can open one popup from several places.
+A popup slides up from the bottom of the screen with more detail. Each one has a hash, which is a name
+that starts with `#`, such as `#today`. Any card can open it by going to that hash so one popup can be
+opened from several places.
 
-With `header_art: live`, the top of the popup shows a picture made from the card inside it. It might
-be a lit plug, or a frost crystal for a cold room, or sunlight coming through a window. You'll see
-the popup's icon until the data arrives.
+With `header_art: live` the top of the popup shows a picture made from the card inside it, such as a
+lit plug, a frost crystal for a cold room or sunlight coming through a window. The popup's icon shows
+until the data arrives.
 
-See [Getting started](getting-started.md#your-first-popup) for how to make one, and
-[Popups](cards/popups.md) for the details.
+[Getting started](getting-started.md#your-first-popup) explains how to make one and
+[Popups](cards/popups.md) has the details.
 
 ## Names and icons
 
-Most cards take their name and icon from the entity, as Home Assistant's own cards do. If your
-household calls something by another name, set `name:` and `icon:` yourself. The words on the screen
-should be the ones your family actually says.
+Most cards take their name and icon from the entity as Home Assistant's own cards do. Set the `name`
+and `icon` keys if your household uses another name:
 
 ```yaml
 name: "Lounge dimmer"
 ```
 
-`name:` doesn't have to be fixed text. You can also build it from the names you've already given
-things in Home Assistant:
+The `name` key doesn't have to be fixed text. It can also be built from the names that are already in
+Home Assistant:
 
 ```yaml
 name:
@@ -159,22 +156,21 @@ name:
 
 The parts are `area`, `device`, `entity` and `floor`, plus `text` for your own words (written as
 `type: text` with `text: Mum's` underneath). Home Assistant joins them with a space and leaves out
-any that are empty. So if you rename a room in Home Assistant the card picks up the new name.
+any that are empty. If you rename an Area in Home Assistant then the card shows the new name.
 
-Watch out for doubled words, though. The parts are joined just as they are, so a light called
-"Bedroom floor lamp" in the Bedroom comes out as "Bedroom Bedroom floor lamp". In that case
-`entity` on its own is enough.
+The parts are joined just as they are so a word can appear twice. A light called "Bedroom floor lamp"
+in the Bedroom comes out as "Bedroom Bedroom floor lamp". In that case `entity` on its own is enough.
 
-If none of the parts gives a name, the card falls back to the entity's own name. Name parts work
-anywhere a `name:` belongs to an entity, including the `names` list on the batteries card. A chip
+If none of the parts gives a name then the card uses the entity's own name. Name parts work
+anywhere a `name` key belongs to an entity, including the `names` list on the batteries card. A chip
 with no entity still needs plain text.
 
 ## Your units, clock and dates
 
-Lamplight shows temperatures and rain in the units your Home Assistant uses. You set those in
-**Settings > System > General**.
+Home Assistant has one set of units for the whole home. They are set in **Settings > System >
+General**. Lamplight shows temperatures and rain in those units.
 
-How a number, a time or a date looks comes from your own profile. To find it, select your name at the
+Each user's profile sets how a number, a time or a date looks. To open yours select your name at the
 foot of the sidebar. Lamplight follows these settings:
 
 | Profile setting | What it changes on the cards | For example |
@@ -182,44 +178,43 @@ foot of the sidebar. Lamplight follows these settings:
 | Language | The names of days and months, and the usual order of a date | "Saturday 28 November" in English (UK), "Samstag, 28. November" in German |
 | Number format | The mark before the decimals, on every number that has them: temperatures, rain and a plug's watts and kWh | "21.5°" with a point, "21,5°" with a comma |
 | Time format | The 12-hour or the 24-hour clock | "5:53 PM" or "17:53" |
-| Date format | The order of day and month, if you pick one instead of the language's | "28 Nov" or "Nov 28" |
-| Time zone | The clock the cards use, for the times and for what counts as "today" and "tonight" | Your phone's zone, or your home's wherever you are |
+| Date format | The order of day and month, if it's set to something other than the language's | "28 Nov" or "Nov 28" |
+| Time zone | The clock the cards use for the times and for what counts as "today" and "tonight" | Your phone's zone, or your home's wherever you are |
 
-Leave the number format on Auto and it follows your language, so English gives a point and German a
-comma. Lamplight never puts a mark between the thousands, so a plug that has used 1234 kWh shows "1234"
-with any setting. Whole numbers such as humidity (61%) or a battery level look the same whatever you
-pick.
+With the number format on Auto it follows your language: English has a point and German has a comma.
+Lamplight never puts a mark between the thousands so a plug that has used 1234 kWh shows "1234"
+with any setting. Whole numbers such as humidity (61%) or a battery level look the same with every
+setting.
 
-What if one sensor reports in another unit? Say you have a Fahrenheit sensor in a Celsius home.
-Lamplight converts it, so every card shows one unit.
+If one sensor reports in another unit, such as Fahrenheit in a Celsius home, Lamplight converts it.
 
-When you write a temperature or a rain amount in a card's options, use your system units. Each table
-gives the default in Celsius or millimetres with the Fahrenheit or inch value beside it. If you leave
-the key out the card converts the default for you.
+Temperatures and rain amounts in a card's options use your system units. Each table gives the default
+in Celsius or millimetres with the Fahrenheit or inch value beside it. If the key is left out the card
+converts the default for you.
 
-One thing doesn't follow your profile yet: the words on the cards are still in English.
+The words on the cards don't follow your profile yet. They are only in English.
 
 ### When a line runs short of room
 
-Some lines on the cards are narrow, so a few times and dates get a shorter form. Each card measures
-its own text on your screen, and how wide the text comes out depends on the device: its font, its
-screen width and its text size setting. So the same dashboard can show the long form on one device
-and the short one on another, for example on a phone set to larger text. This is what can change:
+Some lines on the cards are narrow so a few times and dates have a shorter form. Each card measures
+its own text on your screen. The width depends on the device's font, screen width and text size
+setting. The same dashboard can show the long form on one device and the short one on another, for
+example on a phone set to larger text. This is what can change:
 
 | Where | Full form | Shorter form |
 |---|---|---|
-| Forecast hours on the weather card, the Today popup and the charts (12-hour clock only) | 3:00 PM | 3 PM, always, because these times are always on the hour |
-| The warning strip on the weather card | Thunderstorms · from 11:00 PM tomorrow · 2 warnings | First the count goes, then the time becomes "from Sun 11:00 PM". If that still doesn't fit, the strip takes a second line. It never drops the time |
+| Forecast hours on the weather card, the Today popup and the charts (12-hour clock only) | 3:00 PM | Always 3 PM because these times are on the hour |
+| The warning strip on the weather card | Thunderstorms · from 11:00 PM tomorrow · 2 warnings | The count is removed first. Then the time becomes "from Sun 11:00 PM". If that still doesn't fit the strip takes a second line. The time is never removed |
 | The date at the top of the Today popup | Saturday 28 November | 28 November. The sunrise mark below still names the day |
 | The rain rate in the Today popup | 2.1 mm an hour | 2.1 mm/h (or "in/h" for inches) |
 
 On the 24-hour clock the forecast hours stay as they are ("15:00"). Other long lines, such as the rows
-in the windows popup, wrap onto a second line instead of getting shorter.
+in the windows popup, wrap onto a second line.
 
 ## Made for a phone
 
-Lamplight was designed to be phone-first, and everything is checked on a screen 375 pixels wide. It
-looks best in a single column. To keep your last card clear of the phone's bottom bar, add a spacer
+Lamplight is designed for a phone first and everything is checked on a screen 375 pixels wide. It
+looks best in a single column. To keep the last card clear of the phone's bottom bar add a spacer
 at the foot of the view:
 
 ```yaml

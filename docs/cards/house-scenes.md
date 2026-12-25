@@ -3,8 +3,8 @@
 `lamplight-routines`
 
 This card shows your everyday routines (Morning, Evening, Good night and so on) as a row of lamps.
-Tap a lamp to run its routine. It stays lit for as long as your home is still set the way that
-routine left it.
+Tapping a lamp runs its routine. The lamp stays lit while the lights are still the way the routine left
+them.
 
 [← Back to the README](../../README.md)
 
@@ -14,21 +14,21 @@ routine left it.
 
 ## What it does
 
-Each routine is a lamp with its name underneath, and tapping it runs the script. The lamp glows in
-its color while the scenes it set are still in place. If you change some of those lights by hand,
-the lamp dims and a short line under the name shows how much of the routine is still set.
+Each routine is a script. The card shows it as a lamp with its name underneath. The lamp glows in its
+color while the scenes it set are still in place. If some of those lights are changed by hand then the
+lamp dims and a short line under the name shows how much of the routine is still set.
 
 The lamps can be placed along a curved path through the day or in a grid. The path is the default.
-On it, each routine is a glass lamp. They rise from Morning to Evening and set again towards
-Bedtime, with the names on the land below the horizon.
+Each routine on it is a glass lamp. The lamps rise from Morning to Evening and go down again towards
+Bedtime. The names are below the horizon.
 
 <p align="center">
   <img src="../images/house-scenes-path.png" alt="The house scenes as glass lamps on a curved path over a horizon, from Morning on the left to Bedtime on the right, with Morning lit" width="375">
 </p>
 
-In the grid (`layout: grid`), each lamp can be a backlit line icon, like the picture at the top, or
-a glass orb if you use `lamp_style: orb`. There is an orb for every palette color apart from the
-four waste bin ones. A raw color like `250,152,30` has no orb and will show an error.
+In the grid (`layout: grid`) each lamp can be a backlit line icon, like the picture at the top, or a
+glass orb with `lamp_style: orb`. There is an orb for every palette color except the four for waste
+bins. A color written as numbers, like `250,152,30`, has no orb and shows an error.
 
 <p align="center">
   <img src="../images/house-scenes-orbs.png" alt="The same house scenes as glass orbs, with Morning lit purple and the other four orbs dim" width="375">
@@ -41,13 +41,13 @@ four waste bin ones. A raw color like `250,152,30` has no orb and will show an e
   changes.
 
 > [!IMPORTANT]
-> A lamp knows that a scene is still set by comparing the brightness of each light with the scene's.
-> Philips Hue scenes report a brightness, so they work well. Scenes from some other integrations
-> don't, and then the lamp never lights up. You won't get a warning about it.
+> The card compares the brightness of each light with the brightness in the scene. Philips Hue scenes
+> report a brightness. Scenes from some other integrations don't. The lamp never lights up for those
+> and there is no error.
 
 ## Quick start
 
-A grid of icons, with the backlit look:
+A grid of backlit icons:
 
 ```yaml
 type: custom:lamplight-panel
@@ -73,15 +73,15 @@ cards:
             light: light.living_room
 ```
 
-Each routine takes its name and icon from its script. To use your own, add `name:` and `icon:`.
+Each routine takes its name and icon from its script. To change them add the `name` and `icon` keys.
 
 ## Buttons under the scenes
 
-In the pictures, the row of buttons under the lamps is a second card in the same panel. It's a
-[`lamplight-chips`](chips.md) card. It has a slightly darker strip behind it and a thin line above,
-so the buttons look like part of the panel but are kept apart from the routines.
+In the pictures the row of buttons under the lamps is a second card in the same panel. It's a
+[`lamplight-chips`](chips.md) card. A slightly darker strip and a thin line keep the chips apart from
+the routines.
 
-Add it to `cards` in the panel, under the routines:
+Add it to `cards` in the panel under the routines:
 
 <details>
 <summary>Show the YAML (38 lines)</summary>
@@ -129,50 +129,47 @@ cards:
 
 </details>
 
-Tapping a script or scene chip runs it. Anything else opens its details unless the chip has its own
-`tap_action`, like the **All lights off** button above.
+Tapping a script or scene chip runs it. Any other chip opens the details of its entity unless it has its
+own `tap_action`, like the **All lights off** chip above.
 
 ### Showing buttons only in some months
 
-`months` is a list of month numbers, from 1 for January to 12 for December. A button is only there
-in the months on its list. For the rest of the year, the other buttons close up so there isn't a
-gap.
+The `months` key is a list of month numbers from 1 for January to 12 for December. A chip only shows in
+the months on its list. The other chips close up so that there is no gap.
 
-You can put `months` in two places:
+The `months` key can go in two places:
 
-- **On the whole card**, under `type`. Every button follows it unless it has a list of its own.
-- **On one button.** The button uses its own list in place of the card's list. They aren't added
+- **On the whole card**, under `type`. Every chip follows it unless it has a list of its own.
+- **On one chip.** The chip's own list takes priority over the card's list. They aren't added
   together.
 
-This is what happens in the example above. The card has `[11, 12, 1]`, so the two Christmas buttons
-show from November to January. **All lights off** lists all twelve months, so it ignores the card's
-list and stays all year. If every button is out of season at once, the whole strip hides, including
-the line.
+In the example above the card has `[11, 12, 1]` so the two Christmas chips show from November to
+January. The **All lights off** chip lists all twelve months so it shows all year. If no chip is in its
+months then the whole strip is hidden, including the line.
 
-A list doesn't have to be in order, and the months don't have to be next to each other. For example,
-`[12, 1, 2]` is winter and `[6, 7, 8]` is summer. The card takes the month from the phone or
-computer it's showing on. A new month starts at midnight and you don't have to reload.
+The months don't have to be in order or next to each other. For example `[12, 1, 2]` is winter and
+`[6, 7, 8]` is summer. The card takes the month from the device it's showing on. A new month starts at
+midnight without a reload.
 
 ### Asking before a button acts
 
-`confirm` makes a button ask first. A tap opens a small dialog, and nothing happens unless you tap
-the confirm button in it.
+With the `confirm` key a chip asks first. A tap opens a small dialog. The action only runs after a tap on
+the confirm button.
 
 | Key | Default | What it does |
 |---|---|---|
-| `title` | required | The question at the top. Ask it plainly, for example "Turn off all the lights?" |
+| `title` | required | The question at the top, for example "Turn off all the lights?" |
 | `text` | none | A line under the question that says what will happen |
-| `confirm` | `Turn off` | The words on the button that goes ahead. It's red, because it does something you might not want |
-| `dismiss` | `Cancel` | The words on the button that backs out |
+| `confirm` | `Turn off` | The words on the red button that runs the action |
+| `dismiss` | `Cancel` | The words on the button that cancels it |
 
-Backing out is the easy choice on purpose. The dismiss button is the one that is selected, and a tap
-outside the dialog, the back gesture or the Escape key will back out too. Only the confirm button
-goes ahead.
+The dismiss button is already selected. A tap outside the dialog, the back gesture and the Escape key
+also cancel the action.
 
-It's worth using `confirm` on a button that turns off all the lights in the house, or on anything
-else that is annoying to undo by accident.
+Use the `confirm` key for an action that is hard to undo, such as turning off all the lights in the
+house.
 
-See the [Chips](chips.md) page for all the chip settings.
+The [Chips](chips.md) page has all the chip settings.
 
 ## More options
 
@@ -185,7 +182,7 @@ See the [Chips](chips.md) page for all the chip settings.
 | `layout` | `path` | `path` (a curve through the day) or `grid` (rows of lamps) |
 | `lamp_style` | `glass` | `glass` (a glass lamp), `icon` (a backlit line icon) or `orb` (a glass orb). `icon` and `orb` need `layout: grid` |
 | `columns` | `3` | The lamps in each row of the grid |
-| `lit_lamps` | `all` | `one` lights only the routine that is most fully set |
+| `lit_lamps` | `all` | `one` only lights the routine that is most fully set |
 | `light_spill` | `false` | `true` lets the lit icon's light spill softly across the card. Only with `lamp_style: icon` |
 | `brightness_tolerance` | `3` | How close a light's brightness must be to the scene's, from 0 to 255 |
 
@@ -205,14 +202,12 @@ Each routine:
 
 ## Without the extras
 
-Without `rooms`, a lamp never lights up. A tap still runs the routine.
+Without the `rooms` key a lamp never lights up. A tap still runs the routine.
 
 ## Tips
 
-- Put the card in a panel with `light_style: 'off'`, because the lamps have their own light.
-- Two routines can set the same scene, so you might see two lamps lit at once. If you only want one,
-  use `lit_lamps: one`.
-- The `orb` style works with any palette color except the four waste bin ones (`grape`, `mustard`,
-  `bluebell` and `mint`). Five of the orbs (`heather`, `honey`, `persimmon`, `cerulean` and
-  `periwinkle`) were matched to reference pictures. The rest are worked out from whichever of those
-  five is closest in color so that they look like part of the same set.
+- Put the card in a panel with `light_style: 'off'` because the lamps have their own light.
+- Two routines can set the same scene so two lamps can be lit at once. To only light one of them use
+  `lit_lamps: one`.
+- The `orb` style works with any palette color except the four for waste bins (`grape`, `mustard`,
+  `bluebell` and `mint`).

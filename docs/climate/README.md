@@ -1,13 +1,13 @@
-# Heating and air conditioning
+# Climate systems
 
 [← Back to the README](../../README.md)
 
-Lamplight can show and control most of what heats or cools a home: a house thermostat, heating zones,
-TRVs (thermostatic radiator valves), split air conditioners and ducted systems. You can mix them too. Plenty of
-homes have a boiler downstairs and an air conditioner in the bedroom.
+Lamplight can show and control most of what heats or cools a home: a house thermostat, a heat pump, heating zones, TRVs
+(thermostatic radiator valves), split air conditioners and ducted systems. They can be combined, for example a boiler for the house and an
+air conditioner in the bedroom.
 
-Start by finding your home in this table. The hardware in the third column is only there as an example. The cards aren't
-made for particular brands. They work with any device that has a `climate` entity in Home Assistant.
+Start by finding your home in this table. The hardware in the third column is only an example. The cards aren't made for
+particular brands. They work with any device that has a `climate` entity in Home Assistant.
 
 | Your home | What it's made of | For example | Start here |
 |---|---|---|---|
@@ -23,22 +23,21 @@ made for particular brands. They work with any device that has a `climate` entit
 
 ## The pages
 
-- [Quick starts](quick-starts.md): a short config for each kind of home. Copy one, change the entities and
-  you're up and running.
-- [Example configs](examples.md): look up your make of thermostat, boiler, heat pump, underfloor heating or air conditioner and
-  find the config that suits it.
+- [Quick start](quick-starts.md): a short config to copy for each kind of home.
+- [Example configs](examples.md): the config for each make of thermostat, boiler, heat pump, underfloor heating or air
+  conditioner.
 - [How it fits together](how-it-fits-together.md): what the cards read, what the words and marks mean and how
-  a room, a zone and the house relate to each other. Read this when something on the screen surprises you.
-- [Heating schedules](schedules.md): how to have a different temperature in the evening and at night, and what the cards
+  a room, a zone and the house relate to each other.
+- [Heating schedules](schedules.md): how to set a different temperature for the evening and the night, and what the cards
   show while a schedule runs.
 - [The device file](device-file.md): for an air conditioner that behaves differently from what the card
-  expects. Most homes never need it.
+  expects. Most homes don't need it.
 
-Every option is listed on the card pages: [Climate](../cards/climate.md) for the rooms,
+The card pages list every option: [Climate](../cards/climate.md) for the rooms,
 [Heating and cooling](../cards/thermostat.md) for the house and [Rooms](../cards/rooms.md) for the list on your home page.
 
 ## Good to know
 
 These cards were built and tested with simulated devices. They follow what each Home Assistant integration
-says it does, but your own air conditioner may have habits of its own. If yours shows something odd, please
-[open an issue](https://github.com/darrylms/lamplight-cards/issues) and say which integration you use.
+says it does. A real device may behave differently. If yours shows something wrong please
+[open an issue](https://github.com/darrylms/lamplight-cards/issues) and include which integration and device you use.

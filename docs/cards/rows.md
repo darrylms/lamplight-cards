@@ -2,8 +2,8 @@
 
 `lamplight-row`
 
-A row for the things in a room that aren't lights, such as a plug, a fan, a script or a window
-sensor. Each row shows what the thing is doing and gives you one control.
+A row for the devices in a room that aren't lights, such as a plug, a fan or a window sensor, and for
+scripts and scenes. Each row shows the current state and has one control.
 
 [← Back to the README](../../README.md)
 
@@ -20,15 +20,15 @@ kinds:
 
 | Kind | For | On the right |
 |---|---|---|
-| `toggle` | A switch or a plug | A toggle. With a power sensor, it shows the watts |
-| `fan` | A fan or an air purifier | A toggle, with the mode and the air quality |
+| `toggle` | A switch or a plug | A toggle. With a power sensor the row shows the watts |
+| `fan` | A fan or an air purifier | A toggle. The row shows the mode and the air quality |
 | `run` | A script or a scene | A play button |
-| `contact` | A door or window sensor (read only) | Its state, and a battery mark when the battery is low |
+| `contact` | A door or window sensor (read only) | Its state and a battery mark when the battery is low |
 
-Below is one of each. From the top, they are a plug using 11 W, an air purifier on auto, a scene
-that ran yesterday evening, and an open window whose sensor battery is getting low. A window row is
-only one of the cards that change when a window opens. You can follow one open window across all of
-them on the [Windows](windows.md#one-open-window-everywhere-it-matters) page.
+Below is one of each. From the top they are a plug using 11 W, an air purifier on auto, a scene
+that ran yesterday evening and an open window whose sensor battery is getting low. The
+[Windows](windows.md#one-open-window-everywhere-it-matters) page shows the other cards that change when a
+window opens.
 
 <p align="center">
   <img src="../images/row-states.png" alt="Four rows: a modem plug on at 11 W; an air purifier on auto with clean air; a scene row that ran yesterday at 19:30, with a play button; and an open window with its battery at 22%" width="375">
@@ -91,7 +91,7 @@ Every kind:
 | `air_quality_limits` | `[12, 35, 55]` | Where each word starts |
 | `air_quality_labels` | clean, fair, poor, very poor | The words |
 | `filters` | none | `{ entity, name, job }` for each filter. `job` is `clean` or `replace` |
-| `filter_alert_level` | `20` | At or below this %, the row says "replace the filter" |
+| `filter_alert_level` | `20` | At or below this % the row says "replace the filter" |
 
 `contact` only:
 
@@ -105,9 +105,8 @@ Every kind:
 
 ### Tips
 
-- Use `confirm_off` on anything you would regret switching off by accident, like the router. You
-  won't be asked when you turn it back on.
+- Use the `confirm_off` key on a device that shouldn't be switched off by accident, like the router. The
+  row doesn't ask when it's turned back on.
 - A `run` row on a scene shows when the scene was last used.
-- Some rows have a popup of their own. There is a plug row with its popup on [Smart
-  plugs](smart-plugs.md), and an air purifier on [Popups](popups.md#lamplight-purifier-detail). For
-  the window rows, see [Windows](windows.md).
+- Some rows have a popup of their own. See [Smart plugs](smart-plugs.md), the [air
+  purifier](popups.md#lamplight-purifier-detail) and [Windows](windows.md).

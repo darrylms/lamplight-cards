@@ -1,10 +1,10 @@
 # Heating schedules
 
-[← Heating and air conditioning](README.md) · [← Back to the README](../../README.md)
+[← Climate systems](README.md) · [← Back to the README](../../README.md)
 
-Do you want 20° in the evening and 17° at night? The Lamplight cards don't run a schedule themselves. A card only
-works while someone has the dashboard open, and nobody does at half past six in the morning. So the schedule lives in your
-thermostat or in Home Assistant, and the cards show you what it's doing.
+A heating schedule sets a different temperature for different times, for example 20° in the evening and 17° at night. The
+Lamplight cards don't run a schedule themselves because a card only works while the dashboard is open. The schedule runs in the
+thermostat or in Home Assistant and the cards show what it's doing.
 
 There are three ways to set one up:
 
@@ -12,32 +12,31 @@ There are three ways to set one up:
 |---|---|
 | A thermostat with a schedule in its own app | [Its own schedule](#a-thermostat-with-its-own-schedule) |
 | A thermostat or TRVs without one | [A schedule helper](#a-schedule-in-home-assistant), built into Home Assistant |
-| A lot of rooms or a week that's hard to describe | [An add-on](#an-add-on) |
+| A lot of rooms or a week with many different times | [An add-on](#an-add-on) |
 
-Pick one per thermostat. Two schedules on the same device will keep changing each other's target.
+Only use one of them for each thermostat. Two schedules on the same device keep changing each other's target.
 
 ## A thermostat with its own schedule
 
-Hive, Tado, evohome and many others keep a schedule of their own. Set it in the maker's app and leave it there. It
-carries on even when Home Assistant is down.
+Hive, Tado, evohome and many others have a schedule of their own, which is set in the maker's app. It keeps running when Home
+Assistant is down.
 
-There's nothing to add to your cards:
+The cards don't need any extra config:
 
 <p align="center">
   <img src="../images/schedule-own.png" alt="Two Heating panels, one with a small clock beside set to 20° and one that says Mode Boost, and the popup with the open Heating settings box and its buttons Schedule, On, Off and Boost" width="720">
 </p>
 
 - While the thermostat follows its schedule there's a small clock beside the target, like on the first panel.
-- When it doesn't, the clock goes away and you see why: "Mode Boost" or "Mode Away".
-- The popup has a "Schedule" button. Press it to go back to the schedule.
+- When it doesn't follow the schedule, the clock is hidden and the panel says why: "Mode Boost" or "Mode Away".
+- The popup has a "Schedule" button to go back to the schedule.
 
-The cards know this from the thermostat's `auto` mode. If yours doesn't have one, you won't see the clock or the
-button.
+The cards read this from the thermostat's `auto` mode. A thermostat without that mode has no clock and no button.
 
 ### If you change the target by hand
 
-You can always use − and +. How long the new target lasts is up to your thermostat. Some keep it until the next change
-in the schedule and others until you cancel it. Look for a setting in the maker's app.
+The − and + also work while a schedule runs. The thermostat decides how long the new target lasts. Some keep it until the next
+change in the schedule and others until it's cancelled. The maker's app may have a setting for this.
 
 This is what some integrations do:
 
@@ -49,12 +48,12 @@ This is what some integrations do:
 | Netatmo | 2 hours |
 | Schluter | Until you go back to the schedule on the thermostat |
 
-The card can't tell you when your change runs out.
+The card can't show when the change ends.
 
 ## A schedule in Home Assistant
 
-If your thermostat has no schedule, Home Assistant can keep one for it. You need a schedule helper, which holds the times and
-temperatures, and a short automation that passes them on.
+If the thermostat has no schedule then Home Assistant can run one for it. This needs a schedule helper with the times and
+temperatures and a short automation that sends them to the thermostat.
 
 ### 1. Make the schedule
 
@@ -67,8 +66,8 @@ temperatures, and a short automation that passes them on.
 temperature: 20
 ```
 
-Do that for every block. Two blocks can touch, so you can go straight from 19° to 21°. You don't need any blocks for the
-night. The automation takes care of the gaps.
+Do this for every block. Two blocks can touch, for example to go straight from 19° to 21°. The night doesn't need a block
+because the automation sets the temperature between the blocks.
 
 ### 2. Make the automation
 
@@ -89,22 +88,22 @@ actions:
       temperature: "{{ state_attr('schedule.heating', 'temperature') | default(16, true) }}"
 ```
 
-`16` is the temperature between the blocks. Pick your own.
+The `16` is the temperature between the blocks. Change it to the one you want.
 
-For more than one room, give `entity_id` a list. If the rooms need different times, make a schedule and an
+For more than one room use a list for `entity_id`. If the rooms need different times then make a schedule and an
 automation for each.
 
-### What you'll see
+### What the cards show
 
-The target on your cards changes when a new block starts. You can still turn it up by hand, and that lasts until the next
-block starts or the current one ends. There's nothing to cancel.
+The target on the cards changes when a new block starts. A change by hand lasts until the next block starts or the current one
+ends.
 
-You won't see the clock, because the thermostat itself doesn't know there's a schedule.
+There is no clock beside the target because the thermostat itself has no schedule.
 
 ### Add an Away button
 
 This is for a home with [zones](quick-starts.md#heating-zones) or
-[heating room by room](quick-starts.md#heating-room-by-room). Those popups can show your house modes as buttons.
+[heating room by room](quick-starts.md#heating-room-by-room). Those popups can show the house modes as buttons.
 
 Make a **Dropdown** helper called "House mode" with the options `schedule` and `away`. Add it to both house cards:
 
@@ -112,7 +111,7 @@ Make a **Dropdown** helper called "House mode" with the options `schedule` and `
 modes: input_select.house_mode
 ```
 
-Then let the automation look at it too:
+Then change the automation so that it uses the helper too:
 
 ```yaml
 alias: Heating schedule
@@ -139,18 +138,18 @@ actions:
         {% endif %}
 ```
 
-Press "Away" in the popup and every room drops to 15°. The panel says "Mode Away" so you don't forget. Press "Schedule" and
-the rooms go back to whatever the schedule says at that moment.
+The "Away" button in the popup then sets every room to 15° and the panel says "Mode Away". The "Schedule" button sets the rooms
+back to the temperature in the schedule.
 
 ## An add-on
 
-The helper is fine for a few blocks a day. For more than that, the community has made tools with a proper
-schedule editor. These two are well known:
+The helper works well for a few blocks a day. For more than that, the community has made tools with a full schedule editor.
+Two of them are:
 
 - [Scheduler](https://github.com/nielsfaber/scheduler-component), with
-  [its own card](https://github.com/nielsfaber/scheduler-card). It can switch almost anything, not just heating.
+  [its own card](https://github.com/nielsfaber/scheduler-card). It can switch almost anything and not only heating.
 - [Climate Scheduler](https://community.home-assistant.io/t/climate-scheduler/955912), which is only for heating and
   cooling.
 
-They change the target of the same `climate` entity, so your Lamplight cards show it as usual. We haven't tested them
-together with Lamplight.
+They change the target of the same `climate` entity so the Lamplight cards show it as usual. They haven't been tested together
+with Lamplight.

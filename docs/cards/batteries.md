@@ -2,8 +2,8 @@
 
 `lamplight-battery-strip` · `lamplight-batteries`
 
-A small panel for the foot of your main view, and a popup with the details. Use them to see which
-battery to change next.
+A small panel for the foot of your main view and a popup with the details. They show which battery needs
+changing next.
 
 [← Back to the README](../../README.md)
 
@@ -13,7 +13,7 @@ battery to change next.
 
 ## Putting it together
 
-The strip opens a popup called `#batteries`, so put this popup on the same view:
+The small panel opens a popup called `#batteries`. Put this popup on the same view:
 
 ```yaml
 - type: custom:lamplight-battery-strip
@@ -27,18 +27,18 @@ The strip opens a popup called `#batteries`, so put this popup on the same view:
     - type: custom:lamplight-batteries
 ```
 
-The battery strip looks best side by side with the window strip, in a
-[`lamplight-strips`](panel.md#lamplight-strips) card. See the
-[Windows](windows.md#putting-it-together) page for how to do that.
+The small batteries panel goes well beside the small windows panel in a
+[`lamplight-strips`](panel.md#lamplight-strips) card. The
+[Windows](windows.md#putting-it-together) page has the config for both.
 
 ## lamplight-battery-strip
 
 ### What it does
 
 A small panel with a battery drawn in its corner. It shows your lowest battery level in large type
-("46% lowest") and names that battery. The drawing fills to the same level in the color of its band,
-and the panel's light drops as the charge does. If a battery needs replacing the number turns orange
-and the line below tells you which one. Tap the panel to open `#batteries`.
+("46% lowest") and the name of that battery. The drawing fills to the same level in the color of its
+band. The panel's light drops as the charge does. If a battery needs replacing, the number turns orange
+and the line below identifies which one. Tapping the panel opens `#batteries`.
 
 <p align="center">
   <img src="../images/battery-strip.png" alt="The batteries panel: the Lounge dimmer is the lowest at 32%, and the battery drawing is filled to the same level" width="186">
@@ -46,7 +46,7 @@ and the line below tells you which one. Tap the panel to open `#batteries`.
 
 ### You need
 
-- Nothing. It finds your batteries by itself.
+- Nothing. The card finds your batteries by itself.
 
 ### Quick start
 
@@ -59,7 +59,7 @@ type: custom:lamplight-battery-strip
 <details>
 <summary>All the options</summary>
 
-The same keys as `lamplight-batteries` (below), so both show the same list, plus:
+The same keys as [`lamplight-batteries`](#lamplight-batteries), plus:
 
 | Key | Default | What it does |
 |---|---|---|
@@ -68,8 +68,8 @@ The same keys as `lamplight-batteries` (below), so both show the same list, plus
 </details>
 
 > [!IMPORTANT]
-> The strip and the popup don't share their settings. Use the same `exclude`, `names` and
-> `thresholds` for both, or they could disagree about which battery is lowest.
+> The small panel and the popup don't share their settings. Use the same `exclude`, `names` and
+> `thresholds` for both so that they agree about which battery is lowest.
 
 ## lamplight-batteries
 
@@ -119,11 +119,10 @@ categories:
 
 ### Without the extras
 
-Without `names`, each battery shows the name of its device, so a dimmer's battery just says
-"Bedroom dimmer". If a battery isn't part of a device it uses its own name with "Battery" trimmed
-off the end.
+Without the `names` key each battery shows the name of its device, for example "Bedroom dimmer". A
+battery that isn't part of a device uses its own name without the word "Battery" at the end.
 
 ### Tips
 
-- The battery of a window sensor also shows on its window row, but only at 39% or less. See
+- The battery of a window sensor also shows on its window row at 39% or less. See
   [Windows](windows.md).

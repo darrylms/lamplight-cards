@@ -2,8 +2,8 @@
 
 `lamplight-window-strip` · `lamplight-windows-detail`
 
-A small panel for the foot of your main view, and popups with the details. They tell you whether a
-window is open and what the weather is like outside.
+A small panel for the foot of your main view and popups with the details. They show whether a window is
+open and what the weather is like outside.
 
 [← Back to the README](../../README.md)
 
@@ -13,16 +13,16 @@ window is open and what the weather is like outside.
 
 ## One open window, everywhere it matters
 
-When you open a window, every card that knows about it changes. The pictures below are of the
-bedroom's left window, 35 minutes after someone opened it on a cold morning. In order:
+An open window shows on every card that has its sensor. The pictures below show the bedroom's left
+window 35 minutes after it was opened on a cold morning. In order:
 
-1. On the [rooms card](rooms.md), the bedroom row counts it with a small blue window.
-2. In the bedroom's Windows panel, the window's [row](rows.md) turns blue and says "open".
-3. In the bedroom's windows popup, the window is open in the picture, with a soft blue light in the
+1. On the [rooms card](rooms.md) a small blue window chip counts it on the bedroom row.
+2. In the bedroom's Windows panel the window's [row](rows.md) turns blue and says "open".
+3. In the bedroom's windows popup the window is open in the picture with a soft blue light in the
    gap. The popup says "1 open", since when and how cold it feels.
-4. On the main view, the window strip lights up blue, says "1 open" and names the window. A small
-   pill warns you about the cold as well.
-5. The whole-home popup names the window in its first line, with the same warning.
+4. On the main view the small windows panel lights up blue and shows "1 open" with the window's name. A
+   small pill warns about the cold as well.
+5. The whole-home popup shows the window's name in its first line with the same warning.
 
 <p align="center">
   <img src="../images/windows-everywhere-1.png" alt="The bedroom row on the rooms card, with a window count of 1" width="300">
@@ -32,17 +32,16 @@ bedroom's left window, 35 minutes after someone opened it on a cold morning. In 
   <img src="../images/windows-everywhere-5.png" alt="The top of the whole-home windows popup, naming the bedroom left window, with the same cold band" width="300">
 </p>
 
-All five go quiet again when you close the window.
+All five go back to normal when the window is closed.
 
 > [!IMPORTANT]
-> Each of these cards has its own list of windows. When you add a window sensor, add it to every
-> card that should know about it. If you miss one, that card won't show the window, and you won't
-> get a warning.
+> Each of these cards has its own list of windows. Add a new window sensor to every card that should
+> show it. A card without the sensor doesn't show the window and there is no error.
 
 ## Putting it together
 
-The window strip opens a popup called `#windows`, so put this popup on the same view. In this
-example it's beside the [battery strip](batteries.md), in a
+The small windows panel opens a popup called `#windows`. Put this popup on the same view. In this
+example the panel is beside the [small batteries panel](batteries.md) in a
 [`lamplight-strips`](panel.md#lamplight-strips) card:
 
 <details>
@@ -89,19 +88,18 @@ example it's beside the [battery strip](batteries.md), in a
 
 </details>
 
-If you only want windows, leave out the battery strip and its popup.
+If you only want windows then leave out the batteries panel and its popup.
 
 ## lamplight-window-strip
 
 ### What it does
 
-Another small panel, this one with a window drawn in the corner. It shows how many windows are open
-("2 open") and which ones. Open one and the right-hand side of the drawing swings out while the
-light turns sky blue. When they're all closed it tells you about the day instead: "None opened
-today", or the time the last window was closed.
+A small panel with a window drawn in the corner. It shows how many windows are open ("2 open") and which
+ones. When a window is open the right-hand side of the drawing swings out and the light turns sky blue.
+When they're all closed the panel shows "None opened today" or the time the last window was closed.
 
-Give it a weather entity and a small round pill with an icon shows up next to the number when a
-window is open and rain, cold or a weather warning is on the way. Tap the strip to open `#windows`.
+With a weather entity a small round pill with an icon appears next to the number when a window is open
+and rain, cold or a weather warning is on the way. Tapping the panel opens `#windows`.
 
 <p align="center">
   <img src="../images/strips.png" alt="The battery strip and the window strip side by side" width="375">
@@ -144,34 +142,32 @@ rooms:
 
 ### Without the extras
 
-Without `weather`, there is no pill. If you leave out a window's `name`, the sensor's name is used.
+Without the `weather` key there is no pill. Without a window's `name` the sensor's name is used.
 
 ## lamplight-windows-detail
 
 ### What it does
 
-This is the body of a windows popup. There are two kinds, one for a single room and one for the
-whole home. They look alike but they answer different questions, so they're explained separately
-below.
+This is the body of a windows popup. There are two kinds: one for a single room and one for the
+whole home.
 
 ### For a single room
 
-Give it the room's `windows` and it tells you whether a window is open, and since when. An open
-window moves to the top of the list. Below that, "How it's been" looks back over the week. It shows
-whether a window was open after dark, how long one has been open today, and how long a window is
-usually open on a day when you open one.
+With the `windows` key the popup shows whether a window in the room is open and since when. An open
+window moves to the top of the list. Below that, "How it's been" covers the last week. It shows
+whether a window was open after dark, how long one has been open today and how long one is usually open
+on a day when it's used.
 
-It also looks out for a window that was left open after dark, or that has been open longer than
-usual. The "Worth a look" section only appears when something needs your attention.
+A "Worth a look" section appears when a window was left open after dark or has been open longer than
+usual.
 
 <p align="center">
   <img src="../images/windows-room-day.png" alt="The bedroom windows popup by day, twice: all closed on a sunny morning, and the left window open on a mild afternoon with the sun in the panes and a soft blue light in the gap" width="560">
 </p>
 
-This is the bedroom popup after dark, four times. At the top left, everything is closed. At the top
-right, one window is open on a mild evening, so there is nothing to add. At the bottom left it's the
-same window with a cold night on the way, and at the bottom right, the same window during an amber
-wind warning.
+This is the bedroom popup after dark, four times. At the top left everything is closed. At the top
+right one window is open on a mild evening. At the bottom left the same window is open with a cold
+night on the way. At the bottom right it's open during an amber wind warning.
 
 <p align="center">
   <img src="../images/windows-room-states.png" alt="The bedroom windows popup four times: all closed; one window open on a mild evening with no weather band; open with a band saying it will feel like 2 degrees by 19:00; and open with an amber wind warning band" width="560">
@@ -179,9 +175,9 @@ wind warning.
 
 ### For the whole home
 
-Give it `rooms` and it lists every window, grouped by room, with how many are open in each. When
-they are all closed, it tells you about the day, for example "None opened today". When a window is
-open, the first line names it. If the weather is good, it adds how long it will stay dry.
+With the `rooms` key the popup lists every window by room with how many are open in each. When they are
+all closed it says so for the day, for example "None opened today". When a window is open the first line
+shows its name. In good weather the line adds how long it will stay dry.
 
 <p align="center">
   <img src="../images/windows-house-day-states.png" alt="The whole-home windows popup by day, twice: all closed in the sunshine, and one window open with a band saying rain from 16:00" width="560">
@@ -195,33 +191,31 @@ These are the same four evening states for the whole home:
 
 ### The weather in the window popups
 
-The window popups show you the weather outside, and they are one of the best parts of Lamplight.
+The picture at the top of a windows popup shows the weather outside.
 
-The picture at the top has the light from outside. On the whole-home popup you look into a room with
-a tree right outside the window, and the weather comes in through its leaves. When it's sunny the sun
-shines through and lays its light across the floor. It turns golden near sunset. On a grey day there's
-no sun and the room goes soft and dim. Rain leaves drops on the glass and fog mists the panes. Snow
-piles up on the sill. At night the moon peeks through the leaves in its real phase, as long as the sky
-is clear.
+The whole-home popup shows a room with a tree outside the window. In sunny weather the sun shines
+through the leaves and onto the floor. The light turns golden near sunset. On a grey day there's
+no sun and the room is soft and dim. Rain leaves drops on the glass, fog mists the panes and snow
+settles on the sill. On a clear night the moon shows through the leaves in its real phase.
 
 <p align="center">
   <img src="../images/window-weather-house.png" alt="The top of the whole-home windows popup three times: sun through the leaves on a clear day, raindrops on the glass and a dim grey room when it rains, and the moon through the leaves on a clear night" width="760">
 </p>
 
-On a room's popup you look out through the window panes at the sky. When it's clear, or there are
-only a few clouds, you can see the sun. Its light comes down through the window onto the floor. After
-dark the moon takes over, in its real phase, and the light turns a pale blue. Under cloud or fog
-there's no sun or moon, and the light goes soft and grey.
+A room's popup shows the sky through the window panes. When it's clear or partly cloudy the sun is
+visible and its light comes through the window onto the floor. After dark the moon replaces it in its
+real phase and the light turns a pale blue. Under cloud or fog there's no sun or moon and the light is
+soft and grey.
 
-An open window swings outwards in the picture, and a soft blue light fills the gap. That way you can
-tell which one it is, by day or by night.
+An open window swings outwards in the picture and a soft blue light fills the gap. This identifies the
+open window by day or by night.
 
 <p align="center">
   <img src="../images/window-weather-room.png" alt="The top of the bedroom windows popup three times: a clear day with the sun in the window, a cloudy day, and a clear night with the moon" width="760">
 </p>
 
-If a window is open while the next few hours look bad (rain, snow, cold or a weather warning), a
-weather band appears, as in the pictures above. It's a gentle nudge to close the window.
+If a window is open and rain, snow, cold or a weather warning is on the way then a weather band appears,
+as in the pictures above.
 
 ### You need
 
@@ -248,7 +242,7 @@ cards:
       - entity: binary_sensor.bedroom_window
 ```
 
-For the whole home, see [Putting it together](#putting-it-together).
+For the whole home see [Putting it together](#putting-it-together).
 
 ### More options
 
@@ -262,22 +256,22 @@ For the whole home, see [Putting it together](#putting-it-together).
 | `weather` | none | A weather entity with an hourly forecast, for the band |
 | `warning_sensor`, `warning_count_sensor` | none | Weather warning sensors. See [Weather sensors](../weather-sensors.md) |
 | `outlook_hours` | `6` | How many hours ahead to look |
-| `cold_below` | `12` °C (`53.6` °F) | Cold, as it feels. In your system units |
-| `rain_above` | `40` | Rain, as a chance in % |
+| `cold_below` | `12` °C (`53.6` °F) | It counts as cold when it feels this cold or colder. In your system units |
+| `rain_above` | `40` | The chance of rain in % that counts as rain |
 | `sun_entity` | `sun.sun` | The sun, for "after dark" (one room only) |
-| `history_days` | `7` | The days to look back over, today included (one room only) |
+| `history_days` | `7` | How many days the history covers, including today (one room only) |
 | `accent` | `window-open` | The "open" color |
 
 </details>
 
 ### Without the extras
 
-Without `weather`, there is no band. To leave out "after dark", set `sun_entity: null`. A window's
+Without the `weather` key there is no band. To leave out "after dark" set `sun_entity: null`. A window's
 battery only shows when it's at 39% or less.
 
 ### Tips
 
 - "After dark" runs from sunset for 12 hours.
-- If two windows are open together for an hour, that counts as one hour for the room and not two.
-- The window pictures are in the `lamplight-windows/` folder. If it's missing, the popup draws its
+- Two windows open together for an hour count as one hour for the room.
+- The window pictures are in the `lamplight-windows/` folder. If it's missing then the popup draws its
   own.

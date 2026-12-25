@@ -1,40 +1,39 @@
 # Build a dashboard from scratch
 
-On this page you'll build the whole Lamplight dashboard from the pictures, one card at a time. You
-start with an empty dashboard and a dark background. Next comes the home page, and then a page for
-each room.
+This page builds the whole Lamplight dashboard from the pictures one card at a time. It starts with an
+empty dashboard and a dark background. Next is the home page and then a page for each room.
 
-You don't need to know YAML. Every step has a block to copy and tells you what to change and what
-you should end up with.
+You don't need to know YAML. Every step has a block to copy and says what to change.
 
 [← Back to the README](../README.md)
 
 <p align="center">
-  <img src="images/hero.png" alt="The finished home page: the weather, the bins, every room, the house scenes and the two small panels at the foot" width="300">
+  <img src="images/hero.png" alt="The finished home page: the weather, the bins, every room, the heating, the house scenes and the two small panels at the foot" width="300">
   <img src="images/room-bedroom.png" alt="The finished bedroom page, with its lights on" width="300">
 </p>
 
 ## Before you start
 
-- **Install Lamplight first.** [Getting started](getting-started.md) shows you how.
-- **Gather your entity names.** The examples on this page use made-up names, such as `light.bedroom`
-  or `sensor.paper_cardboard`, and you need to change each one to your own. To find yours, go to
+- **Install Lamplight first.** [Getting started](getting-started.md) explains how.
+- **Find your entity names.** The examples on this page use made-up names, such as `light.bedroom`
+  or `sensor.paper_cardboard`. Change each one to your own. To find yours go to
   **Settings > Devices & services > Entities** and search.
-- **Pick a sensor for each area.** The room cards show the temperature and humidity of an area. Under
-  **Settings > Areas, labels & zones**, open each area, go to its settings and choose its two sensors. Cards that say
-  `area: bedroom` will find them.
-- **Skip what you don't have.** If you have no bin sensors, leave out the bins. If you have no
-  window sensors, leave out the windows. Every card works on its own.
+- **Choose the sensors of each Area.** Home Assistant allows an Area to have its own temperature and
+  humidity sensors. [Which temperature a room
+  shows](climate/how-it-fits-together.md#which-temperature-a-room-shows) has the steps. The cards with
+  `area: bedroom` then use the sensors of that Area.
+- **Skip what you don't have.** Leave out the bins if you have no bin sensors and the windows if you
+  have no window sensors. Every card works on its own.
 - **Use dark mode.** Lamplight is made for a dark screen. If your Home Assistant looks light, open
   your profile (your name at the bottom of the sidebar) and switch the theme to dark.
 
-To make it look like the pictures, you'll need two extra cards, but both are optional:
+The dashboard in the pictures uses two extra cards. Both are optional:
 
-- [layout-card](https://github.com/thomasloven/lovelace-layout-card) keeps everything in one neat
-  column, even on a computer.
+- [layout-card](https://github.com/thomasloven/lovelace-layout-card) keeps everything in one
+  column, even on a wider display (i.e. not a phone).
 - [Bubble Card](https://github.com/Clooos/Bubble-Card) adds the brightness sliders under each light.
 
-You can get both from the Marketplace (HACS on older versions). The details are in [Companion
+Both are available from the Marketplace (HACS on older versions). The details are in [Companion
 cards](companions.md).
 
 ## Part 1: A new, empty dashboard
@@ -48,15 +47,15 @@ cards](companions.md).
 5. Select **Create**.
 
 Your new dashboard is now in the sidebar. Open it and look at the address bar. Home Assistant has
-made an address from the title, something like `/dashboard-lamplight/`. Make a note of it, because
-you will need it later for the room buttons.
+made an address from the title, for example `/dashboard-lamplight/`. Make a note of it because it's
+needed later for the room buttons.
 
 ### Step 2: Add the background and the home page
 
 This step replaces everything in the new, empty dashboard.
 
 1. Select the pencil icon in the top-right corner to start editing.
-2. Select the three dots in the top-right corner, then **Raw configuration editor**.
+2. Select the three dots in the top-right corner and then **Raw configuration editor**.
 3. Delete everything in the editor and paste this in:
 
 ```yaml
@@ -77,37 +76,36 @@ views:
     cards: []
 ```
 
-4. Select **Save**, then close the editor.
+4. Select **Save** and close the editor.
 
-The `background` in this example is almost black, with a faint teal glow in the top-left corner and
+The `background` in this example is almost black with a faint teal glow in the top-left corner and
 a faint blue one lower down. The `layout` lines make a single column in the middle of the screen.
-It's 400 pixels wide, about the width of a phone, so the dashboard looks the same everywhere.
+It's 400 pixels wide, which is about the width of a phone.
 
 > [!TIP]
-> If you aren't using layout-card, leave out the `type` and `layout` lines. You'll still get one
-> column on a phone. On a computer the cards will spread out into several columns.
+> If you aren't using layout-card then leave out the `type` and `layout` lines. There is still one
+> column on a phone. On a wider display (i.e. not a phone) the cards spread out into several columns.
 
-The page is empty for now. From here on you will add one card at a time.
+The page is empty for now. The next steps add one card at a time.
 
 ## Part 2: The home page
 
 Every card on this page is added in the same way:
 
-1. Make sure you're editing (select the pencil icon).
-2. Select **Add card**, then search for **Manual** and choose it.
-3. Paste in the block, change the entity names to yours, and select **Save**.
+1. Select the pencil icon to start editing.
+2. Select **Add card**, search for **Manual** and choose it.
+3. Paste in the block, change the entity names to yours and select **Save**.
 
-New cards go to the bottom of the page, so add them in the order below. You can drag a card if it
-ends up in the wrong place.
+New cards go to the bottom of the page so add them in the order below. A card in the wrong place can
+be dragged.
 
-Some of the steps add a popup as well. A popup card stays hidden until something opens it, so it
-doesn't matter where you put it on the page.
+Some of the steps add a popup as well. A popup card stays hidden until something opens it so it
+can go anywhere on the page.
 
 ### Step 3: The weather
 
-Start with the painted sky, which goes at the top. You need a weather entity with an hourly
-forecast. The other sensors are optional, and [Weather sensors](weather-sensors.md) explains where
-they come from.
+The weather card goes at the top. It needs a weather entity with an hourly forecast. The other sensors
+are optional. [Weather sensors](weather-sensors.md) explains where they come from.
 
 ```yaml
 type: custom:lamplight-weather
@@ -121,8 +119,8 @@ tap_action:
   navigation_path: '#today'
 ```
 
-`hide_ha_title` hides Home Assistant's own title at the top of the screen. The `tap_action` opens
-the Today popup. Add that next, as a second Manual card:
+The `hide_ha_title` key hides Home Assistant's own title at the top of the screen. The `tap_action` key
+opens the Today popup. Add that popup next as a second Manual card:
 
 ```yaml
 type: custom:lamplight-popup
@@ -141,8 +139,7 @@ cards:
   <img src="images/today-popup.png" alt="The Today popup that opens when you tap it" width="300">
 </p>
 
-The popup's title can also change with the time of day. If you want that, replace the
-`title` line with this:
+The popup's title can also change with the time of day. To do that replace the `title` line with this:
 
 ```yaml
 title: >-
@@ -151,19 +148,18 @@ title: >-
      else 'Later today') }}
 ```
 
-The title will be "The day ahead" in the morning and "Later today" in the afternoon. From 7 in the
-evening, or once the sun has set, it's "Tomorrow", because by then the popup is looking ahead to the
-next day anyway. Home Assistant updates the title as the day goes on, so you don't have to refresh
-anything.
+The title is "The day ahead" in the morning and "Later today" in the afternoon. From 7 in the
+evening, or once the sun has set, it's "Tomorrow" because the popup then shows the next day. Home
+Assistant updates the title as the day goes on.
 
-If you have weather warning sensors, add the four `warning_` lines from [Weather
-sensors](weather-sensors.md) to both cards. The warnings will then show on both.
+If you have weather warning sensors then add the four `warning_` keys from [Weather
+sensors](weather-sensors.md) to both cards.
 
 ### Step 4: The bins
 
 This card needs [Waste Collection
-Schedule](https://github.com/mampfes/hacs_waste_collection_schedule), with one sensor for each bin.
-See the [Waste](cards/waste.md) page for how to set those up.
+Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) with one sensor for each bin.
+The [Waste](cards/waste.md) page explains how to set those up.
 
 ```yaml
 type: custom:lamplight-waste
@@ -199,8 +195,8 @@ Each bin has its own name, icon and color. The color names are from the
 
 ### Step 5: The rooms
 
-This card has one row for each room, with its lights, temperature and humidity. Tapping a row opens
-the room's own page. You will make those pages in Part 3, so for now the taps won't go anywhere.
+This card has one row for each room with its lights, temperature and humidity. Tapping a row opens
+the room's own page. Those pages are made in Part 3 so the taps don't work yet.
 
 ```yaml
 type: custom:lamplight-rooms
@@ -228,17 +224,57 @@ rooms:
 ```
 
 Add one block for each of your rooms, starting at `- name:`. Change `/dashboard-lamplight/` to the
-address you noted in step 1. Give each room its own `accent`, which is the room's color. You'll use
-the same color again on the room's page.
+address from step 1. Give each room its own `accent`, which is the room's color. The room's page uses
+the same color.
 
 <p align="center">
   <img src="images/rooms.png" alt="The rooms card, with three rooms lit and two dark" width="300">
 </p>
 
-### Step 6: The house scenes
+### Step 6: The heating
 
-These are lamps for your everyday routines. Each one runs a script when you tap it, and stays lit
-while the lights are still the way that script left them.
+Skip this step if Home Assistant doesn't control your heating or air conditioning. This panel shows the
+temperature of the house, what the heating is doing and the target. The example is for a home with one
+thermostat. The [quick start](climate/quick-starts.md) has the config for other kinds of home.
+
+```yaml
+type: custom:lamplight-thermostat
+system: thermostat
+thermostat: climate.house
+hot_water: water_heater.hot_water
+light_from: top-edge
+tap_action:
+  action: navigate
+  navigation_path: '#heating'
+```
+
+Tapping the panel opens the popup with the dial. Add it as another Manual card:
+
+```yaml
+type: custom:lamplight-popup
+hash: '#heating'
+heading: House
+title: Heating
+icon: mdi:radiator
+accent: '232,88,72'
+header_art: live
+cards:
+  - type: custom:lamplight-thermostat-detail
+    system: thermostat
+    thermostat: climate.house
+    hot_water: water_heater.hot_water
+```
+
+If the hot water isn't in Home Assistant then leave out both `hot_water` lines.
+
+<p align="center">
+  <img src="images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and the closed Heating settings box" width="640">
+</p>
+
+### Step 7: The house scenes
+
+This card has a lamp for each of your everyday routines. Tapping a lamp runs its script. The lamp stays
+lit while the lights are still the way the script left them.
 
 ```yaml
 type: custom:lamplight-panel
@@ -276,21 +312,21 @@ cards:
             light: light.bedroom
 ```
 
-Under `rooms`, list the scenes that each script sets, and the light that each scene changes. The
-lamp uses these to know when to light up. If you leave out `rooms`, the lamp never lights, but a tap
-still runs the script.
+Under `rooms` list the scenes that each script sets and the light that each scene changes. The
+lamp uses these to know when to light up. Without `rooms` a tap still runs the script but the lamp
+never lights.
 
 <p align="center">
   <img src="images/house-scenes.png" alt="The house scenes as backlit icons, with Morning lit" width="300">
 </p>
 
-The example dashboard also has a row of buttons at the bottom. They are a
+The example dashboard also has a row of chips at the bottom. They are a
 [`lamplight-chips`](cards/chips.md) card inside the same panel, added to `cards` under the routines.
-See [House scenes](cards/house-scenes.md#buttons-under-the-scenes) for how to add them.
+[House scenes](cards/house-scenes.md#buttons-under-the-scenes) explains how to add them.
 
-### Step 7: Batteries and windows
+### Step 8: Batteries and windows
 
-At the foot of the page are two small panels, side by side. The batteries panel finds every battery
+At the foot of the page are two small panels side by side. The batteries panel finds every battery
 in your home by itself. The windows panel needs your window sensors.
 
 ```yaml
@@ -355,30 +391,30 @@ cards:
   <img src="images/strips.png" alt="The batteries and windows panels side by side" width="300">
 </p>
 
-If phones or watches show up in the batteries list, add `exclude` with their sensors to both battery
-cards. The [Batteries](cards/batteries.md) page has an example.
+If phones or watches appear in the batteries list then add the `exclude` key with their sensors to both
+battery cards. The [Batteries](cards/batteries.md) page has an example.
 
-### Step 8: A little space at the end
+### Step 9: A little space at the end
 
-The last card is a spacer, which keeps the bottom panels away from the edge of the screen:
+The last card is a spacer. It keeps the bottom panels away from the edge of the screen:
 
 ```yaml
 type: custom:lamplight-spacer
 ```
 
-The home page is done. Turn on a light and watch its room light up.
+The home page is done. When a light turns on, its room lights up on the rooms card.
 
 ## Part 3: A page for each room
 
-Each room has a page of its own. The example here is the bedroom, with a header, the climate, the
-lights and the windows. The other rooms work the same way, with whatever is in that room.
+Each room has a page of its own. The example here is the bedroom with a header, the climate, the
+lights and the windows. The other rooms work the same way.
 
-### Step 9: Add the room's page
+### Step 10: Add the room's page
 
-Room pages are subviews, which means that they aren't in the row of tabs at the top. You open one
-from the rooms card, and it has a back arrow to take you home.
+Home Assistant allows a view to be a subview. A subview isn't in the row of tabs at the top and it has a
+back arrow. The room pages are subviews that open from the rooms card.
 
-1. Open the **Raw configuration editor** again (the three dots, while you're editing).
+1. Open the **Raw configuration editor** again.
 2. Find the end of the file and paste this in, lined up with `- title: Home`:
 
 ```yaml
@@ -395,15 +431,14 @@ from the rooms card, and it has a back arrow to take you home.
     cards: []
 ```
 
-3. Change `/dashboard-lamplight/` to your address, then select **Save**.
+3. Change `/dashboard-lamplight/` to your address and select **Save**.
 
-The `path` has to match the end of the `navigation_path` that you gave the room in step 5. If you
-tap the bedroom on the rooms card now, its new, empty page will open.
+The `path` has to match the end of the room's `navigation_path` from step 5. Tapping the bedroom on the
+rooms card now opens its new, empty page.
 
-### Step 10: The header
+### Step 11: The header
 
-The header has the room's name at the top, with a home button. It glows softly when a light in the
-room is on.
+The header has the room's name and a home button. It glows softly when a light in the room is on.
 
 ```yaml
 type: custom:lamplight-header
@@ -416,17 +451,17 @@ lights:
   - light.bedroom
 ```
 
-Note that there is no `accent` here. The header's glow is the same soft silver in every room. It
-tells you that a light is on, and the panels below show the room's color.
+The header has no `accent` key. Its glow is the same soft silver in every room and shows that a light
+is on. The panels below show the room's color.
 
 <p align="center">
   <img src="images/guide-header.png" alt="The bedroom header twice: with the lights on, a soft silver glow sits behind the name, and with them off it's dark" width="640">
 </p>
 
-### Step 11: The climate
+### Step 12: The climate
 
-This shows the room's temperature and humidity, in a panel of the room's color. Tap it to see the
-last 24 hours in a popup.
+This shows the room's temperature and humidity in a panel of the room's color. Tapping it opens a popup
+with the last 24 hours.
 
 ```yaml
 type: custom:lamplight-panel
@@ -462,15 +497,15 @@ cards:
     line_color: rose
 ```
 
-`outside` adds the outdoor temperature to the chart as a dotted line. Leave it out if you don't have
-a sensor for it.
+The `outside` key adds the outdoor temperature to the chart as a dotted line. Leave it out if you don't
+have a sensor for it.
 
 <p align="center">
   <img src="images/guide-climate.png" alt="The bedroom climate panel: 17.2 degrees, Cool, with the humidity and the range of the last 24 hours" width="300">
   <img src="images/guide-climate-popup.png" alt="The bedroom climate popup, with the last 24 hours as a chart" width="300">
 </p>
 
-### Step 12: The lights
+### Step 13: The lights
 
 Add one row for each light. The panel's light moves towards the ones that are on.
 
@@ -505,19 +540,19 @@ cards:
     accent: rose
 ```
 
-List the same lights under `entities` and under `cards`, in the same order. `scenes` adds the
+List the same lights under `entities` and under `cards` in the same order. The `scenes` key adds the
 **Scenes** list under a light and is optional.
 
 <p align="center">
   <img src="images/guide-lights.png" alt="The bedroom lights panel with both lights on, glowing pink" width="300">
 </p>
 
-The sliders in the picture are from Bubble Card. To add them, see [Companion
-cards](companions.md#bubble-card-the-brightness-slider).
+The sliders in the picture are from Bubble Card. [Companion
+cards](companions.md#bubble-card-the-brightness-slider) explains how to add them.
 
-### Step 13: The windows
+### Step 14: The windows
 
-Add a row for each window. The panel turns sky blue while a window is open, and a tap opens the
+Add a row for each window. The panel turns sky blue while a window is open. Tapping it opens the
 room's windows popup.
 
 ```yaml
@@ -561,8 +596,8 @@ cards:
       navigation_path: '#windows-bedroom'
 ```
 
-The `accent` block looks more complicated than it is. If any window is open, the panel uses the
-`window-open` color. Otherwise it uses the room's own `rose`.
+In the `accent` block the panel uses the `window-open` color if any window is open. Otherwise it uses
+the room's own `rose`.
 
 This is the popup for it:
 
@@ -589,7 +624,7 @@ cards:
   <img src="images/guide-windows-popup.png" alt="The bedroom windows popup" width="300">
 </p>
 
-### Step 14: The spacer
+### Step 15: The spacer
 
 Finish this page in the same way as the home page:
 
@@ -597,20 +632,19 @@ Finish this page in the same way as the home page:
 type: custom:lamplight-spacer
 ```
 
-Go back to the home page and tap the bedroom. Its page should open, and the back arrow will take you
-home again.
+Go back to the home page and tap the bedroom. Its page should open and the back arrow should go back to
+the home page.
 
 ## Part 4: The other rooms
 
-Repeat Part 3 for each room on your rooms card. Copy the bedroom's cards, then change the room's
-name, its color and its entities. Leave out anything the room doesn't have. The example hallway, for
-instance, only has a climate panel and a lights panel.
+Repeat Part 3 for each room on your rooms card. Copy the bedroom's cards and change the room's
+name, its color and its entities. Leave out anything the room doesn't have. The example hallway
+only has a climate panel and a lights panel.
 
-You can add other rows to a room too. The example lounge has smart plugs that show their wattage,
-and an air purifier. See [Smart plugs](cards/smart-plugs.md) and [Popups](cards/popups.md) for how
-to add them.
+A room can have other rows too. The example lounge has an air purifier and smart plugs that show their
+wattage. [Smart plugs](cards/smart-plugs.md) and [Popups](cards/popups.md) explain how to add them.
 
-These are four of the example room pages, with the lights on:
+These are four of the example room pages with the lights on:
 
 <table>
   <tr>
@@ -627,7 +661,7 @@ These are four of the example room pages, with the lights on:
 |---|---|
 | A red box that names a missing key | Add the key it names. The error always says which one. |
 | "Custom element doesn't exist" | Lamplight isn't loading. Go back to [Getting started](getting-started.md#check-that-it-works). |
-| "Custom element doesn't exist: grid-layout" | layout-card isn't installed. Install it, or leave out the `type` and `layout` lines. |
+| "Custom element doesn't exist: grid-layout" | layout-card isn't installed. Install it or leave out the `type` and `layout` lines. |
 | A tap on a room does nothing | Check that the `navigation_path` on the rooms card matches your address and the room's `path`. |
-| A tap on a panel doesn't open its popup | The popup's `hash` has to match the `navigation_path` exactly, and both cards must be on the same page. |
+| A tap on a panel doesn't open its popup | The popup's `hash` has to match the `navigation_path` exactly. Both cards must be on the same page. |
 | The page is light grey, not dark | Switch the theme in your profile to dark. |

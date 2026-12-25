@@ -2,8 +2,8 @@
 
 `lamplight-popup` · `lamplight-purifier-detail`
 
-A popup is a sheet that slides up from the bottom of the screen with more detail. This page is about
-the popup itself, and the popup body for air purifiers.
+A popup slides up from the bottom of the screen with more detail. This page describes the popup itself
+and the popup body for air purifiers.
 
 The other popup bodies are on their own pages: [smart plugs](smart-plugs.md#lamplight-plug-detail),
 [Today](weather.md#lamplight-day), [climate](climate.md#lamplight-climate-detail),
@@ -19,9 +19,9 @@ The other popup bodies are on their own pages: [smart plugs](smart-plugs.md#lamp
 
 ### What it does
 
-A sheet that slides up when the page address ends in its hash, such as `#coffee-machine`. It has a
-picture at the top, then the title, then the cards that you put inside. To close it, use the close
-button, tap outside it or use your phone's back gesture.
+The popup opens when the page address ends in its hash, such as `#coffee-machine`. It has a picture at
+the top, then the title and then the cards inside it. To close it use the close button, tap outside it
+or use your phone's back gesture.
 
 ### You need
 
@@ -60,19 +60,19 @@ cards:
 | `header_art` | none | `live` draws the header from the first card in the body. See below |
 | `header_images` | the pictures in `lamplight-windows/` | `{ day, night }` picture addresses for the window headers, or `false` to use the drawings |
 | `weather` | the first weather entity | The weather for the window headers |
-| `close_by_clicking_outside` | `true` | Close the sheet with a tap outside it |
-| `width_desktop` | `540px` | The sheet's width on a large screen |
+| `close_by_clicking_outside` | `true` | Close the popup with a tap outside it |
+| `width_desktop` | `540px` | The popup's width on a large screen |
 
 </details>
 
 ### Live headers
 
-With `header_art: live`, the picture at the top of the sheet is made from the card inside it:
+With `header_art: live` the picture at the top of the popup is made from the card inside it:
 
 | Body card | Header picture |
 |---|---|
-| `lamplight-plug-detail` | The plug, glowing amber while it uses power. See [Smart plugs](smart-plugs.md#what-youll-see) |
-| `lamplight-climate-detail` | A frost crystal when cool, a sun when warm, with mist under it when the air is damp |
+| `lamplight-plug-detail` | The plug, glowing amber while it uses power. See [Smart plugs](smart-plugs.md#what-the-card-shows) |
+| `lamplight-climate-detail` | A frost crystal when cool or a sun when warm, with mist under it when the air is damp |
 | `lamplight-purifier-detail` | A trace of the last 24 hours of air quality |
 | `lamplight-batteries` | The batteries, each filled to its level |
 | `lamplight-windows-detail` (one room) | The sky through the window panes, with the sun or moon when it's clear. An open window has a soft blue light in the gap |
@@ -93,16 +93,15 @@ tap_action:
 The popup has to be on the same view as the card that opens it.
 
 > [!IMPORTANT]
-> The hash has to match exactly. If it doesn't, there is no warning. The tap just does nothing, which
-> can be confusing.
+> The hash has to match exactly. If it doesn't then the tap does nothing and there is no error.
 
 ## lamplight-purifier-detail
 
 ### What it does
 
-This is the body of an air purifier's popup. The air quality is in large type, with a sentence in
-plain words beside it, and the modes are a row of buttons. The mode that's on glows in the popup's
-accent color, with a bright edge at the top right. Each filter has a meter that shows how
+This is the body of an air purifier's popup. The air quality is in large type with a sentence in
+plain words beside it. The modes are a row of buttons. The active mode glows in the popup's
+accent color with a bright edge at the top right. Each filter has a meter that shows how
 long it has until it needs cleaning or replacing.
 
 ### You need
@@ -152,12 +151,12 @@ cards:
 
 ### Without the extras
 
-Without `air_sensor`, the large type shows the mode instead. Without `filters`, you won't have any
+Without the `air_sensor` key the large type shows the mode. Without the `filters` key there are no
 filter rows.
 
 ### Tips
 
-- Purifiers vary a lot, and this is the fiddliest card to set up. Check the preset modes for yours
-  in **Developer tools > States** and copy their names into `modes`.
-- For the row that turns the purifier on and off, use a [`lamplight-row`](rows.md#lamplight-row)
+- Each make of purifier has its own preset modes. Check the names for yours in **Developer tools >
+  States** and copy them into the `modes` key.
+- For the row that turns the purifier on and off use a [`lamplight-row`](rows.md#lamplight-row)
   with `kind: fan`.
