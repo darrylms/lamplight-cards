@@ -2,8 +2,8 @@
 
 `lamplight-panel` · `lamplight-strips` · `lamplight-spacer`
 
-The panel is the glowing background that holds your other cards, and it's the place to start with
-Lamplight. This page also covers two small helpers for laying out a view.
+The panel is the glowing background that holds your other cards. This page also covers two small
+helper cards for the layout of a view.
 
 [← Back to the README](../../README.md)
 
@@ -15,9 +15,8 @@ Lamplight. This page also covers two small helpers for laying out a view.
 
 ### What it does
 
-A dark panel with a soft rim, and light that falls in from the corner. You can put any cards inside
-it. In the default light style, the light moves to the rows that are on and gets brighter as more
-of them are turned on.
+A dark panel with a soft rim and light that falls in from the corner. Any cards can go inside it. In the
+default light style the light moves to the rows that are on and gets brighter as more of them turn on.
 
 ### You need
 
@@ -50,40 +49,38 @@ cards:
 
 | Key | Default | What it does |
 |---|---|---|
-| `accent` | required | The panel's color: a [palette name](../styling.md#colors-by-name), a number, or a [rule](../how-it-works.md#the-accent-color) |
+| `accent` | required | The panel's color: a [palette name](../styling.md#colors-by-name), a number or a [rule](../how-it-works.md#the-accent-color) |
 | `cards` | none | The cards inside the panel |
 | `heading` | none | A small title at the top: `{ icon, label }` |
-| `entities` | none | The things that move the light, in the same order as the rows |
-| `light_style` | `activity` | `activity` (follows what's on), `accent` (steady), or `off` |
+| `entities` | none | The entities that move the light, in the same order as the rows |
+| `light_style` | `activity` | `activity` (follows what's on), `accent` (steady) or `off` |
 | `light_from` | `corner` | `corner` or `top-edge`: where the light comes from |
 | `restyle_children` | `true` | Give standard cards inside the panel the Lamplight look |
 | `smooth_gradient` | `true` | A fine grain that hides color bands |
 | `theme` | none | Change the background, radius or text sizes for this panel. See [Styling](../styling.md#changing-the-look) |
-| `glow_strength`, `glow_position`, `edge_strength`, `bounce_strength` | built in | Fine-tune the light. Best left alone |
+| `glow_strength`, `glow_position`, `edge_strength`, `bounce_strength` | built in | Fine-tune the light. The defaults suit most dashboards |
 | `gap` | Home Assistant's gap | The space between the cards inside |
 
 </details>
 
 ### Without the extras
 
-Without `entities`, an `activity` panel stays in its faint resting glow. It starts to react once you
-add them.
+Without the `entities` key an `activity` panel keeps its faint resting glow.
 
 ### Tips
 
-- One panel for each group of things works best. That could be the living room lights, the climate
-  readings or the plugs.
+- Use one panel for each group, such as the living room lights, the climate readings or the plugs.
 - Use `light_style: accent` for a climate or windows panel. It's easier to read.
-- To have the color change when a window opens, use the `first-on` rule. See [How it
+- The `first-on` rule changes the color when a window opens. See [How it
   works](../how-it-works.md#the-accent-color).
-- You can use standard Home Assistant cards inside a panel too.
+- Standard Home Assistant cards work inside a panel too.
 
 ## lamplight-strips
 
 ### What it does
 
-Puts two cards side by side, with the same gap as the rest of your view. It was made for the battery
-strip and the window strip at the foot of a view, but you can use any two cards.
+Puts two cards side by side with the same gap as the rest of your view. It was made for the small
+batteries panel and the small windows panel at the foot of a view. Any two cards can be used.
 
 ### Quick start
 
@@ -105,7 +102,7 @@ cards:
 
 | Key | Default | What it does |
 |---|---|---|
-| `cards` | required | Exactly two cards: left, then right |
+| `cards` | required | Exactly two cards: left and then right |
 
 </details>
 
@@ -113,7 +110,7 @@ cards:
 
 ### What it does
 
-Adds empty space at the foot of a view so that your last card isn't hidden behind the phone's
+Adds empty space at the foot of a view so that the last card isn't hidden behind the phone's
 bottom bar.
 
 ### Quick start
@@ -129,6 +126,6 @@ type: custom:lamplight-spacer
 
 | Key | Default | What it does |
 |---|---|---|
-| `height` | `70px` | The height of the space: a number of pixels, or any CSS length |
+| `height` | `70px` | The height of the space: a number of pixels or any CSS length |
 
 </details>
