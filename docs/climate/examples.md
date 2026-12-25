@@ -165,6 +165,9 @@ zone: { entity: climate.hallway, name: House }
 With the thermostat in `zone` the popup can explain why a TRV is open but the room isn't heating: "House is set to 19°, so it
 isn't heating".
 
+Leave out `zone` if your TRVs can start the boiler themselves, for example with Hive's Heat on Demand. The house thermostat then no
+longer decides whether the radiator gets warm.
+
 If you have Hive Multizone then each zone has its own thermostat. Use the config for
 [heating zones](quick-starts.md#heating-zones).
 

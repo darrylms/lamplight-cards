@@ -107,7 +107,7 @@ The row treats them as one. The popup sets them together and lists what each TRV
 
 ### A TRV below a house thermostat
 
-With Hive, or with Zigbee TRVs on an ordinary boiler, the TRV only opens and closes the radiator. The house thermostat decides
+With Hive, or with Zigbee TRVs on an ordinary boiler, the TRV normally only opens and closes the radiator. The house thermostat decides
 when the boiler runs. Put the TRV in `climate` and the house thermostat in `zone`:
 
 ```yaml
@@ -117,6 +117,9 @@ zone: { entity: climate.house, name: House }
 
 The TRV sets the room's target. If it's open while the boiler rests, there's no flame and the popup says why: "House is set to 19°,
 so it isn't heating".
+
+Leave out `zone` if your TRVs can start the boiler themselves, for example with Hive's Heat on Demand. The house thermostat then no
+longer decides whether the radiator gets warm.
 
 ### A room in a shared zone
 
