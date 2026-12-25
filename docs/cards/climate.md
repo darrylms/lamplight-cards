@@ -42,6 +42,7 @@ Start with the room's `area`. What you add to it depends on what heats or cools 
 | [Has an air conditioner](#a-room-with-an-air-conditioner) | Daikin, Mitsubishi Electric, a Sensibo | `air` |
 | [Has heating and an air conditioner](#a-room-with-heating-and-an-air-conditioner) | A Tado TRV and a Daikin split unit | `climate` or `zone`, and `air` |
 | [Has a ducted vent](#a-room-with-a-ducted-vent) | AirTouch, Advantage Air | `zone`, with a `unit` |
+| [Has a fan](#a-room-with-a-fan) | A ceiling fan, a tower fan, or a desk fan on a smart plug | nothing extra here. The fan gets [a row of its own](rows.md) |
 
 The hardware is only there as an example. Any device with a `climate` entity works, and the
 [example configs](../climate/examples.md) list more makes.
@@ -215,6 +216,44 @@ zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
 <p align="center">
   <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and the closed Air conditioner settings box" width="720">
 </p>
+
+### A room with a fan
+
+A fan moves the air but it doesn't change the temperature, and in Home Assistant it's a `fan` entity and not a `climate` one. The
+climate row can't use it. Give the fan its own [`lamplight-row`](rows.md) below the climate row, in the same panel:
+
+```yaml
+type: custom:lamplight-panel
+accent: marigold
+light_style: accent
+heading:
+  icon: mdi:thermometer
+  label: Bedroom
+cards:
+  - type: custom:lamplight-climate
+    area: bedroom
+    accent: marigold
+  - type: custom:lamplight-row
+    kind: fan
+    entity: fan.bedroom_ceiling_fan
+    accent: marigold
+```
+
+The fan's row says if it's on and has a switch. If the fan has presets, like Sleep, the row shows the one that's on. A tap
+on the row opens the fan's details, where you can change the speed.
+
+A fan without smart controls can go on a smart plug. The plug is a `switch`, so use `kind: toggle`:
+
+```yaml
+- type: custom:lamplight-row
+  kind: toggle
+  entity: switch.bedroom_fan
+  name: Fan
+  icon: mdi:fan
+  accent: marigold
+```
+
+This section is about a separate fan. The fan of an air conditioner is part of `air`, and its speed is in the room's popup.
 
 ### More lines you might see
 
