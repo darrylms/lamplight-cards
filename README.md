@@ -168,8 +168,8 @@ same room for 10 minutes then a warning appears.
   <img src="docs/images/one-panel.png" alt="A warm day on a Heating and cooling panel: the heating is idle and the lounge is cooling to 21 degrees. Its popup has a dial for the heating and a row for each air conditioner" width="640">
 </p>
 
-Each room has a climate row with the temperature, a comfort word, the humidity and the last 24 hours. A
-line below the comfort word shows what the room's own heating or air conditioner is doing. The target is
+Each room has a climate row with the temperature, a comfort word, the humidity and the temperature over the last 24 hours. A
+line below the comfort word shows what the room's own heating or cooling system is doing. The target is
 changed in the room's popup.
 
 <p align="center">
