@@ -247,7 +247,7 @@ The house icon in the corner shows everything that's running. It can have a flam
 ## Ducted zones
 
 A zone in a ducted system has a vent and usually a target. The mode and the fan belong to the unit. The popup of a room shows
-them under the state, like "unit on Cool · fan auto". Changing the mode on the house popup changes it for every zone.
+them under the state, like "unit set to cool · fan auto". Changing the mode on the house popup changes it for every zone.
 
 <p align="center">
   <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with its target and a Vent switch in the open Settings box" width="720">

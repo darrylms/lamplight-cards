@@ -77,13 +77,13 @@ function lampDuctSay(z) {
   return lampAcSay(z);
 }
 
-// The quiet line under it in the room sheet: "unit on Cool · fan auto". It names an open vent only when the sheet has
+// The quiet line under it in the room sheet: "unit set to cool · fan auto". It names an open vent only when the sheet has
 // no control that shows it.
 function lampDuctSub(z) {
   const u = z.unit;
   if (!z.ok || !u.ok) return '';
   if (u.mode === 'off') return 'the unit is off';
-  return ['unit on ' + (LAMP_AC_MODES[u.mode] || lampAcWord(u.mode))]
+  return ['unit set to ' + (LAMP_AC_MODES[u.mode] || lampAcWord(u.mode)).toLowerCase()]
     .concat(z.use === 'stop' && z.kind === 'single' ? 'stops cooling at ' + lampClimateTargetText(z.target) + '°' : [])
     .concat(u.fan && u.fan.current !== null ? 'fan ' + lampAcWord(u.fan.current).toLowerCase() : [])
     .concat(z.closed || z.vent ? [] : 'vent open').join(' · ');
