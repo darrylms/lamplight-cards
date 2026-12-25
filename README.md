@@ -175,8 +175,8 @@ Here is the same home both ways, with two panels on the left and one on the righ
 
 #### A dial with two targets
 
-Some thermostats and heat pumps keep the home between two temperatures. The dial then has a knob for each
-one. The home is heated when it's below the first and cooled when it's above the second.
+Some thermostats and heat pumps regulate the temperature within a specified range. The dial then has a knob
+for each end of the range. The home is heated when it's below the range and cooled when it's above it.
 
 <p align="center">
   <img src="docs/images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two knobs: heat to 20 and cool to 25" width="640">
