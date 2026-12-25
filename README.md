@@ -175,11 +175,11 @@ Here is the same home both ways, with two panels on the left and one on the righ
 
 #### A dial with two targets
 
-Some thermostats and heat pumps regulate the temperature within a specified range. The dial then has a knob
+Some thermostats and heat pumps regulate the temperature within a specified range. The dial then has a handle
 for each end of the range. The home is heated when it's below the range and cooled when it's above it.
 
 <p align="center">
-  <img src="docs/images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two knobs: heat to 20 and cool to 25" width="640">
+  <img src="docs/images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two handles: heat to 20 and cool to 25" width="640">
 </p>
 
 #### A climate row for each room

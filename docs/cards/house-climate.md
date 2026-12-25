@@ -40,11 +40,11 @@ under the dial with its own target. The quick start is
 [a thermostat with zones](../climate/quick-start.md#a-thermostat-with-zones).
 
 <p align="center">
-  <img src="../images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two knobs, the closed settings box and a row for Upstairs and the garden room" width="720">
+  <img src="../images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two handles, the closed settings box and a row for Upstairs and the garden room" width="720">
 </p>
 
-This example is a heat pump that keeps the house between two temperatures. The panel says "set to 20–25°" and the dial
-has two knobs. A heat pump goes in the `thermostat` key like any other thermostat.
+This example is a heat pump that regulates the temperature within a specified range. The panel says "set to 20–25°" and the dial
+has two handles. A heat pump goes in the `thermostat` key like any other thermostat.
 
 ### Zones
 
@@ -282,7 +282,7 @@ create an `input_select` for the modes then use options such as `schedule`, `awa
 This is the body of the house climate popup. At the top is a larger version of the house icon on the panel. It shows what the
 heating is doing.
 
-With `system: thermostat` there is a dial below it. The bright knob is the target. Drag it around the ring or tap the −
+With `system: thermostat` there is a dial below it. The bright handle is the target. Drag it around the ring or tap the −
 and + buttons. The card waits a second after the last change before it sends the new target so three quick taps on + are one
 change for the thermostat. The small blue dot on the ring is the current temperature.
 
@@ -291,9 +291,9 @@ when the thermostat reports something new. It doesn't change to "Heating" as soo
 ember to amber while the house heats and sky blue the rest of the time. While the house heats, there is a soft ember glow
 in the middle of the dial. The glow is blue while the house cools.
 
-Some thermostats keep the house between two temperatures. Home Assistant calls this heat/cool. The dial then has two knobs
-with the lit part of the ring between them and the middle shows "Heat to" and "Cool to". Tap one to select it and use −
-and +, or drag the knob. The selected knob is white and its number has a soft white light under it. The other knob is grey.
+Some thermostats regulate the temperature within a specified range. Home Assistant calls this heat/cool. The dial then has
+two handles with the lit part of the ring between them. The middle shows "Heat to" and "Cool to". Tap one of these numbers to
+select it and use − and +, or drag its handle. The selected handle is white and its number has a soft white light under it. The other handle is grey.
 While a number is changing it glows ember (Heat to) or blue (Cool to) until the thermostat confirms it. The line under a
 number identifies which one the thermostat is working to. The two always stay at least 1.5° (3°F) apart.
 
@@ -373,7 +373,7 @@ With `header_art: live` the popup draws the house icon at the top.
 | `settings_title` | `Heating settings` | The name of the settings box. The default is "Thermostat settings" if the thermostat can cool and "Air conditioner settings" for a ducted system |
 | `hot_water` | none | The hot water. Adds its mode buttons, and a Tank row if the tank's temperature can be set |
 | `heating_color`, `cooling_color`, `idle_color` | as the panel | The color of the word. While the house cools, the ring uses `cooling_color` too |
-| `dial_heating_colors` | six colors, ember to amber | The ring's colors while the house heats, from the start of the ring to the knob. Two or more, as `r,g,b` or palette names |
+| `dial_heating_colors` | six colors, ember to amber | The ring's colors while the house heats, from the start of the ring to the handle. Two or more, as `r,g,b` or palette names |
 | `dial_idle_colors` | six colors, sky blue | The ring's colors the rest of the time |
 | `send_delay_ms` | `1000` | How long the card waits after the last change before it sends the new target, in milliseconds |
 

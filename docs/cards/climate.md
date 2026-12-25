@@ -76,8 +76,8 @@ A small line then appears under the comfort word. While the room heats it has a 
 "Set to 20.5°" in grey. The line is hidden if every TRV is off.
 
 The comfort word still shows how the room feels and the new line shows what the heating is doing. Two TRVs with different
-targets show both ends, like "19–21° Heating". A heat pump or air conditioner that keeps the room between two temperatures
-only shows the one it's working to, like "20° Heating" or "24° Cooling". At rest it shows both: "Set to 20–24°". A long
+targets show both ends, like "19–21° Heating". A heat pump or air conditioner that regulates the temperature within a
+range only shows the target it's working to, like "20° Heating" or "24° Cooling". At rest it shows the range: "Set to 20–24°". A long
 line wraps onto a second line.
 
 <p align="center">
@@ -369,8 +369,8 @@ the room. If two TRVs had different targets then they have the same one afterwar
 While the room heats, the target has a soft ember glow under it. The glow is blue while the room cools. There is no glow when
 the room rests.
 
-Some heat pumps and air conditioners keep the room between two temperatures. They heat below the first one and cool above
-the second. The popup then shows both, "Heat" and "Cool", between the − and the +. Tap a number to select it and the buttons
+Some heat pumps and air conditioners regulate the temperature within a specified range. They heat when the room is below the
+range and cool when it's above it. The popup then shows both ends of the range, "Heat" and "Cool", between the − and the +. Tap a number to select it and the buttons
 change that one. The selected number has a soft white light under it. While it's changing it glows ember (Heat) or blue
 (Cool) until the device confirms the new number. The two always stay at least 1.5° (3°F) apart.
 

@@ -124,7 +124,7 @@ system: thermostat
 thermostat: climate.hallway
 ```
 
-Both can keep the house between two temperatures. The dial then has two knobs and the panel says something like "set to
+Both can regulate the temperature within a specified range. The dial then has two handles and the panel says something like "set to
 20–25°". If the thermostat heats and cools then use the title "Heating and cooling" for the popup.
 
 A room only needs its Area:
