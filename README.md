@@ -28,7 +28,7 @@ The cards are shared here in case you find them useful.
 
 Most of the panels have a dark background and one accent color with light coming in from the right
 edge. On the rooms card and the light panels the light moves towards whatever is switched on. It gets
-a bit stronger as more lights turn on. The whole rooms card gets lighter too so a house with every
+slightly brighter as more lights turn on. The whole rooms card gets lighter too so a house with every
 light on looks warmer than one with a single lamp.
 
 <p align="center">
