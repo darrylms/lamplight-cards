@@ -1,14 +1,14 @@
 # Weather sensors
 
-The weather cards only need a weather entity. Everything else on this page is optional and adds the
-weather warnings and a few extra readings. It explains what each card reads and how to make the
-warning sensors. There's also a full example for the UK Met Office.
+The weather cards only need a weather entity. The other sensors on this page are optional. They add the
+weather warnings and a few extra readings. This page explains what each card reads and how to make the
+warning sensors. It includes a full example for the UK Met Office.
 
 [← Back to the README](../README.md)
 
 ## What the weather cards read
 
-The sensors on this page are used by [`lamplight-weather` and `lamplight-day`](cards/weather.md),
+The sensors on this page are used by [`lamplight-weather` and `lamplight-day`](cards/weather.md)
 and by the window cards [`lamplight-window-strip` and `lamplight-windows-detail`](cards/windows.md).
 
 | Source | Key | Needed? | What it gives | Without it |
@@ -24,9 +24,9 @@ and by the window cards [`lamplight-window-strip` and `lamplight-windows-detail`
 
 ## The weather entity
 
-You can use any weather integration that gives an hourly forecast and uses Home Assistant's standard
+Any weather integration works if it gives an hourly forecast and uses Home Assistant's standard
 weather conditions (`sunny`, `cloudy`, `rainy` and so on). The cards read the fields below from each
-hour of the forecast. The more of them your integration fills in, the more the cards can tell you.
+hour of the forecast. A field that your integration doesn't provide is left out of the cards.
 
 | Forecast field | Used for |
 |---|---|
@@ -38,36 +38,34 @@ hour of the forecast. The more of them your integration fills in, the more the c
 | `uv_index` | Sunny days on the Today popup |
 
 Some integrations give the chance of rain but not the amount. The US National Weather Service is one.
-That's fine. The cards still show when rain is likely. They just won't say how much.
+The cards then show when rain is likely but not how much.
 
-If you aren't sure what yours gives you, go to **Developer tools > Actions** and run
-`weather.get_forecasts` with `type: hourly` on your weather entity. Then look at the fields that
-come back.
+To see which fields your integration provides go to **Developer tools > Actions** and run
+`weather.get_forecasts` with `type: hourly` on your weather entity.
 
 ## The optional readings
 
-For wind gusts, the card looks at the weather entity first and only uses a gust sensor if the entity
-has no gust. The unit can be km/h, mph or m/s, because the card reads the sensor's own unit.
+For wind gusts the weather entity takes priority over the gust sensor. The sensor is only used if the
+entity has no gust. Its unit can be km/h, mph or m/s because the card reads the sensor's own unit.
 
 The weather card only shows the feels-like temperature when it's at least 2 degrees away from the
-real one. A UV index of 6 or more is mentioned in the rain line, but only on a day when there is
-nothing more important to say.
+real one. A UV index of 6 or more appears in the rain line if there is no rain or strong wind on the way.
 
 ## The warning sensors
 
 The warning sensors have to follow a simple format. If your weather service gives its warnings in
-another form, a template sensor can convert them (see [Another
+another form then a template sensor can convert them (see [Another
 provider](#example-another-provider)).
 
 | Sensor | State | Example |
 |---|---|---|
-| `warning_sensor` | The level word, then "warning of", then what. `none` when there is no warning | `Yellow warning of wind` |
+| `warning_sensor` | The level word, then "warning of", then the reason. `none` when there is no warning | `Yellow warning of wind` |
 | `warning_count_sensor` | A whole number. `0` when there is no warning | `2` |
 | `warning_start_sensor` | The start time in ISO 8601, or `none` | `2026-12-04T23:00:00+00:00` |
 | `warning_end_sensor` | The end time in ISO 8601, or `none` | `2026-12-05T13:00:00+00:00` |
 
-The first word sets the color. It has to be `Yellow`, `Amber` or `Red`, and anything else is treated
-as yellow.
+The first word sets the color. It has to be `Yellow`, `Amber` or `Red`. Anything else is treated as
+yellow.
 
 | First word | Color | Severity |
 |---|---|---|
@@ -75,33 +73,32 @@ as yellow.
 | `Amber` | Amber | Severe |
 | `Red` | Red | Extreme |
 
-The part after "warning of" is shown as the reason, for example "Wind". Once the end time has passed,
-the card hides the warning, even if the sensor hasn't caught up yet.
+The part after "warning of" is shown as the reason, for example "Wind". Once the end time has passed
+the card hides the warning even if the sensor hasn't updated yet.
 
 > [!NOTE]
-> These words come from the UK Met Office, because that's where Lamplight was first built. For now
-> it's the only format Lamplight can read. You'll need a template sensor for any other service.
+> These words come from the UK Met Office. It's the only format Lamplight can read so any other service
+> needs a template sensor.
 
 ## Example: the UK Met Office
 
 ### The forecast
 
-The Met Office integration needs an API key from the Met Office's Weather DataHub. You don't have to
-pay for it, as the free plan is enough.
+The Met Office integration needs an API key from the Met Office's Weather DataHub. The free plan is
+enough.
 
 1. Register for an account on [Weather DataHub](https://datahub.metoffice.gov.uk/).
 2. Choose a product and select your data. The integration uses the
    [Site Specific Global Spot](https://datahub.metoffice.gov.uk/pricing/site-specific) dataset.
-3. Subscribe to its free tier plan. It allows 360 calls a day, which is plenty, but it only covers
-   one location.
-4. Find your API key in your account, under your subscription, and copy it.
+3. Subscribe to its free tier plan. It allows 360 calls a day for one location.
+4. Find your API key under your subscription in your account and copy it.
 
 Then add the Met Office integration in **Settings > Devices & services** and paste in your key. The
-forecast will be for your home unless you drag the marker on the map somewhere else.
+forecast is for your home unless you drag the marker on the map somewhere else.
 
-This gives you a weather entity with an hourly forecast, along with sensors for the feels-like
+The integration creates a weather entity with an hourly forecast and sensors for the feels-like
 temperature, the UV index and the wind gust. The entity names depend on the name of your Met Office
-location, so check them in **Developer tools > States**:
+location. Check them in **Developer tools > States**:
 
 ```yaml
 type: custom:lamplight-weather
@@ -116,7 +113,7 @@ The Met Office publishes its warnings as a feed for each region of the UK. The f
 is on its [RSS feeds page](https://weather.metoffice.gov.uk/guides/rss). The address ends in a
 region code. Replace `REGION` in the example below with yours.
 
-Add this to your `configuration.yaml`, then restart Home Assistant:
+Add this to your `configuration.yaml` and restart Home Assistant:
 
 <details>
 <summary>Show the YAML (71 lines)</summary>
@@ -213,28 +210,26 @@ warning_end_sensor: sensor.weather_warning_end
 
 ### How the Met Office example works
 
-- The feed lists each warning as an item. The first sensor picks the most severe one and keeps its
-  title without the list of areas, for example "Yellow warning of wind".
+- The feed lists each warning as an item. The first sensor uses the most severe one and keeps its
+  title without the list of regions, for example "Yellow warning of wind".
 - The times in the feed have no year, for example "valid from 2300 Thu 22 Oct to 1300 Fri 23 Oct".
   The start and end sensors add the year and turn the time into ISO 8601.
-- The start and end sensors are deliberately not timestamp sensors. A timestamp sensor would log an
-  error every time there's no warning and the state is `none`.
-- The Met Office sends the feed with an odd content type, so Home Assistant can't read it as
-  structured data. The templates search the raw text instead. It isn't pretty, but it works.
+- The start and end sensors are not timestamp sensors. A timestamp sensor would log an error every time
+  there's no warning because the state is `none`.
+- Home Assistant can't read the feed as structured data because of its content type. The templates
+  search the raw text instead.
 
 ### If it doesn't work
 
-The first `rest:` entry in your configuration needs a full restart, not just a reload. After that a
-change can take a minute or more to reload, so give it some time before you decide that it has
-failed. You can watch the sensors in **Developer tools > States**. When there is no warning, the
-warning sensor shows `none` and the count shows `0`.
+The first `rest:` entry in your configuration needs a full restart and not a reload. Later changes can
+be reloaded, which can take a minute or more. The sensors are listed in **Developer tools > States**.
+When there is no warning the warning sensor shows `none` and the count shows `0`.
 
 ## Example: another provider
 
-If your weather service gives its warnings in another form, you can use a few template sensors to
-turn them into the format above. This example uses the
-[Meteoalarm](https://www.home-assistant.io/integrations/meteoalarm/) integration, which covers much
-of Europe. Its `awareness_level` attribute looks like `3; orange; Severe`, and its `awareness_type`
+Template sensors can turn the warnings of another weather service into the format above. This example
+uses the [Meteoalarm](https://www.home-assistant.io/integrations/meteoalarm/) integration, which covers
+much of Europe. Its `awareness_level` attribute looks like `3; orange; Severe`, and its `awareness_type`
 looks like `8; forest-fire`.
 
 ```yaml
@@ -263,10 +258,10 @@ template:
         state: "{{ state_attr('binary_sensor.meteoalarm', 'expires') or 'none' }}"
 ```
 
-Meteoalarm's orange becomes `Amber` so that the card picks the right color. For any other service,
+Meteoalarm's orange becomes `Amber` so that the card uses the right color. For any other service
 open its sensor in **Developer tools > States** and look among its attributes for the level, the
-type and the times. Then change the template to match. This one hasn't been tested on a live system,
-so please treat it as a starting point.
+type and the times. Then change the template to match. This example hasn't been tested on a live
+system.
 
 ## If something is wrong
 
@@ -274,7 +269,7 @@ so please treat it as a starting point.
 |---|---|
 | The weather card shows an error | Check `entity`. It must be a `weather.` entity |
 | No rain line or rain chart | Your forecast may have no `precipitation_probability`. Check it with `weather.get_forecasts` |
-| Rain shows a time but no amount | Your forecast has no `precipitation`, so nothing is broken. The cards can only say how much rain will fall when your integration sends an amount |
-| A warning shows in yellow, but it is amber | The warning sensor's first word must be `Amber`. Check its state |
-| A warning stays after it has ended | Give the cards the start and end sensors. The cards hide a warning once its end time passes |
-| No feels-like on the weather card | Give it a `feels_like_sensor`. The two temperatures must be at least `feels_like_gap` apart: 2 °C (3.6 °F) unless you change it |
+| Rain shows a time but no amount | Your forecast has no `precipitation`. The cards can only say how much rain will fall when your integration sends an amount |
+| A warning shows in yellow but it should be amber | The warning sensor's first word must be `Amber`. Check its state |
+| A warning stays after it has ended | Add `warning_start_sensor` and `warning_end_sensor` to the cards. The cards hide a warning once its end time passes |
+| No feels-like on the weather card | Add `feels_like_sensor` to the card. The two temperatures must be at least `feels_like_gap` apart: 2 °C (3.6 °F) unless you change it |
