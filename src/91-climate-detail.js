@@ -420,8 +420,8 @@ function lampClimateDetailChart(o) {
   // The room's low and high. A label sits above or below its ring; if that place is taken, it takes the other.
   const halo = 'paint-order:stroke;stroke:' + LAMP_CLIMATE_DETAIL_GROUND + ';stroke-width:3px;stroke-linejoin:round;font-variant-numeric:tabular-nums';
   const boxes = [];
-  const hit = function (b) { return boxes.some(function (q) { return b.x < q.x + q.w + 4 && q.x < b.x + b.w + 4 && b.y < q.y + q.h && q.y < b.y + b.h; }); };
-  const label = function (px, py, txt, side, ink, anchor) {
+  const hit = function (b, also) { return boxes.concat(also || []).some(function (q) { return b.x < q.x + q.w + 4 && q.x < b.x + b.w + 4 && b.y < q.y + q.h && q.y < b.y + b.h; }); };
+  const label = function (px, py, txt, side, ink, also) {
     const w = lampClimateDetailTextW(txt), sides = side === 'up' ? ['up', 'down'] : side === 'left' ? ['left'] : ['down', 'up'];
     let pick = null;
     sides.forEach(function (sd) {
@@ -430,7 +430,7 @@ function lampClimateDetailChart(o) {
       if (ty - 10 < 0 || ty > H + 2) return;
       const bx = sd === 'left' ? px - 8 - w : Math.min(Math.max(px - w / 2, 0), PW - w);
       const b = { x: bx, y: ty - 10, w: w, h: 12 };
-      b.hit = hit(b);
+      b.hit = hit(b, also);
       if (!pick || !b.hit) pick = b;
     });
     if (!pick || (side === 'left' && pick.hit)) return '';
@@ -439,7 +439,9 @@ function lampClimateDetailChart(o) {
   };
   const xin = lampClimateDetailExtremes(o.pin);
   let marks = '';
+  const rings = [];
   [xin.hi, xin.lo].forEach(function (q) {
+    rings.push({ x: tx(q[0]) - 4.5, y: y(q[1]) - 4.5, w: 9, h: 9 });
     marks += '<circle cx="' + f(tx(q[0])) + '" cy="' + f(y(q[1])) + '" r="3" fill="' + LAMP_CLIMATE_DETAIL_GROUND + '" stroke="' + line + '" stroke-width="1.5"/>';
   });
   marks += label(tx(xin.hi[0]), y(xin.hi[1]), lampDisplayNum(o.hass, xin.hi[1], 1) + '° · ' + lampClimateDetailHMM(xin.hi[0], o.hass), 'up', 'rgba(255,255,255,.88)');
@@ -463,7 +465,22 @@ function lampClimateDetailChart(o) {
     // No value while the room is off now: the last point is NaN.
     if (from >= 0 && from === tgt.length - 1) {
       const v = tgt[from][1], txt = 'set ' + lampDisplayNum(o.hass, v, Math.round(v * 10) % 10 ? 1 : 0) + '°';
-      marks += label(Math.min(tx(tgt[from][0]) + 4 + lampClimateDetailTextW(txt) / 2, PW), y(v), txt, 'up', 'rgba(255,255,255,.5)');
+      // The value starts at the step. If something is there, above and below the line, it moves right along the line to
+      // the first free place: clear of the rings, the labels and the room's line, else of the rings and the labels only.
+      // With no free place it stays at the step.
+      const w = lampClimateDetailTextW(txt), first = Math.min(tx(tgt[from][0]) + 4 + w / 2, PW), py = y(v);
+      const trace = si.map(function (q, i) { return { x: xs[i] - 1, y: y(q) - 1, w: 2, h: 2 }; });
+      const place = function (also) {
+        return [first].concat(boxes.concat(also).map(function (q) { return q.x + q.w + 5 + w / 2; })
+          .filter(function (px) { return px > first && px + w / 2 <= PW; }).sort(function (a, b) { return a - b; })).find(function (px) {
+          return [py - 18, py + 6].some(function (by) {
+            return by >= 0 && by + 10 <= H + 2 && !hit({ x: Math.min(Math.max(px - w / 2, 0), PW - w), y: by, w: w, h: 12 }, also);
+          });
+        });
+      };
+      let also = rings.concat(trace), at = place(also);
+      if (at === undefined) { also = rings; at = place(also); }
+      marks += label(at === undefined ? first : at, py, txt, 'up', 'rgba(255,255,255,.5)', at === undefined ? null : also);
     }
   }
   (o.spells || []).forEach(function (sp) {
