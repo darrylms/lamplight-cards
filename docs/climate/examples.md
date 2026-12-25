@@ -2,12 +2,12 @@
 
 [← Heating and air conditioning](README.md) · [← Back to the README](../../README.md)
 
-Find your make in the tables below. The last column links to the config that suits it. Each config has the lines for the
+Find your make in the tables below. The last column links to its config. Each config has the lines for the
 house cards and for a room. They go in the same places as in the [quick starts](quick-starts.md), which also have the full
 config for all four cards.
 
-Your make isn't here? That's fine. Any device with a `climate` entity works, and
-[the table on the first page](README.md) helps you find your setup.
+If your make isn't here then use [the table on the first page](README.md) to find your setup. Any device with a `climate`
+entity works.
 
 - [Thermostats and TRVs](#thermostats-and-trvs)
 - [Boilers](#boilers)
@@ -16,8 +16,8 @@ Your make isn't here? That's fine. Any device with a `climate` entity works, and
 - [Air conditioning](#air-conditioning)
 - [The configs](#the-configs)
 
-"Built in" means that the integration comes with Home Assistant. "Community" means that other users made it, and that you install
-it from the Marketplace (HACS in older versions of Home Assistant).
+"Built in" means that the integration comes with Home Assistant. "Community" means that other users made it and that it's
+installed from the Marketplace (HACS in older versions of Home Assistant).
 
 The configs follow what each integration says it does and haven't been tried on the hardware itself. If something is different
 on yours please [open an issue](https://github.com/darrylms/lamplight-cards/issues).
@@ -40,7 +40,7 @@ on yours please [open an issue](https://github.com/darrylms/lamplight-cards/issu
 
 ## Boilers
 
-The cards show the thermostat and not the boiler. With an Ideal, a Baxi or any other boiler that has a separate smart thermostat,
+The cards show the thermostat and not the boiler. If an Ideal, a Baxi or any other boiler has a separate smart thermostat then
 look for the thermostat in the table above.
 
 Some boilers have their own smart controls:
@@ -63,8 +63,7 @@ Some boilers have their own smart controls:
 
 ## Underfloor heating
 
-Underfloor heating usually has a thermostat in every room. It makes no difference to the cards whether the floor is warmed by
-water or by electricity.
+Underfloor heating usually has a thermostat in every room. The config is the same for water and electric systems.
 
 | Make | Integration | Config |
 |---|---|---|
@@ -94,24 +93,24 @@ If the underfloor heating is one zone of a heat pump or a boiler then use
 
 The entity names are made up. Replace them with yours.
 
-Some integrations don't report when a room is heating. evohome and Roth Touchline are two of them. The temperatures and targets are
-still right and the − and + work, but there's no flame and the house panel says "Resting".
+Some integrations don't report when a room is heating. evohome and Roth Touchline are two of them. The temperatures, the
+targets and the − and + still work but there's no flame and the house panel says "Resting".
 
 ### Modes and overrides
 
-Most homes need nothing more than the entities. Some setups need an extra line, and these configs show how it's done:
+Most homes only need the entities. Some setups need an extra line and these configs show how to add it:
 
-| What you want | Look at |
+| What you want | Example |
 |---|---|
-| Home and Away buttons, when the heating system has those modes itself | [Tado](#tado) and [Netatmo](#netatmo) |
+| Home and Away buttons when the heating system has those modes itself | [Tado](#tado) and [Netatmo](#netatmo) |
 | Buttons for house modes that you define yourself | [evohome](#evohome) and [Drayton Wiser](#drayton-wiser) |
 | A room sensor in place of the reading from the heating | [Vaillant, Viessmann or Worcester Bosch](#vaillant-viessmann-or-worcester-bosch) |
-| To correct what the card assumes about an air conditioner | [An air conditioner with a Sensibo](#an-air-conditioner-with-a-sensibo) |
+| A correction to what the card assumes about an air conditioner | [An air conditioner with a Sensibo](#an-air-conditioner-with-a-sensibo) |
 
-The buttons come from `modes`, which works with `system: zones` and `system: rooms`. With `system: thermostat` the popup shows
-the thermostat's own modes. There's a Boost button too if the thermostat has a boost preset, like Hive.
+The buttons come from the `modes` key, which works with `system: zones` and `system: rooms`. With `system: thermostat` the
+popup shows the thermostat's own modes. There's a Boost button too if the thermostat has a boost preset, like Hive.
 
-When you change a target by hand, the thermostat decides how long that lasts.
+When a target is changed by hand, the thermostat decides how long that lasts.
 [Heating schedules](schedules.md#if-you-change-the-target-by-hand) lists what some makes do.
 
 ### ecobee or Nest
@@ -126,7 +125,7 @@ thermostat: climate.hallway
 ```
 
 Both can keep the house between two temperatures. The dial then has two knobs and the panel says something like "set to
-20–25°". Give the popup the title "Heating and cooling" if your thermostat does both.
+20–25°". If the thermostat heats and cools then use the title "Heating and cooling" for the popup.
 
 A room only needs its Area:
 
@@ -162,11 +161,11 @@ climate: climate.bedroom_trv
 zone: { entity: climate.hallway, name: House }
 ```
 
-With the thermostat in `zone` the popup can explain why a TRV is open but the room isn't heating: "House is set to 19°, so it
-isn't heating".
+With the thermostat in the `zone` key the popup can explain why a TRV is open but the room isn't heating: "House is set to 19°,
+so it isn't heating".
 
-Leave out `zone` if your TRVs can start the boiler themselves, for example with Hive's Heat on Demand. The house thermostat then no
-longer decides whether the radiator gets warm.
+Leave out the `zone` key if your TRVs can start the boiler themselves, for example with Hive's Heat on Demand. The house
+thermostat then no longer decides whether the radiator gets warm.
 
 If you have Hive Multizone then each zone has its own thermostat. Use the config for
 [heating zones](quick-starts.md#heating-zones).
@@ -216,8 +215,8 @@ hot_water: water_heater.hot_water
 modes: climate.lounge
 ```
 
-Tado's Home and Away apply to the whole home but you set them on a room. That's why `modes` has one of the rooms. It
-doesn't matter which one. The panel says "Mode Home" or "Mode Away".
+Tado's Home and Away apply to the whole home but they are set on a room. This is why the `modes` key has one of the rooms. Any
+room works. The panel says "Mode Home" or "Mode Away".
 
 A room:
 
@@ -226,7 +225,7 @@ area: bedroom
 climate: climate.bedroom
 ```
 
-A Tado air conditioning controller goes in `air` instead of `climate`.
+A Tado air conditioning controller goes in the `air` key instead of `climate`.
 
 Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
 
@@ -251,10 +250,10 @@ area: main_bedroom
 climate: climate.main_bedroom
 ```
 
-Wiser has no `water_heater` entity for the hot water, so it can't go in `hot_water`.
+Wiser has no `water_heater` entity for the hot water so the `hot_water` key can't be used.
 
-Away is a switch in the Wiser integration and `modes` can't use a switch. For an Away button make a **Dropdown** helper called
-"House mode" with the options `schedule` and `away`. Add it to both house cards:
+Away is a switch in the Wiser integration and the `modes` key can't use a switch. For an Away button make a **Dropdown** helper
+called "House mode" with the options `schedule` and `away`. Add it to both house cards:
 
 ```yaml
 modes: input_select.house_mode
@@ -295,8 +294,8 @@ rooms:
 modes: climate.lounge
 ```
 
-Schedule, Away and Frost guard apply to the whole home but you set them on a room, so `modes` has one of the rooms. There's a Boost
-button as well. That one is only for the room you put in `modes`.
+Schedule, Away and Frost guard apply to the whole home but they are set on a room. This is why the `modes` key has one of the
+rooms. There's a Boost button as well. It only applies to the room in the `modes` key.
 
 A room:
 
@@ -309,8 +308,8 @@ Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
 
 ### evohome
 
-The evohome controller has up to 12 zones and a zone is usually a room. Each zone is a `climate` entity. The
-controller is one too but it has no target of its own, so leave it out of `rooms`.
+The evohome controller has up to 12 zones and a zone is usually a room. Each zone is a `climate` entity. The controller is also
+a `climate` entity but it has no target of its own. Leave it out of the `rooms` list.
 
 The house:
 
@@ -355,18 +354,18 @@ actions:
             'day off': 'DayOff'}[trigger.to_state.state] }}
 ```
 
-Not every controller has all of these modes, so leave out the ones yours doesn't have. If someone changes the mode on the
+Not every controller has all of these modes. Leave out the ones that yours doesn't have. If someone changes the mode on the
 controller itself then the buttons on the card don't follow.
 
-You can also put the controller straight into `modes`. That needs no helper, but there's no button to go back to the normal
+The controller can also go in the `modes` key itself. That needs no helper but there's no button to go back to the normal
 schedule.
 
 Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
 
 ### Zigbee or Matter TRVs
 
-TRVs that you paired yourself, with ZHA, Zigbee2MQTT or Matter. Each TRV is a `climate` entity. Tado X belongs here too,
-because it reaches Home Assistant through Matter.
+This is for TRVs that are paired with ZHA, Zigbee2MQTT or Matter. Each TRV is a `climate` entity. Tado X belongs here too
+because it connects to Home Assistant through Matter.
 
 The house:
 
@@ -378,7 +377,7 @@ rooms:
   - { entity: climate.bedroom_trv_door, name: Bedroom door }
 ```
 
-An entry in `rooms` takes one entity. A room with two TRVs therefore has two entries here. The room's own cards combine
+An entry in the `rooms` list has one entity. A room with two TRVs therefore has two entries. The room's own cards combine
 them:
 
 ```yaml
@@ -388,7 +387,7 @@ climate:
   - { entity: climate.bedroom_trv_door, name: By the door }
 ```
 
-If a thermostat runs the boiler for these TRVs then use the [Hive example](#hive-with-trvs). It works the same way for any
+If a thermostat runs the boiler for these TRVs then use the [Hive example](#hive-with-trvs). The config is the same for any
 make.
 
 Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
@@ -449,17 +448,17 @@ area: bathroom
 climate: climate.bathroom_floor
 ```
 
-Some thermostats can measure the floor instead of the air. The floor is usually warmer than the room. Set a temperature sensor for the
-Area and the cards show the room instead.
+Some thermostats can measure the floor instead of the air. The floor is usually warmer than the room. With a temperature sensor
+defined in the Area, the cards show the temperature of the room instead.
 
-If only the bathroom has underfloor heating and a thermostat runs the rest of the house, use the
+If only the bathroom has underfloor heating and a thermostat runs the rest of the house then use the
 [Hive example](#hive-with-trvs) with the floor's thermostat in place of a TRV.
 
 Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
 
 ### Daikin or Mitsubishi multi-split
 
-One outdoor unit with an indoor unit in each room. Every indoor unit is a `climate` entity.
+This is for one outdoor unit with an indoor unit in each room. Every indoor unit is a `climate` entity.
 
 A panel for the air conditioning:
 
@@ -480,7 +479,7 @@ area: bedroom
 air: climate.bedroom_air_conditioner
 ```
 
-Leave out `outdoor` if every room has an outdoor unit of its own.
+Leave out the `outdoor` key if every room has an outdoor unit of its own.
 
 Quick starts: [one air conditioner](quick-starts.md#one-air-conditioner), [a room with both](quick-starts.md#a-room-with-both)
 and [the whole house](quick-starts.md#the-whole-house).
@@ -496,8 +495,8 @@ area: study
 air: climate.study_air_conditioner
 ```
 
-An infrared unit can't report what it really does. The card may therefore show something that isn't true for yours, like a target
-in Dry or a swing button for a unit that can't swing. You can correct that in the `air` entry:
+An infrared unit can't report what it's doing. The card may therefore show something that's wrong for your unit, like a target
+in Dry or a swing button for a unit that can't swing. This can be corrected in the `air` entry:
 
 ```yaml
 area: study
@@ -508,19 +507,19 @@ air:
   fan: { order: [quiet, low, medium, high], auto: [auto] }
 ```
 
-`target` hides the target in Dry and `controls` hides the swing. `fan` puts the speeds in order from slow to fast. Use the names
-that your own unit has.
+The `target` key hides the target in Dry and the `controls` key hides the swing. The `fan` key puts the speeds in order from slow
+to fast. Use the names that your own unit has.
 
-The same lines go in the unit's entry on the house cards. If you have several units or cards then put them once in
-[the device file](device-file.md) instead. That page lists everything you can change. It works for any air conditioner and not only for
-infrared ones.
+The same lines go in the unit's entry on the house cards. For several units or cards, put them once in
+[the device file](device-file.md) instead. That page lists everything that can be changed. It works for any air conditioner and
+not only for infrared ones.
 
 Quick start: [one air conditioner](quick-starts.md#one-air-conditioner).
 
 ### AirTouch or Advantage Air
 
-A ducted system with a controller on the wall. AirTouch creates a `climate` entity for the unit and one for each zone.
-Advantage Air does the same, but only for the zones that have temperature control.
+This is for a ducted system with a controller on the wall. AirTouch creates a `climate` entity for the unit and one for each
+zone. Advantage Air does the same but only for the zones that have temperature control.
 
 The house:
 
@@ -541,7 +540,6 @@ zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
 
 Both integrations also create `cover` entities for dampers. The cards can't use those.
 
-You don't need the device file for these makes. The cards already know how the target, the fan speeds and the presets work on
-them.
+These makes don't need the device file. The cards already have the details of their target, fan speeds and presets.
 
 Quick start: [ducted air conditioning](quick-starts.md#ducted-air-conditioning).
