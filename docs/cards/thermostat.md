@@ -13,11 +13,15 @@ New to this? The [quick starts](../climate/quick-starts.md) have a short config 
 
 Both cards need to know how your home is heated or cooled, so every config starts with `system:`.
 
-| `system:` | Your home | You give | You can add |
-|---|---|---|---|
-| `thermostat` | One thermostat runs the whole house | `thermostat` | `zones`, `hot_water`, `air` |
-| `zones` | A few zones such as Upstairs and Downstairs, and no thermostat above them | `zones` | `modes`, `hot_water`, `air` |
-| `rooms` | Every room has its own heating or air conditioner | `rooms` | `modes`, `hot_water`, `air` |
+| `system:` | Your home | For example | You give | You can add |
+|---|---|---|---|---|
+| `thermostat` | One thermostat runs the boiler, heat pump or ducted system for the whole house. There can be zones or TRVs below it | Nest, ecobee, Hive, AirTouch | `thermostat` | `zones`, `hot_water`, `air` |
+| `zones` | A few zones such as Upstairs and Downstairs, or radiators and underfloor heating, and no thermostat above them | Hive Multizone, a heat pump with two zones | `zones` | `modes`, `hot_water`, `air` |
+| `rooms` | Every room has its own TRV, thermostat or air conditioner | Tado, evohome, Zigbee TRVs, a multi-split | `rooms` | `modes`, `hot_water`, `air` |
+
+The hardware is only there as an example. Any device with a `climate` entity works. The
+[climate guide](../climate/README.md) has a longer table with a quick start for each kind of home, and there are
+[example configs](../climate/examples.md) for some of this hardware.
 
 `air` is for air conditioners that work beside the heating. See [Air conditioners](#air-conditioners).
 
