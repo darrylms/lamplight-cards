@@ -7,6 +7,10 @@
 //   box        the mode as a track, the fan speed as a stepper, then Swing and Preset, which open in place, one
 //              at a time. In Fan only the fan speed is not here: it has the place of the target in the sheet
 //   off_modes  the modes in view while the unit is off. To start it is then the one thing to do
+//   speeds     only with `speeds`: the fan speeds in Fan only as one line of words. `speeds_fit` is false when they do
+//              not fit on one line, or are a percentage: the sheet then shows its stepper in their place (layout D
+//              of design-docs/fan_sheet_options.html, 25 December 2026)
+// A FAN (`is_fan`, 04g-fan.js) uses them too. It has no modes, and it can have a Direction.
 // In a room with two systems (`shared`) the heading is for both, so a power switch there does not say which one it
 // means. Off is then the last word of the mode track, and the box stays while the unit is off, with the modes alone.
 //
@@ -16,7 +20,7 @@
 const LAMP_AC_WAIT_MS = 5000;
 
 class LampAcControls {
-  // o: { title, box, delay, shared, fan_row, send(call), changed() }. `box` is a box that is there already (lampRowBoxMake).
+  // o: { title, box, delay, shared, fan_row, speeds, send(call), changed() }. `box` is a box that is there already (lampRowBoxMake).
   // `fan_row` keeps the fan speed in the box in Fan only: no other stepper has it (the sheet of a ducted unit).
   // `changed` runs when a control has a new value to show.
   constructor(o) {
@@ -24,10 +28,13 @@ class LampAcControls {
     this._wants = {};
     this._row = null;   // the row that is open: 'swing' or 'preset'
     const self = this;
-    this.power = lampPowerMake('Power', function (on) { self._want('power', on, [lampAcPowerCall(self._unit, on)]); });
+    this.power = lampPowerMake('Power', function (on) { self.turn(on); });
     this.box = o.box || lampBoxMake(o.title, function () { self.size(); });
     this.off_modes = document.createElement('div');
     this.off_modes.style.marginTop = '4px';
+    this.speeds = document.createElement('div');
+    this.speeds.style.marginTop = '4px';
+    this.speeds_fit = false;
     this._tracks = [];
   }
 
@@ -39,6 +46,7 @@ class LampAcControls {
     if (k === 'mode') return u.mode;
     if (k === 'fan') return u.fan ? u.fan.current : null;
     if (k === 'swing') return u.swing ? u.swing.current : null;
+    if (k === 'direction') return u.direction ? u.direction.current : null;
     return u.presets_now ? u.presets_now.current : null;
   }
 
@@ -70,18 +78,25 @@ class LampAcControls {
     Object.keys(this._wants).forEach(function (k) { if (!self._wants[k].sent) { clearTimeout(self._wants[k].timer); self._send(k); } });
   }
 
-  // The fan speed n steps along the unit's list.
+  // Is it on, with a press that waits; and turn it on or off.
+  on() { return this._unit.ok && !!this._shown('power'); }
+  turn(on) { this._want('power', on, [lampAcPowerCall(this._unit, on)]); }
+
+  // The fan speed n steps along the unit's list. A percentage can stand between two steps.
   fanStep(n) {
     const u = this._unit, f = u && u.fan;
     if (!f) return;
-    const at = f.list.indexOf(this._shown('fan')), to = f.list[at < 0 ? 0 : at + n];
+    const now = this._shown('fan'), at = f.list.indexOf(now);
+    const to = at < 0 && f.percent && now !== null ? (n > 0 ? f.list.filter(function (v) { return v > now; })[0] : f.list.filter(function (v) { return v < now; }).pop()) : f.list[at < 0 ? 0 : at + n];
     if (to !== undefined) this._want('fan', to, [lampAcFanCall(u, to)], this._o.delay);
   }
 
   // { word, down, up }: the speed to show, and whether there is one below and above it.
   fanNow() {
-    const f = this._unit.fan, now = this._shown('fan'), at = f.list.indexOf(now);
-    return { word: now === null ? '—' : lampAcWord(now), down: at !== 0, up: at < f.list.length - 1 };
+    const u = this._unit, f = u.fan, now = this._shown('fan'), at = f.list.indexOf(now), p = u.presets_now;
+    if (f.percent && now !== null) return { word: lampAcFanWord(f, now), down: now > f.list[0], up: now < f.list[f.list.length - 1] };
+    // A fan that a preset drives can report no speed: the preset is then the word.
+    return { word: now === null && u.entity_fan && p && p.current ? lampAcWord(p.current) : lampAcFanWord(f, now), down: at !== 0, up: at < f.list.length - 1 };
   }
 
   // ---- the parts
@@ -120,6 +135,13 @@ class LampAcControls {
     this._tracks = [];
     body.textContent = '';
     this.off_modes.textContent = '';
+    this.speeds.textContent = '';
+    this._speeds = null;
+    if (this._o.speeds && u.ok && u.mode === 'fan_only' && u.fan && u.fan.list.length > 1 && !u.fan.percent) {
+      this._speeds = this._track(u.fan.list.map(function (v) { return { value: v, word: lampAcFanWord(u.fan, v) }; }), 'Fan speed', 'fan',
+        function (v) { self._want('fan', v, [lampAcFanCall(self._unit, v)]); });
+      this.speeds.appendChild(this._speeds);
+    }
     const pickMode = function (v) { self._mode(v); };
     if (modes.length) this.off_modes.appendChild(this._track(modes, 'Mode', 'start', pickMode));
     const first = document.createElement('div');
@@ -140,7 +162,8 @@ class LampAcControls {
       body.appendChild(r);
     }
     if (rows && u.swing && u.swing.choices.length > 1) body.appendChild(this._choice('swing', 'Swing', u.swing.choices, function (v) { self._want('swing', v, lampAcSwingCalls(self._unit, v)); }));
-    if (rows && u.presets_now && u.presets_now.options.length > 1) {
+    if (rows && u.direction) body.appendChild(this._choice('direction', 'Direction', u.direction.choices, function (v) { self._want('direction', v, [lampFanCall(self._unit, 'set_direction', { direction: v })]); }));
+    if (rows && u.presets_now && u.presets_now.options.length > (u.entity_fan ? 0 : 1)) {
       body.appendChild(this._choice('preset', 'Preset', u.presets_now.options.map(function (p) { return { value: p, word: lampAcWord(p) }; }),
         function (v) { self._want('preset', v, [lampAcPresetCall(self._unit, v)]); }));
     }
@@ -159,8 +182,9 @@ class LampAcControls {
       if (w.sent && w.v === self._reported(k)) { clearTimeout(w.timer); delete self._wants[k]; }
     });
     const on = unit.ok && unit.mode !== 'off', shared = !!this._o.shared;
-    const modes = lampAcModes(unit).concat(shared ? [{ value: 'off', word: 'Off' }] : []);
-    const key = JSON.stringify([modes, unit.fan && unit.fan.list, unit.swing && unit.swing.choices, unit.presets_now && unit.presets_now.options, unit.mode === 'fan_only', unit.mode === 'off']);
+    this._painting = true;
+    const modes = unit.is_fan ? [] : lampAcModes(unit).concat(shared ? [{ value: 'off', word: 'Off' }] : []);
+    const key = JSON.stringify([modes, unit.fan && unit.fan.list, unit.swing && unit.swing.choices, !!unit.direction, unit.presets_now && unit.presets_now.options, unit.mode === 'fan_only', unit.mode === 'off']);
     if (key !== this._key) { this._key = key; this._build(unit, modes); }
     this.power.setAttribute('aria-checked', String(!!this._shown('power')));
     this.power.style.display = unit.ok && lampAcPowerCall(unit, !on) ? '' : 'none';
@@ -179,10 +203,11 @@ class LampAcControls {
     }
     this.box.body.querySelectorAll('.sb-r').forEach(function (r) {
       if (!r._key) return;
-      const v = self._shown(r._key), o = r._key === 'swing' ? unit.swing.choices.filter(function (c) { return c.value === v; })[0] : null;
-      r.querySelector('.v').textContent = r._key === 'swing' ? (o ? o.word : unit.swing.word) : v === null ? '—' : lampAcWord(v);
+      const v = self._shown(r._key), from = r._key === 'preset' ? null : unit[r._key], o = from ? from.choices.filter(function (c) { return c.value === v; })[0] : null;
+      r.querySelector('.v').textContent = from ? (o ? o.word : from.word) : v === null ? '—' : lampAcWord(v);
     });
     this.size();
+    this._painting = false;
   }
 
   // The sheet is out of view: the box and its rows are closed the next time (the household, 22 December 2026).
@@ -197,6 +222,21 @@ class LampAcControls {
   // Lay out for the width now. Safe to call at any time.
   size() {
     this.box.size();
-    this._tracks.forEach(function (t) { lampModeLayout(t, !!t._open); });
+    if (this._o.speeds) this._fit();
+    const speeds = this._speeds;
+    this._tracks.forEach(function (t) { if (t !== speeds) lampModeLayout(t, !!t._open); });
+  }
+
+  // Do the speeds fit on one line now? The track says it itself: it measures its words on this device.
+  _fit() {
+    const t = this._speeds, was = this.speeds_fit;
+    this.speeds.style.display = t ? '' : 'none';
+    if (!t) this.speeds_fit = false;
+    else if (t.clientWidth) {
+      lampModeLayout(t, false);
+      this.speeds_fit = t.querySelectorAll('.md-row').length === 1;
+    }
+    if (t && !this.speeds_fit) this.speeds.style.display = 'none';
+    if (was !== this.speeds_fit && !this._painting) this._o.changed();
   }
 }

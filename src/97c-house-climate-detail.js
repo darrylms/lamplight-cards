@@ -126,7 +126,7 @@ const LAMP_TSD_CSS = '<style>' +
   // The settings of the heating in their box (H1).
   '.sb-b .td-lbl{padding:4px 2px 8px}.sb-b .sb-t+.td-lbl{padding-top:18px}.sb-b [data-rest]:not(:empty){padding-bottom:12px}.sb-b .td-tank{margin-top:14px;padding:0;margin-bottom:-12px}' +
   // The fan speed in the place of the target: a word, that may wrap.
-  '.td-zv.td-zw{max-width:92px;font-size:var(--lamplight-t-body);font-weight:400;line-height:1.2;white-space:normal;overflow-wrap:break-word}' +
+  '.td-zv.td-zw{min-width:56px;max-width:92px;margin:0 -4px;font-size:var(--lamplight-t-body);font-weight:400;line-height:1.2;white-space:normal;overflow-wrap:break-word}' +
   '.td-zst{display:flex;align-items:flex-start;margin-top:1px;font-size:var(--lamplight-t-state);line-height:1.35;color:var(--lamplight-ink-quiet)}' +
   '.td-zq{font-size:var(--lamplight-t-state);line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
   // Two targets (step B): the two figures, and a zone row with the reading under the name, 64px tall.
@@ -675,7 +675,7 @@ class LampHouseClimateDetail extends HTMLElement {
     const at = { zones: 0, air: 0 };
     zones.forEach(function (z) {
       const r = self._rowOf(z.id), name0 = z.list === 'air' ? 'air' : 'zones', host = lists[name0].rows, i = at[name0]++;
-      const el = z.air || z.duct ? self._acs[z.id].box.el : r.row;
+      const el = z.air || z.duct || z.box ? self._acs[z.id].box.el : r.row;
       if (host.children[i] !== el) host.insertBefore(el, host.children[i] || null);
       r.row.toggleAttribute('data-air', !!z.air || !!z.duct);
       const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
@@ -733,7 +733,7 @@ class LampHouseClimateDetail extends HTMLElement {
   // The name of a row in a room with two zones, and under it what the zone does. The mark gets a new ID each
   // time it is drawn, so the row is written only when its words change.
   _paintRoomZone(r, z, c, st) {
-    const name = z.name || lampEntityName(this._hass, z.id, c.name), on = st === 'heating' || st === 'cooling', box = z.duct ? this._acs[z.id].box : null, key = JSON.stringify([name, st, z.say, box && box.can]);
+    const name = z.name || lampEntityName(this._hass, z.id, c.name), on = st === 'heating' || st === 'cooling', box = z.duct || z.box ? this._acs[z.id].box : null, key = JSON.stringify([name, st, z.say, box && box.can]);
     if (r.key === key) return;
     r.key = key;
     r.rd.style.display = 'none';
@@ -818,6 +818,9 @@ class LampHouseClimateDetail extends HTMLElement {
     return this._acs[id] || (this._acs[id] = new LampVentControl({ box: this._rowBox(id, row), send: function (c) { self._calls([c]); },
       changed: function () { self._key = null; self._update(); } }));
   }
+
+  // A row of the room sheet whose controls the sheet holds: the fan (04g-fan.js). `make(box)` makes them, once.
+  rowControls(id, make) { return this._acs[id] || (this._acs[id] = make(this._rowBox(id, this._rowOf(id).row))); }
 
   _rowBox(id, row) {
     const self = this;
