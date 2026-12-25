@@ -34,7 +34,8 @@ on yours please [open an issue](https://github.com/darrylms/lamplight-cards/issu
 | Tado X | Built in, as Matter | [Zigbee or Matter TRVs](#zigbee-or-matter-trvs) |
 | Drayton Wiser | [Community](https://github.com/asantaga/wiserHomeAssistantPlatform) | [Drayton Wiser](#drayton-wiser) |
 | Honeywell evohome | Built in | [evohome](#evohome) |
-| Netatmo, Bosch Smart Home, Genius Hub, Homematic IP or Plugwise Adam | Built in | [Drayton Wiser](#drayton-wiser), which works the same way |
+| Netatmo | Built in | [Netatmo](#netatmo) |
+| Bosch Smart Home, Genius Hub, Homematic IP or Plugwise Adam | Built in | [Drayton Wiser](#drayton-wiser), which works the same way |
 | Zigbee TRVs from any make | Built in, as ZHA or MQTT | [Zigbee or Matter TRVs](#zigbee-or-matter-trvs) |
 
 ## Boilers
@@ -86,7 +87,7 @@ If the underfloor heating is one zone of a heat pump or a boiler then use
 | Mitsubishi Electric | Built in, as MELCloud | [Daikin or Mitsubishi multi-split](#daikin-or-mitsubishi-multi-split) |
 | Fujitsu | Built in, as FGLair | [Daikin or Mitsubishi multi-split](#daikin-or-mitsubishi-multi-split) |
 | Samsung | Built in, as SmartThings | [Daikin or Mitsubishi multi-split](#daikin-or-mitsubishi-multi-split) |
-| A unit with an infrared remote, with a Sensibo | Built in | [Daikin or Mitsubishi multi-split](#daikin-or-mitsubishi-multi-split) |
+| A unit with an infrared remote, with a Sensibo | Built in | [An air conditioner with a Sensibo](#an-air-conditioner-with-a-sensibo) |
 | AirTouch 4, AirTouch 5 or Advantage Air | Built in | [AirTouch or Advantage Air](#airtouch-or-advantage-air) |
 
 ## The configs
@@ -95,6 +96,23 @@ The entity names are made up. Replace them with yours.
 
 Some integrations don't report when a room is heating. evohome and Roth Touchline are two of them. The temperatures and targets are
 still right and the − and + work, but there's no flame and the house panel says "Resting".
+
+### Modes and overrides
+
+Most homes need nothing more than the entities. Some setups need an extra line, and these configs show how it's done:
+
+| What you want | Look at |
+|---|---|
+| Home and Away buttons, when the heating system has those modes itself | [Tado](#tado) and [Netatmo](#netatmo) |
+| Buttons for house modes that you define yourself | [evohome](#evohome) and [Drayton Wiser](#drayton-wiser) |
+| A room sensor in place of the reading from the heating | [Vaillant, Viessmann or Worcester Bosch](#vaillant-viessmann-or-worcester-bosch) |
+| To correct what the card assumes about an air conditioner | [An air conditioner with a Sensibo](#an-air-conditioner-with-a-sensibo) |
+
+The buttons come from `modes`, which works with `system: zones` and `system: rooms`. With `system: thermostat` the popup shows
+the thermostat's own modes. There's a Boost button too if the thermostat has a boost preset, like Hive.
+
+When you change a target by hand, the thermostat decides how long that lasts.
+[Heating schedules](schedules.md#if-you-change-the-target-by-hand) lists what some makes do.
 
 ### ecobee or Nest
 
@@ -196,7 +214,7 @@ modes: climate.lounge
 ```
 
 Tado's Home and Away apply to the whole home but you set them on a room. That's why `modes` has one of the rooms. It
-doesn't matter which one.
+doesn't matter which one. The panel says "Mode Home" or "Mode Away".
 
 A room:
 
@@ -232,8 +250,57 @@ climate: climate.main_bedroom
 
 Wiser has no `water_heater` entity for the hot water, so it can't go in `hot_water`.
 
-Netatmo, Bosch Smart Home, Genius Hub, Homematic IP and Plugwise Adam also have one entity for each room or heating zone and use the
-same config.
+Away is a switch in the Wiser integration and `modes` can't use a switch. For an Away button make a **Dropdown** helper called
+"House mode" with the options `schedule` and `away`. Add it to both house cards:
+
+```yaml
+modes: input_select.house_mode
+```
+
+This automation then turns the switch on and off:
+
+```yaml
+alias: Wiser house mode
+triggers:
+  - trigger: state
+    entity_id: input_select.house_mode
+    to: null
+actions:
+  - action: "switch.turn_{{ 'on' if trigger.to_state.state == 'away' else 'off' }}"
+    target:
+      entity_id: switch.wiser_away_mode
+```
+
+If someone sets Away in the Wiser app then the buttons on the card don't follow.
+
+Bosch Smart Home, Genius Hub, Homematic IP and Plugwise Adam also have one entity for each room or heating zone and use the same
+config for the rooms.
+
+Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
+
+### Netatmo
+
+Netatmo creates a `climate` entity for each room.
+
+The house:
+
+```yaml
+system: rooms
+rooms:
+  - { entity: climate.lounge, name: Lounge }
+  - { entity: climate.bedroom, name: Bedroom }
+modes: climate.lounge
+```
+
+Schedule, Away and Frost guard apply to the whole home but you set them on a room, so `modes` has one of the rooms. There's a Boost
+button as well. That one is only for the room you put in `modes`.
+
+A room:
+
+```yaml
+area: bedroom
+climate: climate.bedroom
+```
 
 Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
 
@@ -260,8 +327,36 @@ area: main_bedroom
 climate: climate.main_bedroom
 ```
 
-The controller can go in `modes` for buttons like Away and Eco. There's no button to go back to the normal schedule. Use the
-controller's reset button in Home Assistant for that.
+For buttons like Eco and Away make a **Dropdown** helper called "House mode" with the options `schedule`, `eco`, `away` and
+`day off`. Add it to both house cards:
+
+```yaml
+modes: input_select.house_mode
+```
+
+This automation passes the choice on to the controller:
+
+```yaml
+alias: evohome house mode
+triggers:
+  - trigger: state
+    entity_id: input_select.house_mode
+    to: null
+actions:
+  - action: evohome.set_system_mode
+    target:
+      entity_id: climate.evohome_controller
+    data:
+      mode: >-
+        {{ {'schedule': 'Auto', 'eco': 'AutoWithEco', 'away': 'Away',
+            'day off': 'DayOff'}[trigger.to_state.state] }}
+```
+
+Not every controller has all of these modes, so leave out the ones yours doesn't have. If someone changes the mode on the
+controller itself then the buttons on the card don't follow.
+
+You can also put the controller straight into `modes`. That needs no helper, but there's no button to go back to the normal
+schedule.
 
 Quick start: [heating room by room](quick-starts.md#heating-room-by-room).
 
@@ -382,11 +477,42 @@ area: bedroom
 air: climate.bedroom_air_conditioner
 ```
 
-Leave out `outdoor` if every room has an outdoor unit of its own. An older unit with an infrared remote works the same way
-once something like a Sensibo makes it a `climate` entity.
+Leave out `outdoor` if every room has an outdoor unit of its own.
 
 Quick starts: [one air conditioner](quick-starts.md#one-air-conditioner), [a room with both](quick-starts.md#a-room-with-both)
 and [the whole house](quick-starts.md#the-whole-house).
+
+### An air conditioner with a Sensibo
+
+A Sensibo sends the same infrared signals as the remote. The unit then becomes a `climate` entity in Home Assistant.
+
+A room:
+
+```yaml
+area: study
+air: climate.study_air_conditioner
+```
+
+An infrared unit can't report what it really does. The card may therefore show something that isn't true for yours, like a target
+in Dry or a swing button for a unit that can't swing. You can correct that in the `air` entry:
+
+```yaml
+area: study
+air:
+  entity: climate.study_air_conditioner
+  target: { dry: none }
+  controls: { swing: false }
+  fan: { order: [quiet, low, medium, high], auto: [auto] }
+```
+
+`target` hides the target in Dry and `controls` hides the swing. `fan` puts the speeds in order from slow to fast. Use the names
+that your own unit has.
+
+The same lines go in the unit's entry on the house cards. If you have several units or cards then put them once in
+[the device file](device-file.md) instead. That page lists everything you can change. It works for any air conditioner and not only for
+infrared ones.
+
+Quick start: [one air conditioner](quick-starts.md#one-air-conditioner).
 
 ### AirTouch or Advantage Air
 
@@ -411,5 +537,8 @@ zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
 ```
 
 Both integrations also create `cover` entities for dampers. The cards can't use those.
+
+You don't need the device file for these makes. The cards already know how the target, the fan speeds and the presets work on
+them.
 
 Quick start: [ducted air conditioning](quick-starts.md#ducted-air-conditioning).

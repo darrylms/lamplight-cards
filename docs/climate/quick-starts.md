@@ -254,7 +254,7 @@ modes: input_select.house_mode
 ```
 
 `modes` is optional. If one entity switches the whole house between Schedule, Away and so on, name it here and its
-buttons go at the top of the popup.
+buttons go at the top of the popup. The [example configs](examples.md#modes-and-overrides) show how to make such an entity.
 
 ### A room
 
@@ -285,7 +285,8 @@ The − and + then set them together. The popup lists what each TRV is doing and
 ## One air conditioner
 
 There's an air conditioner in one room and that's all you want to show. You only need the two room cards.
-Example: [Daikin or Mitsubishi](examples.md#daikin-or-mitsubishi-multi-split).
+Examples: [Daikin or Mitsubishi](examples.md#daikin-or-mitsubishi-multi-split) and
+[a Sensibo](examples.md#an-air-conditioner-with-a-sensibo).
 
 ### A room
 
