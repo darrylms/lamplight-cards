@@ -160,20 +160,25 @@ house icon while the heating is on. The popup has a dial for the target and the 
   <img src="docs/images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and the closed Heating settings box" width="640">
 </p>
 
-#### Heating and cooling on one panel
+#### One panel or two
 
-The heating and the air conditioners can share one panel and one popup. Each system has its own line on
-the panel with its own target. Each room has a chip that glows red while the room heats and blue while it
-cools. When both are running, the light at the top of the panel shows both colors and the house icon has a
-flame and waves of cool air.
+The heating and the air conditioning can each have their own panel or share a combined one. Two panels have
+a popup each. A combined panel has a line for each system with its own target and one popup for both.
 
-In this picture the heating is on in the lounge while the air conditioner cools the study:
+Here is the same home both ways, with two panels on the left and one on the right:
 
 <p align="center">
-    <img src="docs/images/heating-and-cooling.png" alt="A Heating and cooling panel lit red and blue: the heating is set to 20 degrees with a red Lounge chip and the study is cooling to 21 degrees with a blue chip. Its popup has a dial for the heating, a row for each heating zone and a row for the study's air conditioner" width="640">
+  <img src="docs/images/separate-or-combined.png" alt="The same home shown two ways. On the left a Heating panel that is idle and an Air conditioning panel below it with 2 rooms cooling. On the right one Heating and cooling panel with a line for each system and a chip for each room" width="640">
 </p>
 
-If the two work against each other in the same room for 10 minutes then a warning appears.
+#### A dial with two targets
+
+Some thermostats and heat pumps keep the home between two temperatures. The dial then has a knob for each
+one. The home is heated when it's below the first and cooled when it's above the second.
+
+<p align="center">
+  <img src="docs/images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two knobs: heat to 20 and cool to 25" width="640">
+</p>
 
 #### A climate row for each room
 
