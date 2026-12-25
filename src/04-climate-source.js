@@ -263,7 +263,9 @@ function lampRoomSensor(hass, kind, given, ids, zones, named) {
 // The two sensors of a room card's config: { temperature, humidity }, each an entity ID or null.
 function lampRoomSensors(hass, config) {
   const c = config || {}, zones = lampIdList(c.zone);
-  const ids = lampIdList(c.climate).concat(lampIdList(c.air));
+  const own = lampIdList(c.climate).concat(lampIdList(c.air));
+  // A room with only a fan: the fan's area.
+  const ids = own.length || zones.length ? own : lampIdList(c.fan);
   return { temperature: lampRoomSensor(hass, 'temperature', c.temperature, ids, zones, c.area),
     humidity: lampRoomSensor(hass, 'humidity', c.humidity, ids, zones, c.area) };
 }
@@ -279,8 +281,8 @@ function lampSourceCheck(config, keys, devices) {
     const v = config && config[k];
     if (v === undefined || v === null || v === '') return;
     if (LAMP_ROOM_SOURCES.indexOf(v) < 0 && (typeof v !== 'string' || v.indexOf('.') < 1)) throw new Error('`' + k + '` takes area, device or an entity.');
-    if (v === 'area' && !devices && !named) throw new Error('`' + k + ': area` needs an `area`, or a `climate`, `air` or `zone` in the same room. Or name a sensor.');
-    if (v === 'device' && !devices) throw new Error('`' + k + ': device` needs a `climate`, `air` or `zone` in the same room.');
+    if (v === 'area' && !devices && !named) throw new Error('`' + k + ': area` needs an `area`, or a `climate`, `air`, `fan` or `zone` in the same room. Or name a sensor.');
+    if (v === 'device' && !devices) throw new Error('`' + k + ': device` needs a `climate`, `air`, `fan` or `zone` in the same room.');
   });
 }
 
@@ -495,6 +497,7 @@ function lampClimateRoom(hass, config) {
   const ids = heats ? lampIdList(c.climate) : airIds.map(function (x) { return x.entity; });
   const own = airIds[0] || (ids.length === 1 && !lampIdList(c.zone).length && lampIsAc(hass, ids[0]) ? { entity: ids[0] } : null);
   const air = own ? lampAcUnit(hass, own.entity, own) : null;
+  const fan = c.fan ? lampFanUnit(hass, lampFanEntry(c.fan)) : null;
   const devices = [], missing = [];
   ids.forEach(function (id) {
     const d = lampClimateDevice(hass, id);
@@ -518,6 +521,8 @@ function lampClimateRoom(hass, config) {
     temperature = { value: lead.current, source: 'zone', avg: false };
   } else if (air && air.ok && !isNaN(air.current)) {
     temperature = { value: air.current, source: 'air', avg: false };
+  } else if (fan && fan.ok && !isNaN(fan.current)) {
+    temperature = { value: fan.current, source: 'fan', avg: false };
   } else {
     temperature = { value: NaN, source: 'none', avg: false };
   }
@@ -544,6 +549,7 @@ function lampClimateRoom(hass, config) {
     lead: lead,
     zone_mix: zones.length ? lampZoneMix(zones) : null,
     air: air,
+    fan: fan,
     two: airIds.length > 0 && heats,
     source: valvesLead ? 'valves' : (zones.length ? 'zone' : 'none')
   }, lampClimateRoomDrive(valvesLead ? devices : lead ? [lead] : []));

@@ -282,7 +282,7 @@ function lampAcUnit(hass, id, own) {
     if (fan && !fan.usual && d.mode !== 'fan_only') quiet.push('fan ' + lampAcWord(fan.current).toLowerCase());
     if (swing && swing.current !== 'off' && swing.choices.some(function (c) { return c.value === 'off'; }) && swing.word) quiet.push('swing ' + swing.word.toLowerCase());
   }
-  const text = quiet.join(' · ');
+  const text = quiet.join(' · '), other = quiet.filter(function (q) { return q.indexOf('fan ') !== 0; }).join(' · ');
   return Object.assign({}, d, {
     use: lampAcUse(d, humidity, p),
     humidity_target: humidity,
@@ -292,8 +292,14 @@ function lampAcUnit(hass, id, own) {
     fan: fan,
     swing: swing,
     presets_now: presets,
-    quiet: text.charAt(0).toUpperCase() + text.slice(1)
+    quiet: text.charAt(0).toUpperCase() + text.slice(1),
+    fan_quiet: other.charAt(0).toUpperCase() + other.slice(1)   // the same for a fan: its speed is in view (04g-fan.js)
   });
+}
+
+// What to write for a fan speed: a `fan` entity has words of its own (04g-fan.js).
+function lampAcFanWord(fan, v) {
+  return v === null || v === undefined ? '—' : fan.words && fan.words[v] || lampAcWord(v);
 }
 
 // The rows of the unit's history (lampClimateHistoryRows) with no target where the unit's mode did not use
@@ -422,17 +428,20 @@ function lampAcCall(unit, service, key, value) {
 }
 
 function lampAcFanCall(unit, value) {
-  return unit && unit.ok && unit.fan && unit.fan.list.indexOf(value) >= 0 ? lampAcCall(unit, 'set_fan_mode', 'fan_mode', value) : null;
+  if (!unit || !unit.ok || !unit.fan || unit.fan.list.indexOf(value) < 0) return null;
+  return unit.entity_fan ? lampFanCall(unit, 'set_percentage', { percentage: value }) : lampAcCall(unit, 'set_fan_mode', 'fan_mode', value);
 }
 
 function lampAcPresetCall(unit, value) {
-  return unit && unit.ok && unit.presets_now && unit.presets_now.options.indexOf(value) >= 0 ? lampAcCall(unit, 'set_preset_mode', 'preset_mode', value) : null;
+  if (!unit || !unit.ok || !unit.presets_now || unit.presets_now.options.indexOf(value) < 0) return null;
+  return unit.entity_fan ? lampFanCall(unit, 'set_preset_mode', { preset_mode: value }) : lampAcCall(unit, 'set_preset_mode', 'preset_mode', value);
 }
 
 // One call or two: a unit with a list for each direction needs both.
 function lampAcSwingCalls(unit, value) {
   const c = unit && unit.ok && unit.swing && unit.swing.choices.filter(function (x) { return x.value === value; })[0];
   if (!c) return [];
+  if (unit.entity_fan) return [lampFanCall(unit, 'oscillate', { oscillating: c.set.on })];
   const out = [];
   if (c.set.swing !== undefined) out.push(lampAcCall(unit, 'set_swing_mode', 'swing_mode', c.set.swing));
   if (c.set.horizontal !== undefined) out.push(lampAcCall(unit, 'set_swing_horizontal_mode', 'swing_horizontal_mode', c.set.horizontal));
@@ -447,6 +456,9 @@ function lampAcHumidityCall(unit, value) {
 // no such feature Home Assistant cannot say in which mode the unit starts, and the household picks a mode.
 function lampAcPowerCall(unit, on) {
   if (!unit || !unit.ok) return null;
+  if (unit.entity_fan) return unit.features[on ? 'turn_on' : 'turn_off'] ? lampFanCall(unit, on ? 'turn_on' : 'turn_off') : null;
+  // A fan in a climate entity starts in Fan only: TURN_ON can start a mode that an infrared bridge made up.
+  if (unit.is_fan) return on ? unit.start && lampAcCall(unit, 'set_hvac_mode', 'hvac_mode', unit.start) : lampAcCall(unit, 'set_hvac_mode', 'hvac_mode', 'off');
   if (on) return unit.features.turn_on ? lampAcCall(unit, 'turn_on') : null;
   return unit.features.turn_off ? lampAcCall(unit, 'turn_off') : lampClimateModeCall(unit, 'off');
 }

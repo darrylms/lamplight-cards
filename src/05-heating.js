@@ -101,13 +101,15 @@ function lampHeatingConfig(config) {
 // One entity has one of these places.
 function lampHeatingRoomCheck(config) {
   const own = lampIdList(config && config.climate);
-  lampSourceCheck(config, ['temperature', 'humidity'], own.length + lampIdList(config && config.zone).length + lampIdList(config && config.air).length > 0);
+  lampSourceCheck(config, ['temperature', 'humidity'], own.length + lampIdList(config && config.zone).length + lampIdList(config && config.air).length + lampIdList(config && config.fan).length > 0);
   lampDuctCheck(config && config.zone);
   const both = lampIdList(config && config.zone).filter(function (id) { return own.indexOf(id) >= 0; })[0];
   if (both) throw new Error('`' + both + '` is in both `climate` and `zone`. Put it in one of them.');
   lampAcConfig(config && config.air, true).forEach(function (x) {
     if (own.concat(lampIdList(config.zone)).indexOf(x.entity) >= 0) throw new Error('`' + x.entity + '` is in `air` and in the room\'s heating. Put it in one of them.');
   });
+  const fan = lampFanEntry(config && config.fan);
+  if (fan && own.concat(lampIdList(config.zone), lampIdList(config.air)).indexOf(fan.entity) >= 0) throw new Error('`' + fan.entity + '` is in `fan` and in another key. Put it in one of them.');
 }
 
 // ---- The modes (revisions 12 and 13) ----
