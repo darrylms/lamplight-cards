@@ -2,8 +2,8 @@
 
 [← Back to the README](../../README.md)
 
-Lamplight can show and control most of what heats or cools a home: a house thermostat, heating zones, TRVs (thermostatic
-radiator valves), split air conditioners and ducted systems. They can be combined, for example a boiler for the house and an
+Lamplight can show and control most of what heats or cools a home: a house thermostat, a heat pump, heating zones, TRVs
+(thermostatic radiator valves), split air conditioners and ducted systems. They can be combined, for example a boiler for the house and an
 air conditioner in the bedroom.
 
 Start by finding your home in this table. The hardware in the third column is only an example. The cards aren't made for

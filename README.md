@@ -150,8 +150,8 @@ the way then the popup says so.
 ### Climate systems
 
 Home Assistant has a `climate` entity for each thermostat, TRV and air conditioner. The climate cards
-show and control them for the whole house and for each room. They work with one thermostat, heating
-zones, TRVs in every room, split air conditioners and ducted systems.
+show and control them for the whole house and for each room. They work with one thermostat, heat pumps,
+heating zones, TRVs in every room, split air conditioners and ducted systems.
 
 The house panel shows the temperature, what the heating is doing and the target. A flame burns in the
 house icon while the heating is on. The popup has a dial for the target and the hot water modes.
