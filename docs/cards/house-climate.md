@@ -19,8 +19,8 @@ Both cards need to know how your home is heated or cooled. The `system` key spec
 | `zones` | A few zones such as Upstairs and Downstairs, or radiators and underfloor heating, and no thermostat above them | Hive Multizone, a Nest on each floor, a Mitsubishi Ecodan or Vaillant aroTHERM heat pump with two zones | `zones` | `modes`, `hot_water`, `air` |
 | `rooms` | Every room has its own TRV, thermostat or air conditioner | Tado, Drayton Wiser, evohome, Netatmo, Zigbee TRVs, underfloor heating with Heatmiser Neo or Warmup, a Daikin or Mitsubishi multi-split | `rooms` | `modes`, `hot_water`, `air` |
 
-The hardware is only an example. Any device with a `climate` entity works. The
-[example configs](../climate/examples.md) list more makes. The [climate guide](../climate/README.md) has a quick start for
+These are only examples of the kinds of hardware that is supported. Any device with a `climate` entity works. The
+[example configs](../climate/examples.md) lists more models. The [climate guide](../climate/README.md) has a quick start for
 each kind of home.
 
 The `air` key is for air conditioners that work beside the heating. See [Air conditioners](#air-conditioners).
