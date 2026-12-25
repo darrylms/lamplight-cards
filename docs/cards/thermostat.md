@@ -69,7 +69,7 @@ Not sure which one you have? Look at your `climate` entities in Home Assistant. 
 the target for the whole house, it's `thermostat`. If they're named after floors or parts of the house,
 it's probably `zones`. One for nearly every room means `rooms`.
 
-The [room cards](climate.md#what-heats-or-cools-your-room) don't use `system:`. There you give a room its
+The [room cards](climate.md#what-type-of-setup-do-you-have) don't use `system:`. There you give a room its
 own heating with `climate`, or the zone it shares with `zone`.
 
 A key that doesn't fit your `system` is an error, and the card tells you which key and what to do

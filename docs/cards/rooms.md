@@ -143,7 +143,7 @@ If you don't set a `color`, the chip is orange, which means "needs a look".
 
 Does a room have its own TRVs or thermostat? Add them with `climate`. If it shares a heating zone
 with other rooms, name the zone with `zone`. Both work as they do on the
-[Climate row](climate.md#what-heats-or-cools-your-room).
+[Climate row](climate.md#what-type-of-setup-do-you-have).
 
 ```yaml
 rooms:

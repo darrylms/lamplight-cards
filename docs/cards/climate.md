@@ -28,7 +28,7 @@ both counts.
 
 This is a row and not a panel, so put it inside a [`lamplight-panel`](panel.md).
 
-### What heats or cools your room?
+### What type of setup do you have?
 
 Start with the room's `area`. What you add to it depends on what heats or cools the room:
 
