@@ -40,7 +40,7 @@ Start with the room's `area`. What you add to it depends on what heats or cools 
 | [Has an air conditioner](#a-room-with-an-air-conditioner) | Daikin, Mitsubishi Electric, a Sensibo | `air` |
 | [Has heating and an air conditioner](#a-room-with-heating-and-an-air-conditioner) | A Tado TRV and a Daikin split unit | `climate` or `zone`, and `air` |
 | [Has a ducted vent](#a-room-with-a-ducted-vent) | AirTouch, Advantage Air | `zone`, with a `unit` |
-| [Has a fan](#a-room-with-a-fan) | A ceiling fan, a tower fan, or a desk fan on a smart plug | nothing extra here. The fan gets [a row of its own](rows.md) |
+| [Has a fan](#a-room-with-a-fan) | A ceiling fan, a tower fan, or a desk fan on a smart plug | `fan`, on the popup only. The fan also gets [a row of its own](rows.md) |
 
 The hardware is only an example. Any device with a `climate` entity works. The
 [example configs](../climate/examples.md) list more makes.
@@ -206,12 +206,12 @@ zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
 ```
 
 <p align="center">
-  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and the closed Air conditioner settings box" width="720">
+  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and the closed Settings box" width="720">
 </p>
 
 ### A room with a fan
 
-In Home Assistant a fan is a `fan` entity and not a `climate` entity. The climate row can't use it. Put the fan in its own
+In Home Assistant a fan is a `fan` entity and not a `climate` entity. The climate row doesn't show it. Put the fan in its own
 [`lamplight-row`](rows.md) below the climate row in the same panel:
 
 ```yaml
@@ -238,6 +238,17 @@ cards:
 The fan's row shows if it's on and has a toggle. If the fan has presets, like Sleep, the row shows the active one. Tapping
 the row opens the fan's details, which include the speed.
 
+The room's popup can also have the fan's controls. Add the `fan` key to the popup's card:
+
+```yaml
+- type: custom:lamplight-climate-detail
+  area: bedroom
+  fan: fan.bedroom_ceiling_fan
+```
+
+[A fan in the popup](#a-fan-in-the-popup) shows what it looks like. If the room only has a fan then a tap on the fan's row can
+open this popup: set the row's `tap_action` to the popup's hash.
+
 A fan without smart controls can go on a smart plug. The plug is a `switch` entity so use `kind: toggle`:
 
 ```yaml
@@ -255,7 +266,7 @@ These are three fans: one that's on, one with its Sleep preset and a desk fan on
   <img src="../images/climate-fan-rows.png" alt="Three fan rows: a ceiling fan that says on, a tower fan that says sleep, and a desk fan in grey that says off" width="375">
 </p>
 
-This section is about a standalone fan. The fan of an air conditioner is part of `air`, and its speed will appear in the room's popup.
+This section is about a standalone fan. The fan of an air conditioner is part of `air`, and its speed is in the room's popup.
 
 ### More lines you might see
 
@@ -418,8 +429,27 @@ With the `air` key the popup has an Air conditioning section with a power switch
 other settings. [How it fits together](../climate/how-it-fits-together.md#an-air-conditioners-popup) explains each part.
 
 <p align="center">
-  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and the open Air conditioner settings box with the mode, fan speed, swing and preset" width="720">
+  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and the open Settings box with the mode, fan speed, swing and preset" width="720">
 </p>
+
+#### A fan in the popup
+
+The `fan` key adds a Fan section with a power switch, the speed and a Settings box. The box has the swing, the direction and
+the presets that the fan supports. A fan with none of them has no box.
+
+<p align="center">
+  <img src="../images/fan-popup.png" alt="Three climate popups. A loft with only a fan: a picture of the fan, a power switch and the speeds Low, Medium and High. A study with an air conditioner in Fan only and a fan at 40%. A lounge with a radiator, an air conditioner and a fan, with one row for each" width="760">
+</p>
+
+The speeds are buttons if they fit on one line. If they don't fit then the minus and plus buttons change the speed. Home
+Assistant doesn't provide names for a fan's speeds. Three speeds are called Low, Medium and High, and up to six are numbers.
+More than six are shown as a percentage which changes by 10% with each tap. A fan that can only be turned on or off has just the switch.
+
+In a room with heating, an air conditioner and a fan, each one has its own row. The minus button turns the fan off when it's
+at its lowest speed and the plus button turns it on again. Tap the fan's name to open its other settings.
+
+Some infrared bridges add a fan as a `climate` entity. If its only modes are Off and Fan only then the popup shows it as a
+fan, whichever key it's in. If it also reports modes that the fan doesn't have, like Cool, then use the `fan` key.
 
 #### A cold room that isn't heating
 
@@ -459,6 +489,9 @@ The picture at the top of the popup shows the room's temperature. Below 20.5° (
 room cools. From 20.5° it's a sun, which grows and turns from pale yellow to amber as the room warms. If the air is damp there
 is a soft mist under it.
 
+A room with no temperature reading shows its air conditioner instead. The air is blue when it cools, orange when it heats and
+white in Fan only. If the room only has a fan then the picture is the fan, with blades that blur more at a higher speed.
+
 <p align="center">
   <img src="../images/climate-popup.png" alt="A room's climate popup, with the last 24 hours drawn as a chart" width="375">
 </p>
@@ -475,7 +508,7 @@ its crystal is thicker.
 
 - The same `area` as the room's row.
 - Optional: an outside temperature sensor.
-- Optional: the room's heating zone, TRVs or air conditioner, and its window sensors.
+- Optional: the room's heating zone, TRVs, air conditioner or fan, and its window sensors.
 - About 8 days of history before the "Worth a look" notes can compare the room with the week before.
 
 ### Quick start
@@ -504,10 +537,11 @@ cards:
 
 | Key | Default | What it does |
 |---|---|---|
-| `area` | the Area of the room's devices | The room's Area in Home Assistant, by its name or its ID. The card uses the temperature and humidity sensors [defined in the Area](../climate/how-it-fits-together.md#which-temperature-a-room-shows). Required for a room with no `climate`, `zone` or `air` |
+| `area` | the Area of the room's devices | The room's Area in Home Assistant, by its name or its ID. The card uses the temperature and humidity sensors [defined in the Area](../climate/how-it-fits-together.md#which-temperature-a-room-shows). Required for a room with no `climate`, `zone`, `air` or `fan` |
 | `temperature`, `humidity` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the Area's, or `device` |
 | `air` | none | The room's air conditioner, the same as on the row |
-| `settings_title` | `Air conditioner settings` | The name of the settings box |
+| `fan` | none | The room's fan: a `fan` entity, a `climate` entity that is really a fan, or `{ entity, name }` |
+| `settings_title` | `Settings` | The name of the settings box. The default is "Air conditioner settings" in a room with both heating and an air conditioner |
 | `climate` | none | The room's own heating zone or TRVs. Each one can be an entity or `{ entity, name }` to set its name in the list |
 | `zone` | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. With both keys the TRVs take priority over the zone |
 | `control` | `stepper` | `dial` shows the house climate popup's dial in place of the buttons. It has no effect in a room with both heating and an air conditioner |

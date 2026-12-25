@@ -290,7 +290,7 @@ A home with an air conditioner in one room only needs the two room cards. Exampl
 ### A room
 
 <p align="center">
-  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and the open Air conditioner settings box with the mode, fan speed, swing and preset" width="720">
+  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and the open Settings box with the mode, fan speed, swing and preset" width="720">
 </p>
 
 ```yaml
@@ -434,11 +434,11 @@ zones:
 
 ### A room
 
-The room's popup has the target and a switch for the vent in the "Air conditioner settings" box. The mode and the fan belong
+The room's popup has the target and a switch for the vent in the "Settings" box. The mode and the fan belong
 to the unit so they are only on the house popup.
 
 <p align="center">
-  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and the closed Air conditioner settings box" width="720">
+  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and the closed Settings box" width="720">
 </p>
 
 ```yaml

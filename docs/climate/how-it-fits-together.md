@@ -159,13 +159,16 @@ when the unit is on. When the unit is off the ring is plain and on the left.
   <img src="../images/ac-popup-states.png" alt="A bedroom air conditioner twice: heating to 20 degrees with a closed settings box that says Eco and swing sideways, and switched off with its five modes in view" width="720">
 </p>
 
-The other settings are in the "Air conditioner settings" box: mode, fan speed, swing and preset. The box only has the settings
+The other settings are in the "Settings" box: mode, fan speed, swing and preset. The box only has the settings
 that the unit supports. It's closed each time the popup opens. If a setting isn't as usual then the closed box shows it under
 its name, like "Eco · swing sideways".
 
 When the unit is off the box is hidden and the popup shows the modes. Selecting one starts the unit.
 
-A room that also has a radiator has a row for each system. There is no power switch because it wouldn't be clear which system
+In Fan only the fan speeds are buttons if they fit on one line. If they don't fit then the minus and plus buttons change the
+speed.
+
+A room that also has a radiator has a row for each system, and the box is called "Air conditioner settings". There is no power switch because it wouldn't be clear which system
 it belongs to. "Off" is the last of the air conditioner's modes instead. On the house popup, tap a room's name to open the
 settings of its air conditioner.
 
@@ -247,10 +250,10 @@ A zone in a ducted system has a vent and usually a target. The mode and the fan 
 them under the state, like "unit on Cool · fan auto". Changing the mode on the house popup changes it for every zone.
 
 <p align="center">
-  <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with its target and a Vent switch in the open Air conditioner settings box" width="720">
+  <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with its target and a Vent switch in the open Settings box" width="720">
 </p>
 
-The switch for the vent is in the "Air conditioner settings" box of the room's popup. While the unit is off there's no switch
+The switch for the vent is in the "Settings" box of the room's popup. While the unit is off there's no switch
 because on some systems opening a vent also starts the unit. A closed vent says "Vent closed" and has no target.
 
 The last open vent can be closed too. On some systems the air conditioner then stops so the house popup shows a warning
