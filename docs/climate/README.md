@@ -33,8 +33,8 @@ particular brands. They work with any device that has a `climate` entity in Home
 - [The device file](device-file.md): for an air conditioner that behaves differently from what the card
   expects. Most homes don't need it.
 
-The card pages list every option: [Climate](../cards/climate.md) for the rooms,
-[Heating and cooling](../cards/thermostat.md) for the house and [Rooms](../cards/rooms.md) for the list on your home page.
+The card pages list every option: [Room climate](../cards/climate.md) for the rooms,
+[House climate](../cards/house-climate.md) for the house and [Rooms](../cards/rooms.md) for the list on your home page.
 
 ## Good to know
 

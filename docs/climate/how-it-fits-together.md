@@ -16,8 +16,8 @@ The room cards show how a room feels. [`lamplight-climate`](../cards/climate.md)
 `lamplight-climate-detail` is its popup. The temperature and the comfort word come first. What the heating
 or the air conditioner is doing comes after that.
 
-The house cards show what's running. [`lamplight-thermostat`](../cards/thermostat.md) is the panel and
-`lamplight-thermostat-detail` is its popup. A thermostat in the hallway belongs here because its target is for the whole
+The house cards show what's running. [`lamplight-house-climate`](../cards/house-climate.md) is the panel and
+`lamplight-house-climate-detail` is its popup. A thermostat in the hallway belongs here because its target is for the whole
 house and not for the hallway.
 
 The [rooms card](../cards/rooms.md) shows a small flame or snowflake next to each room that's being heated or cooled.
@@ -33,7 +33,7 @@ card also works on its own.
 | `climate` | A room | The room's own heating: its thermostat or its TRVs |
 | `zone` | A room | The heating zone it shares with other rooms, or its ducted zone |
 | `air` | A room | The room's air conditioner. One entity |
-| `thermostat`, `zones`, `rooms` | The house | The heating, or a panel's own air conditioners. [`system` decides which](../cards/thermostat.md#first-what-kind-of-home-is-it) |
+| `thermostat`, `zones`, `rooms` | The house | The heating, or a panel's own air conditioners. [`system` decides which](../cards/house-climate.md#first-what-kind-of-home-is-it) |
 | `air` | The house | The air conditioners beside the heating. A list |
 | `zone` | An entry in the house's `air` or `rooms` | What heats the room this air conditioner is in |
 | `unit` | An entry in `zone` or `zones` | The ducted unit the zone belongs to |

@@ -238,7 +238,7 @@ temperature of the house, what the heating is doing and the target. The example 
 thermostat. The [quick start](climate/quick-start.md) has the config for other kinds of home.
 
 ```yaml
-type: custom:lamplight-thermostat
+type: custom:lamplight-house-climate
 system: thermostat
 thermostat: climate.house
 hot_water: water_heater.hot_water
@@ -259,7 +259,7 @@ icon: mdi:radiator
 accent: '232,88,72'
 header_art: live
 cards:
-  - type: custom:lamplight-thermostat-detail
+  - type: custom:lamplight-house-climate-detail
     system: thermostat
     thermostat: climate.house
     hot_water: water_heater.hot_water

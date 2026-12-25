@@ -245,8 +245,8 @@ The groups are sorted by where the cards usually go on a dashboard.
   </tr>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="docs/cards/thermostat.md"><img src="docs/images/tiles/heating.webp" alt="The Heating and cooling panel, with two of its popups behind it: one heating to 20.5 degrees in red, one cooling to 22 degrees in blue" width="360"></a><br>
-      <b><a href="docs/cards/thermostat.md">Heating and cooling</a></b><br>
+      <a href="docs/cards/house-climate.md"><img src="docs/images/tiles/heating.webp" alt="The Heating and cooling panel, with two of its popups behind it: one heating to 20.5 degrees in red, one cooling to 22 degrees in blue" width="360"></a><br>
+      <b><a href="docs/cards/house-climate.md">House climate</a></b><br>
       <sub>Your thermostat, hot water and air conditioners. <a href="docs/climate/README.md">Find your setup</a></sub>
     </td>
     <td align="center" valign="top" width="50%">
@@ -307,7 +307,7 @@ The groups are sorted by where the cards usually go on a dashboard.
   <tr>
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/climate.md"><img src="docs/images/tiles/climate.webp" alt="The climate panel, with the climate popup behind it" width="360"></a><br>
-      <b><a href="docs/cards/climate.md">Climate</a></b><br>
+      <b><a href="docs/cards/climate.md">Room climate</a></b><br>
       <sub>Temperature, humidity and comfort, with a popup that explains them</sub>
     </td>
     <td align="center" valign="top" width="50%">

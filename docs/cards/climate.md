@@ -1,4 +1,4 @@
-# Climate
+# Room climate
 
 `lamplight-climate` · `lamplight-climate-detail`
 
@@ -58,7 +58,7 @@ line about the heating:
 ```
 
 Use this for the room with the thermostat too. The thermostat's target is for the whole house so it belongs on
-[`lamplight-thermostat`](thermostat.md) and not here.
+[`lamplight-house-climate`](house-climate.md) and not here.
 
 ### A room with its own heating
 
@@ -400,7 +400,7 @@ set to 19°, so it isn't heating". To warm the bedroom turn Upstairs up.
 
 #### A dial instead of the buttons
 
-With `control: dial` the popup has the same dial as the [heating popup](thermostat.md). It's larger than the buttons so the
+With `control: dial` the popup has the same dial as the [house climate popup](house-climate.md). It's larger than the buttons so the
 chart is further down the screen.
 
 <p align="center">
@@ -510,7 +510,7 @@ cards:
 | `settings_title` | `Air conditioner settings` | The name of the settings box |
 | `climate` | none | The room's own heating zone or TRVs. Each one can be an entity or `{ entity, name }` to set its name in the list |
 | `zone` | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. With both keys the TRVs take priority over the zone |
-| `control` | `stepper` | `dial` shows the heating popup's dial in place of the buttons. It has no effect in a room with both heating and an air conditioner |
+| `control` | `stepper` | `dial` shows the house climate popup's dial in place of the buttons. It has no effect in a room with both heating and an air conditioner |
 | `windows` | none | The room's window sensors, for the "Window open while heating" note |
 | `open_window_minutes` | `2` | How long a window has to be open while the heating is on before the note appears |
 | `heating_color` | ember, `232,88,72` | The color of the heating in the section and the chart. The glow under the target keeps its own colors |

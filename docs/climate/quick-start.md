@@ -42,7 +42,7 @@ The popup has a dial for the target.
 The panel:
 
 ```yaml
-type: custom:lamplight-thermostat
+type: custom:lamplight-house-climate
 system: thermostat
 thermostat: climate.house
 hot_water: water_heater.hot_water
@@ -63,7 +63,7 @@ icon: mdi:radiator
 accent: '232,88,72'
 header_art: live
 cards:
-  - type: custom:lamplight-thermostat-detail
+  - type: custom:lamplight-house-climate-detail
     system: thermostat
     thermostat: climate.house
     hot_water: water_heater.hot_water
@@ -117,8 +117,8 @@ cards:
 A popup only opens if its `hash` matches the `navigation_path` on the card that's tapped. This applies to the house and to
 the rooms.
 
-The lines in the sections below go in two places. For the house they go on the `lamplight-thermostat` card and its
-`lamplight-thermostat-detail` card. For a room they go on the `lamplight-climate` card and its `lamplight-climate-detail`
+The lines in the sections below go in two places. For the house they go on the `lamplight-house-climate` card and its
+`lamplight-house-climate-detail` card. For a room they go on the `lamplight-climate` card and its `lamplight-climate-detail`
 card.
 
 ## A heat pump

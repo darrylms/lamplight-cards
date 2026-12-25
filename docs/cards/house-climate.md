@@ -1,6 +1,6 @@
-# Heating and cooling
+# House climate
 
-`lamplight-thermostat` · `lamplight-thermostat-detail`
+`lamplight-house-climate` · `lamplight-house-climate-detail`
 
 These cards are for your home's heating and cooling. The panel shows how warm the house is, whether
 anything is running and what it's set to. The target is changed in the popup.
@@ -77,7 +77,7 @@ room's own heating and the `zone` key for a zone that the room shares.
 A key that doesn't fit your `system` shows an error that identifies the key and says what to do. The card also suggests
 the right name for a misspelled key, such as `hot_water` for `hotwater`.
 
-## lamplight-thermostat
+## lamplight-house-climate
 
 ### What it does
 
@@ -121,7 +121,7 @@ target doesn't belong on the hallway's climate row.
 ### Quick start
 
 ```yaml
-type: custom:lamplight-thermostat
+type: custom:lamplight-house-climate
 system: thermostat
 thermostat: climate.house
 hot_water: water_heater.hot_water
@@ -173,7 +173,7 @@ Some houses have zones, such as Upstairs and Downstairs, instead of one thermost
 heating. This is the config for rooms:
 
 ```yaml
-type: custom:lamplight-thermostat
+type: custom:lamplight-house-climate
 system: rooms
 rooms:
   - climate.lounge
@@ -275,11 +275,11 @@ underscores don't matter.
 Any other name is shown much as it is. The card can't tell if it means "schedule" so it shows the word all the time. If you
 create an `input_select` for the modes then use options such as `schedule`, `away` and `eco`.
 
-## lamplight-thermostat-detail
+## lamplight-house-climate-detail
 
 ### What it does
 
-This is the body of the heating popup. At the top is a larger version of the house icon on the panel. It shows what the
+This is the body of the house climate popup. At the top is a larger version of the house icon on the panel. It shows what the
 heating is doing.
 
 With `system: thermostat` there is a dial below it. The bright knob is the target. Drag it around the ring or tap the −
@@ -354,7 +354,7 @@ icon: mdi:radiator
 accent: '232,88,72'
 header_art: live
 cards:
-  - type: custom:lamplight-thermostat-detail
+  - type: custom:lamplight-house-climate-detail
     system: thermostat
     thermostat: climate.house
     hot_water: water_heater.hot_water
