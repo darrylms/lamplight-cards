@@ -160,13 +160,22 @@ house icon while the heating is on. The popup has a dial for the target and the 
   <img src="docs/images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and the closed Heating settings box" width="640">
 </p>
 
-With air conditioners beside the heating, each system has its own line on the panel and each room has a
-chip. A heated room glows red and a cooled room glows blue. If the two work against each other in the
-same room for 10 minutes then a warning appears.
+#### Heating and cooling on one panel
+
+The heating and the air conditioners can share one panel and one popup. Each system has its own line on
+the panel with its own target. Each room has a chip that glows red while the room heats and blue while it
+cools. When both are running, the light at the top of the panel shows both colors and the house icon has a
+flame and waves of cool air.
+
+In this picture the heating is on in the lounge while the air conditioner cools the study:
 
 <p align="center">
-  <img src="docs/images/one-panel.png" alt="A warm day on a Heating and cooling panel: the heating is idle and the lounge is cooling to 21 degrees. Its popup has a dial for the heating and a row for each air conditioner" width="640">
+    <img src="docs/images/heating-and-cooling.png" alt="A Heating and cooling panel lit red and blue: the heating is set to 20 degrees with a red Lounge chip and the study is cooling to 21 degrees with a blue chip. Its popup has a dial for the heating, a row for each heating zone and a row for the study's air conditioner" width="640">
 </p>
+
+If the two work against each other in the same room for 10 minutes then a warning appears.
+
+#### A climate row for each room
 
 Each room has a climate row with the temperature, a comfort word, the humidity and the temperature over the last 24 hours. A
 line below the comfort word shows what the room's own heating or cooling system is doing. The target is
