@@ -20,6 +20,9 @@
 const LAMP_BOX_WASH = { h: 640, a0: 0.037, a1: 0.064,
   // [px from the right, px from the top, x radius, y radius, strength]
   lights: [[0, 0, 240, 120, 0.024], [0, 10, 420, 280, 0.018]], ink: [238, 237, 240] };
+// The space below the last item of the two climate sheets. With 8px, the last row was
+// almost on the edge of the screen when the sheet was scrolled to its end (25 December 2026).
+const LAMP_CLIMATE_FOOT = '32px';
 const LAMP_BOX_MS = 280;
 const LAMP_TRACK_FLOW = { gap: 0, min: 44 };
 

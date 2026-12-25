@@ -290,7 +290,7 @@ class LampHouseClimateDetail extends HTMLElement {
     [['background', 'transparent'], ['border', 'none'], ['border-radius', '0'],
      ['box-shadow', 'none'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']
     ].forEach(function (p) { card.style.setProperty(p[0], p[1], 'important'); });
-    card.style.padding = '2px 2px 8px';
+    card.style.padding = '2px 2px ' + LAMP_CLIMATE_FOOT;
     card.style.boxSizing = 'border-box';
     card.style.display = 'block';
     card.style.textAlign = 'left';
