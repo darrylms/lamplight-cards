@@ -11,6 +11,7 @@ what the cards look like afterwards.
 
 - [A house thermostat](#a-house-thermostat)
 - [A heat pump](#a-heat-pump)
+- [A thermostat with zones](#a-thermostat-with-zones)
 - [Heating zones](#heating-zones)
 - [Heating room by room](#heating-room-by-room)
 - [One air conditioner](#one-air-conditioner)
@@ -22,12 +23,15 @@ what the cards look like afterwards.
 [the area's settings](how-it-fits-together.md#which-temperature-a-room-shows). After that a room card only needs the
 name of its `area`.
 
+There are also [example configs by make](examples.md), from Hive and Drayton Wiser to Vaillant, Heatmiser and Daikin.
+
 You can find your entity names under **Settings > Devices & services > Entities**. Type `climate.` in the search
 box.
 
 ## A house thermostat
 
-One thermostat sets the temperature for the whole house.
+One thermostat sets the temperature for the whole house. Examples: [ecobee or Nest](examples.md#ecobee-or-nest)
+and [Vaillant, Viessmann or Worcester Bosch](examples.md#vaillant-viessmann-or-worcester-bosch).
 
 ### The house
 
@@ -119,7 +123,8 @@ for the house, and on the `lamplight-climate` and its `lamplight-climate-detail`
 
 ## A heat pump
 
-This works for anything that heats in winter and cools in summer.
+This works for anything that heats in winter and cools in summer. Examples: [ecobee or Nest](examples.md#ecobee-or-nest) and
+[Vaillant, Viessmann or Worcester Bosch](examples.md#vaillant-viessmann-or-worcester-bosch).
 
 ### The house
 
@@ -146,9 +151,52 @@ lounge on the same warm day:
   <img src="../images/setup-heat-pump-room.png" alt="The lounge's climate row and popup on a warm day: 25.2 degrees and Warm, with no heating or cooling line" width="720">
 </p>
 
+## A thermostat with zones
+
+A house thermostat runs the boiler and some parts of the house also have a target of their own. Those can be zones like Upstairs
+and Downstairs, or single rooms with a TRV. Example: [Hive with TRVs](examples.md#hive-with-trvs).
+
+### The house
+
+The dial is for the house thermostat. Below it there's a row for each zone and the panel has a chip for each one.
+
+<p align="center">
+  <img src="../images/setup-thermostat-zones.png" alt="A Heating panel at 19.2 degrees set to 20 with a glowing Upstairs chip and a plain Downstairs chip, and its popup with a dial for the house and a row for each zone" width="720">
+</p>
+
+```yaml
+system: thermostat
+thermostat: climate.house
+zones:
+  - { entity: climate.upstairs, name: Upstairs }
+  - { entity: climate.downstairs, name: Downstairs }
+```
+
+The house thermostat decides what the panel says. If it's idle then the panel says "Idle", even if a zone still asks for heat.
+That zone's chip does light up.
+
+### A room
+
+A room in a zone gets the same line as in [Heating zones](#heating-zones):
+
+```yaml
+zone: { entity: climate.upstairs, name: Upstairs }
+```
+
+A room with its own TRV has the TRV in `climate` and the house thermostat in `zone`:
+
+```yaml
+climate: climate.bedroom_trv
+zone: { entity: climate.house, name: House }
+```
+
+The TRV then sets the room's target. If the TRV is open and the thermostat isn't calling for heat, the popup says why: "House is
+set to 19°, so it isn't heating".
+
 ## Heating zones
 
-Upstairs and Downstairs each have a target and there's no thermostat above them.
+Upstairs and Downstairs each have a target and there's no thermostat above them. Example:
+[a heat pump with two zones](examples.md#a-heat-pump-with-two-zones).
 
 ### The house
 
@@ -185,7 +233,10 @@ Every room in the zone shares that target. If you change it in the bedroom, it c
 
 ## Heating room by room
 
-Every room has its own thermostat or TRVs.
+Every room has its own thermostat or TRVs. Examples: [Tado](examples.md#tado),
+[Drayton Wiser](examples.md#drayton-wiser), [evohome](examples.md#evohome),
+[Zigbee or Matter TRVs](examples.md#zigbee-or-matter-trvs) and
+[underfloor heating](examples.md#underfloor-heating-in-every-room).
 
 ### The house
 
@@ -203,7 +254,7 @@ modes: input_select.house_mode
 ```
 
 `modes` is optional. If one entity switches the whole house between Schedule, Away and so on, name it here and its
-buttons go at the top of the popup.
+buttons go at the top of the popup. The [example configs](examples.md#modes-and-overrides) show how to make such an entity.
 
 ### A room
 
@@ -234,6 +285,8 @@ The − and + then set them together. The popup lists what each TRV is doing and
 ## One air conditioner
 
 There's an air conditioner in one room and that's all you want to show. You only need the two room cards.
+Examples: [Daikin or Mitsubishi](examples.md#daikin-or-mitsubishi-multi-split) and
+[a Sensibo](examples.md#an-air-conditioner-with-a-sensibo).
 
 ### A room
 
@@ -284,7 +337,8 @@ carry on to the next one.
 
 ## The whole house
 
-You have heating and a few air conditioners. Do you think of them as one thing or two? Both work.
+You have heating and a few air conditioners. Do you think of them as one thing or two? Both work. Example:
+[Daikin or Mitsubishi multi-split](examples.md#daikin-or-mitsubishi-multi-split).
 
 ### One panel for everything
 
@@ -365,7 +419,8 @@ There's nothing to add to the rooms for this.
 ## Ducted air conditioning
 
 One big unit blows air through ducts and each room has a vent. In Home Assistant that's one `climate` entity
-for the unit and one for each zone. `unit` ties them together.
+for the unit and one for each zone. `unit` ties them together. Example:
+[AirTouch or Advantage Air](examples.md#airtouch-or-advantage-air).
 
 ### The house
 

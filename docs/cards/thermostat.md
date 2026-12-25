@@ -13,11 +13,14 @@ New to this? The [quick starts](../climate/quick-starts.md) have a short config 
 
 Both cards need to know how your home is heated or cooled, so every config starts with `system:`.
 
-| `system:` | Your home | You give | You can add |
-|---|---|---|---|
-| `thermostat` | One thermostat runs the whole house | `thermostat` | `zones`, `hot_water`, `air` |
-| `zones` | A few zones such as Upstairs and Downstairs, and no thermostat above them | `zones` | `modes`, `hot_water`, `air` |
-| `rooms` | Every room has its own heating or air conditioner | `rooms` | `modes`, `hot_water`, `air` |
+| `system:` | Your home | For example | You provide | You can add |
+|---|---|---|---|---|
+| `thermostat` | One thermostat runs the boiler, heat pump or ducted system for the whole house. There can be zones or TRVs below it | Hive, Nest, ecobee, Honeywell Home, the controls of a Vaillant, Viessmann or Worcester Bosch boiler, AirTouch, Advantage Air | `thermostat` | `zones`, `hot_water`, `air` |
+| `zones` | A few zones such as Upstairs and Downstairs, or radiators and underfloor heating, and no thermostat above them | Hive Multizone, a Nest on each floor, a Mitsubishi Ecodan or Vaillant aroTHERM heat pump with two zones | `zones` | `modes`, `hot_water`, `air` |
+| `rooms` | Every room has its own TRV, thermostat or air conditioner | Tado, Drayton Wiser, evohome, Netatmo, Zigbee TRVs, underfloor heating with Heatmiser Neo or Warmup, a Daikin or Mitsubishi multi-split | `rooms` | `modes`, `hot_water`, `air` |
+
+The hardware is only there as an example. Any device with a `climate` entity works. You can look up more makes in the
+[example configs](../climate/examples.md). The [climate guide](../climate/README.md) has a quick start for each kind of home.
 
 `air` is for air conditioners that work beside the heating. See [Air conditioners](#air-conditioners).
 
@@ -32,7 +35,7 @@ You get a dial for the whole house.
 </p>
 
 If your heating system has zones as well, add them with `zones`. They get chips on the panel and rows under the dial,
-and each one has its own target.
+and each one has its own target. The quick start is [a thermostat with zones](../climate/quick-starts.md#a-thermostat-with-zones).
 
 <p align="center">
   <img src="../images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two knobs, the closed settings box and a row for Upstairs and the garden room" width="720">
@@ -66,7 +69,7 @@ Not sure which one you have? Look at your `climate` entities in Home Assistant. 
 the target for the whole house, it's `thermostat`. If they're named after floors or parts of the house,
 it's probably `zones`. One for nearly every room means `rooms`.
 
-The [room cards](climate.md#a-room-with-its-own-heating) don't use `system:`. There you give a room its
+The [room cards](climate.md#what-type-of-setup-do-you-have) don't use `system:`. There you give a room its
 own heating with `climate`, or the zone it shares with `zone`.
 
 A key that doesn't fit your `system` is an error, and the card tells you which key and what to do

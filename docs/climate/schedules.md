@@ -39,6 +39,16 @@ button.
 You can always use − and +. How long the new target lasts is up to your thermostat. Some keep it until the next change
 in the schedule and others until you cancel it. Look for a setting in the maker's app.
 
+This is what some integrations do:
+
+| Make | A new target lasts |
+|---|---|
+| evohome | Until the next change in the schedule |
+| Tado | What you set in the integration's options: until the next change in the schedule, until you cancel it, or what the Tado app says. Normally it's the Tado app |
+| Vaillant | For a number of hours that you set in the integration's options. Vaillant calls it quick veto |
+| Netatmo | 2 hours |
+| Schluter | Until you go back to the schedule on the thermostat |
+
 The card can't tell you when your change runs out.
 
 ## A schedule in Home Assistant

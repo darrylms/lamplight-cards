@@ -28,10 +28,52 @@ both counts.
 
 This is a row and not a panel, so put it inside a [`lamplight-panel`](panel.md).
 
+### What type of setup do you have?
+
+Start with the room's `area`. What you add to it depends on what heats or cools the room:
+
+| Your room | For example | You provide |
+|---|---|---|
+| [Has no heating control of its own](#a-room-with-no-heating-control-of-its-own) | A Hive, a Nest or the controls of a Vaillant or Viessmann boiler, for the whole house | only `area` |
+| [Has its own heating](#a-room-with-its-own-heating) | Tado, Drayton Wiser, evohome, Netatmo, or underfloor heating with Heatmiser Neo or Warmup | `climate` |
+| [Has several TRVs](#a-room-with-several-trvs) that are separate devices | Zigbee TRVs, Tado X | `climate`, with a list |
+| [Has a TRV below a house thermostat](#a-trv-below-a-house-thermostat) | Hive TRVs, or Zigbee TRVs with any thermostat that runs the boiler | `climate` for the TRV and `zone` for the thermostat |
+| [Shares a heating zone](#a-room-in-a-shared-zone) with other rooms | Hive Multizone, a Nest on each floor, a heat pump with two zones | `zone` |
+| [Has an air conditioner](#a-room-with-an-air-conditioner) | Daikin, Mitsubishi Electric, a Sensibo | `air` |
+| [Has heating and an air conditioner](#a-room-with-heating-and-an-air-conditioner) | A Tado TRV and a Daikin split unit | `climate` or `zone`, and `air` |
+| [Has a ducted vent](#a-room-with-a-ducted-vent) | AirTouch, Advantage Air | `zone`, with a `unit` |
+| [Has a fan](#a-room-with-a-fan) | A ceiling fan, a tower fan, or a desk fan on a smart plug | nothing extra here. The fan gets [a row of its own](rows.md) |
+
+The hardware is only there as an example. Any device with a `climate` entity works, and the
+[example configs](../climate/examples.md) list more makes.
+
+Give the room's popup, [`lamplight-climate-detail`](#lamplight-climate-detail), the same lines as the row.
+
+### A room with no heating control of its own
+
+One thermostat runs the whole house and this room just gets warm with the rest. The row shows how the room feels and there's no
+line about the heating:
+
+```yaml
+- type: custom:lamplight-climate
+  area: living_room
+```
+
+This is also right for the room where the thermostat hangs. Its target is for the whole house, so it belongs on
+[`lamplight-thermostat`](thermostat.md) and not here.
+
 ### A room with its own heating
 
-If a room has its own heating zone (Tado, evohome, Wiser and the like) or TRVs, add
-them with `climate`. A small line then appears under the comfort word. While the room heats
+Tado, Drayton Wiser, evohome and Netatmo create one `climate` entity for each room, even if the room has more than one TRV. A
+room thermostat for underfloor heating, like a Heatmiser Neo or a Warmup, is one entity too. Put it in `climate`:
+
+```yaml
+- type: custom:lamplight-climate
+  area: living_room
+  climate: climate.living_room
+```
+
+A small line then appears under the comfort word. While the room heats
 you'll see a small flame and the target in ember, like "20.5° Heating". A cooling room gets a snowflake
 and the target in blue. When the heating is resting the line just says "Set to 20.5°" in grey, and if
 every TRV is off it goes away.
@@ -46,27 +88,45 @@ too long for the row carries on underneath, so nothing gets cut off.
   <img src="../images/climate-heating.png" alt="A Climate row with a second line under Comfortable: a small flame, 21.5° in ember and the word Heating" width="375">
 </p>
 
-```yaml
-- type: custom:lamplight-climate
-  area: living_room
-  climate:
-    - climate.living_room_radiator_window
-    - climate.living_room_radiator_door
-```
-
-Only put a room's own devices here. The house thermostat belongs on
-[`lamplight-thermostat`](thermostat.md), because its target is for the whole house.
-
 These are the lines you'll see most: heating, resting, two TRVs with different targets, and a range at rest.
 
 <p align="center">
   <img src="../images/climate-lines.png" alt="Four climate rows: 20.5° Heating with a flame, Set to 20° in grey, 19–21° Heating for two TRVs, and Set to 20–24° for a range at rest" width="720">
 </p>
 
-#### A room in a shared zone
+### A room with several TRVs
 
-Some houses heat by zone, not by room. The Study is in "Upstairs", and so is the Bedroom. Name the
-zone with `zone`:
+Zigbee TRVs and Tado X have a `climate` entity for each TRV. If the room has two radiators then list both:
+
+```yaml
+climate:
+  - { entity: climate.living_room_radiator_window, name: By the window }
+  - { entity: climate.living_room_radiator_door, name: By the door }
+```
+
+The row treats them as one. The popup sets them together and lists what each TRV is doing.
+
+### A TRV below a house thermostat
+
+With Hive, or with Zigbee TRVs on an ordinary boiler, the TRV normally only opens and closes the radiator. The house thermostat decides
+when the boiler runs. Put the TRV in `climate` and the house thermostat in `zone`:
+
+```yaml
+climate: climate.bedroom_trv
+zone: { entity: climate.house, name: House }
+```
+
+The TRV sets the room's target. If it's open while the boiler rests, there's no flame and the popup says why: "House is set to 19°,
+so it isn't heating".
+
+Leave out `zone` if your TRVs can start the boiler themselves, for example with Hive's Heat on Demand. The house thermostat then no
+longer decides whether the radiator gets warm.
+
+### A room in a shared zone
+
+Some houses heat by zone and not by room. Hive Multizone has a thermostat for each zone, and so does a house with a Nest on each
+floor. A heat pump can have one zone for the radiators and one for the underfloor heating. Say the Study is in "Upstairs" and so is
+the Bedroom. Specify the zone with `zone`:
 
 ```yaml
 zone: climate.upstairs
@@ -110,7 +170,8 @@ You change the target in the room's popup, so a tap on the row still opens that.
 
 ### A room with an air conditioner
 
-Name it with `air`:
+A split unit from Daikin, Mitsubishi Electric or any other make is one `climate` entity. So is an older unit with an infrared
+remote, once a Sensibo controls it. Put it in `air`:
 
 ```yaml
 air: climate.bedroom_air_conditioner
@@ -124,7 +185,17 @@ The line under the comfort word tells you what it's doing. Here the bedroom is w
 bringing it down to 22°. You'd see a flame when it heats, a drop while it dries or a small fan when it only moves
 the air.
 
-`air` works next to `climate` or `zone` too, and the line then names both. If one heats while the other cools for 10
+### A room with heating and an air conditioner
+
+Say the lounge has a Tado TRV and a Daikin split unit. The heating goes in `climate`, or in `zone` if the room shares a zone. The air
+conditioner goes in `air`:
+
+```yaml
+climate: climate.lounge
+air: climate.lounge_air_conditioner
+```
+
+The line under the comfort word then names both. If one heats while the other cools for 10
 minutes, an amber triangle lets you know. Most of the time only one of them is working:
 
 <p align="center">
@@ -133,7 +204,10 @@ minutes, an amber triangle lets you know. Most of the time only one of them is w
 
 The quick start for [a room with both](../climate/quick-starts.md#a-room-with-both) shows the warning too.
 
-In a room with a ducted vent the unit does the work and the room has a zone, so use `zone` with a `unit`:
+### A room with a ducted vent
+
+With AirTouch or Advantage Air there's one large unit for the house and a zone for each room. The room's zone goes in `zone` and
+`unit` specifies the ducted unit:
 
 ```yaml
 zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
@@ -143,7 +217,57 @@ zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
   <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and the closed Air conditioner settings box" width="720">
 </p>
 
-Here are four more lines you might see. The last room has no temperature sensor and its air conditioner doesn't measure
+### A room with a fan
+
+A fan moves the air but it doesn't change the temperature, and in Home Assistant it's a `fan` entity and not a `climate` one. The
+climate row can't use it. Give the fan its own [`lamplight-row`](rows.md) below the climate row, in the same panel:
+
+```yaml
+type: custom:lamplight-panel
+accent: rose
+light_style: accent
+heading:
+  icon: mdi:thermometer
+  label: Bedroom
+cards:
+  - type: custom:lamplight-climate
+    area: bedroom
+    accent: rose
+  - type: custom:lamplight-row
+    kind: fan
+    entity: fan.bedroom_ceiling_fan
+    accent: rose
+```
+
+<p align="center">
+  <img src="../images/climate-fan.png" alt="The bedroom's panel on a warm day: 25.6 degrees, Warm, and below it a row for the ceiling fan with its switch on" width="375">
+</p>
+
+The fan's row says if it's on and has a switch. If the fan has presets, like Sleep, the row shows the one that's on. A tap
+on the row opens the fan's details, where you can change the speed.
+
+A fan without smart controls can go on a smart plug. The plug is a `switch`, so use `kind: toggle`:
+
+```yaml
+- type: custom:lamplight-row
+  kind: toggle
+  entity: switch.bedroom_desk_fan
+  name: Desk fan
+  icon: mdi:fan
+  accent: rose
+```
+
+Here are three fans: one that's on, one with its Sleep preset and a desk fan on a smart plug that's off.
+
+<p align="center">
+  <img src="../images/climate-fan-rows.png" alt="Three fan rows: a ceiling fan that says on, a tower fan that says sleep, and a desk fan in grey that says off" width="375">
+</p>
+
+This section is about a standalone fan. The fan of an air conditioner is part of `air`, and its speed will appear in the room's popup.
+
+### More lines you might see
+
+Here are four more. The last room has no temperature sensor and its air conditioner doesn't measure
 the temperature either, so the row shows what it's doing.
 
 <p align="center">
