@@ -32,7 +32,7 @@ You get a dial for the whole house.
 </p>
 
 If your heating system has zones as well, add them with `zones`. They get chips on the panel and rows under the dial,
-and each one has its own target.
+and each one has its own target. The quick start is [a thermostat with zones](../climate/quick-starts.md#a-thermostat-with-zones).
 
 <p align="center">
   <img src="../images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two knobs, the closed settings box and a row for Upstairs and the garden room" width="720">
