@@ -13,7 +13,7 @@ New to this? The [quick starts](../climate/quick-starts.md) have a short config 
 
 Both cards need to know how your home is heated or cooled, so every config starts with `system:`.
 
-| `system:` | Your home | For example | You give | You can add |
+| `system:` | Your home | For example | You provide | You can add |
 |---|---|---|---|---|
 | `thermostat` | One thermostat runs the boiler, heat pump or ducted system for the whole house. There can be zones or TRVs below it | Nest, ecobee, Hive, AirTouch | `thermostat` | `zones`, `hot_water`, `air` |
 | `zones` | A few zones such as Upstairs and Downstairs, or radiators and underfloor heating, and no thermostat above them | Hive Multizone, a heat pump with two zones | `zones` | `modes`, `hot_water`, `air` |
