@@ -224,7 +224,7 @@ climate row can't use it. Give the fan its own [`lamplight-row`](rows.md) below 
 
 ```yaml
 type: custom:lamplight-panel
-accent: marigold
+accent: rose
 light_style: accent
 heading:
   icon: mdi:thermometer
@@ -232,12 +232,16 @@ heading:
 cards:
   - type: custom:lamplight-climate
     area: bedroom
-    accent: marigold
+    accent: rose
   - type: custom:lamplight-row
     kind: fan
     entity: fan.bedroom_ceiling_fan
-    accent: marigold
+    accent: rose
 ```
+
+<p align="center">
+  <img src="../images/climate-fan.png" alt="The bedroom's panel on a warm day: 25.6 degrees, Warm, and below it a row for the ceiling fan with its switch on" width="375">
+</p>
 
 The fan's row says if it's on and has a switch. If the fan has presets, like Sleep, the row shows the one that's on. A tap
 on the row opens the fan's details, where you can change the speed.
@@ -247,11 +251,17 @@ A fan without smart controls can go on a smart plug. The plug is a `switch`, so 
 ```yaml
 - type: custom:lamplight-row
   kind: toggle
-  entity: switch.bedroom_fan
-  name: Fan
+  entity: switch.bedroom_desk_fan
+  name: Desk fan
   icon: mdi:fan
-  accent: marigold
+  accent: rose
 ```
+
+Here are three fans: one that's on, one with its Sleep preset and a desk fan on a smart plug that's off.
+
+<p align="center">
+  <img src="../images/climate-fan-rows.png" alt="Three fan rows: a ceiling fan that says on, a tower fan that says sleep, and a desk fan in grey that says off" width="375">
+</p>
 
 This section is about a separate fan. The fan of an air conditioner is part of `air`, and its speed is in the room's popup.
 
