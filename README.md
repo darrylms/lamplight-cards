@@ -163,9 +163,9 @@ house icon while the heating is on. The popup has a dial for the target and the 
 #### One panel or two
 
 Many homes have more than one climate system. There may be a boiler, a heat pump or underfloor heating for
-the house and split or ducted air conditioning for some of the rooms. The systems can each have their own
-panel and popup or share a combined one. A combined panel has a line for heating and a line for cooling,
-each with its own target.
+the house and split or ducted air conditioning as well. Each system can have its own panel and popup. The
+heating and the split air conditioners can also share a combined panel, which has a line for each of them
+with its own target.
 
 Here is the same home both ways, with two panels on the left and one on the right:
 
