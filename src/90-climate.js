@@ -116,7 +116,7 @@
 //   temperature     optional. In place of the area's sensor: an entity, or `device` (04-climate-source.js,
 //                   lampRoomSensor)
 //   climate         optional. A climate entity or a list: the room's own zone or valves. Never the
-//                   house thermostat: its target belongs to lamplight-thermostat
+//                   house thermostat: its target belongs to lamplight-house-climate
 //   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
 //                   of a device rule (04c-devices.js)
 //   heating_color   "r,g,b". The line while the room heats. Default the thermostat's ember

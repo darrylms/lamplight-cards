@@ -37,7 +37,7 @@ const LAMP_DEFAULTS = {
     idle_color: 'panel-rest'
   },
 
-  // lamplight-thermostat and its sheet (design-docs/heating_panel_options.html, 4 Dec 2026).
+  // lamplight-house-climate and its sheet (design-docs/heating_panel_options.html, 4 Dec 2026).
   thermostat: {
     heating_color: '232,88,72',     // ember: the panel fill, the word and the dial while it heats
     cooling_color: '78,152,255',    // one blue for cooling: the cold chip's and the snowflake's (20 Dec 2026)

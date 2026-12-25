@@ -412,7 +412,7 @@ class LampShell extends HTMLElement {
   }
 
   // The fill of an accent panel. A card whose fill follows its state overrides this
-  // (lamplight-thermostat: full while it heats, a share at rest, none when off).
+  // (lamplight-house-climate: full while it heats, a share at rest, none when off).
   _fill(edge) {
     return this._config.glow_strength !== undefined ? this._config.glow_strength
          : (edge ? LAMP_EDGE_FILL : LAMP_DEFAULTS.shell.light.accent.glow_strength);

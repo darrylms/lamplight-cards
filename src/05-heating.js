@@ -1,5 +1,5 @@
 // The heating config and the house modes (A4 kind 3, design-docs/heating_a4_design.html, revisions 10
-// to 13, 18 and 19 December 2026). lamplight-thermostat, lamplight-thermostat-detail, their sheet
+// to 13, 18 and 19 December 2026). lamplight-house-climate, lamplight-house-climate-detail, their sheet
 // header and the room cards share it.
 
 // ---- The system key (revision 11) ----

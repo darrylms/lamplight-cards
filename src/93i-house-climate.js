@@ -1,4 +1,4 @@
-// lamplight-thermostat. The house's heating on the Overview.
+// lamplight-house-climate. The house's heating on the Overview.
 //
 // THE DECISION (4 Dec 2026, design-docs/heating_panel_options.html, rev 5: Panel 2 "A Row Like the
 // Rooms" with option 4's picture). One panel between Rooms and House Scenes. The room Climate cards
@@ -126,7 +126,7 @@ function lampZoneChip(name, reading, state, warn) {
     '</span>';
 }
 
-class LampThermostat extends LampShell {
+class LampHouseClimate extends LampShell {
 
   static getStubConfig() {
     return { system: 'thermostat', thermostat: '', heading: { label: 'Heating' } };
@@ -282,7 +282,7 @@ class LampThermostat extends LampShell {
     this._ebText = this._eyebrow.firstChild.lastChild;     // the label's text node
     this._body.appendChild(this._eyebrow);
     this._content = document.createElement('div');
-    this._content.className = 'lamp-thermostat-body';
+    this._content.className = 'lamp-house-climate-body';
     this._content.style.cssText = 'padding:0 16px 18px;margin-top:-2px';
     const tap = this._config.tap_action || { action: 'more-info' };
     if (tap.action !== 'none') {
@@ -307,7 +307,7 @@ class LampThermostat extends LampShell {
     this._card.style.setProperty('position', 'relative');
     this._plate = document.createElement('img');
     this._plate.alt = '';
-    this._plate.className = 'lamp-thermostat-house';
+    this._plate.className = 'lamp-house-climate-house';
     this._plate.style.cssText = 'position:absolute;right:-17px;top:3px;width:105px;height:59px;' +
       'mix-blend-mode:plus-lighter;pointer-events:none;' +
       '-webkit-mask-image:linear-gradient(90deg,transparent 8%,#000 26%,#000 68%,transparent 84%);' +
@@ -472,12 +472,12 @@ class LampThermostat extends LampShell {
   }
 }
 
-customElements.define('lamplight-thermostat', LampThermostat);
+customElements.define('lamplight-house-climate', LampHouseClimate);
 
 window.customCards = window.customCards || [];
 window.customCards.push({
-  type: 'lamplight-thermostat',
-  name: 'Lamplight Thermostat',
+  type: 'lamplight-house-climate',
+  name: 'Lamplight House Climate',
   description: 'The house heating: the temperature, what the heating does now, the target, the hot water and the mode.',
   preview: false
 });

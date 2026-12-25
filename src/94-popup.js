@@ -455,7 +455,7 @@ class LampPopup extends HTMLElement {
     if (t === 'lamplight-purifier-detail' && c.air_sensor) return { form: 'trace', kind: 'purifier', eid: c.air_sensor };
     // The #heating sheet draws the house, lit by what the house does now (4 Dec 2026, design-docs/
     // heating_panel_options.html): one set of plates for every device class.
-    if (t === 'lamplight-thermostat-detail' && (c.thermostat || c.zones || c.rooms)) return { form: 'house' };
+    if (t === 'lamplight-house-climate-detail' && (c.thermostat || c.zones || c.rooms)) return { form: 'house' };
     if (t === 'lamplight-batteries') return { form: 'skyline' };
     if (t === 'lamplight-windows-detail' && Array.isArray(c.windows) && c.windows.length) return { form: 'panes' };
     if (t === 'lamplight-windows-detail' && Array.isArray(c.rooms) && c.rooms.length) return { form: 'sun' };

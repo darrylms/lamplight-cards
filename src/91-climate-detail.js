@@ -52,7 +52,7 @@
 //                  different targets add the range. At rest: "Set to 20.5°". A press moves one step (the largest
 //                  step of the valves, else 0.5°); the card sends `send_delay_ms` after the last press,
 //                  to every active valve (lampClimateRoomSetCalls). `control: dial` puts the #heating
-//                  dial here in place of the buttons (lamplight-thermostat-detail with `climate`)
+//                  dial here in place of the buttons (lamplight-house-climate-detail with `climate`)
 //   the chart      the target as a dashed step line in white 42%, "set 20.5°" where the day's step
 //                  begins, and each spell a device reported heating as an ember strip along the foot
 //   TRVs           only with more than one device, after the nights line: the name, a flame while that
@@ -71,7 +71,7 @@
 //                  with no light under the target, and the zone line says why in ember ("Upstairs is set to 20°, so
 //                  it isn't heating"). A zone that cools says so in the cooling colour
 //   two zones      a row for each zone, in the order of the config, with its state and its own stepper
-//                  (option F, 20 Dec 2026; the rows of lamplight-thermostat-detail). With valves the one
+//                  (option F, 20 Dec 2026; the rows of lamplight-house-climate-detail). With valves the one
 //                  stepper stays, and each zone has its quiet line. The chart's target is the leading zone's
 //   TRVs           heating (the valve is open and its zone heats, or it has
 //                  no zone), open ("open · Upstairs resting": the valve is open, no heat arrives) or resting
@@ -85,7 +85,7 @@
 //   settings box   the mode, the fan speed, the swing and the preset (19d-air-controls.js)
 //   off            "Off" and the modes in view, with no stepper and no box
 // With `air:` beside `climate:` or `zone:` the room has two systems (04d-two-systems.js, S2): a row for the heating
-// and a row for the unit, each with its stepper (the rows of 97c-thermostat-detail.js), a warning when the two work
+// and a row for the unit, each with its stepper (the rows of 97c-house-climate-detail.js), a warning when the two work
 // against each other, and the settings box, with Off in its modes. `control: dial` has no effect there.
 // Without `temperature`, the reading, the chart and the week come from the mean of the devices'
 // current_temperature, and Now says "measured at the radiators": a valve reads high while it heats.
@@ -105,7 +105,7 @@
 //   windows         optional. The room's window contacts (on = open), for the window note
 //   open_window_minutes   the window note's wait. Default 2
 //   control         'stepper' (default) or 'dial'
-//   heating_color, send_delay_ms   the same keys and defaults as lamplight-thermostat
+//   heating_color, send_delay_ms   the same keys and defaults as lamplight-house-climate
 //   humidity        optional. See above
 //   bedroom         true for a bedroom: the nights line says how many nights were cool enough for sleep
 //   sleep_max_temp  a night whose average is above this is warm for sleep. In the system unit.
@@ -670,12 +670,12 @@ class LampClimateDetail extends HTMLElement {
       this._heatEl.innerHTML = '<div class="cd-eb"><b style="font-weight:inherit">Heating</b></div>';
       this._stKey = null;
       if (this._dialMode) {
-        const c = this._config, dial = document.createElement('lamplight-thermostat-detail');
+        const c = this._config, dial = document.createElement('lamplight-house-climate-detail');
         dial.setConfig({ climate: c.climate, area: c.area, temperature: c.temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
         this._heatEl.appendChild(dial);
         this._dialEl = dial;
       } else if (this._two) {
-        const c = this._config, rows = document.createElement('lamplight-thermostat-detail');
+        const c = this._config, rows = document.createElement('lamplight-house-climate-detail');
         this._heatEl.querySelector('b').textContent = 'Heating and air conditioning';
         rows.setConfig({ system: 'zones', room_zones: true, heating_color: c.heating_color, cooling_color: c.cooling_color, send_delay_ms: c.send_delay_ms,
           zones: this._climateIds.concat(this._zoneIds, this._air.entity).filter(function (id, i, l) { return l.indexOf(id) === i; }) });
@@ -685,7 +685,7 @@ class LampClimateDetail extends HTMLElement {
         this._heatEl.appendChild(this._noteEl);
         this._noteKey = '';
       } else if (this._rowsMode) {
-        const c = this._config, names = this._zoneNames, units = this._units, rows = document.createElement('lamplight-thermostat-detail');
+        const c = this._config, names = this._zoneNames, units = this._units, rows = document.createElement('lamplight-house-climate-detail');
         rows.setConfig({ system: 'zones', room_zones: true, heating_color: c.heating_color, cooling_color: c.cooling_color, send_delay_ms: c.send_delay_ms,
           zones: this._zoneIds.map(function (id) { return Object.assign({ entity: id }, names[id] ? { name: names[id] } : {}, units[id] ? { unit: units[id] } : {}); }) });
         this._heatEl.appendChild(rows);

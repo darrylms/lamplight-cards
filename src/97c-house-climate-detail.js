@@ -1,4 +1,4 @@
-// lamplight-thermostat-detail. The #heating sheet body.
+// lamplight-house-climate-detail. The #heating sheet body.
 //
 // THE DECISION (4 Dec 2026, design-docs/heating_panel_options.html, control A "The Dial"). The
 // sheet header is the house plate at full size (the `house` form of 94-popup.js). The body holds:
@@ -73,7 +73,7 @@
 // one and a wide one, so that the light falls away with no edge.
 //
 // Configuration: the same `system`, `thermostat`, `hot_water`, `zones`, `rooms`, `modes`, `air` and `outdoor` as
-// lamplight-thermostat (05-heating.js), and
+// lamplight-house-climate (05-heating.js), and
 //   climate         a room's zone or valves (one entity or a list), in place of `thermostat`
 //   temperature     with `climate`: the room sensor, for the dot on the track
 //   settings_title  the name of the box. Default "Heating settings", "Thermostat settings" when the thermostat can
@@ -182,7 +182,7 @@ function lampTsdAlong(list, k) {
   return list[i].map(function (v, j) { return Math.round(v + (list[i + 1][j] - v) * f); });
 }
 
-class LampThermostatDetail extends HTMLElement {
+class LampHouseClimateDetail extends HTMLElement {
 
   static getStubConfig() {
     return { system: 'thermostat', thermostat: '' };
@@ -1125,12 +1125,12 @@ class LampThermostatDetail extends HTMLElement {
   }
 }
 
-customElements.define('lamplight-thermostat-detail', LampThermostatDetail);
+customElements.define('lamplight-house-climate-detail', LampHouseClimateDetail);
 
 window.customCards = window.customCards || [];
 window.customCards.push({
-  type: 'lamplight-thermostat-detail',
-  name: 'Lamplight Thermostat Detail',
+  type: 'lamplight-house-climate-detail',
+  name: 'Lamplight House Climate Detail',
   description: 'The #heating sheet body: the dial for the target, the mode, the hot water and the zones.',
   preview: false
 });

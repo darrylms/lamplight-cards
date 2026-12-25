@@ -1,4 +1,4 @@
-// The house plates of lamplight-thermostat: the panel picture and the #heating sheet header.
+// The house plates of lamplight-house-climate: the panel picture and the #heating sheet header.
 // Cut from the household's reference images (4 Dec 2026), with the halo removed (H2, A4, 18 Dec 2026).
 // The idle plate is drawn: champagne dashes and a barely lit floor line (C4, 18 Dec 2026).
 // The off plate is drawn: a standby symbol and a faint silver light; `gone` is the empty house (S1, 18 Dec 2026).

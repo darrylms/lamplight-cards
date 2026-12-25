@@ -1,4 +1,4 @@
-// The house: the state words, the colours and the picture that lamplight-thermostat and its
+// The house: the state words, the colours and the picture that lamplight-house-climate and its
 // #heating sheet share.
 //
 // THE DECISION (4 Dec 2026, design-docs/heating_panel_options.html, rev 5)

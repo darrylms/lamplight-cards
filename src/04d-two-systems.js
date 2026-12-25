@@ -120,7 +120,7 @@ class LampTwoWatch {
 }
 
 // ---- The rows of the sheet ----
-// The two records that lamplight-thermostat-detail draws as rows (its `systems`). A record is a device record
+// The two records that lamplight-house-climate-detail draws as rows (its `systems`). A record is a device record
 // (lampClimateDevice) with these keys more:
 //   name    the name of the row
 //   use     what the stepper changes; a target that waits is dropped when this changes
