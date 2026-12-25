@@ -154,9 +154,8 @@ whole home.
 ### For a single room
 
 With the `windows` key the popup shows whether a window in the room is open and since when. An open
-window moves to the top of the list. Below that, "How it's been" covers the last week. It shows
-whether a window was open after dark, how long one has been open today and how long one is usually open
-on a day when it's used.
+window moves to the top of the list. Below that, "Last 7 days" shows whether a window was open after
+dark, how long one has been open today and how long one is usually open on a day when it's used.
 
 A "Worth a look" section appears when a window was left open after dark or has been open longer than
 usual.
@@ -166,11 +165,11 @@ usual.
 </p>
 
 This is the bedroom popup after dark, four times. At the top left everything is closed. At the top
-right one window is open on a mild evening. At the bottom left the same window is open with a cold
-night expected. At the bottom right it's open during an amber wind warning.
+right one window is open on a mild evening. At the bottom left the same window is open with rain
+expected overnight. At the bottom right it's open during an amber wind warning.
 
 <p align="center">
-  <img src="../images/windows-room-states.png" alt="The bedroom windows popup four times: all closed; one window open on a mild evening with no weather band; open with a band saying it will feel like 2 degrees by 19:00; and open with an amber wind warning band" width="560">
+  <img src="../images/windows-room-states.png" alt="The bedroom windows popup four times: all closed; one window open on a mild evening with no weather band; open with a band saying rain from 01:00; and open with an amber wind warning band" width="560">
 </p>
 
 ### For the whole home

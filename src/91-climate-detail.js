@@ -14,7 +14,7 @@
 // THE SHEET, top to bottom:
 //   Now            the reading at 56px (the type table's `reading` step), and beside it the comfort
 //                  word and the humidity now
-//   How it's been  the last 24 hours: the room's line in `line_color`, the band under it in one
+//   Last 24 hours  the chart: the room's line in `line_color`, the band under it in one
 //                  blue ramp (faint, the same in every room), the weather as a faint dotted line that ends
 //                  in "Outside 10°", the night (`night`, 23:00 to 07:00) shaded with a small moon, and
 //                  the room's low and high as rings with their times. No gutter and no key. The
@@ -45,7 +45,7 @@
 // A ROOM'S OWN HEATING (4 Dec 2026, design-docs/heating_rooms_options.html rev 4, sheet option A "The
 // Stepper", option C "The Dial, If You Want It"; master design rows 204 and 205). With `climate:` (the
 // room's zone or valves):
-//   Heating        between Now and How it's been. The one stepper (A4; 18-stepper.js): a light under the
+//   Heating        between Now and Last 24 hours. The one stepper (A4; 18-stepper.js): a light under the
 //                  target while a device REPORTS heating or cooling, in place of "heating now". The state and the
 //                  target between two 44px buttons. The state is a flame and "Heating", or a
 //                  snowflake and "Cooling" (19b-heat-mark.js); the stepper is the target. Valves with
@@ -684,7 +684,7 @@ class LampClimateDetail extends HTMLElement {
     this._heroHtml = this._looksHtml = this._radHtml = null;
     this._heroEl = document.createElement('div');
     sheet.appendChild(this._heroEl);
-    // ---- the room's own heating, between Now and How it's been
+    // ---- the room's own heating, between Now and Last 24 hours
     this._heatEl = null;
     this._dialEl = null;
     if (this._heated) {
@@ -1024,7 +1024,7 @@ class LampClimateDetail extends HTMLElement {
     if (html !== this._heroHtml) { this._heroHtml = html; this._heroEl.innerHTML = html; }
   }
 
-  // How it's been: the eyebrow and the chart.
+  // Last 24 hours: the eyebrow and the chart.
   _paintIO() {
     const ds = this._daySeries, W = this._ioW;
     if (!ds || !ds.pin || !W) { this._ioEl.innerHTML = ''; this._ioKey = null; return; }
@@ -1051,7 +1051,7 @@ class LampClimateDetail extends HTMLElement {
       const last = target[target.length - 1][1];
       if (!(last === live || (isNaN(last) && isNaN(live)))) target = target.concat([[now, live]]);
     }
-    this._ioEl.innerHTML = '<div class="cd-eb">How it’s been<span>last 24 hours</span></div>' +
+    this._ioEl.innerHTML = '<div class="cd-eb">Last 24 hours</div>' +
       '<div class="cd-io-chart">' + lampClimateDetailChart({ W: W - 4, pin: pin, pout: pout, now: now, line: this._line, night: this._night, hass: this._hass,
         target: target, spells: ds.dev ? ds.dev.spells : null, heat: this._heatRgb }) + '</div>';
   }
