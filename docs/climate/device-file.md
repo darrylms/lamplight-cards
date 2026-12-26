@@ -73,7 +73,7 @@ one rule for all your units and another for a unit that's different.
 | `target` | What the target does in each mode. `set`: the unit works towards it. `stop`: the unit stops there. `none`: the unit doesn't use it, so the card hides it |
 | `controls` | `fan`, `swing` or `preset`. `false` hides it. A list of modes shows it only in those |
 | `fan` | `order`: the speeds from slow to fast. `auto`: the speeds that are automatic |
-| `presets` | `usual`: the presets that count as normal. The closed settings box doesn't show them |
+| `presets` | `usual`: the presets that count as normal. They aren't shown while Settings is closed |
 
 The modes for `target` are `heat`, `cool`, `heat_cool`, `auto`, `dry` and `fan_only`. Without a rule, Dry is
 `stop`, Fan only is `none` and the rest are `set`.

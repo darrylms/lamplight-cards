@@ -268,7 +268,7 @@ cards:
 If the hot water isn't in Home Assistant then leave out both `hot_water` lines.
 
 <p align="center">
-  <img src="images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and the closed Heating settings box" width="640">
+  <img src="images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and Heating settings closed" width="640">
 </p>
 
 ### Step 7: The house scenes

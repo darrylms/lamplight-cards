@@ -32,7 +32,7 @@ The `system` key also sets the layout of the popup.
 The popup has a dial for the whole house.
 
 <p align="center">
-  <img src="../images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and the closed Heating settings box" width="720">
+  <img src="../images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and Heating settings closed" width="720">
 </p>
 
 If your heating system has zones as well then add them with the `zones` key. Each zone has a chip on the panel and a row
@@ -40,7 +40,7 @@ under the dial with its own target. The quick start is
 [a thermostat with zones](../climate/quick-start.md#a-thermostat-with-zones).
 
 <p align="center">
-  <img src="../images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two handles, the closed settings box and a row for Upstairs and the garden room" width="720">
+  <img src="../images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two handles, Settings closed and a row for Upstairs and the garden room" width="720">
 </p>
 
 This example is a heat pump that regulates the temperature within a specified range. The panel says "set to 20–25°" and the dial
@@ -59,7 +59,7 @@ The popup has a row for each zone with its own − and + buttons. There's no dia
 The popup has the same kind of row for each room. With the `modes` key, buttons like Schedule and Away go above them.
 
 <p align="center">
-  <img src="../images/setup-rooms.png" alt="A Heating panel that says Dining room heating, with a chip for each room, and its popup with the house modes in the open Heating settings box and a row for each room" width="720">
+  <img src="../images/setup-rooms.png" alt="A Heating panel that says Dining room heating, with a chip for each room, and its popup with the house modes in Heating settings and a row for each room" width="720">
 </p>
 
 A home that only has air conditioners also uses `system: rooms`. The panel's heading is then "Air conditioning". There's a
@@ -258,7 +258,7 @@ With a ducted system the large unit goes in the `thermostat` key and the rooms w
 vent is shown on its chip and on its row.
 
 <p align="center">
-  <img src="../images/setup-ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and its popup with a dial for the unit, the closed settings box and a row for each zone" width="720">
+  <img src="../images/setup-ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and its popup with a dial for the unit, Settings closed and a row for each zone" width="720">
 </p>
 
 Each zone needs the `unit` key. The [ducted quick start](../climate/quick-start.md#ducted-air-conditioning) has the config.
@@ -303,27 +303,27 @@ Both pictures below are the same heat pump. On the left it cools to one number. 
   <img src="../images/setup-heat-pump.png" alt="A heat pump popup twice: in Cool, with a blue dial set to 22 degrees, and in Auto, with two numbers: heat to 20 and cool to 25" width="720">
 </p>
 
-This is the popup of a thermostat that only heats, with its settings box open:
+This is the popup of a thermostat that only heats, with "Heating settings" open:
 
 <p align="center">
-  <img src="../images/thermostat-popup.png" alt="The heating popup: the lit house at the top, a dial set to 20.5 degrees with the house at 19.4, and the open Heating settings box with the modes, the hot water and the tank" width="375">
+  <img src="../images/thermostat-popup.png" alt="The heating popup: the lit house at the top, a dial set to 20.5 degrees with the house at 19.4, and Heating settings open with the modes, the hot water and the tank" width="375">
 </p>
 
-Under the dial is a box called "Heating settings". It's closed when the popup opens. Tap it to open it. While the box is
-closed any setting that differs from the usual one is shown under its name, like "Schedule off".
+Under the dial is "Heating settings". It's closed when the popup opens. Tap it to open it. While it's closed any
+setting that differs from the usual one is shown under its name, like "Schedule off".
 
-The box has the thermostat's own modes: "Schedule", "On" and "Off". If the thermostat can also cool then "On" is called
+It has the thermostat's own modes: "Schedule", "On" and "Off". If the thermostat can also cool then "On" is called
 "Heat" and "Off" is at the end. If it has a boost mode then there is a "Boost" button too. The active mode has a soft
 silver light along its bottom edge.
 
-With the `hot_water` key the box also has the hot water modes. If the tank reports its temperature then the box shows it,
+With the `hot_water` key it also has the hot water modes. If the tank reports its temperature then that is shown too,
 like "Tank 52°". If the tank's temperature can be set then it has a "Tank" row with its own − and +. The tank's own limits
 still apply.
 
-With the `air` key there's a row under the box for each air conditioner with its own − and +. Tapping the room's name opens
+With the `air` key there's a row under "Heating settings" for each air conditioner with its own − and +. Tapping the room's name opens
 the rest of its settings: mode, fan speed, swing and preset.
 
-With the `modes` key the house modes come first in the box. Mode buttons take two rows at most. If there are more then a
+With the `modes` key the house modes come first in the settings. Mode buttons take two rows at most. If there are more then a
 "More" button holds the rest. The active mode is always visible.
 
 With the `zones` or `rooms` key each one has its own row. The row shows the name, the temperature and the target between a −
@@ -370,7 +370,7 @@ With `header_art: live` the popup draws the house icon at the top.
 | Key | Default | What it does |
 |---|---|---|
 | `system`, `thermostat`, `zones`, `rooms`, `modes`, `air`, `outdoor` | as the panel | Use the same values as on the panel |
-| `settings_title` | `Heating settings` | The name of the settings box. The default is "Thermostat settings" if the thermostat can cool and "Air conditioner settings" for a ducted system |
+| `settings_title` | `Heating settings` | The name shown for the settings. The default is "Thermostat settings" if the thermostat can cool and "Air conditioner settings" for a ducted system |
 | `hot_water` | none | The hot water. Adds its mode buttons, and a Tank row if the tank's temperature can be set |
 | `heating_color`, `cooling_color`, `idle_color` | as the panel | The color of the word. While the house cools, the ring uses `cooling_color` too |
 | `dial_heating_colors` | six colors, ember to amber | The ring's colors while the house heats, from the start of the ring to the handle. Two or more, as `r,g,b` or palette names |
@@ -381,5 +381,5 @@ With `header_art: live` the popup draws the house icon at the top.
 
 ### Without the extras
 
-With only the `thermostat` key the popup ends after the settings box. With `system: zones` or `system: rooms` it has the rows
+With only the `thermostat` key the popup ends after the settings. With `system: zones` or `system: rooms` it has the rows
 and, with the `modes` key, the house modes.

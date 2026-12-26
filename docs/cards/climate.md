@@ -206,7 +206,7 @@ zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
 ```
 
 <p align="center">
-  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and the closed Settings box" width="720">
+  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and Settings closed" width="720">
 </p>
 
 ### A room with a fan
@@ -426,17 +426,17 @@ current target written where it last changed. A thin ember strip along the botto
 
 #### An air conditioner in the popup
 
-With the `air` key the popup has an Air conditioning section with a power switch and a box for the mode, the fan and the
+With the `air` key the popup has an Air conditioning section with a power switch and Settings for the mode, the fan and the
 other settings. [How it fits together](../climate/how-it-fits-together.md#an-air-conditioners-popup) explains each part.
 
 <p align="center">
-  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and the open Settings box with the mode, fan speed, swing and preset" width="720">
+  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and Settings open with the mode, fan speed, swing and preset" width="720">
 </p>
 
 #### A fan in the popup
 
-The `fan` key adds a Fan section with a power switch, the speed and a Settings box. The box has the swing, the direction and
-the presets that the fan supports. A fan with none of them has no box.
+The `fan` key adds a Fan section with a power switch, the speed and Settings. Settings has the swing, the direction and
+the presets that the fan supports. If the fan has none of them then Settings isn't shown.
 
 <p align="center">
   <img src="../images/fan-popup.png" alt="Three climate popups. A loft with only a fan: a picture of the fan, a power switch and the speeds Low, Medium and High. A study with an air conditioner in Fan only and a fan at 40%. A lounge with a radiator, an air conditioner and a fan, with one row for each" width="760">
@@ -546,7 +546,7 @@ cards:
 | `temperature`, `humidity` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the Area's, or `device` |
 | `air` | none | The room's air conditioner, the same as on the row |
 | `fan` | none | The room's fan: a `fan` entity, a `climate` entity that is really a fan, or `{ entity, name }` |
-| `settings_title` | `Settings` | The name of the settings box. The default is "Air conditioner settings" in a room with both heating and an air conditioner |
+| `settings_title` | `Settings` | The name shown for Settings. The default is "Air conditioner settings" in a room with both heating and an air conditioner |
 | `climate` | none | The room's own heating zone or TRVs. Each one can be an entity or `{ entity, name }` to set its name in the list |
 | `zone` | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. With both keys the TRVs take priority over the zone |
 | `control` | `stepper` | `dial` shows the house climate popup's dial in place of the buttons. It has no effect in a room with both heating and an air conditioner |

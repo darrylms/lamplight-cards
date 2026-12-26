@@ -157,7 +157,7 @@ The house panel shows the temperature, what the heating is doing and the target.
 house icon while the heating is on. The popup has a dial for the target and the hot water modes.
 
 <p align="center">
-  <img src="docs/images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and the closed Heating settings box" width="640">
+  <img src="docs/images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and Heating settings closed" width="640">
 </p>
 
 #### One panel or two

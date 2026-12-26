@@ -36,7 +36,7 @@ and [Vaillant, Viessmann or Worcester Bosch](examples.md#vaillant-viessmann-or-w
 The popup has a dial for the target.
 
 <p align="center">
-  <img src="../images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and the closed Heating settings box" width="720">
+  <img src="../images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and Heating settings closed" width="720">
 </p>
 
 The panel:
@@ -240,7 +240,7 @@ Every room has its own thermostat or TRVs. Examples: [Tado](examples.md#tado),
 ### The house
 
 <p align="center">
-  <img src="../images/setup-rooms.png" alt="A Heating panel that says Dining room heating, with a chip for each room, and its popup with the house modes in the open Heating settings box and a row for each room" width="720">
+  <img src="../images/setup-rooms.png" alt="A Heating panel that says Dining room heating, with a chip for each room, and its popup with the house modes in Heating settings and a row for each room" width="720">
 </p>
 
 ```yaml
@@ -290,15 +290,15 @@ A home with an air conditioner in one room only needs the two room cards. Exampl
 ### A room
 
 <p align="center">
-  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and the open Settings box with the mode, fan speed, swing and preset" width="720">
+  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and Settings open with the mode, fan speed, swing and preset" width="720">
 </p>
 
 ```yaml
 air: climate.bedroom_air_conditioner
 ```
 
-The power switch, the state and the target are always visible. Everything else is in the "Air conditioner
-settings" box. Tap the box to open it.
+The power switch, the state and the target are always visible. Everything else is in Settings. Tap it to
+open it.
 
 If the room has no temperature sensor then the card uses the air conditioner's own reading.
 
@@ -389,7 +389,7 @@ The panel's title is "Air conditioning". The panel and its popup need their own 
 The room cards are the same for one panel or two. The bedroom only has an air conditioner so it only needs the `air` key:
 
 <p align="center">
-  <img src="../images/setup-ac-panel-room.png" alt="The bedroom at 24.3 degrees with a snowflake and 22° Cooling on its row, and its popup with the power switch, the target and the closed settings box" width="720">
+  <img src="../images/setup-ac-panel-room.png" alt="The bedroom at 24.3 degrees with a snowflake and 22° Cooling on its row, and its popup with the power switch, the target and Settings closed" width="720">
 </p>
 
 ### Units that share an outdoor unit
@@ -421,7 +421,7 @@ for the unit and one for each zone. The `unit` key specifies which unit a zone b
 ### The house
 
 <p align="center">
-  <img src="../images/setup-ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and its popup with a dial for the unit, the closed settings box and a row for each zone" width="720">
+  <img src="../images/setup-ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and its popup with a dial for the unit, Settings closed and a row for each zone" width="720">
 </p>
 
 ```yaml
@@ -434,11 +434,11 @@ zones:
 
 ### A room
 
-The room's popup has the target and a switch for the vent in the "Settings" box. The mode and the fan belong
+The room's popup has the target and a switch for the vent in Settings. The mode and the fan belong
 to the unit so they are only on the house popup.
 
 <p align="center">
-  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and the closed Settings box" width="720">
+  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and Settings closed" width="720">
 </p>
 
 ```yaml
