@@ -33,6 +33,10 @@ const LAMP_STEP_FADE_MS = 600;
 // the two lines look like one double line.
 const LAMP_STEP_FOOT = 12;
 const LAMP_STEP_ROW_FOOT = 17;
+// The wash of a zone row keeps the width it has on a telephone, where a row is 335px wide. It was a part of the
+// row's width, so on a desktop (500px) it went far to the left of the stepper (26 Dec 2026). A narrower row
+// uses its own width.
+const LAMP_STEP_WASH_W = 335;
 
 function lampStepSs(a, b, x) {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -115,7 +119,7 @@ function lampStepFootEls(P, Q, fx, y0, k) {
 }
 
 // The top of an active zone row: the wash from the top right, then the one smooth line. W and H are
-// the row's size; fx is the figure's centre.
+// the row's size; fx is the figure's centre. The wash is measured from the right edge, as the stepper is.
 function lampStepTopEls(P, W, H, fx) {
   const hx = W - 30, Yg = 22, PEAK = 0.97, POW = 1.9, SAT = 0.7;
   const L = P.map(function (v) { return Math.round(v + (255 - v) * 0.30); });   // a light tone of the colour
@@ -131,7 +135,8 @@ function lampStepTopEls(P, W, H, fx) {
   }
   const wc = [255, 255, 255].map(function (v, i) { return Math.round(v + (L[i] - v) * 0.35); }), v = [], m = [];
   for (let y = 0; y <= H; y += 2) v.push('rgba(' + wc.join(',') + ',' + (0.085 * (1 - 0.7 * y / H) * lampStepSs(0, 16, H - y)).toFixed(4) + ') ' + y + 'px');
-  for (let x = 0; x <= W; x += 3) m.push('rgba(0,0,0,' + (Math.pow(lampStepSs(0.30 * W, 0.88 * W, x), 1.4) * lampStepSs(0, 40, W - x)).toFixed(3) + ') ' + x + 'px');
+  const ww = Math.min(W, LAMP_STEP_WASH_W);
+  for (let x = 0; x <= W; x += 3) m.push('rgba(0,0,0,' + (Math.pow(lampStepSs(W - 0.70 * ww, W - 0.12 * ww, x), 1.4) * lampStepSs(0, 40, W - x)).toFixed(3) + ') ' + x + 'px');
   const wash = lampStepLayer('left:0;width:' + W + 'px;top:1px;height:' + (H - 1) + 'px', 'linear-gradient(180deg, ' + v.join(', ') + ')', -1,
     'linear-gradient(90deg, ' + m.join(', ') + ')');
   const line = lampStepLayer('left:0;width:' + W + 'px;top:0;height:1px', 'linear-gradient(90deg, ' + s.join(', ') + ')', 0);
