@@ -596,7 +596,10 @@ function lampComfortDamp(hum, damp) {
 //               rays and ends 6 to 11px past the tips. There is no round halo and no fine ray. Until
 //               revision 2.5 (0.115.0-dev) it was the #today sun's round glow with a white core, which
 //               reached 11 to 22px past the tips and turned brown round the sun.
-//   The damp    mist under the mark from damp[0], over its lower half from damp[1].
+//   The damp    vapour behind the mark, cut from the household's image (93l-vapour-plates.js, 26 Dec 2026): from damp[0]
+//               the lowest wisps, at the foot of the mark; from damp[1] all of them, strong at the foot and faint
+//               above, so the vapour rises as the room gets more humid. Each picture has its own light and is centred
+//               on the mark by it. Until then it was one blurred ellipse, which looked like a smudge.
 const LAMP_FROST_SUN = { mid: 20.5, cold: 15, hot: 30, margin: 0.15, blend: 0.75,
   far: [118, 188, 255], near: [176, 218, 255],
   sun: [[20.5, [255, 234, 150]], [24, [255, 224, 118]], [27, [255, 190, 84]], [30, [255, 148, 96]]] };
@@ -655,7 +658,7 @@ function lampHeroFrostSun(o) {
   const blur = function (n, sd) {
     return '<filter id="' + id + n + '" filterUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="220"><feGaussianBlur stdDeviation="' + sd + '"/></filter>';
   };
-  const defs = [blur('fsa', 1.5), blur('fsb', 5), blur('fsc', 14), blur('fsm', 7)];
+  const defs = [blur('fsa', 1.5), blur('fsb', 5), blur('fsc', 14)];
   // The shape in one paint. w = the line width; disc = the core's radius in this layer, or 0.
   const shape = function (paint, w, disc) {
     return (lines ? '<path d="' + lines + '" fill="none" stroke="' + paint + '" stroke-width="' + w + '" stroke-linecap="round"/>' : '') +
@@ -697,8 +700,8 @@ function lampHeroFrostSun(o) {
     at = c;
   }
   if (o.band) {
-    art += '<ellipse cx="' + f(cx) + '" cy="' + f(cy + ext * (o.band === 2 ? 0.35 : 0.8)) + '" rx="74" ry="' + (o.band === 2 ? 17 : 10) +
-      '" fill="rgba(170,212,255,' + (o.band === 2 ? 0.3 : 0.2) + ')" filter="url(#' + id + 'fsm)"/>';
+    const V = o.band === 2 ? LAMP_VAPOUR_PLATES.full : LAMP_VAPOUR_PLATES.base;
+    art = '<image href="' + V.src + '" x="' + f(cx + V.x) + '" y="' + f(cy + V.y) + '" width="' + f(V.w) + '" height="' + f(V.h) + '" preserveAspectRatio="none"/>' + art;
   }
   return { svg: '<svg width="' + W + '" height="220" viewBox="0 0 ' + W + ' 220"><defs>' + defs.join('') + '</defs>' + art + '</svg>',
     x: cx, y: cy, at: at.join(',') };
