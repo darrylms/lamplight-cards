@@ -23,6 +23,14 @@
 // One smooth rise in luminance, s = .05 + .95 (x / (W - 30))^1.9, peak 97% of the state colour's
 // luminance, a 40px fade in and a 30px fade out. The opacity is worked out from the tint's own
 // luminance, so that the change of colour does not show as a dip.
+//
+// THE LIGHT UNDER THE TOP LINE (26 Dec 2026, "a very slight hairline shadow under it" on the telephone). No
+// pixel was dark there. The line stopped at a hard edge on the flat wash (138 to 36 at density 3), and the eye
+// sees a dark band about 1px wide beside such an edge (a Mach band). Now the line's own light falls into the
+// wash: 30% at the edge, down to 1/e in 2.5px, gone at 10px. In a model of the eye the band is then gone; at
+// 20%, or with a fall of 1.5px, a part of it stays. The foot line has a soft edge already.
+// The line itself is 20% nearer to white than its light, so that it keeps its contrast with the lighter
+// ground under it (138 to 155 above the figure for cooling, 129 to 147 for heating).
 
 const LAMP_STEP_WARM = { p: [235, 126, 102], q: [204, 84, 73] };
 const LAMP_STEP_COLD = { p: [102, 163, 247], q: [64, 127, 219] };
@@ -37,6 +45,9 @@ const LAMP_STEP_ROW_FOOT = 17;
 // row's width, so on a desktop (500px) it went far to the left of the stepper (26 Dec 2026). A narrower row
 // uses its own width.
 const LAMP_STEP_WASH_W = 335;
+// The light under a zone row's top line: its strength at the edge, its fall and its height in px.
+const LAMP_STEP_FALL = { a: 0.30, d: 2.5, h: 10 };
+const LAMP_STEP_TOP_LIFT = 0.2;   // how far the top line's colour goes toward white
 
 function lampStepSs(a, b, x) {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -118,12 +129,12 @@ function lampStepFootEls(P, Q, fx, y0, k) {
   return [glow, line];
 }
 
-// The top of an active zone row: the wash from the top right, then the one smooth line. W and H are
+// The top of an active zone row: the wash from the top right, the light under the line, then the line. W and H are
 // the row's size; fx is the figure's centre. The wash is measured from the right edge, as the stepper is.
 function lampStepTopEls(P, W, H, fx) {
   const hx = W - 30, Yg = 22, PEAK = 0.97, POW = 1.9, SAT = 0.7;
   const L = P.map(function (v) { return Math.round(v + (255 - v) * 0.30); });   // a light tone of the colour
-  const s = [];
+  const s = [], sl = [];   // the light under the line, and the line
   for (let x = 0; x <= W; x += 2) {
     // The tint starts 110px left of the figure and is the full state colour 20px left of it.
     const t = lampStepSs(fx - 110, fx - 20, x);
@@ -131,7 +142,9 @@ function lampStepTopEls(P, W, H, fx) {
     const Y = lampStepLum(c0), c = c0.map(function (v) { return Math.round(Y + (v - Y) * SAT); });   // 70% saturation, same luminance
     const a = Math.min(1, PEAK * (lampStepLum(P) - Yg) / (Y - Yg) * (0.05 + 0.95 * Math.pow(Math.min(1.1, x / hx), POW)) *
       lampStepSs(0, 40, x) * lampStepSs(0, 30, W - x));
-    s.push('rgba(' + c.join(',') + ',' + a.toFixed(3) + ') ' + x + 'px');
+    const end = ',' + a.toFixed(3) + ') ' + x + 'px';
+    s.push('rgba(' + c.join(',') + end);
+    sl.push('rgba(' + c.map(function (v) { return Math.round(v + (255 - v) * LAMP_STEP_TOP_LIFT); }).join(',') + end);
   }
   const wc = [255, 255, 255].map(function (v, i) { return Math.round(v + (L[i] - v) * 0.35); }), v = [], m = [];
   for (let y = 0; y <= H; y += 2) v.push('rgba(' + wc.join(',') + ',' + (0.085 * (1 - 0.7 * y / H) * lampStepSs(0, 16, H - y)).toFixed(4) + ') ' + y + 'px');
@@ -139,8 +152,11 @@ function lampStepTopEls(P, W, H, fx) {
   for (let x = 0; x <= W; x += 3) m.push('rgba(0,0,0,' + (Math.pow(lampStepSs(W - 0.70 * ww, W - 0.12 * ww, x), 1.4) * lampStepSs(0, 40, W - x)).toFixed(3) + ') ' + x + 'px');
   const wash = lampStepLayer('left:0;width:' + W + 'px;top:1px;height:' + (H - 1) + 'px', 'linear-gradient(180deg, ' + v.join(', ') + ')', -1,
     'linear-gradient(90deg, ' + m.join(', ') + ')');
-  const line = lampStepLayer('left:0;width:' + W + 'px;top:0;height:1px', 'linear-gradient(90deg, ' + s.join(', ') + ')', 0);
-  return [wash, line];
+  const along = function (l) { return 'linear-gradient(90deg, ' + l.join(', ') + ')'; }, F = LAMP_STEP_FALL, f = [];
+  for (let y = 0; y <= F.h; y += 0.5) f.push('rgba(0,0,0,' + (F.a * Math.exp(-y / F.d) * lampStepSs(0, 4, F.h - y)).toFixed(3) + ') ' + y + 'px');
+  const fall = lampStepLayer('left:0;width:' + W + 'px;top:1px;height:' + F.h + 'px', along(s), -1, 'linear-gradient(180deg, ' + f.join(', ') + ')');
+  const line = lampStepLayer('left:0;width:' + W + 'px;top:0;height:1px', along(sl), 0);
+  return [wash, fall, line];
 }
 
 // The quiet hairline at the top of every zone row: white 4% to 14% toward the right.
