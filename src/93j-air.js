@@ -3,7 +3,7 @@
 // which said only that there is no reading. With a reading the header is the snowflake or the sun.
 //
 // Both are traced from two pictures of the household and drawn in code. Only the air of the air conditioner is a picture
-// (93k-air-plates.js): code did not match its fine strands (version G of design-docs/air_flow/, 25 Dec 2026).
+// (93k-air-plates.js): code did not match its fine strands (version 9 of design-docs/air_softer/, 26 Dec 2026).
 //
 // THE FAN (lampHeroFan)
 //   off      a dark rotor
@@ -27,8 +27,8 @@ const LAMP_AIR_LIGHT = { quiet: [176, 188, 204], cool: [70, 150, 235], heat: [22
 // The space from the sheet's right edge that each picture needs. The air conditioner gets smaller for a long title.
 const LAMP_FAN_HERO = { cx: 101, cy: 71, r: 47, room: 158 };
 // `reach` is how far the strands go to the left of the case, in widths of the case. `room` is for the smallest case.
-// `tall` and `light` are the height and the light of the air, against the household's image: at full height it meets the switch.
-const LAMP_AC_HERO = { right: 62, w: 132, min: 92, y: 38, reach: 0.3, room: 182, tall: 0.85, light: 0.85 };
+// `tall` is the height of the air, against the household's image: at full height it meets the switch.
+const LAMP_AC_HERO = { right: 62, w: 132, min: 92, y: 38, reach: 0.3, room: 182, tall: 0.85 };
 
 const LAMP_FAN_BLADE = 'M-40-20C-150-95-237-190-237-290-237-410-90-498 46-498 130-498 204-460 204-400 204-330 130-290 75-215 45-170 30-130 30-60Z';
 const LAMP_FAN_EDGE = 'M-222-215C-232-240-237-265-237-290-237-410-90-498 46-498';
@@ -105,7 +105,7 @@ function lampHeroAc(o) {
   const air = (q) => {
     if (q.state !== 'on') return '';
     const P = LAMP_AIR_PLATES[Object.keys(LAMP_AIR_LIGHT).find((k) => String(LAMP_AIR_LIGHT[k]) === String(q.rgb))] || LAMP_AIR_PLATES.quiet;
-    return '<image href="' + P.src + '" x="' + f(x + P.x * w) + '" y="' + f(L + P.y * w * A.tall) + '" width="' + f(P.w * w) + '" height="' + f(P.h * w * A.tall) + '" preserveAspectRatio="none" opacity="' + A.light + '"/>';
+    return '<image href="' + P.src + '" x="' + f(x + P.x * w) + '" y="' + f(L + P.y * w * A.tall) + '" width="' + f(P.w * w) + '" height="' + f(P.h * w * A.tall) + '" preserveAspectRatio="none"/>';
   };
   // On the case: the slot's edge, its light and the lamp.
   const slot = (q) => {
