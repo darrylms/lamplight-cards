@@ -487,16 +487,16 @@ minutes.
 ### The picture at the top
 
 The picture at the top of the popup shows the room's temperature. Below 20.5° (69°F) it's a frost crystal, which grows as the
-room cools. From 20.5° it's a sun, which grows and turns from pale yellow to amber as the room warms. If the air is damp there
-is a soft mist under it.
+room cools. From 20.5° it's a sun, which grows and turns from pale yellow to amber as the room warms. From 60% humidity there
+is a light mist at the base of the crystal or sun. From 70% the mist rises around it. The `damp_range` option sets both numbers.
 
 <p align="center">
   <img src="../images/climate-popup.png" alt="A room's climate popup, with the last 24 hours drawn as a chart" width="375">
 </p>
 
 The three rooms below each have a "Worth a look" note. The bedroom is colder than usual and the study is warmer than usual.
-The bathroom has been humid for most of the week and is at 71% now. Its comfort word says "Cool and humid" and the mist under
-its crystal is thicker.
+The bathroom has been humid for most of the week and is at 71% now. Its comfort word says "Cool and humid" and the mist has
+risen around its crystal.
 
 <p align="center">
   <img src="../images/climate-popup-notes.png" alt="Three climate popups: a cool bedroom with a frost crystal and a Colder than usual note, a warm study with a sun and a Warmer than usual note, and a bathroom reading Cool and humid, with a misty crystal and a Humid most of the week note" width="760">
