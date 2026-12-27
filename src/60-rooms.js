@@ -322,8 +322,9 @@ class LampRooms extends LampShell {
 
   _onHass() {
     if (!this._parts) return;
-    // The household's device file, when a unit is in the config.
-    if (!this._acFile && this._rooms.some(function (r) { return r.air || Object.keys(r.units).length; })) {
+    // The household's device file, when a room has an air conditioner.
+    const hass = this._hass;
+    if (!this._acFile && this._rooms.some(function (r) { return r.air || Object.keys(r.units).length || lampAcAny(hass, r.climate); })) {
       const me = this;
       this._acFile = true;
       lampAcLoad(this._hass, function () { me._sig = null; me._onHass(); });

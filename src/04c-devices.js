@@ -155,6 +155,12 @@ function lampIsAc(hass, id) {
     (a.hvac_modes || []).some(function (m) { return m === 'dry' || m === 'fan_only'; });
 }
 
+// True when one of these entities is an air conditioner. A card asks this for the rooms in its config, so that it reads
+// the household's file for a unit that is not in `air:` too.
+function lampAcAny(hass, ids) {
+  return ids.some(function (id) { return lampIsAc(hass, id); });
+}
+
 // A raw fan speed or preset as a word: "medium_low" is "Medium low", "MyZone" is "My zone".
 function lampAcWord(raw) {
   const w = String(raw == null ? '' : raw).replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, function (m, a, b) { return a + ' ' + b.toLowerCase(); });

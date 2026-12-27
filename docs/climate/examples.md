@@ -511,8 +511,8 @@ The `target` key hides the target in Dry and the `controls` key hides the swing.
 to fast. Use the names that your own unit has.
 
 The same lines go in the unit's entry on the house cards. For several units or cards, put them once in
-[the device file](device-file.md) instead. That page lists everything that can be changed. It works for any air conditioner and
-not only for infrared ones.
+[the device file](device-file.md) instead. That page lists everything that can be changed. It works for any air
+conditioner and not only for infrared ones. It also works for a room's heat pump that has a fan speed, a swing, Dry or Fan only.
 
 Quick start: [one air conditioner](quick-start.md#one-air-conditioner).
 

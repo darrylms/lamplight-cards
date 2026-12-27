@@ -30,8 +30,8 @@ particular brands. They work with any device that has a `climate` entity in Home
   a room, a zone and the house relate to each other.
 - [Heating schedules](schedules.md): how to set a different temperature for the evening and the night, and what the cards
   show while a schedule runs.
-- [The device file](device-file.md): for an air conditioner that behaves differently from what the card
-  expects. Most homes don't need it.
+- [The device file](device-file.md): for an air conditioner or a room's heat pump that doesn't accurately
+  report its modes. Most homes don't need it.
 
 The card pages list every option: [Room climate](../cards/climate.md) for the rooms,
 [House climate](../cards/house-climate.md) for the house and [Rooms](../cards/rooms.md) for the list on your home page.

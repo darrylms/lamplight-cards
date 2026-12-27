@@ -359,7 +359,7 @@ These keys can be set under `climate:`
 | `heating_color`, `cooling_color` | The same two cards, `lamplight-house-climate` and `lamplight-house-climate-detail` |
 | `send_delay_ms` | `lamplight-climate-detail`, `lamplight-house-climate-detail` |
 | `open_window_minutes`, `control`, `outside` | `lamplight-climate-detail` |
-| `devices` | Every card that shows an air conditioner. This is the path to a [device file](../climate/device-file.md) and can only be set here |
+| `devices` | Every card that shows an air conditioner or a room's heat pump. This is the path to a [device file](../climate/device-file.md) and can only be set here |
 
 If a room needs a different value, such as a warmer comfort range for a nursery, set the key on that room's cards. A key on a card
 takes priority over the dashboard's. With `comfort_words` a card can change one word and keep the dashboard's other words. To
