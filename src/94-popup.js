@@ -526,7 +526,9 @@ class LampPopup extends HTMLElement {
       const num = (id) => { const s = id && hass.states[id]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? null : v; };
       // The art is tuned in degrees C: the reading goes in the system unit first, then back to C.
       const tc = lampSysToC(hass, lampClimateRoom(hass, c).temperature.value);
-      const temp = isNaN(tc) ? null : tc, hum = num(lampRoomSensors(hass, c).humidity);
+      // The change follows `comfort_range` (27 Dec 2026): the picture gets the temperature on its own scale.
+      const shift = lampFrostSunShift([].concat(lampOptTemp('climate-detail', c, 'comfort_range', hass)).map((v) => lampSysToC(hass, v)));
+      const temp = isNaN(tc) ? null : tc - shift, hum = num(lampRoomSensors(hass, c).humidity);
       const damp = Array.isArray(c.damp_range) && c.damp_range.length === 2 ? c.damp_range : LAMP_DEFAULTS['climate-detail'].damp_range;
       if (temp !== null) this._airShown = null;
       if (temp === null && air) {

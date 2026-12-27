@@ -607,6 +607,17 @@ const LAMP_FROST_SUN = { mid: 20.5, cold: 15, hot: 30, margin: 0.15, blend: 0.75
 const LAMP_FROST_SUN_ROOM = 150;
 const LAMP_FROST_SUN_DX = 99, LAMP_FROST_SUN_CY = 72;
 
+// How many degrees C to move the change between the snowflake and the sun, for a comfort range in degrees C (27 Dec 2026).
+// The picture is tuned for the default range, 18 to 25, with the change at 20.5: 1 under the middle of the range. Another
+// range moves the change, the largest snowflake, the largest sun and the colours together. The change stays in the range,
+// so a room that the word calls Cool has no sun, and one that it calls Warm has no snowflake.
+function lampFrostSunShift(range) {
+  const lo = Array.isArray(range) ? Number(range[0]) : NaN, hi = Array.isArray(range) ? Number(range[1]) : NaN;
+  if (!isFinite(lo) || !isFinite(hi) || lo >= hi) return 0;
+  const at = Math.max(lo, (lo + hi) / 2 - 1);
+  return Math.round((at - LAMP_FROST_SUN.mid) * 100) / 100;
+}
+
 function lampFrostSunMix(a, b, t) { return a.map(function (v, k) { return Math.round(v + (b[k] - v) * t); }); }
 // The colour of the light at a temperature, blue or gold, as [r, g, b].
 function lampFrostSunBlue(t) {
