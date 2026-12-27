@@ -16,7 +16,8 @@
 // THE FILE
 // One JSON file, which the household names at the top of the dashboard's configuration:
 //     lamplight:
-//       devices: /local/lamplight-devices.json
+//       climate:
+//         devices: /local/lamplight-devices.json
 // It holds a list of rules. A rule says which units it is for, and what is different about them:
 //     { "devices": [
 //       { "match": { "platform": "mqtt", "model": "FTXM35" }, "like": "tado", "target": { "dry": "none" } }
@@ -92,7 +93,7 @@ function lampAcLoad(hass, done) {
       let path = null;
       try {
         const c = await hass.connection.sendMessagePromise({ type: 'lovelace/config', url_path: at && at !== 'lovelace' ? at : null, force: false });
-        path = c && c.lamplight && c.lamplight.devices;
+        path = c && c.lamplight && c.lamplight.climate && c.lamplight.climate.devices;
       } catch (err) { return false; }   // no stored dashboard here: there is no file
       if (!path) return false;
       // Only a file on this Home Assistant.

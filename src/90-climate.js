@@ -144,7 +144,7 @@
 //   damp_range      [60, 70], as on lamplight-climate-detail. The drop glows from the second value,
 //                   and the comfort word says humid from it
 //   comfort_range, damp_range, dry_below and comfort_words can also be set once for the whole dashboard, in the
-//   `lamplight:` block at the top of its configuration (04h-dashboard.js). heating_color and cooling_color too. The card's own key wins
+//   `lamplight: climate:` section at the top of its configuration (04h-dashboard.js). heating_color and cooling_color too. The card's own key wins
 //   humid_icon_color "r,g,b". The drop. Default: white with 20% of the accent. Drawn at 56% opacity
 //   show_wave       true. false draws no wave
 //   tap_action      default { action: more-info } on `temperature`

@@ -1,11 +1,14 @@
-// The settings of the climate cards, for one card or for the whole dashboard (27 Dec 2026, 1.2.0-beta.5-dev.8).
+// The settings of the climate cards, for one card or for the whole dashboard (27 Dec 2026, 1.2.0-beta.5-dev.9).
 //
 // Most homes want the same value on each climate card. The household can write it once, at the top of the
 // dashboard's configuration:
 //     lamplight:
-//       comfort_range: [22, 27]
-//       comfort_words: { cool: Chilly }
-//       outside: sensor.outside_temperature
+//       climate:
+//         comfort_range: [22, 27]
+//         comfort_words: { cool: Chilly }
+//         outside: sensor.outside_temperature
+// `lamplight:` holds one section for each subject, so that a later subject can use the same key names. `climate` is the
+// only section now. A key directly under `lamplight:` is not read (`devices` was there until 1.2.0-beta.4).
 // The order, for each key: the card's own config, then this block, then LAMP_DEFAULTS. The comfort words are put
 // together one by one, so a card can change one word and keep the others of the dashboard.
 //
@@ -18,7 +21,7 @@
 // The block is read from hui-root, which holds the dashboard that is on the screen. It is there at the first
 // paint, and it is new after a save, so no reload is necessary. A card that is not in a view (the preview of the
 // card editor) takes the last configuration that a card saw on the same dashboard. A value that is not correct
-// gives a warning in the browser's console, once, and is not used. `devices` in the same block is in 04c-devices.js.
+// gives a warning in the browser's console, once, and is not used. `devices` in the same section is in 04c-devices.js.
 
 const LAMP_DASH_KEYS = ['devices', 'comfort_range', 'damp_range', 'dry_below', 'comfort_words', 'heating_color', 'cooling_color',
   'send_delay_ms', 'open_window_minutes', 'control', 'outside'];
@@ -29,6 +32,7 @@ const LAMP_DASH_FILL = {
   'house-climate': ['heating_color', 'cooling_color'],
   'house-climate-detail': ['heating_color', 'cooling_color', 'send_delay_ms']
 };
+const LAMP_DASH_SECTIONS = ['climate'];
 const lampDashLast = new Map();      // a dashboard's url path -> its `lamplight:` block, or null
 const lampDashRead = new WeakMap();  // a block -> the settings in it that can be used
 const lampDashSaid = new Set();      // the warnings that were given
@@ -52,12 +56,20 @@ function lampDashSettings(block) {
     console.warn('Lamplight: `lamplight:` in the dashboard: ' + text);
   };
   if (block === null || block === undefined) return {};
-  if (!obj(block)) { warn('it needs keys, for example comfort_range: [18, 25]'); return {}; }
+  if (!obj(block)) { warn('it needs a section, for example climate:'); return {}; }
   if (lampDashRead.has(block)) return lampDashRead.get(block);
-  const out = {};
+  const out = {}, climate = block.climate;
+  lampDashRead.set(block, out);
   Object.keys(block).forEach(function (k) {
-    const v = block[k];
-    if (LAMP_DASH_KEYS.indexOf(k) < 0) warn('`' + k + '` is not a key. Keys: ' + LAMP_DASH_KEYS.join(', '));
+    if (LAMP_DASH_SECTIONS.indexOf(k) >= 0) return;
+    if (LAMP_DASH_KEYS.indexOf(k) >= 0) warn('`' + k + '` is not used here. Move it under `climate:`');
+    else warn('`' + k + '` is not a section. Sections: ' + LAMP_DASH_SECTIONS.join(', '));
+  });
+  if (climate === null || climate === undefined) return out;
+  if (!obj(climate)) { warn('`climate` needs keys, for example comfort_range: [18, 25]'); return out; }
+  Object.keys(climate).forEach(function (k) {
+    const v = climate[k];
+    if (LAMP_DASH_KEYS.indexOf(k) < 0) warn('`' + k + '` is not a key of `climate`. Keys: ' + LAMP_DASH_KEYS.join(', '));
     else if (k === 'comfort_range' || k === 'damp_range') {
       if (pair(v)) out[k] = v; else warn('`' + k + '` needs two numbers, the lower one first');
     } else if (k === 'dry_below') {
@@ -81,7 +93,6 @@ function lampDashSettings(block) {
       });
     }
   });
-  lampDashRead.set(block, out);
   return out;
 }
 
