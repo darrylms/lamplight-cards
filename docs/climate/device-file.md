@@ -42,7 +42,8 @@ puts them in one place for all the cards.
 
    ```yaml
    lamplight:
-     devices: /local/lamplight-devices.json
+     climate:
+       devices: /local/lamplight-devices.json
    ```
 
 4. Save and reload your browser.
@@ -52,6 +53,8 @@ that it's missing.
 
 Each dashboard needs its own `lamplight:` lines. They can all use the same file. Some
 [climate settings](../cards/climate.md#settings-for-the-whole-dashboard) can be set in the same place.
+
+In the betas before 1.2.0-beta.5 the `devices` key was directly under `lamplight:`. Move it under `climate:` if you have it there.
 
 ## Which units a rule is for
 

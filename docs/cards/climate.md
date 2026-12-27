@@ -340,17 +340,18 @@ Some climate settings are usually the same in every room. Setting them once for 
 don't have to be repeated on every card.
 
 1. Open your dashboard and select the pencil. Then select the three dots and **Raw configuration editor**.
-2. Add a `lamplight:` section at the very top, above `views:`
+2. Add these lines at the very top, above `views:`
 
    ```yaml
    lamplight:
-     comfort_range: [20, 27]
-     outside: sensor.outside_temperature
+     climate:
+       comfort_range: [20, 27]
+       outside: sensor.outside_temperature
    ```
 
 3. Save.
 
-These keys can be set here:
+These keys can be set under `climate:`
 
 | Key | Cards that use it |
 |---|---|
@@ -358,15 +359,15 @@ These keys can be set here:
 | `heating_color`, `cooling_color` | The same two cards, `lamplight-house-climate` and `lamplight-house-climate-detail` |
 | `send_delay_ms` | `lamplight-climate-detail`, `lamplight-house-climate-detail` |
 | `open_window_minutes`, `control`, `outside` | `lamplight-climate-detail` |
+| `devices` | Every card that shows an air conditioner. This is the path to a [device file](../climate/device-file.md) and can only be set here |
 
 If a room needs a different value, such as a warmer comfort range for a nursery, set the key on that room's cards. A key on a card
 takes priority over the dashboard's. With `comfort_words` a card can change one word and keep the dashboard's other words. To
 hide the outside temperature in one room, set `outside: false` on its card.
 
-Each dashboard needs its own `lamplight:` section. If you already have one for a [device file](../climate/device-file.md) then
-add the new keys below `devices`.
+Each dashboard needs its own `lamplight:` lines.
 
-If a value isn't valid, the cards use the default and a warning appears in the browser's console.
+If a value isn't valid or a key is in the wrong place, the cards use the default and a warning appears in the browser's console.
 
 ### Without the extras
 
@@ -578,7 +579,8 @@ To show the outside temperature in every room's chart, set the sensor once at th
 
 ```yaml
 lamplight:
-  outside: sensor.outside_temperature
+  climate:
+    outside: sensor.outside_temperature
 ```
 
 [Settings for the whole dashboard](#settings-for-the-whole-dashboard) explains where to add it and which other settings can go

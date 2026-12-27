@@ -501,7 +501,8 @@ The chart can also show the outside temperature as a dotted line. If you have a 
 
 ```yaml
 lamplight:
-  outside: sensor.home_temperature
+  climate:
+    outside: sensor.home_temperature
 ```
 
 It's then used in every room's climate popup. Some
