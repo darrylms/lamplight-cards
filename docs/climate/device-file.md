@@ -50,7 +50,8 @@ puts them in one place for all the cards.
 Create the file before you add the lines. If the browser looks for the file before it exists then it can remember for a month
 that it's missing.
 
-Each dashboard needs its own `lamplight:` lines. They can all use the same file.
+Each dashboard needs its own `lamplight:` lines. They can all use the same file. Some
+[climate settings](../cards/climate.md#settings-for-the-whole-dashboard) can be set in the same place.
 
 ## Which units a rule is for
 

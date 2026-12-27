@@ -379,6 +379,9 @@ With `header_art: live` the popup draws the house icon at the top.
 
 </details>
 
+The `heating_color`, `cooling_color` and `send_delay_ms` keys can also be
+[set once for the whole dashboard](climate.md#settings-for-the-whole-dashboard).
+
 ### Without the extras
 
 With only the `thermostat` key the popup ends after the settings. With `system: zones` or `system: rooms` it has the rows

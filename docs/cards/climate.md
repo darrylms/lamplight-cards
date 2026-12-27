@@ -319,6 +319,7 @@ Use the room's color for `accent` so that the wave matches the lights in that ro
 | `air` | none | The room's air conditioner: one entity, or `{ entity, name }`. The entry can also hold [corrections for the unit](../climate/device-file.md) |
 | `zone` | none | The shared heating zone the room is in, such as Upstairs. One entity, `{ entity, name }` or a list with the main zone first. Its name shows while it heats. For a [ducted zone](../climate/quick-start.md#ducted-air-conditioning) add `unit` |
 | `heating_color` | ember, `232,88,72` | The color of the target while the room heats. The flame keeps its own colors |
+| `cooling_color` | `78,152,255` | The color of the target while the room cools |
 | `accent` | `90,150,245` | The room's color, for the wave and the glow under the number |
 | `comfort_range` | `[18, 25]` °C (`[64.4, 77]` °F) | Below the first number is "Cool" and above the second is "Warm". In your system units |
 | `dry_below` | `40` | Under this humidity the comfort word says dry (%) |
@@ -332,6 +333,40 @@ Use the room's color for `accent` so that the wave matches the lights in that ro
 | `tap_action` | open the temperature's details | Any Home Assistant action. It can open the room's climate popup |
 
 </details>
+
+### Settings for the whole dashboard
+
+Some climate settings are usually the same in every room. They can be set once for the whole dashboard, so that they don't have
+to be repeated on every card.
+
+1. Open your dashboard and select the pencil. Then select the three dots and **Raw configuration editor**.
+2. Add a `lamplight:` section at the very top, above `views:`
+
+   ```yaml
+   lamplight:
+     comfort_range: [20, 27]
+     outside: sensor.outside_temperature
+   ```
+
+3. Save.
+
+These keys can be set here:
+
+| Key | Cards that use it |
+|---|---|
+| `comfort_range`, `damp_range`, `dry_below`, `comfort_words` | `lamplight-climate`, `lamplight-climate-detail` |
+| `heating_color`, `cooling_color` | The same two cards, `lamplight-house-climate` and `lamplight-house-climate-detail` |
+| `send_delay_ms` | `lamplight-climate-detail`, `lamplight-house-climate-detail` |
+| `open_window_minutes`, `control`, `outside` | `lamplight-climate-detail` |
+
+If a room needs a different value, such as a warmer comfort range for a nursery, set the key on that room's cards. A key on a card
+takes priority over the dashboard's. With `comfort_words` a card can change one word and keep the dashboard's other words. To
+hide the outside temperature in one room, set `outside: false` on its card.
+
+Each dashboard needs its own `lamplight:` section. If you already have one for a [device file](../climate/device-file.md) then
+add the new keys below `devices`.
+
+If a value isn't valid, the cards use the default and a warning appears in the browser's console.
 
 ### Without the extras
 
@@ -350,7 +385,7 @@ one to three degrees high while the radiator is hot. A separate room sensor is m
 ### Tips
 
 - In a cold climate try `comfort_range: [17, 23]`. In a warm climate try `[20, 27]`. In Fahrenheit that's
-  about `[63, 73]` and `[68, 81]`.
+  about `[63, 73]` and `[68, 81]`. It can be [set once for every room](#settings-for-the-whole-dashboard).
 - If a room says "humid" too often then try `damp_range: [65, 75]`. This also changes the drop's glow and the "humid"
   notes in the popup.
 - To open the room's climate popup from the row add
@@ -490,8 +525,9 @@ The picture at the top of the popup shows the room's temperature. Below 20.5° (
 room cools. From 20.5° it's a sun, which grows and turns from gold to orange as the room warms. From 60% humidity there
 is a light mist at the base of the snowflake or sun. From 70% the mist rises around it. The `damp_range` option sets both numbers.
 
-The change at 20.5° belongs to the default `comfort_range` of 18 to 25°. If you set your own range on the popup's
-`lamplight-climate-detail` card then the change moves with it, to 1° (1.8°F) below the middle of the range. With
+The change at 20.5° belongs to the default `comfort_range` of 18 to 25°. If you set your own range, for the
+[whole dashboard](#settings-for-the-whole-dashboard) or on the popup's `lamplight-climate-detail` card, then the change moves
+with it to 1° (1.8°F) below the middle of the range. With
 `comfort_range: [22, 27]` the snowflake becomes a sun at 23.5°. The sizes and the colors of the sun move by the same amount.
 
 <p align="center">
@@ -557,15 +593,16 @@ cards:
 | `windows` | none | The room's window sensors, for the "Window open while heating" note |
 | `open_window_minutes` | `2` | How long a window has to be open while the heating is on before the note appears |
 | `heating_color` | ember, `232,88,72` | The color of the heating in the section and the chart. The glow under the target keeps its own colors |
+| `cooling_color` | `78,152,255` | The same while the room cools |
 | `send_delay_ms` | `1000` | How long the card waits after the last tap before it sends the target, in milliseconds |
-| `outside` | none | The outside temperature sensor, drawn as a dotted line |
+| `outside` | none | The outside temperature sensor, drawn as a dotted line. It can be [set once for every room](#settings-for-the-whole-dashboard) |
 | `line_color` | white | The color of the room's line in the chart |
 | `bedroom` | `false` | `true` for a bedroom: the nights line says how many nights were cool enough to sleep well |
 | `sleep_max_temp` | `20` °C (`68` °F) | A night warmer than this on average is too warm for sleep. In your system units |
 | `unusual_gap` | `2` °C (`3.6` °F) | How far past last week's coldest or warmest the room has to go before "Colder than usual" or "Warmer than usual" appears |
 | `night_hours` | `[23, 7]` | When night starts and ends, for the shading |
 | `damp_range` | `[60, 70]` | The humidity bands for "humid" (%). The comfort word says humid from the second number |
-| `comfort_range`, `comfort_words`, `dry_below` | as the row | The same as on `lamplight-climate`. Use the same values on both so that they show the same word. `comfort_range` also sets when the [image at the top](#the-picture-at-the-top) changes from a snowflake to a sun |
+| `comfort_range`, `comfort_words`, `dry_below` | as the row | The same as on `lamplight-climate`. Set them [once for every room](#settings-for-the-whole-dashboard) or use the same values on both cards, so that they show the same word. `comfort_range` also sets when the [image at the top](#the-picture-at-the-top) changes from a snowflake to a sun |
 | `graph` | none | Any card for the bottom of the popup, for example a [mini-graph-card](../companions.md#mini-graph-card-graphs-in-the-popups) |
 
 </details>
