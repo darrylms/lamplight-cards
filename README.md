@@ -442,9 +442,10 @@ something else then the card's own page explains what it needs and what the alte
 The weather card has 28 sky pictures. They were all made with an AI image generator (ChatGPT) and
 then cut to size. Three more pictures are cut from images made with an AI image generator: the air
 purifier in its popup, the house on the house climate card, and the mist in a humid room in the climate
-popup. The air that flows from the air conditioner is made in Blender. The window pictures are drawn by
-a program. The room in the banner is a small scene, also made in Blender, and the two cards on its wall
-are real screenshots. Everything else is drawn in code by the cards themselves.
+popup. The fan in the climate popup and the air that flows from the air conditioner are made in Blender.
+The window pictures are drawn by a program. The room in the banner is a small scene, also made in
+Blender, and the two cards on its wall are real screenshots. Everything else is drawn in code by the
+cards themselves.
 
 ## Licence
 
