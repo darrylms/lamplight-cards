@@ -207,8 +207,9 @@ class LampHouseClimate extends LampShell {
   }
 
   _onHass() {
-    // The household's device file, when a unit is in the config.
-    if (!this._acFile && (this._houseCfg.air.length || Object.keys(lampDuctUnits(this._houseCfg.entries)).length)) {
+    // The household's device file, when a unit is in the config: in `air:`, in a duct, or as one of the `rooms`.
+    if (!this._acFile && (this._houseCfg.air.length || Object.keys(lampDuctUnits(this._houseCfg.entries)).length ||
+      (this._houseCfg.noun === 'rooms' && lampAcAny(this._hass, this._houseCfg.zones)))) {
       const me = this;
       this._acFile = true;
       lampAcLoad(this._hass, function () { me._sig = null; me._onHass(); });

@@ -650,7 +650,7 @@ class LampClimateDetail extends HTMLElement {
     if (this._dialEl && !this._two) this._dialEl.hass = hass;   // the two rows get it with their records
     if (first) this._startStats();
     // The household's device file, when this room has an air conditioner.
-    if (!this._acFile && (this._air || (this._fanEntry && lampDomain(this._fanEntry.entity) === 'climate') || Object.keys(this._units).length || this._climateIds.some(function (id) { return lampIsAc(hass, id); }))) {
+    if (!this._acFile && (this._air || (this._fanEntry && lampDomain(this._fanEntry.entity) === 'climate') || Object.keys(this._units).length || lampAcAny(hass, this._climateIds))) {
       const self = this;
       this._acFile = true;
       lampAcLoad(hass, function () { if (self._hass) { self._ioKey = null; self._update(); self._fetchDay(); } });

@@ -539,8 +539,9 @@ class LampHouseClimateDetail extends HTMLElement {
 
   _update() {
     if (!this._hass || !this._dial) return;
-    // The household's device file, when a unit is in the config.
-    if (!this._acFile && (this._houseCfg.air.length || Object.keys(lampDuctUnits(this._zoneCfg)).length)) {
+    // The household's device file, when a unit is in the config: in `air:`, in a duct, or as one of the `rooms`.
+    if (!this._acFile && (this._houseCfg.air.length || Object.keys(lampDuctUnits(this._zoneCfg)).length ||
+      (this._houseCfg.noun === 'rooms' && lampAcAny(this._hass, this._houseCfg.zones)))) {
       const me = this;
       this._acFile = true;
       lampAcLoad(this._hass, function () { me._key = null; me._update(); });

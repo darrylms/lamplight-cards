@@ -571,7 +571,7 @@ class LampClimate extends HTMLElement {
     this._sensors();
     if (first) this._startDay();
     // The household's device file, when this room has an air conditioner.
-    if (!this._acFile && (this._air || Object.keys(this._units).length || this._climateIds.some(function (id) { return lampIsAc(hass, id); }))) {
+    if (!this._acFile && (this._air || Object.keys(this._units).length || lampAcAny(hass, this._climateIds))) {
       const self = this;
       this._acFile = true;
       lampAcLoad(hass, function () { self._key = null; self._update(); });
