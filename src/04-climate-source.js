@@ -446,6 +446,16 @@ function lampClimateRoomMark(room) {
   return room.cooling === true ? 'cooling' : null;
 }
 
+// True when heat and cold arrive in the room at once from its own source: two zones, or two devices. The Climate row
+// has the same rule (lampClimateRowLine). An air conditioner beside the heating is not in it: that is room.air.
+function lampClimateRoomBoth(room) {
+  if (room.source === 'zone') {
+    const has = function (s) { return room.zones.some(function (d) { return lampZoneState(d) === s; }); };
+    return has('heating') && has('cooling');
+  }
+  return lampClimateHeatArrives(room) && room.cooling === true;
+}
+
 // What the source of a room reports: the devices that its stepper drives, their target and their state.
 function lampClimateRoomDrive(src) {
   const act = lampCombineActions(src);

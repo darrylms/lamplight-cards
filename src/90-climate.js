@@ -217,14 +217,14 @@ function lampClimateHumidityRgb(h, ramp, colors) {
 
 // ---- the glyphs: flat, one colour each, at the icon opacity -----------------------------------
 
-const LAMP_CLIMATE_SVG_STYLE = 'display:block;overflow:visible;opacity:' + LAMP_CLIMATE_ICON_ALPHA;
-
 // The drop: full and flat. The white highlight went with the fixed colours (option A2): on a
 // near-white drop it does not show.
-function lampClimateDrop(c, h) {
+// `glow` is a CSS filter, or ''. The drop stands in a seat (19b-heat-mark.js).
+function lampClimateDrop(c, h, glow) {
   const d = 'M13 1.6C12.5 1.6 12.1 1.9 11.8 2.3 8.6 7 3 14.6 3 21.4a10 10 0 0 0 20 0C23 14.6 17.4 7 14.2 2.3 13.9 1.9 13.5 1.6 13 1.6z';
-  return '<svg viewBox="0 0 26 34" width="' + (h * 26 / 34).toFixed(2) + '" height="' + h + '" style="' + LAMP_CLIMATE_SVG_STYLE + '">' +
-    '<path d="' + d + '" fill="' + lampClimateRgb(c) + '"/></svg>';
+  const w = (h * 26 / 34).toFixed(2);
+  return lampMarkSeat('<svg viewBox="0 0 26 34" width="' + w + '" height="' + h + '" role="img" aria-label="Humidity" style="overflow:visible;opacity:' + LAMP_CLIMATE_ICON_ALPHA + ';' +
+    (glow ? 'filter:' + glow + ';' : '') + lampMarkStyle(h, LAMP_MARK_MIDDLE.humidity) + '"><path d="' + d + '" fill="' + lampClimateRgb(c) + '"/></svg>', w);
 }
 
 // The last 24 hours of a sensor: its readings, and the lowest and highest, each with its time.
@@ -823,13 +823,13 @@ class LampClimate extends HTMLElement {
     this._tWrap.innerHTML = '';
     const num = document.createElement('div');
     num.style.cssText = 'font-weight:300;line-height:1;color:var(--lamplight-ink-strong);' + (no && no.say
-      ? 'display:flex;align-items:center;gap:9px;min-height:36px;font-size:var(--lamplight-t-title)'
+      ? 'display:flex;align-items:center;min-height:36px;font-size:var(--lamplight-t-title)'
       : 'font-size:var(--lamplight-t-display);letter-spacing:-0.02em;font-variant-numeric:tabular-nums;white-space:nowrap');
     // The bloom: the light comes from the digits.
     num.style.textShadow = '0 0 10px ' + lampClimateRgb(c, 0.22) + ', 0 0 28px ' + lampClimateRgb(c, 0.10);
     this._tWrap.appendChild(num);
     if (no && no.say) {
-      num.innerHTML = (no.say.mark ? '<span style="flex:none">' + lampHeatMark(no.say.mark, 26, '', this._dropRgb()) + '</span>' : '') + '<span style="min-width:0">' + lampEsc(no.say.word) + '</span>';
+      num.innerHTML = '<span style="display:flex;align-items:baseline;gap:9px;min-width:0">' + lampHeatMark(no.say.mark, 26, '', this._dropRgb()) + '<span style="min-width:0">' + lampEsc(no.say.word) + '</span></span>';
     } else {
       num.textContent = v === null ? '--' : lampDisplayNum(this._hass, v, 1);
       const small = function (text, css) {
@@ -891,13 +891,13 @@ class LampClimate extends HTMLElement {
         const words = (p.value ? [{ text: p.value + '°', whole: true, css: 'color:' + tone[p.tone] + (p.tone === 'quiet' ? '' : ';font-weight:500') }] : [])
           .concat({ text: p.name, css: 'color:' + tone.quiet + ';overflow-wrap:anywhere' });
         return '<span style="display:inline-flex;align-items:flex-start;min-width:0">' + lampHeatLine(p.mark ? [p.mark] : [], 16, words, [spoken[p.mark]], drop, 4) + '</span>';
-      }).join('') + (against ? '<span style="display:flex;align-items:center;height:1.25em">' + lampWarnMark(16, lampTwoNote(this._room, against).head) + '</span>' : '');
+      }).join('') + (against ? '<span style="white-space:nowrap">' + lampWarnMark(16, lampTwoNote(this._room, against).head) + '</span>' : '');
       return;
     }
     this._heat.style.flexWrap = '';
     this._heat.style.gap = '';
     if (l.icon) {
-      this._heat.innerHTML = '<ha-icon icon="' + l.icon + '" aria-hidden="true" style="--mdc-icon-size:16px;flex:none;display:flex;height:1.25em;align-items:center;margin-right:4px;color:rgba(255,255,255,.62)"></ha-icon><span style="min-width:0">' + lampEsc(l.text) + '</span>';
+      this._heat.innerHTML = '<span style="flex:none;margin-right:4px">' + lampMarkIcon(l.icon, 16, 'color:rgba(255,255,255,.62)') + '</span><span style="min-width:0">' + lampEsc(l.text) + '</span>';
       this._heat.style.color = tone[l.tone];
       return;
     }
@@ -947,9 +947,9 @@ class LampClimate extends HTMLElement {
     this._lead.style.display = wet || leads ? 'flex' : 'none';
     this._lead.style.color = !wet ? 'var(--lamplight-ink-mid)' : h === null ? 'rgba(255,255,255,0.30)' : lampClimateRgb(lampClimateHumidityRgb(h, this._ramp, this._humColors));
     // The drop glows from the damp band's top end, as the sheet's drop does.
-    const glow = h !== null && h >= this._feel.damp[1] ? ';filter:drop-shadow(0 0 3px ' + lampClimateRgb(this._drop, 0.45) + ')' : '';
+    const glow = h !== null && h >= this._feel.damp[1] ? 'drop-shadow(0 0 3px ' + lampClimateRgb(this._drop, 0.45) + ')' : '';
     // A whole number, as on the Rooms row and the pop-up (critique F20, 31 Oct 2026).
-    this._lead.innerHTML = wet ? '<span role="img" aria-label="Humidity" style="align-self:center;line-height:0' + glow + '">' + lampClimateDrop(this._drop, 15) + '</span><span>' + (h === null ? '--' : Math.round(h) + '%') + '</span>'
+    this._lead.innerHTML = wet ? lampClimateDrop(this._drop, 15, glow) + '<span>' + (h === null ? '--' : Math.round(h) + '%') + '</span>'
       : leads ? '<span>' + range + '</span>' : '';
     this._quiet.style.display = range === null ? 'none' : '';
     this._quiet.innerHTML = range === null ? '' : (leads ? '' : '<span style="color:var(--lamplight-ink-mid);margin-right:5px">' + range + '</span>') + 'last 24 h';
