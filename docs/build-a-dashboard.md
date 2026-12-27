@@ -493,12 +493,19 @@ header_art: live
 cards:
   - type: custom:lamplight-climate-detail
     area: bedroom
-    outside: sensor.home_temperature
     line_color: rose
 ```
 
-The `outside` key adds the outdoor temperature to the chart as a dotted line. Leave it out if you don't
-have a sensor for it.
+The chart can also show the outside temperature as a dotted line. If you have a sensor for it, open the
+**Raw configuration editor** and add these lines at the very top, above `views:`
+
+```yaml
+lamplight:
+  outside: sensor.home_temperature
+```
+
+It's then used in every room's climate popup. Some
+[other climate settings](cards/climate.md#settings-for-the-whole-dashboard) can be set there too.
 
 <p align="center">
   <img src="images/guide-climate.png" alt="The bedroom climate panel: 17.2 degrees, Cool, with the humidity and the range of the last 24 hours" width="300">

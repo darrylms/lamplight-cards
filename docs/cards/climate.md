@@ -336,8 +336,8 @@ Use the room's color for `accent` so that the wave matches the lights in that ro
 
 ### Settings for the whole dashboard
 
-Some climate settings are usually the same in every room. They can be set once for the whole dashboard, so that they don't have
-to be repeated on every card.
+Some climate settings are usually the same in every room. Setting them once for the whole dashboard is recommended, so that they
+don't have to be repeated on every card.
 
 1. Open your dashboard and select the pencil. Then select the three dots and **Raw configuration editor**.
 2. Add a `lamplight:` section at the very top, above `views:`
@@ -571,9 +571,18 @@ header_art: live
 cards:
   - type: custom:lamplight-climate-detail
     area: living_room
-    outside: sensor.outside_temperature
     line_color: marigold
 ```
+
+To show the outside temperature in every room's chart, set the sensor once at the top of the dashboard's config:
+
+```yaml
+lamplight:
+  outside: sensor.outside_temperature
+```
+
+[Settings for the whole dashboard](#settings-for-the-whole-dashboard) explains where to add it and which other settings can go
+there.
 
 ### More options
 
@@ -595,7 +604,7 @@ cards:
 | `heating_color` | ember, `232,88,72` | The color of the heating in the section and the chart. The glow under the target keeps its own colors |
 | `cooling_color` | `78,152,255` | The same while the room cools |
 | `send_delay_ms` | `1000` | How long the card waits after the last tap before it sends the target, in milliseconds |
-| `outside` | none | The outside temperature sensor, drawn as a dotted line. It can be [set once for every room](#settings-for-the-whole-dashboard) |
+| `outside` | the dashboard's | The outside temperature sensor, drawn as a dotted line. [Set it once for the whole dashboard](#settings-for-the-whole-dashboard). Use the key here for a room with a different sensor, or `false` to hide the line |
 | `line_color` | white | The color of the room's line in the chart |
 | `bedroom` | `false` | `true` for a bedroom: the nights line says how many nights were cool enough to sleep well |
 | `sleep_max_temp` | `20` °C (`68` °F) | A night warmer than this on average is too warm for sleep. In your system units |
@@ -609,7 +618,7 @@ cards:
 
 ### Without the extras
 
-Without a humidity sensor there is no humidity reading and no "humid" note. Without the `outside` key the chart
+Without a humidity sensor there is no humidity reading and no "humid" note. Without an outside sensor the chart
 only shows the room. Without the `graph` key the popup has no extra graph.
 
 Without the `climate`, `zone` or `air` key there's no Heating section, no target line and no TRVs list. Without the `fan` key
