@@ -3,11 +3,24 @@
 [← Climate systems](README.md) · [← Back to the README](../../README.md)
 
 Home Assistant reports what an air conditioner can do and the cards read it from there. For most units that's enough and
-this page isn't needed.
+this page isn't needed. In rare cases a device does not accurately report its modes. The device file corrects how the cards
+show it.
 
 Some details aren't reported, for example if the unit uses its target in Dry or if "intelligent auto" is an automatic fan
 speed. The cards have these details for Tado, AirTouch 4, AirTouch 5 and Advantage Air. For any other unit they use a default.
 If the default is wrong for your unit then it can be corrected here.
+
+## Which devices it applies to
+
+The device file applies to `climate` entities that work as an air conditioner:
+
+- an air conditioner, including one that's controlled by infrared
+- a heat pump in a room that has a fan speed, a swing, Dry or Fan only
+- the unit in a ducted system
+- a `climate` entity that's set as a room's `fan`
+
+It doesn't change how the cards show a house thermostat, a boiler, a TRV, a heating zone, the hot water or a `fan` entity. On this
+page a unit is any device in the list above.
 
 ## Correct one unit in the card
 
