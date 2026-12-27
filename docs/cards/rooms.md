@@ -156,7 +156,8 @@ rooms:
 ```
 
 A small flame shows next to the temperature while the room is heating. A blue snowflake shows while it's
-cooling. A TRV can also be open while its zone is resting. No heat is reaching the room then so there is
+cooling. If the room is heated and cooled at the same time then one icon shows a flame and a snowflake
+together. A TRV can also be open while its zone is resting. No heat is reaching the room then so there is
 no flame.
 
 The temperature is the one from the bedroom's Area. If the Area has no sensor then the TRV's reading is
