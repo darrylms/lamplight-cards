@@ -2,14 +2,17 @@
 // conditioner. Pictures 5b and 6 of design-docs/fan_sheet_options.html, 25 Dec 2026. They replace the wind icon,
 // which said only that there is no reading. With a reading the header is the snowflake or the sun.
 //
-// Both are traced from two pictures of the household and drawn in code. Only the air of the air conditioner is a picture
-// (93k-air-plates.js): a soft mist from Blender (version C of design-docs/air_blender/, 27 Dec 2026). Strands look like hair.
+// Both follow two pictures of the household. The case of the air conditioner is drawn in code. Its air and the fan are
+// pictures from Blender (27 Dec 2026):
+//   the air   a soft mist (93k-air-plates.js, version C of design-docs/air_blender/). Strands look like hair.
+//   the fan   a rotor of frosted glass (93m-fan-plates.js, version A2 of design-docs/fan_blender/). Drawn in code, its
+//             blades were flat, and its speed was three thin arcs.
 //
 // THE FAN (lampHeroFan)
 //   off      a dark rotor
 //   on       lit and sharp: the fan is on, but it reports that it does not blow now
-//   run      thin trails: it blows, and the speed is not known (a fan with only on and off, or Auto)
-//   speed    the blades smear with `speed`, from 0.3 (the lowest) to 1 (the highest)
+//   run      a short blur: it blows, and the speed is not known (a fan with only on and off, or Auto)
+//   speed    the blur gets longer with `speed`, one of LAMP_FAN_STEPS, from 0.3 (the lowest) to 1 (the highest)
 // It is silver, as the small fan beside the state is (d-232): a fan does not heat or cool.
 //
 // THE AIR CONDITIONER (lampHeroAc). The case is the same in every state
@@ -21,16 +24,15 @@
 // gone       both draw their off picture at 45% (unavailable), as the purifier does.
 //
 // MOTION. Nothing turns, and nothing moves when the sheet opens. A new state fades in over 0.6 s (lp-in and lp-out
-// in 94-popup.js). The case of the air conditioner and the hub of the fan do not fade.
+// in 94-popup.js). The case of the air conditioner does not fade, and the
+// hub of the fan fades only between off and on.
 
 const LAMP_AIR_LIGHT = { quiet: [176, 188, 204], cool: [70, 150, 235], heat: [226, 142, 78] };
 // The space from the sheet's right edge that each picture needs. The air conditioner gets smaller for a long title.
-const LAMP_FAN_HERO = { cx: 101, cy: 71, r: 47, room: 158 };
+// `hub` is the middle of the front of the hub, from the middle of the fan, and its radius.
+const LAMP_FAN_HERO = { cx: 101, cy: 71, r: 47, room: 158, hub: [1.1, -0.7, 7] };
 // `reach` is the space for the air to the left of the case, in widths of the case. `room` is for the smallest case.
 const LAMP_AC_HERO = { right: 62, w: 132, min: 92, y: 38, reach: 0.3, room: 182 };
-
-const LAMP_FAN_BLADE = 'M-40-20C-150-95-237-190-237-290-237-410-90-498 46-498 130-498 204-460 204-400 204-330 130-290 75-215 45-170 30-130 30-60Z';
-const LAMP_FAN_EDGE = 'M-222-215C-232-240-237-265-237-290-237-410-90-498 46-498';
 
 const lampAirMix = (a, b, t) => a.map((v, k) => Math.round(v + (b[k] - v) * t));
 const lampAirBlur = (id, W, sd) => '<filter id="' + id + '" filterUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="220"><feGaussianBlur stdDeviation="' + sd + '"/></filter>';
@@ -41,50 +43,16 @@ const lampAirFade = (o, draw) => !o.from ? draw(o, o.id + 'n')
 
 // ---- the fan
 
-// The rotor without its hub: { state, speed } gives its light.
-function lampFanRotor(o, id) {
-  const F = LAMP_FAN_HERO, cx = o.W - F.cx, k = F.r / 500, c = LAMP_AIR_LIGHT.quiet, W = [255, 255, 255], f = (v) => v.toFixed(2);
-  const off = o.state === 'off' || o.state === 'gone', still = off || o.state === 'on', v = still ? 0 : o.state === 'run' ? 0.22 : o.speed;
-  const hi = lampAirMix(c, W, 0.45), body = (t) => lampAirMix([30, 31, 40], c, t);
-  const box = (n, r, sd) => '<filter id="' + id + n + '" filterUnits="userSpaceOnUse" x="-' + r + '" y="-' + r + '" width="' + 2 * r + '" height="' + 2 * r + '"><feGaussianBlur stdDeviation="' + f(sd) + '"/></filter>';
-  const line = (n, xy, stops) => '<linearGradient id="' + id + n + '" gradientUnits="userSpaceOnUse" x1="' + xy[0] + '" y1="' + xy[1] + '" x2="' + xy[2] + '" y2="' + xy[3] + '">' + stops + '</linearGradient>';
-  const defs = lampAirBlur(id + 'c', o.W, 11) + lampAirBlur(id + 'b', o.W, 4) + box('i', 560, 38) + box('e', 560, 3 + 13 * v * v) + box('w', 620, 9) +
-    '<clipPath id="' + id + 'k"><path d="' + LAMP_FAN_BLADE + '"/></clipPath>' +
-    // The body: glass that is darker away from the leading edge. With speed its far side goes into the dark.
-    line('f', [-190, -440, 60, -120], lampAirStop(0, body(off ? 0.2 : 0.62)) + lampAirStop(0.45, body(off ? 0.13 : 0.36), 1 - 0.35 * v) + lampAirStop(1, body(off ? 0.07 : 0.22), 1 - 0.8 * v)) +
-    line('r', [-240, -400, 170, -230], lampAirStop(0, hi) + lampAirStop(0.6, lampAirMix(c, W, 0.2), 0.62 - 0.4 * v) + lampAirStop(1, c, 0.45 * (1 - v))) +
-    line('g', [-230, -200, 40, -500], lampAirStop(0, c, 0) + lampAirStop(0.45, hi) + lampAirStop(1, c, 0.1));
-  const url = (n) => 'url(#' + id + n + ')', path = '<path d="' + LAMP_FAN_BLADE + '" ';
-  const three = (g, a) => [0, 120, 240].map((r) => '<g transform="rotate(' + f(r + (a || 0)) + ')">' + g + '</g>').join('');
-  const blade = path + 'fill="' + url('f') + '"/><g clip-path="' + url('k') + '">' + path + 'fill="none" stroke="' + url('r') + '" stroke-width="' + f(86 + 90 * v) + '" stroke-opacity="' + (off ? 0.16 : 0.85) + '" filter="' + url('i') + '"/></g>' +
-    path + 'fill="none" stroke="' + url('r') + '" stroke-width="' + (off ? 8 : 11) + '" stroke-opacity="' + f(off ? 0.38 : 1 - 0.55 * v) + '"/>';
-  // The smear: copies of the body behind each blade, and before it at a high speed. The three trails are the edge.
-  let smear = '', trails = '';
-  if (!still) {
-    for (let j = 14; j >= 1; j--) smear += three(path + 'fill="' + url('f') + '" fill-opacity="' + ((0.055 - 0.012 * v) * (1 - j / 15)).toFixed(4) + '"/>', -(14 + 50 * v) * j / 14);
-    if (v > 0.4) for (let j = 1; j <= 8; j++) smear += three(path + 'fill="' + url('f') + '" fill-opacity="' + (0.055 * v * (1 - j / 9)).toFixed(4) + '"/>', 40 * v * j / 8);
-    [1, 2, 3].forEach((j) => { trails += three('<path d="' + LAMP_FAN_EDGE + '" stroke-opacity="' + f((0.62 - 0.14 * j) * (1 - 0.25 * v)) + '"/>', -(7 + 5 * v) * j); });
-  }
-  const trail = (w) => '<g fill="none" stroke="' + url('g') + '" stroke-width="' + w + '">' + trails + '</g>';
-  const T = '<g transform="translate(' + f(cx) + ' ' + F.cy + ') scale(' + k.toFixed(4) + ')">', rim = three(path + 'fill="none" stroke="' + url('r') + '" stroke-width="22"/>');
-  return '<defs>' + defs + '</defs>' +
-    (off ? '' : '<g filter="' + url('c') + '" opacity="' + f(0.5 + 0.2 * v) + '">' + T + rim + (v > 0.4 ? '<circle r="430" fill="rgb(' + c + ')" fill-opacity="' + f(0.35 * v) + '"/>' : '') + '</g></g>' +
-      '<g filter="' + url('b') + '" opacity="' + f(0.6 - 0.2 * v) + '">' + T + rim + '</g></g>') +
-    T + (still ? '' : '<g filter="' + url('w') + '">' + smear + '</g><g filter="' + url('w') + '">' + trail(9) + '</g>' + trail(5)) +
-    '<g' + (still ? '' : ' filter="' + url('e') + '"') + '>' + three(blade) + '</g></g>';
-}
-
 // o: { W, id, state, speed, from: { state, speed } or null }.
 function lampHeroFan(o) {
-  const F = LAMP_FAN_HERO, cx = o.W - F.cx, c = LAMP_AIR_LIGHT.quiet, off = o.state === 'off' || o.state === 'gone', id = o.id;
-  const body = (t) => lampAirMix([30, 31, 40], c, t);
-  const hub = '<defs><radialGradient id="' + id + 'h" cx=".5" cy=".3" r=".8">' + lampAirStop(0, body(off ? 0.3 : 0.5)) + lampAirStop(1, body(0.06)) + '</radialGradient>' +
-    '<linearGradient id="' + id + 'm" x1="0" y1="0" x2="0" y2="1">' + lampAirStop(0, body(off ? 0.5 : 1)) + lampAirStop(1, body(off ? 0.28 : 0.5)) + '</linearGradient></defs>' +
-    '<g transform="translate(' + cx + ' ' + F.cy + ') scale(' + (F.r / 500).toFixed(4) + ')"><circle r="92" fill="#07070c"/>' +
-    '<circle r="84" fill="url(#' + id + 'h)" stroke="rgb(' + lampAirMix(c, [255, 255, 255], 0.2) + ')" stroke-opacity="' + (off ? 0.4 : 0.9) + '" stroke-width="9"/>' +
-    '<circle r="56" fill="#0a0a10" fill-opacity=".55"/><circle r="45" fill="url(#' + id + 'm)"/></g>';
-  return { svg: '<svg width="' + o.W + '" height="220" viewBox="0 0 ' + o.W + ' 220"><g' + (o.state === 'gone' ? ' opacity=".45"' : '') + '>' + lampAirFade(o, lampFanRotor) + hub + '</g></svg>',
-    x: cx, y: F.cy, at: off ? '0,0,0' : c.join(',') };
+  const F = LAMP_FAN_HERO, P = LAMP_FAN_PLATES, cx = o.W - F.cx, dark = (q) => q.state === 'off' || q.state === 'gone';
+  const image = (q, a) => '<image href="' + (dark(q) ? P.off : q.state === 'speed' ? P.speed[LAMP_FAN_STEPS.indexOf(q.speed)] : P[q.state]) + '" x="' + (cx - 1.5 * F.r) + '" y="' + (F.cy - 1.5 * F.r) +
+    '" width="' + 3 * F.r + '" height="' + 3 * F.r + '"' + (a || '') + '/>';
+  // The hub is the same in every lit state, so it stays while the blades fade.
+  const hub = !o.from || dark(o) || dark(o.from) ? '' : '<defs><clipPath id="' + o.id + 'h"><circle cx="' + (cx + F.hub[0]) + '" cy="' + (F.cy + F.hub[1]) + '" r="' + F.hub[2] + '"/></clipPath></defs>' +
+    image(o, ' clip-path="url(#' + o.id + 'h)"');
+  return { svg: '<svg width="' + o.W + '" height="220" viewBox="0 0 ' + o.W + ' 220"><g' + (o.state === 'gone' ? ' opacity=".45"' : '') + '>' + lampAirFade(o, (q) => image(q)) + hub + '</g></svg>',
+    x: cx, y: F.cy, at: dark(o) ? '0,0,0' : LAMP_AIR_LIGHT.quiet.join(',') };
 }
 
 // ---- the air conditioner
@@ -145,5 +113,8 @@ function lampFanHeroState(unit) {
   if (unit.action === 'idle' || unit.action === 'off') return { state: 'on', speed: 0 };
   const s = unit.fan ? unit.fan.speeds : [], at = s.indexOf(unit.fan && unit.fan.current), pct = unit.fan && unit.fan.percent;
   const t = pct ? unit.fan.current / 100 : at < 0 || s.length < 2 ? NaN : at / (s.length - 1);
-  return isNaN(t) || (pct && !unit.fan.current) ? { state: 'run', speed: 0 } : { state: 'speed', speed: Math.round((0.3 + 0.7 * Math.max(0, Math.min(1, t))) * 50) / 50 };
+  if (isNaN(t) || (pct && !unit.fan.current)) return { state: 'run', speed: 0 };
+  // The nearest picture. Two speeds with one picture are one state, so nothing fades between them.
+  const v = 0.3 + 0.7 * Math.max(0, Math.min(1, t));
+  return { state: 'speed', speed: LAMP_FAN_STEPS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a) };
 }
