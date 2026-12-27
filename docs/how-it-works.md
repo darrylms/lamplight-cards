@@ -130,7 +130,7 @@ that starts with `#`, such as `#today`. Any card can open it by going to that ha
 opened from several places.
 
 With `header_art: live` the top of the popup shows a picture made from the card inside it, such as a
-lit plug, a frost crystal for a cold room or sunlight coming through a window. The popup's icon shows
+lit plug, a snowflake for a cold room or sunlight coming through a window. The popup's icon shows
 until the data arrives.
 
 [Getting started](getting-started.md#your-first-popup) explains how to make one and

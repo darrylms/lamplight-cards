@@ -70,7 +70,7 @@
 //                     the Day's Arc (93-popup-glyphs.js; #today since 27 Oct 2026)
 //   accent            "r,g,b" | hex | rgb(). The accent of the panel shell that opens this pop-up
 //   header_art        `live` draws a live header from the first body card (28 Oct 2026, design-docs/
-//                     popup_hero_options.html): a frost crystal or a sun on a climate sheet (15 Nov 2026), the lit plug on a plug sheet (8 Nov 2026), a 24 h trace on a purifier sheet, a
+//                     popup_hero_options.html): a snowflake or a sun on a climate sheet (27 Dec 2026), the lit plug on a plug sheet (8 Nov 2026), a 24 h trace on a purifier sheet, a
 //                     skyline on lamplight-batteries, sky panes on lamplight-windows-detail with `windows:`,
 //                     sunlight and moonlight on lamplight-windows-detail with `rooms:`. `icon` stays: it gives
 //                     the fallback object when the data does not come. Absent: the header as before
@@ -520,7 +520,7 @@ class LampPopup extends HTMLElement {
     };
     if (!room) key = [W, left, 'room0'].join('|');
     else if (h.form === 'comfort') {
-      // Frost or Sun, lit as the #today sun (header F6 of design-docs/climate_quiet_options.html, 15 Nov 2026).
+      // A snowflake or a sun in the style of the #today sun (lampHeroFrostSun, 27 Dec 2026).
       // Until then the temperature arc (option 9a, 8 Nov 2026), which needed the last 24 hours.
       const c = this._cardsConfig[0];
       const num = (id) => { const s = id && hass.states[id]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? null : v; };

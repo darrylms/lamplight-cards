@@ -137,7 +137,7 @@ snow or cold in the next few hours.
 
 Tapping a panel opens a popup with the details. The picture at the top shows the current state.
 A smart plug glows while it's drawing power and a battery is filled to its level. The climate popup
-has a frost crystal when the room is cold and a sun when it's warm.
+has a snowflake when the room is cold and a sun when it's warm.
 
 The light in the windows popups matches the light outside. Sunlight comes in at the sun's actual
 height and softens under cloud. At night there is moonlight. If a window is open and rain or cold is
