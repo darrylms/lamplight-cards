@@ -490,6 +490,10 @@ The picture at the top of the popup shows the room's temperature. Below 20.5° (
 room cools. From 20.5° it's a sun, which grows and turns from gold to orange as the room warms. From 60% humidity there
 is a light mist at the base of the snowflake or sun. From 70% the mist rises around it. The `damp_range` option sets both numbers.
 
+The change at 20.5° belongs to the default `comfort_range` of 18 to 25°. If you set your own range on the popup's
+`lamplight-climate-detail` card then the change moves with it, to 1° (1.8°F) below the middle of the range. With
+`comfort_range: [22, 27]` the snowflake becomes a sun at 23.5°. The sizes and the colors of the sun move by the same amount.
+
 <p align="center">
   <img src="../images/climate-popup.png" alt="A room's climate popup, with the last 24 hours drawn as a chart" width="375">
 </p>
@@ -561,7 +565,7 @@ cards:
 | `unusual_gap` | `2` °C (`3.6` °F) | How far past last week's coldest or warmest the room has to go before "Colder than usual" or "Warmer than usual" appears |
 | `night_hours` | `[23, 7]` | When night starts and ends, for the shading |
 | `damp_range` | `[60, 70]` | The humidity bands for "humid" (%). The comfort word says humid from the second number |
-| `comfort_range`, `comfort_words`, `dry_below` | as the row | The same as on `lamplight-climate`. Use the same values on both so that they show the same word |
+| `comfort_range`, `comfort_words`, `dry_below` | as the row | The same as on `lamplight-climate`. Use the same values on both so that they show the same word. `comfort_range` also sets when the [image at the top](#the-picture-at-the-top) changes from a snowflake to a sun |
 | `graph` | none | Any card for the bottom of the popup, for example a [mini-graph-card](../companions.md#mini-graph-card-graphs-in-the-popups) |
 
 </details>
