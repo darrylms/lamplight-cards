@@ -575,40 +575,38 @@ function lampComfortDamp(hum, damp) {
   return { band: band, n: n };
 }
 
-// The picture of the climate sheets: header F6 "Light in the Air" of design-docs/climate_quiet_options.html,
-// decided 15 Nov 2026 with body option 2, and lit as F6a "Emitted Light" (revision 2.5, the same day). It
-// replaces the temperature arc (option 9a of climate_temperature_options.html, 8 Nov 2026), which the
-// household found read as an instrument.
-//   The mark    a frost crystal under 20.5 degrees, a sun from 20.5 (the middle hour of the house's year
-//               is 20.3). The crystal grows as the room cools, to its largest at 15; the sun grows as the
-//               room warms, to its largest at 30. Crystal: six arms with one fork each, a second fork from
-//               about 17.6, and a 12px core. Sun: twelve rays, long and short in turn, round an 18px core.
-//               The shape changes only 0.15 past 20.5 on either side, so a room that sits at 20.5 does not
-//               flip back and forth (the caller keeps the shape).
-//   The colour  the household's ramp: ice blue (118,188,255 at 15, 176,218,255 near 20.5), pale yellow
-//               from 20.5, warm amber at 27, soft orange at 30. From 19.75 to 21.25 the yellow rises from
-//               the foot of the mark, over a soft 6px line, blue always above. The light is at full chroma:
-//               the climate exception to the header's 62% rule.
-//   The light   emitted, as in the household's reference (Weather Temperature Progression Grid): the mark
-//               is a crisp 1.5px line in a pale tint of its colour, a third of the way to white, round a
-//               tinted core, and its colour is in the light round it. That light is the shape itself in its
-//               full colour, blurred at 1.5, 5 and 14px at 80%, 50% and 24%, so it follows the arms and
-//               rays and ends 6 to 11px past the tips. There is no round halo and no fine ray. Until
-//               revision 2.5 (0.115.0-dev) it was the #today sun's round glow with a white core, which
-//               reached 11 to 22px past the tips and turned brown round the sun.
+// The picture of the climate sheets: a snowflake or a sun, in the style of the #today sun. The household chose it on
+// 27 Dec 2026, from its image "Refined Climate Icon Dashboard" (design-docs/climate_marks_blender/README.md, sun D). It
+// replaces the crystal of thin lines and the sun of twelve spikes ("Emitted Light", 15 Nov 2026).
+//   The mark    a snowflake under 20.5 degrees, a sun from 20.5 (the middle hour of the house's year is 20.3). The
+//               snowflake grows as the room cools, to its largest at 15; the sun grows as the room warms, to its largest
+//               at 30. Snowflake: six round-ended arms with one pair of branches each, and a small core. Sun: one plain disc,
+//               15.5px in radius at 20.5 and 20px at 30, the size in the image (13 to 18.5px looked too small on the telephone).
+//               The shape changes only 0.15 past 20.5 on either side, so a room that sits at 20.5 does not flip back and
+//               forth (the caller keeps the shape).
+//   The colour  the snowflake is ice blue, fuller as the room cools. The light of the sun is gold at 20.5, amber at 24 and
+//               soft orange at 30; its disc stays cream. From 19.75 gold rises from the foot of the snowflake, over a soft
+//               6px line. The sun is gold from its first tenth: blue light above a glowing sun looked wrong to the household.
+//               The light is at full chroma: the climate exception to the header's 62% rule.
+//   The light   the snowflake's is its own shape, blurred at 1.3, 4 and 13px. The sun's is a round glow and 36 fine rays,
+//               as in #today. The glow is measured from the image and drawn at 72% of it. The rays keep their full
+//               strength: at 60% the household found that the sun lost them. Both get a little dimmer from 24 to 30.
 //   The damp    vapour behind the mark, cut from the household's image (93l-vapour-plates.js, 26 Dec 2026): from damp[0]
 //               the lowest wisps, at the foot of the mark; from damp[1] all of them, strong at the foot and faint
 //               above, so the vapour rises as the room gets more humid. Each picture has its own light and is centred
-//               on the mark by it. Until then it was one blurred ellipse, which looked like a smudge.
+//               on the mark by it.
 const LAMP_FROST_SUN = { mid: 20.5, cold: 15, hot: 30, margin: 0.15, blend: 0.75,
-  far: [118, 188, 255], near: [176, 218, 255],
-  sun: [[20.5, [255, 234, 150]], [24, [255, 224, 118]], [27, [255, 190, 84]], [30, [255, 148, 96]]] };
+  far: [92, 170, 255], near: [150, 204, 255],
+  sun: [[20.5, [250, 190, 84]], [24, [246, 156, 42]], [27, [246, 138, 44]], [30, [244, 118, 58]]],
+  // The glow of the sun: [distance from the centre in disc radii, opacity in the image].
+  glow: [[1, 0.8], [1.1, 0.74], [1.2, 0.65], [1.35, 0.53], [1.5, 0.43], [1.75, 0.315], [2, 0.23], [2.5, 0.115], [3, 0.05], [3.5, 0.016], [4, 0]],
+  glowAt: 0.72, rays: [[0.26, 0.22], [0.5, 0.1], [1, 0]], hotLight: 0.8 };
 // The space the picture and its glow need from the sheet's right edge.
 const LAMP_FROST_SUN_ROOM = 150;
 const LAMP_FROST_SUN_DX = 99, LAMP_FROST_SUN_CY = 72;
 
 function lampFrostSunMix(a, b, t) { return a.map(function (v, k) { return Math.round(v + (b[k] - v) * t); }); }
-// The colour of the mark at a temperature, blue or yellow, as [r, g, b].
+// The colour of the light at a temperature, blue or gold, as [r, g, b].
 function lampFrostSunBlue(t) {
   const F = LAMP_FROST_SUN;
   return lampFrostSunMix(F.near, F.far, Math.max(0, Math.min(1, (F.mid - t) / (F.mid - F.cold))));
@@ -622,89 +620,82 @@ function lampFrostSunYellow(t) {
 
 // o: { W, id, temp, shape ('frost' or 'sun'), band (the damp band, 0 to 2) }.
 function lampHeroFrostSun(o) {
-  const F = LAMP_FROST_SUN, W = o.W, id = o.id, t = o.temp, X = F.mid, frost = o.shape === 'frost';
+  const F = LAMP_FROST_SUN, W = o.W, id = o.id, t = o.temp, X = F.mid, WHITE = [255, 255, 255], mix = lampFrostSunMix;
   const clamp = function (v) { return Math.max(0, Math.min(1, v)); };
   const f = function (v) { return v.toFixed(2); };
   const rgb = function (c) { return 'rgb(' + c.join(',') + ')'; };
-  const WHITE = [255, 255, 255];
-  const k = frost ? clamp((X - t) / (X - F.cold)) : clamp((t - X) / (F.hot - X));
-  const size = 0.06 + 0.94 * k, ext = frost ? 19 + 24 * size : 23 + 17 * size;
-  const cx = W - LAMP_FROST_SUN_DX, cy = LAMP_FROST_SUN_CY, RD = frost ? 6 : 9;
-  const top = lampFrostSunBlue(Math.min(t, X)), bot = lampFrostSunYellow(Math.max(t, X));
-  // The share of the mark's height in yellow: 0 under 19.75, 1 from 21.25.
-  const share = clamp((t - (X - F.blend)) / (2 * F.blend));
-  const P = function (r, a) { const q = a * Math.PI / 180; return f(cx + r * Math.cos(q)) + ' ' + f(cy + r * Math.sin(q)); };
-  let lines = '', wedges = '';
-  if (frost) {
+  const cx = W - LAMP_FROST_SUN_DX, cy = LAMP_FROST_SUN_CY, C = 'cx="' + f(cx) + '" cy="' + cy + '"';
+  const P = function (r, a) { return f(cx + r * Math.cos(a)) + ' ' + f(cy + r * Math.sin(a)); };
+  const user = 'gradientUnits="userSpaceOnUse" ', defs = [];
+  const blur = function (n, sd) {
+    defs.push('<filter id="' + id + n + '" filterUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="220"><feGaussianBlur stdDeviation="' + f(sd) + '"/></filter>');
+  };
+  const stop = function (at, c, a) { return '<stop offset="' + f(at) + '" stop-color="' + rgb(c) + '"' + (a === undefined ? '' : ' stop-opacity="' + (+a.toFixed(3)) + '"') + '/>'; };
+
+  const sunArt = function () {
+    const R = 15.2 + 4.8 * (0.06 + 0.94 * clamp((t - X) / (F.hot - X))), c = lampFrostSunYellow(t);
+    const dim = 1 - (1 - F.hotLight) * clamp((t - 24) / (F.hot - 24)), rnd = lampArcRandom(23);
+    // 36 rays, the upright and level ones a little longer, each a thin wedge from the edge of the disc.
+    let rays = '';
+    for (let i = 0; i < 36; i++) {
+      const a = i / 36 * 2 * Math.PI + (rnd() - 0.5) * 0.1, L = R * (2.5 + rnd() * 0.9 + (1 - Math.abs(Math.sin(2 * a))) * 0.5), w = 0.05 + rnd() * 0.06;
+      rays += 'M' + P(R * 0.95, a - w) + 'L' + P(L, a) + 'L' + P(R * 0.95, a + w) + 'Z';
+    }
+    blur('fsr', R * 0.06);
+    // The disc: cream, a little deeper to its edge, with a touch of the light's colour.
+    const disc = [[0, 0.9, [255, 246, 224], 0.7], [0.4, 0.8, [255, 242, 212], 0.7], [0.7, 0.62, [255, 231, 180], 0.8], [1, 0.42, [255, 220, 152], 0.75]];
+    defs.push('<radialGradient id="' + id + 'fsg" ' + user + C + ' r="' + f(4 * R) + '">' + F.glow.map(function (q) { return stop(q[0] / 4, c, q[1] * F.glowAt * dim); }).join('') + '</radialGradient>' +
+      '<radialGradient id="' + id + 'fsq" ' + user + C + ' r="' + f(3.8 * R) + '">' + F.rays.map(function (q) { return stop(q[0], c, q[1] * dim); }).join('') + '</radialGradient>' +
+      '<radialGradient id="' + id + 'fsd">' + disc.map(function (q) { return stop(q[0], mix(mix(c, WHITE, q[1]), q[2], q[3])); }).join('') + '</radialGradient>');
+    return { at: c, art: '<circle ' + C + ' r="' + f(4 * R) + '" fill="url(#' + id + 'fsg)"/>' +
+      '<path d="' + rays + '" fill="url(#' + id + 'fsq)" filter="url(#' + id + 'fsr)"/>' +
+      '<circle ' + C + ' r="' + f(R) + '" fill="url(#' + id + 'fsd)"/>' };
+  };
+
+  const frostArt = function () {
+    const ext = 19 + 24 * (0.06 + 0.94 * clamp((X - t) / (X - F.cold))), R = 0.155 * ext, lw = Math.max(1.7, 0.064 * ext);
+    let arms = '';
     for (let i = 0; i < 6; i++) {
-      const a = -90 + 60 * i;
-      lines += 'M' + P(RD + 3, a) + 'L' + P(ext, a);
-      [[0.6, 0], [0.84, 0.45]].forEach(function (q) {
-        if (size < q[1]) return;
-        const r0 = 13 + (ext - 13) * q[0], len = 3 + 5 * size, ra = a * Math.PI / 180;
-        const e0 = [cx + r0 * Math.cos(ra), cy + r0 * Math.sin(ra)];
-        [-55, 55].forEach(function (d) {
-          const rb = (a + d) * Math.PI / 180;
-          lines += 'M' + f(e0[0]) + ' ' + f(e0[1]) + 'L' + f(e0[0] + len * Math.cos(rb)) + ' ' + f(e0[1] + len * Math.sin(rb));
-        });
+      const a = -Math.PI / 2 + i * Math.PI / 3, j = 0.63 * ext, len = 0.285 * ext;
+      arms += 'M' + f(cx) + ' ' + cy + 'L' + P(ext, a);
+      [-0.86, 0.86].forEach(function (d) {
+        arms += 'M' + P(j, a) + 'L' + f(cx + j * Math.cos(a) + len * Math.cos(a + d)) + ' ' + f(cy + j * Math.sin(a) + len * Math.sin(a + d));
       });
     }
-  } else {
-    for (let i = 0; i < 12; i++) {
-      const a = -90 + 30 * i, L = 17 + (i % 2 ? 4 + 9 * size : 6 + 17 * size);
-      wedges += 'M' + P(RD + 4, a - 5.5) + 'L' + P(L, a) + 'L' + P(RD + 4, a + 5.5) + 'Z';
-    }
-  }
-  const blur = function (n, sd) {
-    return '<filter id="' + id + n + '" filterUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="220"><feGaussianBlur stdDeviation="' + sd + '"/></filter>';
-  };
-  const defs = [blur('fsa', 1.5), blur('fsb', 5), blur('fsc', 14)];
-  // The shape in one paint. w = the line width; disc = the core's radius in this layer, or 0.
-  const shape = function (paint, w, disc) {
-    return (lines ? '<path d="' + lines + '" fill="none" stroke="' + paint + '" stroke-width="' + w + '" stroke-linecap="round"/>' : '') +
-      (wedges ? '<path d="' + wedges + '" fill="' + paint + '" stroke="' + paint + '" stroke-width="' + f(Math.max(0, w - 1.4)) + '" stroke-linejoin="round"/>' : '') +
-      (disc ? '<circle cx="' + f(cx) + '" cy="' + cy + '" r="' + f(disc) + '" fill="' + paint + '"/>' : '');
-  };
-  // One light in one colour c: the light round the mark, the mark, and the core.
-  const light = function (c, sfx) {
-    const g = id + sfx, C = rgb(c);
-    defs.push('<radialGradient id="' + g + 'e" cx=".45" cy=".42"><stop offset="0" stop-color="' + rgb(lampFrostSunMix(c, WHITE, 0.72)) + '"/>' +
-      '<stop offset="1" stop-color="' + rgb(lampFrostSunMix(c, WHITE, 0.4)) + '"/></radialGradient>');
-    return {
-      glow: '<g filter="url(#' + id + 'fsc)" opacity=".24">' + shape(C, 5, RD + 4) + '</g>' +
-        '<g filter="url(#' + id + 'fsb)" opacity=".5">' + shape(C, 3.5, RD + 2) + '</g>' +
-        '<g filter="url(#' + id + 'fsa)" opacity=".8">' + shape(C, 2.4, RD + 0.5) + '</g>',
-      marks: shape(rgb(lampFrostSunMix(c, WHITE, 0.32)), 1.5, 0),
-      disc: '<circle cx="' + f(cx) + '" cy="' + cy + '" r="' + RD + '" fill="url(#' + g + 'e)"/>'
+    blur('fsa', 1.3); blur('fsb', 4); blur('fsc', 13);
+    const line = function (paint, w) { return '<path d="' + arms + '" fill="none" stroke="' + paint + '" stroke-width="' + f(w) + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
+    const layer = function (c, n, a, w, r) {
+      return '<g filter="url(#' + id + n + ')" opacity="' + a + '">' + line(rgb(c), lw + w) + '<circle ' + C + ' r="' + f(R + r) + '" fill="' + rgb(c) + '"/></g>';
     };
+    const glow = function (c) { return layer(c, 'fsc', 0.5, 4, 3) + layer(c, 'fsb', 0.5, 1.5, 1) + layer(c, 'fsa', 0.72, 0.8, 0.5); };
+    const mark = function (c) { return line(rgb(mix(c, WHITE, 0.58)), lw); };
+    const core = function (c) {
+      defs.push('<radialGradient id="' + id + 'fse">' + stop(0, mix(c, WHITE, 0.82)) + stop(1, mix(c, WHITE, 0.58)) + '</radialGradient>');
+      return '<circle ' + C + ' r="' + f(R) + '" fill="url(#' + id + 'fse)"/>';
+    };
+    // The share of the height in gold: 0 up to 19.75.
+    const share = clamp((t - (X - F.blend)) / (2 * F.blend)), blue = lampFrostSunBlue(Math.min(t, X));
+    if (!share) return { at: blue, art: glow(blue) + mark(blue) + core(blue) };
+    // Two colours: blue above, gold under one line. The light changes over 20px, the arms over 6px. The core has one colour.
+    const gold = lampFrostSunYellow(X), ys = cy + ext - 2 * ext * share;
+    const split = function (nm, s, above, inner) {
+      defs.push('<linearGradient id="' + id + nm + 'v" ' + user + 'x1="0" y1="' + f(ys - s) + '" x2="0" y2="' + f(ys + s) + '">' +
+        stop(0, WHITE, above ? 1 : 0) + stop(1, WHITE, above ? 0 : 1) + '</linearGradient>' +
+        '<mask id="' + id + nm + '" maskUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="220"><rect width="' + W + '" height="220" fill="url(#' + id + nm + 'v)"/></mask>');
+      return '<g mask="url(#' + id + nm + ')">' + inner + '</g>';
+    };
+    return { at: mix(blue, gold, share), art: split('fsga', 10, true, glow(blue)) + split('fsgb', 10, false, glow(gold)) +
+      split('fsma', 3, true, mark(blue)) + split('fsmb', 3, false, mark(gold)) + core(share > 0.5 ? gold : blue) };
   };
-  // Two colours: blue above, yellow under one line. The light changes over 20px, the marks over 6px.
-  // The core is drawn once, in the colour of the middle of the mark, so it does not split.
-  const ys = cy + ext - 2 * ext * share;
-  const split = function (nm, s, above) {
-    defs.push('<linearGradient id="' + id + nm + 'v" gradientUnits="userSpaceOnUse" x1="0" y1="' + f(ys - s) + '" x2="0" y2="' + f(ys + s) + '">' +
-      '<stop offset="0" stop-color="#fff" stop-opacity="' + (above ? 1 : 0) + '"/><stop offset="1" stop-color="#fff" stop-opacity="' + (above ? 0 : 1) + '"/></linearGradient>' +
-      '<mask id="' + id + nm + '" maskUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="220"><rect width="' + W + '" height="220" fill="url(#' + id + nm + 'v)"/></mask>');
-    return function (inner) { return '<g mask="url(#' + id + nm + ')">' + inner + '</g>'; };
-  };
-  let art, at;
-  if (share > 0 && share < 1) {
-    const A = light(top, 'fsa'), B = light(bot, 'fsb');
-    const D = light(lampFrostSunMix(top, bot, clamp((share - 0.5) / 0.3 + 0.5)), 'fsd');
-    art = split('fsga', 10, true)(A.glow) + split('fsgb', 10, false)(B.glow) +
-      split('fsma', 3, true)(A.marks) + split('fsmb', 3, false)(B.marks) + D.disc;
-    at = lampFrostSunMix(top, bot, share);
-  } else {
-    const c = share ? bot : top, A = light(c, 'fsa');
-    art = A.glow + A.marks + A.disc;
-    at = c;
-  }
+
+  const pic = o.shape === 'frost' ? frostArt() : sunArt();
+  let art = pic.art;
   if (o.band) {
     const V = o.band === 2 ? LAMP_VAPOUR_PLATES.full : LAMP_VAPOUR_PLATES.base;
     art = '<image href="' + V.src + '" x="' + f(cx + V.x) + '" y="' + f(cy + V.y) + '" width="' + f(V.w) + '" height="' + f(V.h) + '" preserveAspectRatio="none"/>' + art;
   }
   return { svg: '<svg width="' + W + '" height="220" viewBox="0 0 ' + W + ' 220"><defs>' + defs.join('') + '</defs>' + art + '</svg>',
-    x: cx, y: cy, at: at.join(',') };
+    x: cx, y: cy, at: pic.at.join(',') };
 }
 
 // The skyline of #batteries. o: { levels (percent, lowest first), bands (the band of each level:
