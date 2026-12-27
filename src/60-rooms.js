@@ -262,13 +262,16 @@ class LampRooms extends LampShell {
     }
     const m = lampClimateRoom(this._hass, room);
     const num = function (v) { return isNaN(v) ? null : v; };
-    return { t: num(m.temperature.value), h: num(m.humidity.value), mark: lampClimateRoomMark(m) || this._airMark(m) };
+    return { t: num(m.temperature.value), h: num(m.humidity.value), mark: this._mark(m) };
   }
 
-  // With two systems the heating has the one place, and the air conditioner has it while the heating rests.
-  _airMark(m) {
-    const s = m.two && m.air ? lampZoneState(m.air) : null;
-    return s === 'heating' || s === 'cooling' ? s : null;
+  // The mark of a row: 'heating', 'cooling', 'both' or null. 'both' is a room that is heated and cooled at once, by
+  // its heating and its air conditioner or by two zones. The row has one place, so its mark is the pair (lampPairMark).
+  _mark(m) {
+    const heat = lampClimateRoomMark(m), s = m.two && m.air ? lampZoneState(m.air) : null;
+    const air = s === 'heating' || s === 'cooling' ? s : null;
+    if (lampClimateRoomBoth(m) || (heat && air && heat !== air)) return 'both';
+    return heat || air;
   }
 
   // The humidity colour. Two straight lines through three stops, with the
@@ -435,9 +438,9 @@ class LampRooms extends LampShell {
       'display:flex;align-items:baseline;justify-content:flex-end;' +
       'font-size:var(--lamplight-t-inline);font-weight:500;letter-spacing:-0.01em;color:#ffffff;' +
       'font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap';
-    // The heating mark. It has no text, so the box keeps the baseline of its digits.
+    // The heating mark, in its seat (19b-heat-mark.js): it stands on the baseline of the digits.
     const mark = document.createElement('span');
-    mark.style.cssText = 'width:14px;height:14px;margin:0 4px 0 0;flex:none;display:none;line-height:0;align-self:center';
+    mark.style.cssText = 'margin:0 4px 0 0;flex:none;display:none';
     temp.appendChild(mark);
     const tempValue = document.createTextNode('');
     const degree = document.createElement('i');
@@ -450,17 +453,14 @@ class LampRooms extends LampShell {
 
     // h - the humidity
     const hum = document.createElement('div');
-    // align-items:baseline gives the flex box the baseline of its digits. With
-    // center, the drop is the first item and has no text, so the box would
-    // take the drop's lower edge as its baseline. The drop stays centred.
+    // The drop stands on the baseline of the digits, as the heating mark does. With align-items:center the box
+    // would take the drop's lower edge as its baseline.
     hum.style.cssText = 'grid-area:h;justify-self:end;align-self:baseline;' +
       'display:flex;align-items:baseline;gap:3px;font-size:var(--lamplight-t-state);font-weight:400;' +
       'font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap';
-    const humIcon = document.createElement('ha-icon');
-    humIcon.setAttribute('icon', 'mdi:water');
-    humIcon.style.cssText = '--mdc-icon-size:12px;width:12px;height:12px;margin:0;' +
-      'display:flex;align-items:center;justify-content:center;line-height:0;' +
-      'align-self:center';
+    const humIcon = document.createElement('span');
+    humIcon.style.cssText = 'flex:none';
+    humIcon.innerHTML = lampMarkIcon('mdi:water', 12);
     const humValue = document.createTextNode('');
     hum.appendChild(humIcon);
     hum.appendChild(humValue);
@@ -558,7 +558,7 @@ class LampRooms extends LampShell {
     p.mark.style.display = k ? 'block' : 'none';
     if (k && p.mark._lampState !== k) {
       p.mark._lampState = k;
-      p.mark.innerHTML = lampHeatMark(k, 14);
+      p.mark.innerHTML = k === 'both' ? lampPairMark(20, 'Heating and cooling') : lampHeatMark(k, 14, k === 'heating' ? 'Heating' : 'Cooling');
     }
     p.tempValue.textContent = t === null ? '--' : lampDisplayNum(this._hass, t, 1);
 

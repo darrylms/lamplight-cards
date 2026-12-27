@@ -21,6 +21,7 @@ The house cards show what's running. [`lamplight-house-climate`](../cards/house-
 house and not for the hallway.
 
 The [rooms card](../cards/rooms.md) shows a small flame or snowflake next to each room that's being heated or cooled.
+A room that's heated and cooled at the same time has both in one icon.
 
 All of them read the same entities so they agree with each other. In the picture the dining room is heating on all three. Each
 card also works on its own.

@@ -544,8 +544,8 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-rad .nm{padding-right:10px;font-size:var(--lamplight-t-body);line-height:1.3;color:var(--lamplight-ink-mid);overflow-wrap:anywhere}' +
   '.cd-rad .nm span,.cd-rad .nm em{display:inline-block;margin-right:8px}' +
   '.cd-rad .nm em{font-style:normal;font-size:var(--lamplight-t-caption)}' +
-  '.cd-rad .fl{align-self:center;line-height:0}' +
-  '.cd-rad .fl svg{margin-right:5px}' +
+  '.cd-rad .fl{font-size:var(--lamplight-t-body);line-height:1}' +
+  '.cd-rad .fl>span{margin-right:5px}' +
   '.cd-rad .rd{font-size:var(--lamplight-t-body);line-height:1;color:var(--lamplight-ink-strong);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}' +
   '.cd-rad b{font-weight:400;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}' +
   '.cd-rad b:not(:empty){margin-left:6px}' +

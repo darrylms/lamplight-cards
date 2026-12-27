@@ -383,7 +383,7 @@ class LampHouseClimate extends LampShell {
     // The warning. A long name or a translation can take a second line.
     const words = lampAirWarning(h.air.concat(h.room_air), this._against || {}, nameOf);
     const warning = words ? '<div class="lamp-warning" style="display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:6px;margin-top:9px;font-size:var(--lamplight-t-state);' +
-      'line-height:18px;font-weight:500;color:rgb(' + LAMP_MEANINGS.conflict.ink + ')"><span style="height:18px;display:flex;align-items:center">' + lampWarnMark(16) + '</span>' +
+      'line-height:18px;font-weight:500;color:rgb(' + LAMP_MEANINGS.conflict.ink + ')"><span>' + lampWarnMark(16) + '</span>' +
       '<span>' + lampEsc(words) + '</span></div>' : '';
     const top = both
       ? '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:14px">' + num + right + '</div>' + warning + this._systems(target, clock('right'), setTo, nameOf)
@@ -437,9 +437,9 @@ class LampHouseClimate extends LampShell {
     return lines.map(function (l, i) {
       const lit = lampHouseLit(l.st.state);
       const mark = lit ? lampHeatMark(l.st.state === 'both' ? (i ? 'cooling' : 'heating') : l.st.state, 16)
-        : '<ha-icon icon="' + l.icon + '" aria-hidden="true" style="--mdc-icon-size:15px;width:16px;height:16px;display:flex;align-items:center;justify-content:center;line-height:0;color:rgba(255,255,255,.28)"></ha-icon>';
+        : lampMarkIcon(l.icon, 15, 'color:rgba(255,255,255,.28)');
       return '<div style="display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:baseline;column-gap:6px;margin-top:' + (i ? 4 : 7) + 'px">' +
-        '<span style="align-self:start;height:18px;display:flex;align-items:center">' + mark + '</span>' +
+        '<span style="text-align:center;font-size:var(--lamplight-t-state);line-height:18px;white-space:nowrap">' + mark + '</span>' +
         '<div style="font-size:var(--lamplight-t-state);line-height:18px;font-weight:' + (lit || l.st.clash ? 500 : 400) + '">' +
           (lit || l.st.clash ? lampHouseWordHtml(l.st, C) : '<span style="color:' + soft + '">' + lampEsc(l.st.word) + '</span>') + '</div>' +
         (l.target ? '<div style="margin-left:8px;white-space:nowrap;font-size:var(--lamplight-t-name);line-height:18px;font-variant-numeric:tabular-nums;color:' +

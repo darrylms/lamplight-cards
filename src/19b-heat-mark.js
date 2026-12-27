@@ -14,40 +14,97 @@
 // room's humidity figure, lighter at the top, with a pale curve in its foot. The fan is silver: a fan does
 // not heat or cool. Its three blades are one shape, and its centre is a hole, not a pale dot.
 //
-// THE LIFT
-// A mark in the centre of its line sits low, for two reasons. The centre of the digits is about half a
-// pixel above the centre of the line. The flame also has most of its area at the foot. So the flame
-// goes up by 1.6px and the flake by 0.35px at 16px, and in proportion at the other sizes.
+// THE SEAT (option A "Middle on middle", 27 December 2026; design-docs/climate_mark_alignment)
+// The middle of the drawing is on the middle of the capitals and digits beside it. That is one rule for all the
+// marks, so two marks on one line agree with each other too.
+//
+// The seat is a box with no height, and it stands on the baseline of the text. The browser paints a baseline on a
+// whole pixel. A mark in the centre of the line's box does not move with it, and the gap then changes by 1px with
+// the position of the card. A mark whose lower edge is on the baseline moves with the text. The transform then lowers it
+// by a constant: the space under the drawing's middle, less half the height of a capital.
+//
+// Where the mark has a box of its own, give that box the font size and the line height of the words, and no
+// display:flex. Its line then has the baseline of the words. Do not centre a seat in its line.
 
 // How bright the mark is, 0 to 1, in all three places. The household will judge it on the phone.
 const LAMP_HEAT_MARK_LIGHT = 1;
-const LAMP_HEAT_MARK_LIFT = { heating: 1.6 / 16, cooling: 0.35 / 16, drying: 1.1 / 16, fan: 0.35 / 16 };
+// The middle of each drawing, from the top of its box, as a part of the box's height. It is measured from the ink.
+const LAMP_MARK_MIDDLE = { heating: 0.503, cooling: 0.5, drying: 0.506, fan: 0.47, warning: 0.479, humidity: 0.485, 'mdi:water': 0.484 };
 const LAMP_AIR_MARK_SILVER = [176, 188, 204];
 let lampHeatMarkCount = 0;
 
-// The mark as HTML. `state` is 'heating', 'cooling', 'drying' or 'fan'; anything else gives ''. `size` is in
+// The style of a drawing in its seat. `height` is in px, `middle` is from LAMP_MARK_MIDDLE. The first transform is for a
+// browser that does not know the unit cap: 0.356em is half a capital of Roboto.
+function lampMarkStyle(height, middle) {
+  const low = ((1 - middle) * height).toFixed(2) + 'px';
+  return 'display:block;position:absolute;left:0;bottom:0;transform:translateY(calc(' + low + ' - .356em));transform:translateY(calc(' + low + ' - .5cap))';
+}
+
+// The seat as HTML. `art` is a drawing with lampMarkStyle, `width` is in px.
+function lampMarkSeat(art, width) {
+  return '<span style="display:inline-block;position:relative;flex:none;align-self:baseline;width:' + width + 'px;height:0">' + art + '</span>';
+}
+
+// A stock icon in a seat, for the places where a mark is an ha-icon. `css` is its colour.
+function lampMarkIcon(icon, size, css) {
+  return lampMarkSeat('<ha-icon icon="' + lampEsc(icon) + '" aria-hidden="true" style="--mdc-icon-size:' + size + 'px;width:' + size + 'px;height:' + size + 'px;line-height:0;' +
+    (css ? css + ';' : '') + lampMarkStyle(size, LAMP_MARK_MIDDLE[icon] || 0.5) + ';display:flex"></ha-icon>', size);
+}
+
+// The mark as HTML, in its seat. `state` is 'heating', 'cooling', 'drying' or 'fan'; anything else gives ''. `size` is in
 // px. `rgb` is [r, g, b], the colour of the drop: the room's humidity colour, silver when it is not given.
 // `label` is for a screen reader, where no word beside the mark says the state.
 function lampHeatMark(state, size, label, rgb) {
-  const lift = LAMP_HEAT_MARK_LIFT[state];
-  if (lift === undefined) return '';
+  if (['heating', 'cooling', 'drying', 'fan'].indexOf(state) < 0) return '';
+  return lampMarkSeat(lampHeatArt(state, size, label, rgb), size);
+}
+
+function lampMarkStop(at, rgb, a) {
+  return '<stop offset="' + at + '" stop-color="rgb(' + rgb + ')"' + (a === undefined ? '' : ' stop-opacity="' + a + '"') + '/>';
+}
+
+// The two drawings in a box of 32 x 32: { defs, art }. `id` is for their gradients. `width` is the snowflake's line.
+function lampFlakeArt(id, width) {
+  const stop = lampMarkStop;
+  let arms = '';
+  for (let k = 0; k < 6; k++) {
+    arms += '<path transform="rotate(' + (k * 60) + ' 16 16)" d="M16 16V2.6M16 8.6L11.9 5M16 8.6L20.1 5"/>';
+  }
+  return { defs: '<radialGradient id="' + id + '" gradientUnits="userSpaceOnUse" cx="16" cy="16" r="14.5">' +
+      stop(0, '176,214,255') + stop(0.55, '104,170,255') + stop(1, '78,152,255') + '</radialGradient>',
+    art: '<g fill="none" stroke="url(#' + id + ')" stroke-width="' + width + '" stroke-linecap="round" stroke-linejoin="round">' + arms + '</g>' };
+}
+
+function lampFlameArt(id) {
+  const stop = lampMarkStop;
+  return { defs: '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
+      stop(0, '232,88,72') + stop(0.55, '240,122,78') + stop(1, '246,176,104') + '</linearGradient>' +
+    '<linearGradient id="' + id + 'h" x1="0" y1="0" x2="0" y2="1">' +
+      stop(0, '250,190,110', 0.2) + stop(1, '255,236,190') + '</linearGradient>',
+    art: '<path fill="url(#' + id + ')" d="M17.6 1.6C18.6 7.2 14.6 9.9 11 13.7 8.2 16.6 6.2 19.4 6.2 22.6 6.2 27.4 10.6 30.6 16 30.6' +
+      ' 21.6 30.6 25.8 27.2 25.8 21.9 25.8 18.6 24.2 16.2 22.8 13.7 20.8 10.2 21.4 5.6 17.6 1.6Z"/>' +
+    '<path fill="url(#' + id + 'h)" d="M18.2 13.2C18.6 17 15.6 18.4 13.6 20.8 12.4 22.2 11.6 23.6 11.6 25.2 11.6 28.2 13.6 30' +
+      ' 16.2 30 19 30 21 28.2 21 25.2 21 21 17.8 18.4 18.2 13.2Z"/>' };
+}
+
+// THE PAIR (option 1b of design-docs/rooms_both_mark, 27 December 2026): the flame at the top left and the snowflake
+// at the bottom right, in one mark, for a room that is heated and cooled at once. The Rooms card uses it at 20px,
+// because its row has one place; the Climate row has space for two marks. The snowflake's line is thicker, so that it
+// stays 1.2px at this size. The two drawings do not touch.
+function lampPairMark(size, label) {
+  const id = 'lamp-heat-' + (++lampHeatMarkCount), hot = lampFlameArt(id), cold = lampFlakeArt(id + 'c', 3.2);
+  return lampMarkSeat('<svg viewBox="0 0 32 32" width="' + size + '" height="' + size + '" ' + (label ? 'role="img" aria-label="' + lampEsc(label) + '" ' : 'aria-hidden="true" ') +
+    'style="overflow:visible;opacity:' + LAMP_HEAT_MARK_LIGHT + ';' + lampMarkStyle(size, 0.5) + '"><defs>' + hot.defs + cold.defs + '</defs>' +
+    '<g transform="translate(-3.09 -0.46) scale(0.66)">' + hot.art + '</g><g transform="translate(13.57 13.57) scale(0.58)">' + cold.art + '</g></svg>', size);
+}
+
+function lampHeatArt(state, size, label, rgb) {
   // A gradient needs an id of its own: some rows of the Rooms card show a mark at the same time.
   const id = 'lamp-heat-' + (++lampHeatMarkCount);
   const open = '<svg viewBox="0 0 32 32" width="' + size + '" height="' + size + '" ' + (label ? 'role="img" aria-label="' + lampEsc(label) + '" ' : 'aria-hidden="true" ') +
-    'style="display:block;flex:none;overflow:visible;opacity:' + LAMP_HEAT_MARK_LIGHT +
-    ';transform:translateY(' + (-lift * size).toFixed(2) + 'px)"><defs>';
-  const stop = function (at, rgb, a) {
-    return '<stop offset="' + at + '" stop-color="rgb(' + rgb + ')"' + (a === undefined ? '' : ' stop-opacity="' + a + '"') + '/>';
-  };
-  if (state === 'cooling') {
-    let arms = '';
-    for (let k = 0; k < 6; k++) {
-      arms += '<path transform="rotate(' + (k * 60) + ' 16 16)" d="M16 16V2.6M16 8.6L11.9 5M16 8.6L20.1 5"/>';
-    }
-    return open + '<radialGradient id="' + id + '" gradientUnits="userSpaceOnUse" cx="16" cy="16" r="14.5">' +
-      stop(0, '176,214,255') + stop(0.55, '104,170,255') + stop(1, '78,152,255') + '</radialGradient></defs>' +
-      '<g fill="none" stroke="url(#' + id + ')" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">' + arms + '</g></svg>';
-  }
+    'style="overflow:visible;opacity:' + LAMP_HEAT_MARK_LIGHT + ';' + lampMarkStyle(size, LAMP_MARK_MIDDLE[state]) + '"><defs>';
+  const stop = lampMarkStop;
+  if (state === 'cooling') { const a = lampFlakeArt(id, 2.7); return open + a.defs + '</defs>' + a.art + '</svg>'; }
   if (state === 'drying' || state === 'fan') {
     const c = state === 'drying' && rgb || LAMP_AIR_MARK_SILVER;
     const mix = function (w, k) { return c.map(function (v, i) { return Math.round(v + (w[i] - v) * k); }).join(','); };
@@ -67,14 +124,8 @@ function lampHeatMark(state, size, label, rgb) {
       [0, 120, 240].map(function (a) { return '<path transform="rotate(' + a + ' 16 16)" d="' + blade + '"/>'; }).join('') +
       '<circle cx="16" cy="16" r="4.9"/></g></g></svg>';
   }
-  return open + '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
-      stop(0, '232,88,72') + stop(0.55, '240,122,78') + stop(1, '246,176,104') + '</linearGradient>' +
-    '<linearGradient id="' + id + 'h" x1="0" y1="0" x2="0" y2="1">' +
-      stop(0, '250,190,110', 0.2) + stop(1, '255,236,190') + '</linearGradient></defs>' +
-    '<path fill="url(#' + id + ')" d="M17.6 1.6C18.6 7.2 14.6 9.9 11 13.7 8.2 16.6 6.2 19.4 6.2 22.6 6.2 27.4 10.6 30.6 16 30.6' +
-      ' 21.6 30.6 25.8 27.2 25.8 21.9 25.8 18.6 24.2 16.2 22.8 13.7 20.8 10.2 21.4 5.6 17.6 1.6Z"/>' +
-    '<path fill="url(#' + id + 'h)" d="M18.2 13.2C18.6 17 15.6 18.4 13.6 20.8 12.4 22.2 11.6 23.6 11.6 25.2 11.6 28.2 13.6 30' +
-      ' 16.2 30 19 30 21 28.2 21 25.2 21 21 17.8 18.4 18.2 13.2Z"/></svg>';
+  const a = lampFlameArt(id);
+  return open + a.defs + '</defs>' + a.art + '</svg>';
 }
 
 // The warning triangle: two systems of a room work against each other (04d-two-systems.js). It is solid, with the
@@ -82,10 +133,10 @@ function lampHeatMark(state, size, label, rgb) {
 // words stand beside the triangle.
 function lampWarnMark(size, label) {
   const c = 'rgb(' + LAMP_MEANINGS.conflict.mark + ')';
-  return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" ' + (label ? 'role="img" aria-label="' + lampEsc(label) + '"' : 'aria-hidden="true"') +
-    ' style="flex:none;display:block;overflow:visible" stroke-linecap="round" stroke-linejoin="round">' +
+  return lampMarkSeat('<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" ' + (label ? 'role="img" aria-label="' + lampEsc(label) + '"' : 'aria-hidden="true"') +
+    ' style="overflow:visible;' + lampMarkStyle(size, LAMP_MARK_MIDDLE.warning) + '" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M12 3.6 21 19.4H3Z" fill="' + c + '" stroke="' + c + '" stroke-width="3"/>' +
-    '<path d="M12 8.6v5.2M12 17.3v.1" fill="none" stroke="rgb(28,22,12)" stroke-width="2.4"/></svg>';
+    '<path d="M12 8.6v5.2M12 17.3v.1" fill="none" stroke="rgb(28,22,12)" stroke-width="2.4"/></svg>', size);
 }
 
 // A line that a mark leads, as HTML for an element with `display:flex;align-items:flex-start;
@@ -98,8 +149,8 @@ function lampWarnMark(size, label) {
 // given, holds the word of each mark for a screen reader. `rgb` is the drop's colour (lampHeatMark). `gap` is the space
 // after the marks, in px. Default 5; the Climate row uses 4.
 function lampHeatLine(states, size, parts, labels, rgb, gap) {
-  const marks = states.map(function (s, i) { return lampHeatMark(s, size, labels && labels[i], rgb); }).join('');
-  return (marks ? '<span style="flex:none;display:flex;align-items:center;gap:3px;height:1.25em;margin-right:' + (gap || 5) + 'px">' + marks + '</span>' : '') +
+  const marks = states.map(function (s, i) { return lampHeatMark(s, size, labels && labels[i], rgb); }).filter(Boolean).join('<span style="display:inline-block;width:3px"></span>');
+  return (marks ? '<span style="flex:none;white-space:nowrap;margin-right:' + (gap || 5) + 'px">' + marks + '</span>' : '') +
     '<span style="min-width:0">' + parts.map(function (p) {
       return '<span style="' + (p.whole ? 'white-space:nowrap' : 'display:inline-block') + ';' + p.css + '">' + lampEsc(p.text) + '</span>';
     }).join(' ') + '</span>';
