@@ -128,7 +128,9 @@
 //   comfort_range, comfort_words, dry_below   the same keys and defaults as lamplight-climate (comfort_range is
 //                  in the system unit, default 18 to 25 °C or 64.4 to 77 °F; comfort_colors
 //                  is no longer read). The word follows the same rule (lampClimateComfort): "Cool and humid"
-//                  from damp_range[1], "Humid" alone when the temperature is in range
+//                  from damp_range[1], "Humid" alone when the temperature is in range.
+//                  These three and damp_range can also be set once for the whole dashboard (04h-dashboard.js),
+//                  and so can heating_color, cooling_color, send_delay_ms, open_window_minutes, control and outside
 
 const LAMP_CLIMATE_DETAIL_STATS_MS = 5 * 60 * 1000;
 const LAMP_CLIMATE_DETAIL_HOUR = 3600000;
@@ -564,8 +566,11 @@ class LampClimateDetail extends HTMLElement {
     lampHeatingRoomCheck(config);
     if (!config) throw new Error('no configuration');
     this._given = config;
-    const c = this._hass ? lampFanConfig(this._hass, config) : config;
-    this._moved = c !== config;
+    // The dashboard's values for the keys that this card does not have (04h-dashboard.js).
+    const base = this._hass ? lampDashFill('climate-detail', config, this, this._hass) : config;
+    this._dash = this._hass ? lampDashSig('climate-detail', config, this, this._hass) : '';
+    const c = this._hass ? lampFanConfig(this._hass, base) : base;
+    this._moved = c !== base;
     this._setup(c);
   }
 
@@ -620,10 +625,8 @@ class LampClimateDetail extends HTMLElement {
     this._line = lampColour(config.line_color || '255,255,255', 'soft');
     this._daySeries = null;
     this._sleep = config.bedroom === true;
-    this._damp = Array.isArray(config.damp_range) && config.damp_range.length === 2 ? config.damp_range : lampDefault('climate-detail', 'damp_range');
+    this._feel = null;   // the comfort settings (lampComfortSettings), read at each update
     this._night = Array.isArray(config.night_hours) && config.night_hours.length === 2 ? config.night_hours : lampDefault('climate-detail', 'night_hours');
-    this._words = Object.assign({}, LAMP_CLIMATE_WORDS, config.comfort_words || {});
-    this._dry = lampOpt('climate-detail', config, 'dry_below');
     this._stats = null;
     this._render();
   }
@@ -631,8 +634,17 @@ class LampClimateDetail extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
-    const c = lampFanConfig(hass, this._given), moved = c !== this._given;
-    if (moved !== this._moved) { this._moved = moved; this._setup(c); if (this._statsTimer) this._fetchStats(); }
+    const base = lampDashFill('climate-detail', this._given, this, hass), dash = lampDashSig('climate-detail', this._given, this, hass);
+    const c = lampFanConfig(hass, base), moved = c !== base;
+    if (moved !== this._moved || dash !== this._dash) {
+      // A target that waits is sent before the new setup.
+      if (this._timer) { clearTimeout(this._timer); this._timer = null; this._send(); }
+      this._rc.flush();
+      this._moved = moved;
+      this._dash = dash;
+      this._setup(c);
+      if (this._statsTimer) this._fetchStats();
+    }
     this._sensors();
     if (this._child) this._child.hass = hass;
     if (this._dialEl && !this._two) this._dialEl.hass = hass;   // the two rows get it with their records
@@ -660,6 +672,7 @@ class LampClimateDetail extends HTMLElement {
 
   connectedCallback() {
     if (!this._hass) return;
+    this.hass = this._hass;   // the dashboard's settings can be read from here on
     this._startStats();
     if (this._watch && this._room) this._paintHeat();
   }
@@ -925,16 +938,17 @@ class LampClimateDetail extends HTMLElement {
   // Everything the sheet says, from the hourly rows. The tests call this directly. `tRows` may hold
   // up to 192 hours; the week is the last 168 of them.
   _setStats(tRows, hRows, now) {
+    const feel = lampComfortSettings('climate-detail', this._config, this, this._hass);
     const weekStart = now - LAMP_CLIMATE_DETAIL_WEEK_HOURS * LAMP_CLIMATE_DETAIL_HOUR;
     const week = tRows.filter(function (r) { return r.t >= weekStart; });
     const nights = lampClimateDetailNights(week, hRows, this._night, now, this._hass);
-    const damp = this._humidity && hRows.length ? lampClimateDetailDamp(hRows, nights, this._damp) : null;
+    const damp = this._humidity && hRows.length ? lampClimateDetailDamp(hRows, nights, feel.damp) : null;
     this._stats = {
       now: now,
       nights: nights,
       damp: damp,
       looks: lampClimateDetailLooks(damp, lampClimateDetailUnusual(tRows, now,
-        lampOptTempDelta('climate-detail', this._config, 'unusual_gap', this._hass)), this._damp, this._hass)
+        lampOptTempDelta('climate-detail', this._config, 'unusual_gap', this._hass)), feel.damp, this._hass)
     };
     this._paintSections();
   }
@@ -966,6 +980,10 @@ class LampClimateDetail extends HTMLElement {
 
   _update() {
     if (!this._hass || !this._body) return;
+    const feel = lampComfortSettings('climate-detail', this._config, this, this._hass), was = this._feel;
+    this._feel = feel;
+    // The dashboard's damp range changed: the week's notes use it too.
+    if (was && String(was.damp) !== String(feel.damp) && this._statsTimer) this._fetchStats();
     this._fan = this._fanEntry ? lampFanUnit(this._hass, this._fanEntry) : null;
     const room = this._heated
       ? lampClimateRoom(this._hass, { temperature: this._temperature || 'device', humidity: this._humidity || 'device', climate: this._airOnly ? [] : this._climateIds, zone: this._zoneIds, units: this._units, air: this._air, fan: this._config.fan }) : null;
@@ -1029,13 +1047,13 @@ class LampClimateDetail extends HTMLElement {
       : src === 'zone' && room.lead ? '<span>measured at the ' + lampEsc(this._zoneName(room.lead)) + ' thermostat</span>'
       : src === 'fan' || (!room && !this._temperature && tVal !== null) ? '<span>measured at the fan</span>' : '';
     const avg = room && room.temperature.avg && tVal !== null ? '<em>avg</em>' : '';
-    const range = lampOptTemp('climate-detail', this._config, 'comfort_range', this._hass);
+    const feel = this._feel;
     const air = room && room.air, never = air && air.ok && !this._temperature && !(this._daySeries && this._daySeries.pin);
     // No reading ever, and nothing else to say: the sheet starts with the device.
     this._bare = !this._two && tVal === null && hVal === null && !!(never || (!this._heated && this._fan && !this._temperature));
     if (this._bare) { if (this._heroHtml !== '') { this._heroHtml = ''; this._heroEl.innerHTML = ''; } return; }
     const word = tVal === null ? (never ? 'No temperature reading' : (!this._heated && lampAreaGap(this._hass, this._config)) || 'No reading')
-      : lampClimateComfort(tRaw, hVal, range, this._damp, this._dry, this._words).word;
+      : lampClimateComfort(tRaw, hVal, feel.range, feel.damp, feel.dry, feel.words).word;
     const html = '<div class="cd-now"><div class="cd-big">' + (tVal === null ? '--' : lampDisplayNum(this._hass, tVal, 1)) + '<span>°</span>' + avg + '</div>' +
       '<div class="cd-feel"><b>' + lampEsc(word) + '</b>' + (hVal !== null ? '<span>' + Math.round(hVal) + '% humidity</span>' : '') + where + '</div></div>';
     if (html !== this._heroHtml) { this._heroHtml = html; this._heroEl.innerHTML = html; }

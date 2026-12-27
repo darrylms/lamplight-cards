@@ -213,11 +213,15 @@ class LampHouseClimate extends LampShell {
       this._acFile = true;
       lampAcLoad(this._hass, function () { me._sig = null; me._onHass(); });
     }
+    // The colours can come from the dashboard (04h-dashboard.js).
+    const own = lampDashFill('house-climate', this._config, this, this._hass);
+    this._colours.heating = lampColour(lampOpt('thermostat', own, 'heating_color'), 'deep');
+    this._colours.cooling = lampColour(lampOpt('thermostat', own, 'cooling_color'), 'deep');
     this._read();
     if (!this._content) return;
     const h = this._house, t = h.thermostat, w = h.hot_water, units = h.air.concat(h.room_air);
     this._against = this._watch.look(this._hass, units);
-    const sig = JSON.stringify([this._st, this._against, h.clash.length, units.map(function (r) { return [r.id, r.unit.ok, r.unit.mode, r.unit.action, lampRoomNow(r.unit), r.unit.use]; }), t && [t.ok, t.mode, t.current, t.target, t.low, t.high, t.preset, t.modes.length],
+    const sig = JSON.stringify([this._colours, this._st, this._against, h.clash.length, units.map(function (r) { return [r.id, r.unit.ok, r.unit.mode, r.unit.action, lampRoomNow(r.unit), r.unit.use]; }), t && [t.ok, t.mode, t.current, t.target, t.low, t.high, t.preset, t.modes.length],
       w && [w.ok, w.mode], h.zones.map(function (z) { return [z.id, z.ok, z.mode, z.action, lampRoomNow(z), z.closed]; }), this._modeNow()]);
     if (sig === this._sig) return;
     this._sig = sig;
@@ -232,7 +236,7 @@ class LampHouseClimate extends LampShell {
 
   connectedCallback() {
     super.connectedCallback();
-    if (this._hass && this._content && this._houseCfg.air.concat(this._houseCfg.entries).length) this._onHass();   // the watch starts again
+    if (this._hass && this._content) this.hass = this._hass;   // the watch starts again, and the dashboard's colours can be read
   }
 
   disconnectedCallback() {

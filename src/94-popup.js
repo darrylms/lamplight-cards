@@ -527,9 +527,10 @@ class LampPopup extends HTMLElement {
       // The art is tuned in degrees C: the reading goes in the system unit first, then back to C.
       const tc = lampSysToC(hass, lampClimateRoom(hass, c).temperature.value);
       // The change follows `comfort_range` (27 Dec 2026): the picture gets the temperature on its own scale.
-      const shift = lampFrostSunShift([].concat(lampOptTemp('climate-detail', c, 'comfort_range', hass)).map((v) => lampSysToC(hass, v)));
+      const feel = lampComfortSettings('climate-detail', c, this, hass);
+      const shift = lampFrostSunShift([].concat(feel.range).map((v) => lampSysToC(hass, v)));
       const temp = isNaN(tc) ? null : tc - shift, hum = num(lampRoomSensors(hass, c).humidity);
-      const damp = Array.isArray(c.damp_range) && c.damp_range.length === 2 ? c.damp_range : LAMP_DEFAULTS['climate-detail'].damp_range;
+      const damp = feel.damp;
       if (temp !== null) this._airShown = null;
       if (temp === null && air) {
         const prev = this._airShown, w = lampAcHeroWidth(W, end), same = (a, b) => a.state === b.state && a.speed === b.speed && String(a.rgb) === String(b.rgb);
@@ -597,22 +598,22 @@ class LampPopup extends HTMLElement {
       const nameOf = (id) => { const x = zc.concat(ac).filter((q) => q && q.entity === id)[0] || {};
         return lampEntityName(hass, id, x.name, [{ type: 'area' }]) || lampEntityName(hass, id, x.name); };
       const st = lampHouseState(house, nameOf), look = lampHouseLook(st, house), state = look.state, plate = lampHousePlate(look);
-      const col = (k) => lampColour(lampOpt('thermostat', c, k), 'deep');
+      const own = lampDashFill('house-climate-detail', c, this, hass), col = (k) => lampColour(lampOpt('thermostat', own, k), 'deep');
       const cols = { heating: col('heating_color'), cooling: col('cooling_color'), idle: col('idle_color') };
       const acc = lampTemper(lampHouseColour(state, cols), LAMP_HERO_CHROMA);
       const cold = state === 'both' ? lampTemper(cols.cooling, LAMP_HERO_CHROMA) : null;
       // The line under the title: with no house thermostat, which zone heats or cools (Picture 3's names).
       // The dial says it when there is a thermostat. Nothing while the zones rest. The dial does not say what the
       // air conditioners of `air:` do, so the line does: "Lounge cooling" under a picture that cools.
-      const own = !house.thermostat && (lampHouseLit(st.state) || st.clash) ? st : null;
+      const zoned = !house.thermostat && (lampHouseLit(st.state) || st.clash) ? st : null;
       const units = house.air.length ? lampAirState(house.air, house.clash, nameOf) : null;
       const said = units && (lampHouseLit(units.state) || units.clash) ? units : null;
-      const line = [own, said].filter(Boolean).map((x) => lampHouseWordHtml(x, cols)).join('<br>');
+      const line = [zoned, said].filter(Boolean).map((x) => lampHouseWordHtml(x, cols)).join('<br>');
       if (line !== this._tlShown) { this._tlShown = line; this.$tl.innerHTML = line; this.$tl.classList.toggle('on', !!line); }
       this.$tl.style.maxWidth = Math.max(0, W - LAMP_HOUSE_ROOM - 22) + 'px';
       const prev = this._houseShown;
       const from = prev && prev !== plate ? prev : null;
-      key = [W, 'house', plate].join('|');
+      key = [W, 'house', plate, cols.heating, cols.cooling].join('|');
       make = () => {
         this._houseShown = plate;
         return lampHeroHouse(Object.assign(o, { acc: acc, cold: cold, state: state, plate: plate, from: from }));

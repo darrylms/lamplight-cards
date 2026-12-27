@@ -143,6 +143,8 @@
 //                   the same break lamplight-rooms uses
 //   damp_range      [60, 70], as on lamplight-climate-detail. The drop glows from the second value,
 //                   and the comfort word says humid from it
+//   comfort_range, damp_range, dry_below and comfort_words can also be set once for the whole dashboard, in the
+//   `lamplight:` block at the top of its configuration (04h-dashboard.js). heating_color and cooling_color too. The card's own key wins
 //   humid_icon_color "r,g,b". The drop. Default: white with 20% of the accent. Drawn at 56% opacity
 //   show_wave       true. false draws no wave
 //   tap_action      default { action: more-info } on `temperature`
@@ -551,11 +553,9 @@ class LampClimate extends HTMLElement {
     this._humidity = lampSourceEntity(config.humidity);
     this._accent = lampClimateTriple(lampColour(config.accent || LAMP_PALETTE.cornflower.soft, 'soft'));
     this._colors = Object.assign({}, LAMP_CLIMATE_COLORS, config.comfort_colors || {});
-    this._words = Object.assign({}, LAMP_CLIMATE_WORDS, config.comfort_words || {});
     this._ramp = lampOpt('climate', config, 'humidity_range');
     this._humColors = config.humidity_colors || LAMP_CLIMATE_HUMIDITY_COLORS;
-    this._damp = Array.isArray(config.damp_range) && config.damp_range.length === 2 ? config.damp_range : lampDefault('climate', 'damp_range');
-    this._dry = lampOpt('climate', config, 'dry_below');
+    this._feel = null;   // the comfort settings (lampComfortSettings), read at each update
     const ink = lampClimateMix([255, 255, 255], this._accent, LAMP_CLIMATE_ICON_TINT);
     this._drop = config.humid_icon_color ? lampClimateTriple(lampColour(config.humid_icon_color, 'soft')) : ink;
     this._wave = lampOpt('climate', config, 'show_wave') !== false;
@@ -595,7 +595,8 @@ class LampClimate extends HTMLElement {
   // Re-arm in connectedCallback: Home Assistant detaches and re-attaches cards during a render.
   connectedCallback() {
     if (this._hass) this._startDay();
-    if (this._watch && this._hass) { this._key = null; this._update(); }   // the watch starts again
+    if (this._watch && this._hass) this._key = null;   // the watch starts again
+    if (this._hass) this._update();   // the dashboard's settings can be read from here on
     if (this._ro && this._card) this._ro.observe(this._card);
   }
   disconnectedCallback() {
@@ -775,7 +776,11 @@ class LampClimate extends HTMLElement {
 
   _update() {
     if (!this._hass || !this._card) return;
-    const key = this._stateKey();
+    this._feel = lampComfortSettings('climate', this._config, this, this._hass);
+    const own = lampDashFill('climate', this._config, this, this._hass);
+    const heat = lampColour(lampOpt('thermostat', own, 'heating_color'), 'deep'), cool = lampColour(lampOpt('thermostat', own, 'cooling_color'), 'deep');
+    if (heat !== this._heatRgb || cool !== this._coolRgb) { this._heatRgb = heat; this._coolRgb = cool; this._heatKey = null; }
+    const key = [this._stateKey(), this._feel.key, heat, cool].join('|');
     if (key === this._key) return;
     this._key = key;
     this._room = this._heated
@@ -791,8 +796,8 @@ class LampClimate extends HTMLElement {
   _comfort() {
     const t = this._roomTempRaw();
     const h = this._humidity ? this._number(this._humidity) : null;
-    const range = lampOptTemp('climate', this._config, 'comfort_range', this._hass);
-    const k = lampClimateComfort(t, h, range, this._damp, this._dry, this._words);
+    const f = this._feel || lampComfortSettings('climate', this._config, this, this._hass);
+    const k = lampClimateComfort(t, h, f.range, f.damp, f.dry, f.words);
     return { word: k.word, colour: lampClimateTriple(this._colors[k.key]) };
   }
 
@@ -942,7 +947,7 @@ class LampClimate extends HTMLElement {
     this._lead.style.display = wet || leads ? 'flex' : 'none';
     this._lead.style.color = !wet ? 'var(--lamplight-ink-mid)' : h === null ? 'rgba(255,255,255,0.30)' : lampClimateRgb(lampClimateHumidityRgb(h, this._ramp, this._humColors));
     // The drop glows from the damp band's top end, as the sheet's drop does.
-    const glow = h !== null && h >= this._damp[1] ? ';filter:drop-shadow(0 0 3px ' + lampClimateRgb(this._drop, 0.45) + ')' : '';
+    const glow = h !== null && h >= this._feel.damp[1] ? ';filter:drop-shadow(0 0 3px ' + lampClimateRgb(this._drop, 0.45) + ')' : '';
     // A whole number, as on the Rooms row and the pop-up (critique F20, 31 Oct 2026).
     this._lead.innerHTML = wet ? '<span role="img" aria-label="Humidity" style="align-self:center;line-height:0' + glow + '">' + lampClimateDrop(this._drop, 15) + '</span><span>' + (h === null ? '--' : Math.round(h) + '%') + '</span>'
       : leads ? '<span>' + range + '</span>' : '';

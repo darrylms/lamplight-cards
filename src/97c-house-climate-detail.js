@@ -192,6 +192,10 @@ class LampHouseClimateDetail extends HTMLElement {
     // The room dial is made by the room sheet with `climate`: it has no `system`.
     const roomIds = config ? lampIdList(config.climate) : [];
     const heating = roomIds.length ? null : lampHeatingConfig(config);
+    // The dashboard's values for the keys that this card does not have (04h-dashboard.js).
+    this._given = config;
+    this._dash = this._hass ? lampDashSig('house-climate-detail', config, this, this._hass) : '';
+    if (this._hass) config = lampDashFill('house-climate-detail', config, this, this._hass);
     this._config = config;
     // The room dial: a room's own devices, not the house.
     this._roomCfg = roomIds.length ? { climate: roomIds, area: config.area || null, temperature: config.temperature || null } : null;
@@ -245,12 +249,27 @@ class LampHouseClimateDetail extends HTMLElement {
 
   // The room sheet of a room with two systems sets `systems` before each `hass`: the records of its two rows
   // (lampTwoHeatRow, lampTwoAirRow), in place of the zones.
-  set hass(hass) { this._hass = hass; this._update(); }
+  set hass(hass) { this._hass = hass; this._share(); this._update(); }
+
+  // A new setup when the dashboard's values changed. True: it was made.
+  _share() {
+    if (lampDashSig('house-climate-detail', this._given, this, this._hass) === this._dash) return false;
+    this._flush();
+    this.setConfig(this._given);
+    return true;
+  }
 
   getCardSize() { return 8; }
 
   disconnectedCallback() {
     // A target that waits is sent now: closing the sheet must not lose it.
+    this._flush();
+    this._watch.stop();
+    if (this._ro) { this._ro.disconnect(); this._ro = null; }
+  }
+
+  // Send each target that waits.
+  _flush() {
     if (this._timer) { clearTimeout(this._timer); this._timer = null; this._send(); }
     const self = this;
     Object.keys(this._zt).forEach(function (id) { if (self._zt[id]) { clearTimeout(self._zt[id]); self._zt[id] = null; self._zSend(id); } });
@@ -260,11 +279,10 @@ class LampHouseClimateDetail extends HTMLElement {
     const acs = this._acs;
     Object.keys(acs).forEach(function (id) { acs[id].flush(); });
     if (this._duct) this._duct.flush();
-    this._watch.stop();
-    if (this._ro) { this._ro.disconnect(); this._ro = null; }
   }
 
   connectedCallback() {
+    if (this._hass && this._share()) return;   // the new setup comes back here
     // The sheet opens hidden, with no width: draw the light again when it has one.
     if (this._ro || !this._dial || typeof ResizeObserver !== 'function') return;
     const self = this;
