@@ -128,9 +128,9 @@ makes everything soft and grey. A clear night has the moon and a paler light.
   <img src="docs/images/window-weather-room.png" alt="The top of the bedroom windows popup three times: a clear day with the sun in the window, a cloudy day, and a clear night with the moon" width="640">
 </p>
 
-The smaller details use weather data as well. The climate popup draws the outside temperature for the
-last 24 hours on the same graph as the room's temperature so that the two can be compared. It reads
-the temperature sensor from your weather integration. The windows popups check the forecast for rain,
+The smaller details use weather data as well. The climate popup shows sunrise and
+sunset on its chart of the last 24 hours. It also compares the room with the outside temperature, which it reads from a
+sensor like the one from your weather integration. The windows popups check the forecast for rain,
 snow or cold in the next few hours.
 
 ### Popups for smart plugs, climate and window sensors

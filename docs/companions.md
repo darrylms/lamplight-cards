@@ -101,7 +101,7 @@ power_graph:
 ### Without mini-graph-card
 
 If these keys are left out there is no gap. The climate popup still draws its own chart of the last 24
-hours and adds the outside temperature if the `outside` key has a sensor. The plug popup still shows
+hours and says how warm it is outside if the `outside` key has a sensor. The plug popup still shows
 the power now, today's use, the last seven days and the total since the plug was fitted.
 
 ## layout-card

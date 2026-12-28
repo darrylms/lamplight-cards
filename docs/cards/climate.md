@@ -358,7 +358,7 @@ These keys can be set under `climate:`
 | `comfort_range`, `damp_range`, `dry_below`, `comfort_words` | `lamplight-climate`, `lamplight-climate-detail` |
 | `heating_color`, `cooling_color` | The same two cards, `lamplight-house-climate` and `lamplight-house-climate-detail` |
 | `send_delay_ms` | `lamplight-climate-detail`, `lamplight-house-climate-detail` |
-| `open_window_minutes`, `control`, `outside` | `lamplight-climate-detail` |
+| `open_window_minutes`, `control`, `outside`, `outside_line`, `daylight`, `humidity_chart` | `lamplight-climate-detail` |
 | `devices` | Every card that shows an air conditioner or a room's heat pump. This is the path to a [device file](../climate/device-file.md) and can only be set here |
 
 If a room needs a different value, such as a warmer comfort range for a nursery, set the key on that room's cards. A key on a card
@@ -399,11 +399,39 @@ one to three degrees high while the radiator is hot. A separate room sensor is m
 This is the body of a room's climate popup.
 
 At the top is how the room feels now. The temperature is in large type with the comfort word and the humidity beside it.
-Below that is a chart of the last 24 hours. It shades the night, marks the high and low and shows the outside temperature as
-a faint dotted line. Under the chart is one line about the nights.
+Below that is a chart of the last 24 hours with a few lines of text under it. The last line is about the nights.
 
 A "Worth a look" section appears at the end if the room has been humid for most of the week or is much colder or warmer
 than the week before.
+
+### The chart
+
+The line is the room's temperature. The highest and lowest points are marked with their times. There's a small sun at sunrise
+and another at sunset. Touch the chart and slide sideways to read the temperature,
+the humidity and the outside temperature at any time of the day.
+
+The bar at the bottom shows exactly when a device heated or cooled the room. It's orange for heating and blue for cooling
+with a soft light above it. The card knows this from the device's `hvac_action` in Home Assistant, so heating
+that isn't connected to Home Assistant isn't shown.
+
+The text under the chart appears when there's something to say:
+
+- How long the heating or the cooling was on.
+- The outside temperature, whether it's rising or falling and how it compares with the room.
+- How much warmer or cooler the room was than usual. This appears from 1°C (1.8°F) and compares each hour with the same hour
+  in the 7 days before.
+
+If the humidity changed by 10 points or more then it has a small chart of its own.
+
+Three settings change what the chart shows:
+
+| Key | Default | What it does |
+|---|---|---|
+| `daylight` | `true` | `false` removes the sunrise and the sunset |
+| `outside_line` | `false` | `true` adds a small chart of the outside temperature. It needs the `outside` key |
+| `humidity_chart` | `auto` | `always` shows the humidity chart every day and `never` hides it |
+
+They can be set on one card or [once for the whole dashboard](#settings-for-the-whole-dashboard).
 
 ### Heating in the popup
 
@@ -457,8 +485,27 @@ chart is further down the screen.
 
 #### The heating on the chart
 
-When the room has heating, the chart also shows the target and when the heating was on. A dashed line is the target over the day with the
-current target written where it last changed. A thin ember strip along the bottom marks each time the heating was on.
+When the room has heating or an air conditioner, the chart has tabs next to "Last 24 hours". The first tab is an icon of a
+room. It only shows the room's temperature and when each device was on. The popup always opens on this tab.
+
+Every other tab is a device or a heating zone. It adds the temperatures that the device was set to during the day:
+
+- A device with one target has one line. It's orange for heating and blue for cooling.
+- A device with a range has two lines. The orange line is the temperature it heats to and the blue line is the temperature it
+  cools to.
+- The line changes level at the time of a new setting and each level has its temperature written on it. There's a gap in the
+  line while the device was off.
+- The bars of the other devices are dimmed.
+
+A legend under the chart names the lines: Room temperature, Set temperature or, for a range, Heats to and Cools to.
+
+TRVs that are set together share one tab. If they're set to different temperatures then the line shows their average. The tabs use
+the names from the `climate` and `air` keys. A device without a name is shown as Heating, Radiator, Thermostat or Air con.
+
+A room with two heating zones uses the zone names on its tabs. With only one zone the tab is Heating, Thermostat or, for a
+ducted system, Air con.
+
+A device that has no target temperature doesn't have a tab. [The chart](#the-chart) explains how the bars show when a device was on.
 
 #### An air conditioner in the popup
 
@@ -575,7 +622,7 @@ cards:
     line_color: marigold
 ```
 
-To show the outside temperature in every room's chart, set the sensor once at the top of the dashboard's config:
+To show the outside temperature in every room's popup, set the sensor once at the top of the dashboard's config:
 
 ```yaml
 lamplight:
@@ -603,15 +650,17 @@ there.
 | `control` | `stepper` | `dial` shows the house climate popup's dial in place of the buttons. It has no effect in a room with both heating and an air conditioner |
 | `windows` | none | The room's window sensors, for the "Window open while heating" note |
 | `open_window_minutes` | `2` | How long a window has to be open while the heating is on before the note appears |
-| `heating_color` | ember, `232,88,72` | The color of the heating in the section and the chart. The glow under the target keeps its own colors |
+| `heating_color` | ember, `232,88,72` | The color of the heating in the section and the chart. The chart uses a brighter orange if this key isn't set. The glow under the target keeps its own colors |
 | `cooling_color` | `78,152,255` | The same while the room cools |
 | `send_delay_ms` | `1000` | How long the card waits after the last tap before it sends the target, in milliseconds |
-| `outside` | the dashboard's | The outside temperature sensor, drawn as a dotted line. [Set it once for the whole dashboard](#settings-for-the-whole-dashboard). Use the key here for a room with a different sensor, or `false` to hide the line |
+| `outside` | the dashboard's | The outside temperature sensor, for the text under the chart. [Set it once for the whole dashboard](#settings-for-the-whole-dashboard). Use the key here for a room with a different sensor, or `false` to hide it |
+| `outside_line`, `daylight`, `humidity_chart` | `false`, `true`, `auto` | What [the chart](#the-chart) shows |
+| `sun_entity` | `sun.sun` | The sun entity, for sunrise and sunset |
 | `line_color` | white | The color of the room's line in the chart |
 | `bedroom` | `false` | `true` for a bedroom: the nights line says how many nights were cool enough to sleep well |
 | `sleep_max_temp` | `20` °C (`68` °F) | A night warmer than this on average is too warm for sleep. In your system units |
 | `unusual_gap` | `2` °C (`3.6` °F) | How far past last week's coldest or warmest the room has to go before "Colder than usual" or "Warmer than usual" appears |
-| `night_hours` | `[23, 7]` | When night starts and ends, for the shading |
+| `night_hours` | `[23, 7]` | When night starts and ends, for the line about the nights |
 | `damp_range` | `[60, 70]` | The humidity bands for "humid" (%). The comfort word says humid from the second number |
 | `comfort_range`, `comfort_words`, `dry_below` | as the row | The same as on `lamplight-climate`. Set them [once for every room](#settings-for-the-whole-dashboard) or use the same values on both cards, so that they show the same word. `comfort_range` also sets when the [image at the top](#the-picture-at-the-top) changes from a snowflake to a sun |
 | `graph` | none | Any card for the bottom of the popup, for example a [mini-graph-card](../companions.md#mini-graph-card-graphs-in-the-popups) |
@@ -620,8 +669,8 @@ there.
 
 ### Without the extras
 
-Without a humidity sensor there is no humidity reading and no "humid" note. Without an outside sensor the chart
-only shows the room. Without the `graph` key the popup has no extra graph.
+Without a humidity sensor there is no humidity reading, no humidity chart and no "humid" note. Without an outside sensor the
+text under the chart only describes the room. Without the `graph` key the popup has no extra graph.
 
 Without the `climate`, `zone` or `air` key there's no Heating section, no target line and no TRVs list. Without the `fan` key
 there's no Fan section. A room with TRVs and

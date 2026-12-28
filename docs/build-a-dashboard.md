@@ -496,7 +496,7 @@ cards:
     line_color: rose
 ```
 
-The chart can also show the outside temperature as a dotted line. If you have a sensor for it, open the
+The popup can also compare the room with the outside temperature. If you have a sensor for it, open the
 **Raw configuration editor** and add these lines at the very top, above `views:`
 
 ```yaml
