@@ -902,7 +902,8 @@ class LampPopup extends HTMLElement {
         /* A long title takes two balanced lines at 22px (_fitTitle), never three. */
         .ttl.two { white-space: normal; text-wrap: balance; line-height: 1.12; display: -webkit-box;
                    -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-        .body { position: relative; z-index: 1; padding: 0 18px; display: flex;
+        /* --lamplight-sheet-pad: a card that goes to the edges of the sheet reads it (90c-climate-chart.js). */
+        .body { position: relative; z-index: 1; --lamplight-sheet-pad: 18px; padding: 0 18px; display: flex;
                 flex-direction: column; gap: 8px; }
         .edit { display: none; align-items: center; gap: 10px; padding: 12px 16px;
                 border-radius: 12px; background: rgba(255,255,255,0.04);

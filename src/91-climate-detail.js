@@ -14,13 +14,13 @@
 // THE SHEET, top to bottom:
 //   Now            the reading at 56px (the type table's `reading` step), and beside it the comfort
 //                  word and the humidity now
-//   Last 24 hours  the chart: the room's line in `line_color`, the band under it in one
-//                  blue ramp (faint, the same in every room), the weather as a faint dotted line that ends
-//                  in "Outside 10°", the night (`night`, 23:00 to 07:00) shaded with a small moon, and
-//                  the room's low and high as rings with their times. No gutter and no key. The
-//                  household set aside the 21 Sep 2026 sparkline rule for this chart on 13 Nov 2026
-//                  (d-156): the gap between the room and the weather is the reading.
-//                  Under it, one line on the nights: with `bedroom: true`, how many were cool enough for
+//   Last 24 hours  the chart (90c-climate-chart.js): the room's line in `line_color`, an orange or a blue light
+//                  under it while a device worked, the daylight with sunrise and sunset, and the low and high with
+//                  their times. A finger on it reads any moment. Under it, sentences: how long the heating or the
+//                  cooling was on, the weather against the room, and a day that is not usual. The humidity has a
+//                  small chart when it moved 10 points or more. Until 28 Dec 2026 the weather was a line on the
+//                  room's own scale (d-156), over a blue band and a night box with a moon.
+//                  Then one line on the nights: with `bedroom: true`, how many were cool enough for
 //                  sleep (a night's mean at or under `sleep_max_temp`); else the range of the night means.
 //   Worth a look   only when one of these is true; on a normal day the section does not exist.
 //                  Measured over a year of hourly readings (one check a day, 331 to 339 days a room):
@@ -38,7 +38,7 @@
 //
 // A ROW IS OPTIONAL WHEN ITS DATA IS
 // `humidity` is optional. Without it there is no humidity beside the reading and no humid note.
-// `outside` is optional. Without it the chart shows the room only.
+// `outside` is optional. Without it there is no sentence on the weather.
 // `graph` is optional: another household can still put a mini-graph-card slot at the foot of the
 // sheet, with its night bands and day strip. Lamplight does not reimplement the sparkline.
 //
@@ -53,8 +53,9 @@
 //                  step of the valves, else 0.5°); the card sends `send_delay_ms` after the last press,
 //                  to every active valve (lampClimateRoomSetCalls). `control: dial` puts the #heating
 //                  dial here in place of the buttons (lamplight-house-climate-detail with `climate`)
-//   the chart      the target as a dashed step line in white 42%, "set 20.5°" where the day's step
-//                  begins, and each spell a device reported heating as an ember strip along the foot
+//   the chart      each spell a device reported heating or cooling as a bar at the foot, with a low light. The tabs over
+//                  the chart (28 Dec 2026): a room icon shows the room alone, and each device or zone adds what it was
+//                  set to. A legend under the chart names the lines
 //   TRVs           only with more than one device, after the nights line: the name, a flame while that
 //                  valve gives heat, the valve's own reading and its target, in columns that line up.
 //                  "battery low" beside the name only at or under the batteries panel's replace_soon
@@ -72,7 +73,7 @@
 //                  it isn't heating"). A zone that cools says so in the cooling colour
 //   two zones      a row for each zone, in the order of the config, with its state and its own stepper
 //                  (option F, 20 Dec 2026; the rows of lamplight-house-climate-detail). With valves the one
-//                  stepper stays, and each zone has its quiet line. The chart's target is the leading zone's
+//                  stepper stays, and each zone has its quiet line
 //   TRVs           heating (the valve is open and its zone heats, or it has
 //                  no zone), open ("open · Upstairs resting": the valve is open, no heat arrives) or resting
 // AN AIR CONDITIONER (phase 14 step C, design-docs/aircon_sheet_options.html). When the room's one device is
@@ -121,8 +122,12 @@
 //   unusual_gap     the number of degrees past the lowest or highest of the week before that makes a
 //                   day colder or warmer than usual. In the system unit. Default 2 °C (3.6 °F)
 //   damp_range      [middle, high] humidity bands, in %. Default [60, 70]
-//   night_hours     [start hour, end hour], in the profile's time zone. Default [23, 7]
-//   outside         optional. The outdoor temperature sensor
+//   night_hours     [start hour, end hour], in the profile's time zone, for the nights line. Default [23, 7]
+//   outside         optional. The outdoor temperature sensor, for the sentence under the chart
+//   outside_line    true: the weather also has a small chart of its own. Default false
+//   daylight        false: no sunrise or sunset on the chart. Default true
+//   humidity_chart  'auto' (default): a small chart when the humidity moved 10 points or more. 'always' or 'never'
+//   sun_entity      default sun.sun
 //   line_color      "r,g,b" | hex | rgb(). The room's line. Default white
 //   graph           optional. A whole card configuration for a mini-graph-card slot at the foot
 //   comfort_range, comfort_words, dry_below   the same keys and defaults as lamplight-climate (comfort_range is
@@ -130,7 +135,8 @@
 //                  is no longer read). The word follows the same rule (lampClimateComfort): "Cool and humid"
 //                  from damp_range[1], "Humid" alone when the temperature is in range.
 //                  These three and damp_range can also be set once for the whole dashboard (04h-dashboard.js),
-//                  and so can heating_color, cooling_color, send_delay_ms, open_window_minutes, control and outside
+//                  and so can heating_color, cooling_color, send_delay_ms, open_window_minutes, control, outside,
+//                  outside_line, daylight and humidity_chart
 
 const LAMP_CLIMATE_DETAIL_STATS_MS = 5 * 60 * 1000;
 const LAMP_CLIMATE_DETAIL_HOUR = 3600000;
@@ -288,6 +294,17 @@ function lampClimateDetailUnusual(rows, now, gap) {
   };
 }
 
+// The room's mean at each hour of the day in the week before the last 24 hours: { hour: mean }, or null when the week
+// has less than 140 of its 168 hours. The hour is the hour in the profile's time zone.
+function lampClimateDetailUsual(rows, now, hass) {
+  const cut = now - 24 * LAMP_CLIMATE_DETAIL_HOUR, by = {}, out = {};
+  const prev = rows.filter(function (r) { return r.t <= cut && r.t > cut - LAMP_CLIMATE_DETAIL_WEEK_HOURS * LAMP_CLIMATE_DETAIL_HOUR; });
+  if (prev.length < 140) return null;
+  prev.forEach(function (r) { const h = lampWall(hass, r.t).h; (by[h] = by[h] || []).push(r.mean); });
+  Object.keys(by).forEach(function (h) { out[h] = by[h].reduce(function (a, b) { return a + b; }, 0) / by[h].length; });
+  return out;
+}
+
 // The notes of Worth a look, in the order the household asked: damp first, then the temperature.
 // Each: { kind, head, line }.
 // `hass` is optional: it sets the number format of the printed degrees.
@@ -322,187 +339,11 @@ function lampClimateDetailAt(pts, t) {
   return v;
 }
 
-// A five-sample moving average: an hour, at 15 minutes a sample.
-function lampClimateDetailSmooth(a) {
-  return a.map(function (v, i) {
-    const w = a.slice(Math.max(0, i - 2), i + 3);
-    return w.reduce(function (p, q) { return p + q; }, 0) / w.length;
-  });
-}
-
-function lampClimateDetailExtremes(pts) {
-  let lo = pts[0], hi = pts[0];
-  pts.forEach(function (p) { if (p[1] < lo[1]) lo = p; if (p[1] > hi[1]) hi = p; });
-  return { lo: lo, hi: hi };
-}
-
-function lampClimateDetailHMM(t, hass) {
-  return lampTime(hass, new Date(t));
-}
-
 // Text width at 11px Roboto, near enough to keep two labels apart.
 function lampClimateDetailTextW(txt) {
   let w = 0;
-  for (const c of txt) w += /[0-9]/.test(c) ? 6.2 : /[:·.]/.test(c) ? 2.8 : c === ' ' ? 2.8 : c === '°' ? 4 : 6;
+  for (const c of txt) w += /[0-9]/.test(c) ? 6.2 : /[:·.]/.test(c) ? 2.8 : /\s/.test(c) ? 2.8 : c === '°' ? 4 : /[A-Z]/.test(c) ? 7.6 : 6;
   return w;
-}
-
-// The band's blue ramp: [offset from the top of the band, "r,g,b"]. The foot is the spectrum's 11°.
-const LAMP_CLIMATE_DETAIL_BAND = [[0, '96,180,255'], [0.5, '60,140,250'], [1, '40,100,235']];
-
-// The sheet's ground under the chart, for the halo round a label.
-const LAMP_CLIMATE_DETAIL_GROUND = 'rgb(24,25,29)';
-
-// The chart. o: { W, pin, pout (or null), now, line ("r,g,b"), night ([start, end] hours), hass }.
-// hass is optional: it sets the number format of the printed degrees. pin and
-// pout are [time, value], oldest first, with the first row clamped to the start of the window.
-// Until 15 Nov 2026 it had a 26px gutter of 5-degree figures, a stronger band (85% at the room's
-// line), a cold wash under the weather, a solid weather line and the weather's own low and high.
-function lampClimateDetailChart(o) {
-  const W = o.W, now = o.now, t0 = now - 24 * LAMP_CLIMATE_DETAIL_HOUR;
-  const TOP = 22, H = 112, PW = W, N = 97;
-  const line = 'rgb(' + o.line + ')', out = o.pout && o.pout.length ? o.pout : null;
-  const xs = [], vi = [], vo = [];
-  for (let i = 0; i < N; i++) {
-    const t = t0 + i * (now - t0) / (N - 1);
-    xs.push(i / (N - 1) * PW);
-    vi.push(lampClimateDetailAt(o.pin, t));
-    if (out) vo.push(lampClimateDetailAt(out, t));
-  }
-  const si = lampClimateDetailSmooth(vi), so = out ? lampClimateDetailSmooth(vo) : [];
-  const all = si.concat(so);
-  // The room's target (o.target, [t, v], NaN while every device is off) widens the scale, so that
-  // its step line is always inside the chart.
-  const tgt = o.target && o.target.length ? o.target : null;
-  const tv = tgt ? tgt.map(function (p) { return p[1]; }).filter(function (v) { return !isNaN(v); }) : [];
-  const lo = Math.floor(Math.min.apply(null, all.concat(tv)) - 1), hi = Math.ceil(Math.max.apply(null, all.concat(tv)) + 1);
-  const f = function (v) { return v.toFixed(1); };
-  const y = function (v) { return TOP + (hi - v) / (hi - lo) * (H - TOP - 6); };
-  const tx = function (t) { return (Math.max(t, t0) - t0) / (now - t0) * PW; };
-  const path = function (a) { return a.map(function (v, i) { return (i ? 'L' : 'M') + f(xs[i]) + ' ' + f(y(v)); }).join(''); };
-  // The band: from the room's line back along the weather's, or down to the floor with no weather.
-  const back = out ? so.slice().reverse().map(function (v, j) { return 'L' + f(xs[N - 1 - j]) + ' ' + f(y(v)); }).join('')
-    : 'L' + f(PW) + ' ' + H + 'L0 ' + H;
-  const band = path(si) + back + 'Z';
-  const bandTop = Math.max.apply(null, all), bandBot = out ? Math.min.apply(null, all) : lo;
-
-  // The band's colour: one blue ramp from the top of the band to its foot, the same in every room.
-  // Until 15 Nov 2026 (0.116.0-dev) each height had the spectrum colour of its own degree. Then a warm
-  // room (the Games Room at 22.6°) had a yellow top, and the household asked for one look in all rooms.
-  const stops = LAMP_CLIMATE_DETAIL_BAND.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="rgb(' + s[1] + ')"/>'; }).join('');
-
-  // The night: the last whole or part night inside the window, shaded, with a small moon.
-  let g = '';
-  const nt = o.night || LAMP_DEFAULTS['climate-detail'].night_hours;
-  const nightLen = nt[1] > nt[0] ? nt[1] - nt[0] : 24 - nt[0] + nt[1];
-  for (let t = Math.floor(now / LAMP_CLIMATE_DETAIL_HOUR) * LAMP_CLIMATE_DETAIL_HOUR; t > t0 - nightLen * LAMP_CLIMATE_DETAIL_HOUR; t -= LAMP_CLIMATE_DETAIL_HOUR) {
-    const wt = lampWall(o.hass, t);
-    if (wt.h !== nt[0] || wt.mi !== 0) continue;
-    const a = tx(t), b = tx(Math.min(now, t + nightLen * LAMP_CLIMATE_DETAIL_HOUR));
-    if (b - a < 20) continue;
-    g += '<rect x="' + f(a) + '" y="' + (TOP - 6) + '" width="' + f(b - a) + '" height="' + (H - TOP + 6) + '" rx="3" fill="#fff" fill-opacity=".028"/>' +
-      '<path d="' + LAMP_CLIMATE_DETAIL_MOON + '" transform="translate(' + f(a + 9) + ' ' + (TOP + 2) + ') scale(.62)" fill="#fff" fill-opacity=".36"/>';
-    break;
-  }
-
-  // The clock: a tick every three hours, a figure every six, midnight by name with its dotted line.
-  const w0 = lampWall(o.hass, t0), h0 = lampZoneDate(o.hass, w0.y, w0.mo, w0.d, w0.h, 0, 0);
-  for (let t = h0.getTime() + LAMP_CLIMATE_DETAIL_HOUR; t < now; t += LAMP_CLIMATE_DETAIL_HOUR) {
-    const hr = lampWall(o.hass, t).h;
-    if (hr % 3) continue;
-    const x = tx(t);
-    g += '<line x1="' + f(x) + '" x2="' + f(x) + '" y1="' + H + '" y2="' + (H + 3) + '" stroke="rgba(255,255,255,.3)"/>';
-    if (hr % 6) continue;
-    if (!hr) g += '<line x1="' + f(x) + '" x2="' + f(x) + '" y1="' + (TOP - 4) + '" y2="' + H + '" stroke="rgba(255,255,255,.16)" stroke-dasharray="1 3"/>';
-    const txt = hr ? lampHourTick(o.hass, new Date(t)) : 'midnight', w = lampClimateDetailTextW(txt);
-    if (x - w / 2 < 0 || x + w / 2 > PW) continue;
-    g += '<text x="' + f(x) + '" y="' + (H + 15) + '" font-size="11" text-anchor="middle" fill="rgba(255,255,255,.45)">' + txt + '</text>';
-  }
-
-  // The room's low and high. A label sits above or below its ring; if that place is taken, it takes the other.
-  const halo = 'paint-order:stroke;stroke:' + LAMP_CLIMATE_DETAIL_GROUND + ';stroke-width:3px;stroke-linejoin:round;font-variant-numeric:tabular-nums';
-  const boxes = [];
-  const hit = function (b, also) { return boxes.concat(also || []).some(function (q) { return b.x < q.x + q.w + 4 && q.x < b.x + b.w + 4 && b.y < q.y + q.h && q.y < b.y + b.h; }); };
-  const label = function (px, py, txt, side, ink, also) {
-    const w = lampClimateDetailTextW(txt), sides = side === 'up' ? ['up', 'down'] : side === 'left' ? ['left'] : ['down', 'up'];
-    let pick = null;
-    sides.forEach(function (sd) {
-      if (pick && !pick.hit) return;
-      const ty = sd === 'up' ? py - 8 : sd === 'left' ? py + 4 : py + 16;
-      if (ty - 10 < 0 || ty > H + 2) return;
-      const bx = sd === 'left' ? px - 8 - w : Math.min(Math.max(px - w / 2, 0), PW - w);
-      const b = { x: bx, y: ty - 10, w: w, h: 12 };
-      b.hit = hit(b, also);
-      if (!pick || !b.hit) pick = b;
-    });
-    if (!pick || (side === 'left' && pick.hit)) return '';
-    boxes.push(pick);
-    return '<text x="' + f(pick.x) + '" y="' + f(pick.y + 10) + '" font-size="11" fill="' + ink + '" style="' + halo + '">' + txt + '</text>';
-  };
-  const xin = lampClimateDetailExtremes(o.pin);
-  let marks = '';
-  const rings = [];
-  [xin.hi, xin.lo].forEach(function (q) {
-    rings.push({ x: tx(q[0]) - 4.5, y: y(q[1]) - 4.5, w: 9, h: 9 });
-    marks += '<circle cx="' + f(tx(q[0])) + '" cy="' + f(y(q[1])) + '" r="3" fill="' + LAMP_CLIMATE_DETAIL_GROUND + '" stroke="' + line + '" stroke-width="1.5"/>';
-  });
-  marks += label(tx(xin.hi[0]), y(xin.hi[1]), lampDisplayNum(o.hass, xin.hi[1], 1) + '° · ' + lampClimateDetailHMM(xin.hi[0], o.hass), 'up', 'rgba(255,255,255,.88)');
-  marks += label(tx(xin.lo[0]), y(xin.lo[1]), lampDisplayNum(o.hass, xin.lo[1], 1) + '° · ' + lampClimateDetailHMM(xin.lo[0], o.hass), 'down', 'rgba(255,255,255,.88)');
-  // The weather's line ends in its name and reading, left of its dot, when there is room.
-  if (out) marks += label(PW, y(so[N - 1]), 'Outside ' + lampDisplayNum(o.hass, Math.round(out[out.length - 1][1]), 0) + '°', 'left', 'rgba(255,255,255,.5)');
-
-  // The room's heating (step A3): the target as a step line, its value where the day's step begins,
-  // and an ember strip along the foot for each spell a device reported heating.
-  let heat = '';
-  if (tgt) {
-    let d = '', prev = NaN, from = -1;
-    tgt.forEach(function (p, i) {
-      const x1 = i + 1 < tgt.length ? tx(tgt[i + 1][0]) : PW;
-      if (isNaN(p[1])) { prev = NaN; return; }
-      d += (isNaN(prev) ? 'M' + f(tx(p[0])) + ' ' + f(y(p[1])) : 'V' + f(y(p[1]))) + 'H' + f(x1);
-      prev = p[1];
-    });
-    for (let i = tgt.length - 1; i >= 0 && from < 0; i--) if (!isNaN(tgt[i][1])) from = i;
-    if (d) heat += '<path d="' + d + '" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="1" stroke-dasharray="3 3"/>';
-    // No value while the room is off now: the last point is NaN.
-    if (from >= 0 && from === tgt.length - 1) {
-      const v = tgt[from][1], txt = 'set ' + lampDisplayNum(o.hass, v, Math.round(v * 10) % 10 ? 1 : 0) + '°';
-      // The value starts at the step. If something is there, above and below the line, it moves right along the line to
-      // the first free place: clear of the rings, the labels and the room's line, else of the rings and the labels only.
-      // With no free place it stays at the step.
-      const w = lampClimateDetailTextW(txt), first = Math.min(tx(tgt[from][0]) + 4 + w / 2, PW), py = y(v);
-      const trace = si.map(function (q, i) { return { x: xs[i] - 1, y: y(q) - 1, w: 2, h: 2 }; });
-      const place = function (also) {
-        return [first].concat(boxes.concat(also).map(function (q) { return q.x + q.w + 5 + w / 2; })
-          .filter(function (px) { return px > first && px + w / 2 <= PW; }).sort(function (a, b) { return a - b; })).find(function (px) {
-          return [py - 18, py + 6].some(function (by) {
-            return by >= 0 && by + 10 <= H + 2 && !hit({ x: Math.min(Math.max(px - w / 2, 0), PW - w), y: by, w: w, h: 12 }, also);
-          });
-        });
-      };
-      let also = rings.concat(trace), at = place(also);
-      if (at === undefined) { also = rings; at = place(also); }
-      marks += label(at === undefined ? first : at, py, txt, 'up', 'rgba(255,255,255,.5)', at === undefined ? null : also);
-    }
-  }
-  (o.spells || []).forEach(function (sp) {
-    const a = tx(sp.a), b = tx(Math.min(sp.b, now));
-    heat += '<rect x="' + f(a) + '" y="' + (H - 3) + '" width="' + f(Math.max(2, b - a)) + '" height="3" rx="1.5" fill="rgb(' + (o.heat || '232,88,72') + ')" fill-opacity=".85"/>';
-  });
-
-  return '<svg width="' + W + '" height="' + (H + 16) + '" style="display:block;overflow:visible"><defs>' +
-    '<linearGradient id="cd-spec" gradientUnits="userSpaceOnUse" x1="0" y1="' + f(y(bandTop)) + '" x2="0" y2="' + f(y(bandBot)) + '">' + stops + '</linearGradient>' +
-    '<linearGradient id="cd-depth" gradientUnits="userSpaceOnUse" x1="0" y1="' + f(y(bandTop)) + '" x2="0" y2="' + f(y(bandBot)) + '">' +
-    '<stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".45" stop-color="#fff" stop-opacity=".2"/>' +
-    '<stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient>' +
-    '<mask id="cd-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + H + '">' +
-    '<rect width="' + W + '" height="' + H + '" fill="url(#cd-depth)"/></mask></defs>' + g +
-    '<path d="' + band + '" fill="url(#cd-spec)" mask="url(#cd-mask)"/>' + heat +
-    (out ? '<path d="' + path(so) + '" fill="none" stroke="rgba(255,255,255,.34)" stroke-width="1.2" stroke-dasharray="1.5 3" stroke-linecap="round"/>' : '') +
-    '<path d="' + path(si) + '" fill="none" stroke="' + line + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
-    '<circle cx="' + f(PW) + '" cy="' + f(y(si[N - 1])) + '" r="3.5" fill="' + line + '"/>' +
-    (out ? '<circle cx="' + f(PW) + '" cy="' + f(y(so[N - 1])) + '" r="2.6" fill="rgba(255,255,255,.5)"/>' : '') +
-    marks + '</svg>';
 }
 
 const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
@@ -517,7 +358,25 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-feel span{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft)}' +
   '.cd-eb{display:flex;justify-content:space-between;align-items:baseline;padding:24px 2px 12px;line-height:1;font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet)}' +
   '.cd-eb span{font-size:var(--lamplight-t-caption);font-weight:400;letter-spacing:0;text-transform:none;color:var(--lamplight-ink-quiet)}' +
-  '.cd-io-chart{margin:0 2px}' +
+  // The chart goes to the edges of the pop-up's sheet (94-popup.js gives the padding), and past the card's own 2px.
+  // Outside a pop-up it stays inside the card.
+  '.cd-io-chart{position:relative;margin:0 calc((var(--lamplight-sheet-pad, -2px) + 2px) * -1);touch-action:pan-y;cursor:crosshair}' +
+  '.cd-says{margin:10px 2px 0;font-size:var(--lamplight-t-body);line-height:1.55;color:var(--lamplight-ink-soft)}' +
+  '.cd-says:empty{display:none}.cd-says b{font-weight:500;color:var(--lamplight-ink-strong)}' +
+  '.cd-at{font-weight:inherit;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums}' +
+  // The tabs over the chart. With no room beside "Last 24 hours" they take a line of their own. Each is 44px high.
+  '.cd-top{position:relative;flex-wrap:wrap;gap:16px}.cd-top:has(.cd-tabs){align-items:center;padding-bottom:8px}' +
+  '.cd-tabs{display:flex;flex-wrap:wrap;gap:16px}' +
+  '.cd-tabs button{all:unset;box-sizing:border-box;position:relative;z-index:1;margin:-16px -8px;padding:16px 8px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+  '.cd-eb .cd-tabs span{display:block;padding-bottom:5px;margin-bottom:-5px;font-size:var(--lamplight-t-body);font-weight:500;line-height:1}' +
+  '.cd-eb .cd-tabs .cd-room{padding-bottom:1px;margin:-6px 0 -5px}.cd-room svg{display:block}' +
+  '.cd-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:14px 2px 2px;font-size:var(--lamplight-t-state);line-height:16px;color:var(--lamplight-ink-soft)}.cd-key:empty{display:none}' +
+  '.cd-key span{display:flex;align-items:center;gap:7px}.cd-key i{flex:none;width:16px;height:2px;border-radius:1px}' +
+  '.cd-tabs [aria-pressed=true] span{color:var(--lamplight-ink-strong);box-shadow:0 1.5px 0 rgb(var(--cd-line))}' +
+  '.cd-tabs button:focus-visible span{outline:2px solid var(--lamplight-ink-soft);outline-offset:4px;border-radius:2px}' +
+  '.cd-live{position:absolute;left:2px;right:2px;top:24px;display:flex;justify-content:space-between;align-items:baseline}' +
+  '.cd-top.on>:not(.cd-live){visibility:hidden}' +
+  '.cd-eb .cd-read{margin:-1px 0;white-space:nowrap;color:var(--lamplight-ink-soft);font-variant-numeric:tabular-nums}.cd-read b{font-weight:500;color:var(--lamplight-ink-strong)}' +
   '.cd-sleep{display:flex;gap:9px;align-items:center;font-size:var(--lamplight-t-body);line-height:1.35;color:var(--lamplight-ink-soft);margin:12px 2px 0}' +
   '.cd-sleep svg{flex:none}' +
   '.cd-sleep b{font-weight:500;color:var(--lamplight-ink-strong)}' +
@@ -622,6 +481,12 @@ class LampClimateDetail extends HTMLElement {
     this._humidity = lampSourceEntity(config.humidity);
     this._graph = config.graph || null;
     this._outside = config.outside || null;
+    this._outLine = lampOpt('climate-detail', config, 'outside_line') === true;
+    this._sun = lampOpt('climate-detail', config, 'daylight') === false ? null : lampOpt('climate-detail', config, 'sun_entity');
+    this._humidChart = lampOpt('climate-detail', config, 'humidity_chart');
+    this._usual = null;
+    this._touch = false;
+    this._tab = '';
     this._line = lampColour(config.line_color || '255,255,255', 'soft');
     this._daySeries = null;
     this._sleep = config.bedroom === true;
@@ -665,7 +530,7 @@ class LampClimateDetail extends HTMLElement {
     if (s.temperature === this._temperature && s.humidity === this._humidity) return;
     this._temperature = s.temperature;
     this._humidity = s.humidity;
-    this._daySeries = this._stats = this._devWeek = null;
+    this._daySeries = this._stats = this._devWeek = this._usual = null;
     this._ioKey = null;
     if (this._statsTimer) this._fetchStats();
   }
@@ -711,7 +576,7 @@ class LampClimateDetail extends HTMLElement {
     this._body = sheet;
 
     // A second setConfig makes new, empty parts, so forget what the old parts showed.
-    this._heroHtml = this._looksHtml = this._radHtml = null;
+    this._heroHtml = this._looksHtml = this._radHtml = this._ioKey = null;
     this._heroEl = document.createElement('div');
     sheet.appendChild(this._heroEl);
     // ---- the room's own heating, between Now and Last 24 hours
@@ -780,6 +645,7 @@ class LampClimateDetail extends HTMLElement {
       // No width: the pop-up closed. It keeps its cards, so the settings box is closed here.
       if (this._vent) { if (w > 0) this._vent.size(); else this._vent.reset(); }
       [this._ac, this._fanCtl].forEach(function (c) { if (c && w > 0) c.size(); else if (c) c.reset(); });
+      if (w === 0) this._tab = '';   // the next time the chart starts with the room
     });
     this._ro.observe(this._ioEl);
     // The nights line, the radiators, then Worth a look.
@@ -897,6 +763,8 @@ class LampClimateDetail extends HTMLElement {
   async _fetchDay() {
     const ids = this._temperature ? [this._temperature] : [];
     if (this._outside) ids.push(this._outside);
+    if (this._humidity && this._humidChart !== 'never') ids.push(this._humidity);
+    if (this._sun && this._hass.states[this._sun]) ids.push(this._sun);
     const self = this;
     const from = this._temperature, now = Date.now(), t0 = now - 24 * LAMP_CLIMATE_DETAIL_HOUR;
     try {
@@ -904,31 +772,38 @@ class LampClimateDetail extends HTMLElement {
         type: 'history/history_during_period', start_time: new Date(t0).toISOString(),
         end_time: new Date(now).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true
       }) : {};
+      const said = function (id) {
+        return (r[id] || []).map(function (e) {
+          return [Math.max(t0, e.lu ? e.lu * 1000 : Date.parse(e.last_updated || e.last_changed)), e.s !== undefined ? e.s : e.state];
+        });
+      };
       const rows = function (id) {
         if (!id) return null;
         const conv = self._unitConv(id);
-        const pts = (r[id] || []).map(function (e) {
-          return [Math.max(t0, e.lu ? e.lu * 1000 : Date.parse(e.last_updated || e.last_changed)),
-            conv(parseFloat(e.s !== undefined ? e.s : e.state))];
-        }).filter(function (p) { return !isNaN(p[1]); });
+        const pts = said(id).map(function (p) { return [p[0], conv(parseFloat(p[1]))]; }).filter(function (p) { return !isNaN(p[1]); });
         return pts.length ? pts : null;
       };
       let dev = null;
       if (this._ctlIds().length) {
-        // The valves, or the zone with no valves; with both, the zone's rows too, for W3.
-        const ctl = this._ctlIds();
-        const all = await lampClimateFetchRows(this._hass, this._climateIds.length ? ctl.concat(this._zoneIds) : ctl, t0, now);
+        // The valves, or the zone with no valves; with both, the zone's rows too, for W3. In a room with two systems the
+        // air conditioner's rows are for its times at work only.
+        const ctl = this._ctlIds(), cooler = this._two && ctl.indexOf(this._air.entity) < 0 ? [this._air.entity] : [];
+        const all = await lampClimateFetchRows(this._hass, (this._climateIds.length ? ctl.concat(this._zoneIds) : ctl).concat(cooler), t0, now);
         this._w3Rows = all;
         const dr = {};
         ctl.forEach(function (id) { if (all[id]) dr[id] = all[id]; });
-        // A mode of an air conditioner that uses no target has no target line.
-        if (this._room && this._room.air && !this._room.two && dr[this._room.air.id]) dr[this._room.air.id] = lampAcHistory(this._hass, this._room.air.id, this._air, dr[this._room.air.id]);
         const mean = lampClimateMeanSeries(dr);
         // A fan has no target and gives no heat.
-        dev = { rows: this._heated ? dr : {}, spells: this._heated ? lampClimateHeatSpells(dr, now) : [], mean: mean.length ? mean : null };
+        const work = {};
+        ctl.concat(cooler).forEach(function (id) { if (all[id]) work[id] = all[id]; });
+        // The devices of the tabs, each with its own rows.
+        const own = {}, air = this._room && this._room.air;
+        ctl.concat(cooler).forEach(function (id) { if (all[id]) own[id] = air && air.id === id ? lampAcHistory(self._hass, id, self._air, all[id]) : all[id]; });
+        dev = { own: this._heated ? own : {}, spells: this._heated ? lampClimateWorkSpells(work, now) : [], mean: mean.length ? mean : null };
       }
       if (from !== this._temperature) return;   // the sensor changed while this ran
-      this._daySeries = { now: now, pin: this._temperature ? rows(this._temperature) : dev && dev.mean, pout: rows(this._outside), dev: dev };
+      this._daySeries = { now: now, pin: this._temperature ? rows(this._temperature) : dev && dev.mean, pout: rows(this._outside), dev: dev,
+        humid: this._humidChart === 'never' ? null : rows(this._humidity), sun: this._sun ? said(this._sun) : null };
     } catch (e) {
       // Keep the last good series; the next tick tries again.
     }
@@ -950,7 +825,10 @@ class LampClimateDetail extends HTMLElement {
       looks: lampClimateDetailLooks(damp, lampClimateDetailUnusual(tRows, now,
         lampOptTempDelta('climate-detail', this._config, 'unusual_gap', this._hass)), feel.damp, this._hass)
     };
+    this._usual = lampClimateDetailUsual(tRows, now, this._hass);
+    this._ioKey = null;
     this._paintSections();
+    if (this._body) this._paintIO();
   }
 
   // ---- the state ------------------------------------------------------------
@@ -1005,7 +883,7 @@ class LampClimateDetail extends HTMLElement {
     // 4 Dec 2026: more than 8 s late), so that the strip does not wait for the 5-minute tick. The step
     // line does not wait: _paintIO ends it at the live target.
     if (t && this._daySeries) {
-      const dk = [t.kind, t.value, t.low, t.high, this._room.heating, this._room.source === 'zone' && this._room.lead ? this._room.lead.id : '', unit ? unit.use : ''].join(',');
+      const dk = [t.kind, t.value, t.low, t.high, this._room.heating, this._room.cooling, this._room.source === 'zone' && this._room.lead ? this._room.lead.id : '', unit ? unit.use : ''].join(',');
       if (this._devKey !== undefined && dk !== this._devKey) {
         clearTimeout(this._refetch);
         this._refetch = setTimeout(() => this._fetchDay(), 30000);
@@ -1059,36 +937,134 @@ class LampClimateDetail extends HTMLElement {
     if (html !== this._heroHtml) { this._heroHtml = html; this._heroEl.innerHTML = html; }
   }
 
-  // Last 24 hours: the eyebrow and the chart.
+  // The tabs over the chart: the room (an icon), then one for each thing that the household sets on its own (28 Dec 2026). TRVs that the
+  // stepper sets together are one tab; each heating zone has one, and so has the air conditioner of a room with two systems.
+  // [{ key, name, ids }], or [] when nothing in the room takes a temperature. There is no tab for all of them: see
+  // 90c-climate-chart.js.
+  _tabList() {
+    const room = this._room, hass = this._hass, own = this._daySeries && this._daySeries.dev && this._daySeries.dev.own;
+    if (!room || !own) return [];
+    const given = Object.assign({}, this._zoneNames, this._names), ids = room.devices.map(function (d) { return d.id; }), first = room.devices[0], tabs = [];
+    const kind = function (list) { return list.some(function (d) { return d.unit; }) ? 'Air con' : list.some(lampThermostatCools) ? 'Thermostat' : 'Heating'; };
+    // A zone's name is there to tell two zones apart. Alone it is odd: the zone "Living" in the Living room (household, 28 Dec 2026).
+    if (room.source === 'zone') room.zones.forEach((z) => { tabs.push({ name: room.zones.length > 1 ? this._zoneName(z) : kind([z]), ids: [z.id] }); });
+    else if (ids.length) {
+      tabs.push({ ids: ids, name: this._two ? lampTwoNames(hass, room, this._air, given).heat : room.air ? this._air && this._air.name || given[first.id] || 'Air con'
+        : ids.length === 1 && given[first.id] || kind(room.devices) });
+    }
+    if (this._two && room.air) tabs.push({ name: this._air.name || 'Air con', ids: [room.air.id] });
+    return tabs.filter(function (t) {
+      t.key = t.ids.join();
+      return t.ids.some(function (id) {
+        const d = lampClimateDevice(hass, id);
+        return (d && (d.kind !== 'none' || d.features.target || d.features.range)) || (own[id] || []).some(function (r) { return !isNaN(r.target) || !isNaN(r.low); });
+      });
+    });
+  }
+
+  // The settings and the spells of one tab, for the chart: { of, why, sets, own }. The devices as they are now end the record,
+  // which can be five minutes behind.
+  _tabData(tab, now) {
+    const hass = this._hass, ds = this._daySeries, air = this._room.air, known = this._room.devices.concat(this._room.zones), rows = {}, past = {};
+    let heats = false, cools = false, heat = false;
+    tab.ids.forEach((id) => {
+      // A zone of a ducted system rests when its unit is off: the room's record knows it.
+      const d = known.find(function (x) { return x.id === id; }) || lampClimateDevice(hass, id), r = past[id] = ds.dev.own[id] || [];
+      rows[id] = r;
+      if (!d) return;
+      const off = !d.ok || d.mode === 'off', live = { t: now, mode: d.mode, action: d.action, target: off ? NaN : d.target, low: off ? NaN : d.low, high: off ? NaN : d.high, current: d.current };
+      rows[id] = r.concat(air && air.id === id ? lampAcHistory(hass, id, this._air, [live]) : [live]);
+      heats = heats || (d.ok && d.heating === true);
+      cools = cools || (d.ok && d.action === 'cooling');
+      heat = heat || d.modes.indexOf('heat') >= 0 || d.modes.indexOf('cool') < 0;
+    });
+    const own = lampClimateWorkSpells(past, ds.now).map(function (p) { return p.b >= ds.now && (p.kind === 'heat' ? heats : cools) ? { a: p.a, b: now, kind: p.kind } : p; });
+    const kinds = own.map(function (p) { return p.kind; });
+    // Why there is no setting now, for the sentence of a day with none.
+    const recs = tab.ids.map(function (id) { return known.find(function (x) { return x.id === id; }) || lampClimateDevice(hass, id); }), d0 = recs[0];
+    const why = d0 && d0.closed ? 'Vent closed' : d0 && d0.unit && d0.unit.mode === 'off' ? 'Unit off' : recs.every(function (d) { return d && d.ok && d.mode === 'off'; }) ? tab.name + ' off' : null;
+    return { of: tab.name, why: why, own: own, sets: lampClimateChartSets(rows, !heat || (kinds.indexOf('cool') >= 0 && kinds.indexOf('heat') < 0)) };
+  }
+
+  // Last 24 hours: the heading with its tabs, the chart and its sentences.
   _paintIO() {
     const ds = this._daySeries, W = this._ioW;
-    if (!ds || !ds.pin || !W) { this._ioEl.innerHTML = ''; this._ioKey = null; return; }
+    if (!ds || !ds.pin || !W) { this._ioEl.innerHTML = ''; this._ioKey = null; this._touch = false; return; }
+    if (this._touch) return;   // a finger is on the chart: draw when it goes
     const tr = this._roomTempRaw(), tin = isNaN(tr) ? null : tr, tout = this._outside ? this._temp(this._outside) : null;
-    const now = Date.now();
+    const hum = this._humidity ? this._number(this._humidity) : null, now = Date.now(), room = this._room, hass = this._hass;
+    const tabs = this._tabList(), tab = tabs.find((t) => t.key === this._tab) || null;
     // hass is set on every state change in the house; draw again only when this chart would change.
-    // The live target (the mean of the active targets, as lampClimateTargetSeries), NaN when off.
-    const room = this._room;
-    const live = this._unit && this._unit.use !== 'set' && this._unit.use !== 'stop' ? NaN : room ? lampMean(lampClimateControlDevices(room).filter(function (d) { return d.ok && d.mode !== 'off' && d.kind === 'single'; })
-      .map(function (d) { return d.target; })) : NaN;
-    // In a room with two zones the target line is the leading zone's, as the stepper is; the ember strip
-    // shows the heat of every zone.
-    const lead = room && room.source === 'zone' && room.lead ? room.lead.id : '';
-    const k = [tin, tout, ds.now, W, Math.floor(now / 60000), live, lead].join('|');
+    const k = [tin, tout, hum, ds.now, W, Math.floor(now / 60000), tabs.map(function (t) { return t.key + t.name; }), tab && tab.key,
+      (tab ? tab.ids : []).map(function (id) { const d = lampClimateDevice(hass, id); return d ? [d.mode, d.action, d.target, d.low, d.high].join() : ''; })].join('|');
     if (k === this._ioKey) return;
     this._ioKey = k;
     // The newest reading closes each line at now.
-    const pin = ds.pin.concat(tin !== null ? [[now, tin]] : []);
-    const pout = ds.pout ? ds.pout.concat(tout !== null ? [[now, tout]] : []) : null;
-    // The step line ends at the target the devices report now, if the history is behind it.
-    const dr = ds.dev && ds.dev.rows;
-    let target = dr ? lampClimateTargetSeries(lead && dr[lead] ? { [lead]: dr[lead] } : dr) : null;
-    if (target && target.length) {
-      const last = target[target.length - 1][1];
-      if (!(last === live || (isNaN(last) && isNaN(live)))) target = target.concat([[now, live]]);
+    const end = function (pts, v) { return pts && v !== null ? pts.concat([[now, v]]) : pts; };
+    // A spell that went on at the last fetch goes on until now, if the room still says so.
+    const on = { heat: !!room && !!room.heating, cool: !!room && !!room.cooling };
+    const spells = (ds.dev ? ds.dev.spells : []).map(function (p) { return p.b >= ds.now && on[p.kind] ? { a: p.a, b: now, kind: p.kind } : p; });
+    const sun = this._sun ? lampClimateChartSun(hass.states[this._sun], ds.sun, ds.now, now) : null;
+    const looks = this._stats ? this._stats.looks.map(function (l) { return l.kind; }) : [];
+
+    this._paintTop(tabs, tab);
+    const box = this._ioEl.querySelector('.cd-io-chart'), full = box.clientWidth || W, edge = full > W;
+    // Edge to edge, "now" stands 22px in, as the words of the sheet do. In a card of its own it needs room for its dot only.
+    const o = Object.assign({ W: full, L: edge ? 22 : 2, R: edge ? 22 : 8, now: now, hass: hass, pin: end(ds.pin, tin), pout: tout === null ? null : end(ds.pout, tout), line: this._line,
+      spells: spells, heat: this._config.heating_color === undefined ? LAMP_CHART_HEAT : lampClimateChartTone(this._heatRgb), cool: lampClimateChartTone(this._coolRgb),
+      sun: sun, outside_line: this._outLine, humid: end(ds.humid, hum), humidity: this._humidChart, usual: this._usual, unit: lampSysTempUnit(hass) === '°F' ? 1.8 : 1,
+      noted: { colder: looks.indexOf('colder') >= 0, warmer: looks.indexOf('warmer') >= 0 } }, tab ? this._tabData(tab, now) : {});
+    const c = lampClimateChart(o);
+    this._io = { o: o, g: c.g };
+    box.innerHTML = c.html;
+    lampClimateChartPaint(box.querySelector('canvas'), o, c.g);
+    this._ioEl.querySelector('.cd-key').innerHTML = tabs.length ? lampClimateChartKey(o).map(function (k) { return '<span><i style="background:' + k[0] + '"></i>' + k[1] + '</span>'; }).join('') : '';
+    this._ioEl.querySelector('.cd-says').innerHTML = lampClimateChartSay(o, c.g).map(function (x) { return '<div>' + x + '</div>'; }).join('');
+  }
+
+  // The heading and its tabs. They stay when the chart is drawn again, so that a tab keeps the keyboard's focus.
+  _paintTop(tabs, tab) {
+    const self = this, key = tabs.map(function (t) { return t.key + '=' + t.name; }).join('|');
+    let top = this._ioEl.querySelector('.cd-top');
+    if (!top || this._topKey !== key) {
+      this._topKey = key;
+      this._ioEl.innerHTML = '<div class="cd-eb cd-top"><b style="font-weight:inherit">Last 24 hours</b>' + (tabs.length ? '<div class="cd-tabs" role="group" aria-label="Set temperatures on the chart">' +
+        '<button type="button" aria-label="Room temperature" title="Room temperature"><span class="cd-room">' + lampRoomIcon(24) + '</span></button>' +
+        tabs.map(function (t) { return '<button type="button"><span>' + lampEsc(t.name) + '</span></button>'; }).join('') + '</div>' : '') +
+        '<div class="cd-live"></div></div><div class="cd-io-chart"></div><div class="cd-key"></div><div class="cd-says"></div>';
+      top = this._ioEl.querySelector('.cd-top');
+      top.style.setProperty('--cd-line', this._line);
+      const keys = [''].concat(tabs.map(function (t) { return t.key; }));
+      top.querySelectorAll('button').forEach(function (b, i) { b.addEventListener('click', function () { self._tab = keys[i]; self._paintIO(); }); });
+      this._wireChart(this._ioEl.querySelector('.cd-io-chart'), top);
     }
-    this._ioEl.innerHTML = '<div class="cd-eb">Last 24 hours</div>' +
-      '<div class="cd-io-chart">' + lampClimateDetailChart({ W: W - 4, pin: pin, pout: pout, now: now, line: this._line, night: this._night, hass: this._hass,
-        target: target, spells: ds.dev ? ds.dev.spells : null, heat: this._heatRgb }) + '</div>';
+    const at = tab ? tabs.indexOf(tab) + 1 : 0;
+    top.querySelectorAll('button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === at)); });
+  }
+
+  // A finger or a mouse on the chart reads that moment, in the heading. A sideways finger reads; the sheet keeps a
+  // vertical one (touch-action), and the browser then cancels the reading.
+  _wireChart(box, top) {
+    const self = this, live = top.querySelector('.cd-live');
+    const show = function (q) {
+      top.classList.toggle('on', !!q);
+      live.innerHTML = q ? '<b class="cd-at">' + q[0] + '</b><span class="cd-read">' + q[1] + '</span>' : '';
+    };
+    const read = function (e) {
+      const svg = box.querySelector('svg'), r = svg.getBoundingClientRect(), io = self._io;
+      self._touch = true;
+      show(lampClimateChartHold(svg, io.o, io.g, (e.clientX - r.left) * io.o.W / r.width));
+    };
+    const end = function () {
+      if (!self._touch) return;
+      self._touch = false;
+      lampClimateChartHold(box.querySelector('svg'), self._io.o, self._io.g, null);
+      show(null);
+      self._paintIO();
+    };
+    box.addEventListener('pointerdown', function (e) { try { box.setPointerCapture(e.pointerId); } catch (x) { /* the pointer went */ } read(e); });
+    box.addEventListener('pointermove', function (e) { if (self._touch || e.pointerType === 'mouse') read(e); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { box.addEventListener(n, end); });
   }
 
   // The nights line, and Worth a look when there is something to say.
@@ -1271,8 +1247,9 @@ class LampClimateDetail extends HTMLElement {
     }
     host.querySelectorAll('.cd-btn').forEach(function (b) { b.disabled = !live; });
     // An air conditioner in a mode with no target has no stepper (d-202).
-    host.querySelector('.cd-step').style.display = (unit || duct) && !live ? 'none' : '';
-    lampStepFoot(host, fig, tint, foot);
+    const gone = (unit || duct) && !live;
+    host.querySelector('.cd-step').style.display = gone ? 'none' : '';
+    lampStepFoot(host, fig, gone ? null : tint, foot);
     lampStepSel(host, white, LAMP_RANGE_FOOT);
     lampStepChange(host, chg && chg.fig, chg && chg.tint, LAMP_RANGE_FOOT);
   }

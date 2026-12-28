@@ -990,7 +990,7 @@ function lampClimateRoomControl(room) {
 
 // The 24 hours (or more) of each device, from history/history_during_period with attributes.
 // `raw` is the reply: { id: [ { s, a, lu } ... ] } (minimal_response keeps the attributes of each row).
-// Each row: { t, mode, action, target, current }, temperatures in the system unit. The first row is
+// Each row: { t, mode, action, target, low, high, current }, temperatures in the system unit. The first row is
 // the state at the window's start; its time is clamped to t0.
 function lampClimateHistoryRows(hass, raw, ids, t0) {
   const out = {};
@@ -1011,6 +1011,8 @@ function lampClimateHistoryRows(hass, raw, ids, t0) {
         mode: s === 'unavailable' || s === 'unknown' ? null : s,
         action: typeof a.hvac_action === 'string' && a.hvac_action ? a.hvac_action : null,
         target: s === 'off' ? NaN : conv('temperature'),
+        low: s === 'off' ? NaN : conv('target_temp_low'),
+        high: s === 'off' ? NaN : conv('target_temp_high'),
         current: conv('current_temperature')
       };
     });
@@ -1041,16 +1043,26 @@ function lampClimateMeanSeries(rows) {
 }
 
 // The room's target over time, for the chart's step line: the mean of the active targets, or NaN
-// while every device is off. Points that repeat the value before are dropped.
-function lampClimateTargetSeries(rows) {
-  const s = lampClimateCombine(rows, function (list) { return lampMean(list.map(function (r) { return r.target; })); });
+// while every device is off. Points that repeat the value before are dropped. `key` 'low' or 'high' gives one end of a range.
+function lampClimateTargetSeries(rows, key) {
+  const s = lampClimateCombine(rows, function (list) { return lampMean(list.map(function (r) { return r[key || 'target']; })); });
   return s.filter(function (p, i) { return i === 0 || !(p[1] === s[i - 1][1] || (isNaN(p[1]) && isNaN(s[i - 1][1]))); });
 }
 
 // The spells when one device or more reported heating: [{ a, b }], b capped at now.
-function lampClimateHeatSpells(rows, now) {
+function lampClimateHeatSpells(rows, now) { return lampClimateSpells(rows, now, LAMP_HEAT_ACTIONS); }
+
+// The spells of heating and of cooling together, oldest first: [{ a, b, kind: 'heat' | 'cool' }].
+function lampClimateWorkSpells(rows, now) {
+  const of = function (kind, actions) {
+    return lampClimateSpells(rows, now, actions).map(function (x) { return { a: x.a, b: x.b, kind: kind }; });
+  };
+  return of('heat', LAMP_HEAT_ACTIONS).concat(of('cool', ['cooling'])).sort(function (p, q) { return p.a - q.a; });
+}
+
+function lampClimateSpells(rows, now, actions) {
   const s = lampClimateCombine(rows, function (list) {
-    return list.some(function (r) { return LAMP_HEAT_ACTIONS.indexOf(r.action) >= 0; }) ? 1 : 0;
+    return list.some(function (r) { return actions.indexOf(r.action) >= 0; }) ? 1 : 0;
   });
   const out = [];
   let open = null;

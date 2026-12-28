@@ -100,7 +100,11 @@ const LAMP_DEFAULTS = {
     night_hours: [23, 7],
     unusual_gap: 2,                 // degrees C: the stored unit
     open_window_minutes: 2,         // "Window open while heating" after this long (household, 4 Dec 2026)
-    control: 'stepper'              // the room's heating control: 'stepper' or 'dial'
+    control: 'stepper',             // the room's heating control: 'stepper' or 'dial'
+    daylight: true,                 // the chart: sunrise and sunset (household, 28 Dec 2026)
+    outside_line: false,            // the chart: the weather's line, on a small chart of its own
+    humidity_chart: 'auto',         // a small chart when the humidity moved 10 points. 'always' or 'never'
+    sun_entity: 'sun.sun'
   },
 
   weather: {

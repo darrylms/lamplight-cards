@@ -254,9 +254,10 @@ function lampStepChange(host, fig, tint, foot, k) {
 function lampStepRow(row, fig, tint, foot) {
   const hair = lampStepWrap(row, 'Hair'), act = lampStepWrap(row, 'Act'), g = lampStepFigure(row, fig);
   const c = lampStepColours(tint);
+  if (!c) lampStepShow(act, null);   // also with no figure: see lampStepFoot
   if (g) {
     lampStepShow(hair, tint ? null : 'quiet', [Math.round(g.w)], function () { return [lampStepHairEl(g.w)]; });
-    lampStepShow(act, tint, [Math.round(g.w), Math.round(g.h), Math.round(g.fx)], function () {
+    if (c) lampStepShow(act, tint, [Math.round(g.w), Math.round(g.h), Math.round(g.fx)], function () {
       return lampStepTopEls(c.p, g.w, g.h, g.fx).concat(lampStepFootEls(c.p, c.q, g.fx, g.base + (foot === undefined ? LAMP_STEP_ROW_FOOT : foot)));
     });
   }
@@ -266,6 +267,9 @@ function lampStepRow(row, fig, tint, foot) {
 // lampStepRow, LAMP_STEP_FOOT when it is not given.
 function lampStepFoot(host, fig, tint, foot, k) {
   const act = lampStepWrap(host, 'Act'), g = lampStepFigure(host, fig), c = lampStepColours(tint);
+  // The light goes out with no figure to measure: a stepper that is hidden (a vent that closed) left its light behind until
+  // 28 Dec 2026.
+  if (!c) { lampStepShow(act, null); return; }
   if (g) lampStepShow(act, tint, [Math.round(g.w), Math.round(g.fx), Math.round(g.base), foot || 0], function () {
     return lampStepFootEls(c.p, c.q, g.fx, g.base + (foot === undefined ? LAMP_STEP_FOOT : foot), k);
   });

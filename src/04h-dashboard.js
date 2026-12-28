@@ -24,11 +24,12 @@
 // gives a warning in the browser's console, once, and is not used. `devices` in the same section is in 04c-devices.js.
 
 const LAMP_DASH_KEYS = ['devices', 'comfort_range', 'damp_range', 'dry_below', 'comfort_words', 'heating_color', 'cooling_color',
-  'send_delay_ms', 'open_window_minutes', 'control', 'outside'];
+  'send_delay_ms', 'open_window_minutes', 'control', 'outside', 'outside_line', 'daylight', 'humidity_chart'];
 // The keys that each card takes with lampDashFill.
 const LAMP_DASH_FILL = {
   climate: ['heating_color', 'cooling_color'],
-  'climate-detail': ['heating_color', 'cooling_color', 'send_delay_ms', 'open_window_minutes', 'control', 'outside'],
+  'climate-detail': ['heating_color', 'cooling_color', 'send_delay_ms', 'open_window_minutes', 'control', 'outside', 'outside_line',
+    'daylight', 'humidity_chart'],
   'house-climate': ['heating_color', 'cooling_color'],
   'house-climate-detail': ['heating_color', 'cooling_color', 'send_delay_ms']
 };
@@ -78,6 +79,10 @@ function lampDashSettings(block) {
       if (num(v) && v >= 0) out[k] = v; else warn('`' + k + '` needs a number, 0 or more');
     } else if (k === 'control') {
       if (v === 'stepper' || v === 'dial') out[k] = v; else warn('`control` is stepper or dial');
+    } else if (k === 'outside_line' || k === 'daylight') {
+      if (typeof v === 'boolean') out[k] = v; else warn('`' + k + '` is true or false');
+    } else if (k === 'humidity_chart') {
+      if (v === 'auto' || v === 'always' || v === 'never') out[k] = v; else warn('`humidity_chart` is auto, always or never');
     } else if (k === 'outside') {
       if (typeof v === 'string' && /^[a-z_]+\.[a-z0-9_]+$/.test(v)) out[k] = v; else warn('`outside` needs one entity');
     } else if (k === 'heating_color' || k === 'cooling_color') {
