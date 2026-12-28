@@ -129,13 +129,17 @@ function lampHeatArt(state, size, label, rgb) {
 }
 
 // The warning triangle: two systems of a room work against each other (04d-two-systems.js). It is solid, with the
-// weight of the flame and the snowflake, and its mark is dark. `label` is for a screen reader; leave it out when the
-// words stand beside the triangle.
+// weight of the flame and the snowflake, and its mark is dark. Its amber is lighter at the top and deeper at the foot,
+// as the drop is (option A of design-docs/warning_mark_shading, 28 December 2026). The palette's amber is in the middle.
+// `label` is for a screen reader; leave it out when the words stand beside the triangle.
 function lampWarnMark(size, label) {
-  const c = 'rgb(' + LAMP_MEANINGS.conflict.mark + ')';
+  const id = 'lamp-heat-' + (++lampHeatMarkCount), stop = lampMarkStop;
+  // The gradient runs over the ink. The outline has the same gradient, so it does not show as a line.
   return lampMarkSeat('<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" ' + (label ? 'role="img" aria-label="' + lampEsc(label) + '"' : 'aria-hidden="true"') +
     ' style="overflow:visible;' + lampMarkStyle(size, LAMP_MARK_MIDDLE.warning) + '" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M12 3.6 21 19.4H3Z" fill="' + c + '" stroke="' + c + '" stroke-width="3"/>' +
+    '<defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="2.1" x2="0" y2="20.9">' +
+      stop(0, '252,214,136') + stop(0.55, LAMP_MEANINGS.conflict.mark) + stop(1, '218,146,48') + '</linearGradient></defs>' +
+    '<path d="M12 3.6 21 19.4H3Z" fill="url(#' + id + ')" stroke="url(#' + id + ')" stroke-width="3"/>' +
     '<path d="M12 8.6v5.2M12 17.3v.1" fill="none" stroke="rgb(28,22,12)" stroke-width="2.4"/></svg>', size);
 }
 
