@@ -131,7 +131,7 @@ function lampDayBand(minutes) {
   return 'tonight';
 }
 // THE GLYPHS ARE THE WEATHER CARD'S
-// Until 24 September 2026 this card drew emoji, so the telephone's own emoji font chose the
+// Until 24 September 2026 this card drew emoji, so the phone's own emoji font chose the
 // pictures. It now draws the Lamplight set from 65-glyphs.js, the same as lamplight-weather.
 // master_design.html 6.12 widens the section 08 exception to cover this card.
 // An hour row takes the glyph for its condition, and night is the hour's own `day` flag. A group

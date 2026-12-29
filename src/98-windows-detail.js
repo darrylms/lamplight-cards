@@ -570,11 +570,11 @@ function lampWinRow(w, now, accent, first, darkCount, house, room, hass) {
   else sub = 'closed' + (w.lastCloseTs ? ' · ' + lampWinSince(w.lastCloseTs, now, hass) : '');
   // The count of evenings after dark is on a second sub-line. Until 0.22.2-dev it ended the first
   // line, and four of six live rows clipped at 375px (1 Oct 2026): "closed · open 8h 52m today ·
-  // after dark 4 days" is 257px in a 224.8px box, and the telephone draws text about 15% wider.
+  // after dark 4 days" is 257px in a 224.8px box, and the phone draws text about 15% wider.
   // Three lines are 52.8px high, inside the row's 56px min-height. A line that is too long wraps and
   // the row grows; there is no ellipsis (household decision, 28 Nov 2026, phase 13: a 12-hour time
   // makes the lines longer). The longest en-GB first line, "closed · open 10h 05m today", is about
-  // 190px on the telephone, so a metric household row stays as it was.
+  // 190px on the phone, so a metric household row stays as it was.
   // The row lines are lower case, as on every state line (F10, 31 Oct 2026).
   const dark = darkCount && !gone
     ? "<span class='wd-sub'>after dark " + darkCount + (darkCount === 1 ? ' day' : ' days') + '</span>' : '';

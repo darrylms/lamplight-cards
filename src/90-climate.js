@@ -661,7 +661,7 @@ class LampClimate extends HTMLElement {
     // From the number's baseline to the word's: 23px. From the word's to the heating line's: 22px.
     // More padding above the word than below: Roboto's letters sit high in their line, and equal padding left 3px
     // above the ink and 5px below it. The browser puts a baseline on a whole pixel. With 2.625px the ink is in
-    // the centre whether the card starts on a whole or a half pixel: 2.5px fails on a desktop, 3px on a telephone.
+    // the centre whether the card starts on a whole or a half pixel: 2.5px fails on a desktop, 3px on a phone.
     // Keep to eighths of a pixel: the browser cuts other values to 1/64px, and the baseline then rounds down.
     this._word = cell('position:relative;grid-area:2/1;justify-self:start;box-sizing:border-box;max-width:100%;margin:2.875px 0 -1.875px;padding:2.625px 0 0.375px;' +
       'border-radius:10px;font-size:var(--lamplight-t-state);line-height:1.25;overflow-wrap:anywhere');

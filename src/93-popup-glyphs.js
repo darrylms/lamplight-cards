@@ -581,7 +581,7 @@ function lampComfortDamp(hum, damp) {
 //   The mark    a snowflake under 20.5 degrees, a sun from 20.5 (the middle hour of the house's year is 20.3). The
 //               snowflake grows as the room cools, to its largest at 15; the sun grows as the room warms, to its largest
 //               at 30. Snowflake: six round-ended arms with one pair of branches each, and a small core. Sun: one plain disc,
-//               15.5px in radius at 20.5 and 20px at 30, the size in the image (13 to 18.5px looked too small on the telephone).
+//               15.5px in radius at 20.5 and 20px at 30, the size in the image (13 to 18.5px looked too small on the phone).
 //               The shape changes only 0.15 past 20.5 on either side, so a room that sits at 20.5 does not flip back and
 //               forth (the caller keeps the shape).
 //   The colour  the snowflake is ice blue, fuller as the room cools. The light of the sun is gold at 20.5, amber at 24 and
@@ -959,7 +959,7 @@ const LAMP_HERO_FRAME_CAST = { warm: '18,14,14', grey: '12,12,14', night: '0,10,
 // - the window's light is drawn as #windows draws it (option 5, revision 3): one soft shaft in the air from the
 //   glass to the floor, and a print of the panes on the floor, the mapping of lampHeroSun: a point of the glass at
 //   height y lands kk(HZ - y) px to the left, and 0.3 to 5.3px under the line, lower the higher it is on the glass
-//   (5.3px: at 7.8px the #windows patch reached the body's headline box on a 360px telephone). A long soft glow lies
+//   (5.3px: at 7.8px the #windows patch reached the body's headline box on a 360px phone). A long soft glow lies
 //   along the line under the print. The colours are the painting's own print (p95 138,166,203 by night and 227,204,131
 //   by day): `gold` by the sun's elevation by day, grey under cloud or fog, `night` after sunset by the night share.
 //   Since 24 Nov 2026 this drawing is only for a sky under cloud or fog (grey). A clear or fair sky takes
@@ -1255,7 +1255,7 @@ function lampHeroFrames(o) {
 //   gold never passes HSV 0.65 (the cap is 0.69). By night it is LAMP_ARC_NIGHT, by the place in the night.
 // - The window's four panes lie on the floor, 0.3px to 5.3px under the floor line, by day and by night.
 //   The body's headline box starts at y 127 (Law 13.1); at 7.8px deep the patch reached into it on a
-//   360px telephone (30 Oct 2026).
+//   360px phone (30 Oct 2026).
 // - An open window turns its right casement in the opening, with open-blue glass and a glowing blue
 //   outline, and the light is 25% stronger.
 // The light adds over the sheet's ground with plus-lighter. A browser that does not draw plus-lighter
@@ -1470,11 +1470,11 @@ function lampHeroSun(o) {
 //   that a browser uses for luminance. A patch that follows the text was refused: it drew the outline of the text.
 //   The ellipse is one curve round the window; it touches the text at one point and runs away from it.
 // - The wide sheet (9 Nov 2026, a revision of option 5 asked by the household): on the 540px sheet the solved
-//   ellipse was 2.6 times the telephone's, so the right of the picture did not fade at all. When the second
+//   ellipse was 2.6 times the phone's, so the right of the picture did not fade at all. When the second
 //   ellipse (LAMP_HERO_FADE_LEAF, round the hanging leaves and the beams) clears the text and the plate's left
-//   edge, the window's ellipse keeps the telephone's scale (kWide), so the right side fades as on the telephone,
+//   edge, the window's ellipse keeps the phone's scale (kWide), so the right side fades as on the phone,
 //   and the leaf ellipse holds the leaves at 90% or more and fades out before the plate's left edge. The two join
-//   in the mask by alpha "over", so the edge reads as one soft curve. On the telephone and at 375px the leaf
+//   in the mask by alpha "over", so the edge reads as one soft curve. On the phone and at 375px the leaf
 //   ellipse does not clear the title, so only the window's ellipse draws, as before.
 // - The tint: the plate is painted at about 22 degrees. A `color` blend, masked by the plate's own
 //   luminance, moves the lit parts to the colour of the live sun.

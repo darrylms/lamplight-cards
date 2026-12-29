@@ -61,7 +61,7 @@
 // November 2026) no layout property is animated. Until then `margin-bottom`
 // was, and each frame laid out and painted the view again: 10.5 ms of main
 // thread a frame at CPU x4, against 8.3 ms a frame on the household's 120 Hz
-// telephone, which stuttered. Now the layout changes once, at the start of an
+// phone, which stuttered. Now the layout changes once, at the start of an
 // open or at the end of a close. Every element after the card is moved back
 // to its old place with `transform` and let go, so the GPU carries it (FLIP).
 // The wrap moves with the rows and the list moves back inside it, so the

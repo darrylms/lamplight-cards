@@ -441,7 +441,7 @@ class LampBatteries extends HTMLElement {
     this._body.innerHTML = lampBattBody(list, this._thresholds, this._categories);
     // THE FOLD. Until 24 September 2026 the summary carried an inline onclick that toggled the
     // <details>, and then the browser's own toggle closed it again: a click did nothing. (On a
-    // telephone the ontouchend handler stopped the click, so a tap worked.) The same fault and
+    // phone the ontouchend handler stopped the click, so a tap worked.) The same fault and
     // the same fix as lamplight-day's "Show every hour": one handler stops the browser's toggle and
     // toggles once. A new reading paints the body again, so the open state carries across.
     const det = this._body.querySelector('details');

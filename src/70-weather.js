@@ -107,7 +107,7 @@
 // Option A3 of design-docs/weather_warning_detail_options.html, chosen 21 October 2026.
 // The strip names the next change: "Wind · from 23:00 tomorrow" before the start, and
 // "Wind · until 13:00" in force. The phrases are in src/69-warn-time.js. The card writes
-// the longest phrase that fits the line, measured in the card itself, so the telephone's
+// the longest phrase that fits the line, measured in the card itself, so the phone's
 // wider text is measured too. If no phrase fits, the reason is alone. Before the start the
 // chip is a 20% tint with light letters; at the start it fills. Only the chip waits: the
 // rim and the foot wash of amber and red show from the moment the warning is issued, by
@@ -620,7 +620,7 @@ class LampWeather extends LampShell {
 
   // Write the reason, the longest phrase that fits, and the count. The test is
   // the text's own width against the line's width, in this card, so the
-  // telephone measures its own font. A card with no width yet (not laid out)
+  // phone measures its own font. A card with no width yet (not laid out)
   // takes the first phrase; the ResizeObserver calls this again.
   //
   // THE LAST STEP WRAPS (28 Nov 2026, design-docs/weather_warn_wrap_options.html, option 1
@@ -993,7 +993,7 @@ class LampWeather extends LampShell {
   // The text boxes that the glass must serve, relative to the card (0.120.0-dev). Each is
   // { n: role, x, y, w, h, ink: the text's white alpha, floor }. The word and the small text use
   // their ink boxes. The rain sentence is the ::after of .name, so its width comes from the text
-  // and the font, 15% wider for the telephone, never wider than its column.
+  // and the font, 15% wider for the phone, never wider than its column.
   _glassRoles() {
     const sr = this.shadowRoot, card = this._card, out = [];
     if (!card) return out;

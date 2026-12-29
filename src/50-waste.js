@@ -310,13 +310,13 @@ class LampWaste extends LampShell {
   // ---- the footer ladder ---------------------------------------------------
   //
   // "Then <date> &mdash; <bins>" fits at 375px with 45px to spare, but the
-  // household's telephone draws the same text 13.6% wider, which leaves it
+  // household's phone draws the same text 13.6% wider, which leaves it
   // 0.9px OVER its box. Measured on 21 September 2026 from a screenshot taken
   // on 18 September, before this card existed: the card is 1032 physical px at
   // device pixel ratio 3, so the viewport is 360 CSS px and the footer box is
   // 302 CSS px. The text run is 279 CSS px there and 245.6 px on the desktop.
   // The dots in that screenshot already sat 11 physical px outside the card's
-  // right padding. The line has never had room on that telephone.
+  // right padding. The line has never had room on that phone.
   //
   // The width of a font is not knowable from the configuration, so the card
   // measures its own line and gives up the least it can:
@@ -324,7 +324,7 @@ class LampWaste extends LampShell {
   //   0  the line as designed. 375px and every desktop stay on this level, so
   //      the figures in master_design.html do not go stale
   //   1  the em dash goes and the two gaps close to 6px. This saves 18.9px and
-  //      puts the telephone back on one line with 19.7px to spare
+  //      puts the phone back on one line with 19.7px to spare
   //   2  the bins and the dots move to a second line
   //
   // Each group has white-space:nowrap, so a flex item can never become

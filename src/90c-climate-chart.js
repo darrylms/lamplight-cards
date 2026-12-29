@@ -48,7 +48,7 @@ const LAMP_CHART_USUAL = 1;         // the degrees C from the week before that m
 // the words (232,88,72) looks red as a large light.
 const LAMP_CHART_HEAT = { light: [240, 104, 60], bar: [250, 118, 70] };
 // The thickness of the room's line, and of the bar. The first build had 1.9 and 3.5: too thick on the household's
-// telephone (28 Dec 2026).
+// phone (28 Dec 2026).
 const LAMP_CHART_LINE = 1;
 const LAMP_CHART_BAR = 1.5;         // a little thicker than the line, so that its round ends show
 // The halo of the line: the opacity of a wide blur and of a near one. The near one stays faint, so that the line is
@@ -334,7 +334,7 @@ function lampClimateChartRunFar(r, x, side, reach) {
 // ---- the light of the chart ----------------------------------------------------------
 
 // The wash under the room's line, the light of a device at work and the light of the settings. A canvas with a small random
-// step in the alpha: a CSS or SVG gradient this faint shows bands on a telephone (10-wash.js).
+// step in the alpha: a CSS or SVG gradient this faint shows bands on a phone (10-wash.js).
 function lampClimateChartPaint(cv, o, g) {
   const ctx = cv.getContext && cv.getContext('2d');
   if (!ctx) return;
