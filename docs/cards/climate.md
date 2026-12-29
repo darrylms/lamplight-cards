@@ -467,6 +467,20 @@ because the other rooms in that zone change too. In a room with TRVs and a zone,
 A room in two zones with no TRVs has a row for each zone in the order of the list. Each has its own − and + so the zones can be
 changed separately.
 
+#### The mode of the heating
+
+A TRV or a room thermostat usually has more than one mode. The popup then has a small gear next to the name. Tap the name to
+see the modes: "Schedule", "On" and "Off", or "Heat", "Cool" and "Off" for a device that can also cool. Only the modes that the
+device supports are shown and the current one is lit.
+
+When the heating is off the row has a power button in place of the − and +. It starts the device's schedule if it has one. If
+not then it turns the heating on.
+
+In a room with several TRVs, only the modes that all of them support are shown and a tap changes every TRV. If they're in
+different modes then none of the modes is lit.
+
+A shared heating zone has no modes here because they would affect other rooms too.
+
 #### When the TRVs and the zone disagree
 
 The TRVs can ask for heat while the zone doesn't call for it. Here the bedroom's target was raised to 21° but Upstairs is set to
@@ -545,20 +559,20 @@ The popup may say "thermostat 20.5°" under "Radiator" when a room is cold and t
 
 #### The list of TRVs
 
-A room with more than one TRV has a list of them. Tap "Radiators" to open it. An arrow without a gear means that there is
-something to read and nothing to set.
+A room with more than one TRV has a list of them. Tap "Radiators" to open it. The list is below the modes. If the TRVs have no
+modes to choose from then there's only an arrow next to the name, without a gear, and the list opens on its own.
 
 <p align="center">
   <img src="../images/setup-valves-room.png" alt="A bedroom with two TRVs: 20° Heating on the row, and a popup with one target and the list of the two TRVs open under Radiators" width="720">
 </p>
 
 Each TRV shows its own reading. A TRV that's heating has a small flame next to its reading. If the TRVs have different targets
-then each one also shows its own, like "set to 18°". One that's open while its zone rests says "open · Upstairs resting" and has no flame. A TRV that has lost its
+then each one also shows its own, like "set to 18°". One that's turned off says "off". One that's open while its zone rests says "open · Upstairs resting" and has no flame. A TRV that has lost its
 connection says "not answering". If its battery is low (20% or less) then "battery low" is next to its name. While the
 list is closed "battery low" is shown under "Radiators" instead. The list can
 help to find a fault: if one radiator says 23° and the other says 19.8° then the second one may not be working.
 
-The list is read only. The buttons above it set every TRV in the room to the same target.
+The list is read only. The buttons and the modes above it change every TRV in the room.
 
 #### A window open while heating
 
