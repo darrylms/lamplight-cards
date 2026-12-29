@@ -832,8 +832,10 @@ class LampPopup extends HTMLElement {
                  color: #fff; }
         .sheet.drag { transition: none; }
         /* overflow-x: a light that reaches past the edge must not add a sideways scroll bar. On a computer the
-           bar takes height, and the sheet then changed its width on every frame (the dial shook, 23 Dec 2026). */
-        .scroller { flex: 1; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+           bar takes height, and the sheet then changed its width on every frame (the dial shook, 23 Dec 2026).
+           scrollbar-gutter: on a computer the scroll bar takes 15px of width. Without this space, a settings box
+           that made the sheet scroll moved all of the content to the left (29 Dec 2026). A telephone has no such bar. */
+        .scroller { flex: 1; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain;
                     -webkit-overflow-scrolling: touch; }
         .grab { position: absolute; top: 8px; left: 50%; width: 36px; height: 5px;
                 margin-left: -18px; border-radius: 3px; background: rgba(255,255,255,0.22);
