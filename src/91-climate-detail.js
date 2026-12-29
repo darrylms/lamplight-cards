@@ -1058,7 +1058,7 @@ class LampClimateDetail extends HTMLElement {
           if (z.unit) el.rowControls(z.id, function (box) { return new LampVentControl(o(box)); }).paint(z, false);
           rows.push(lampZoneRow(z, z.unit && room.zones.length < 2 ? 'Air conditioner' : self._zoneName(z), reads && z.id === room.lead.id ? ['thermostat' + reads] : []));
         });
-      } else if (room.devices.length && (this._two || !unit)) rows.push(this._valvesRow(room, reads));
+      } else if (room.devices.length && (this._two || !unit)) rows.push(this._valvesRow(room, reads, o));
       if (unit) {
         const ac = air(unit.id), more = lampRowWords(unit.quiet).concat(!this._two && reads ? 'reads' + reads : [], this._bare ? 'no temperature reading' : []);
         ac.paint(unit);
@@ -1086,20 +1086,16 @@ class LampClimateDetail extends HTMLElement {
     this._noteEl.innerHTML = note ? '<div class="cd-look" role="status" style="--k:rgb(' + LAMP_MEANINGS.conflict.mark + ');margin:14px 2px 0"><b>' + lampEsc(note.head) + '</b><span>' + lampEsc(note.text) + '</span></div>' : '';
   }
 
-  // The row of the room's own valves: one stepper sets them all. `reads` is a reading that is not the room's, or ''.
-  _valvesRow(room, reads) {
+  // The row of the room's own valves: one stepper sets them all, and so do the modes that its name opens (19f-heat-modes.js). With
+  // more than one valve, the list of them stands under the modes. `reads` is a reading that is not the room's, or ''.
+  _valvesRow(room, reads, o) {
     const n = room.devices.length, d = room.devices[0], w = this._w3 && room.lead, hass = this._hass;
     const name = n > 1 ? 'Radiators' : this._names[d.id] || (lampThermostatCools(d) ? 'Thermostat' : 'Radiator');
     const why = w ? this._zoneName(w) + (w.kind === 'single' ? ' is set to ' + lampClimateTargetText(w.target) + '°, so it isn’t heating' : ' isn’t heating') : null;
-    let alert = [];
-    if (n > 1) {
-      const c = this._rowsEl.rowControls('heating', function (box) {
-        return { box: box, size: function () {}, flush: function () {}, reset: function () { box.toggle(false); } };
-      }, true);
-      c.box.show(true);
-      alert = this._paintValves(c.box.body, room);
-    }
-    return lampTwoHeatRow(hass, room, name, { why: why, more: reads ? ['thermostat' + reads] : [], alert: alert, box: n > 1 });
+    const c = this._rowsEl.rowControls('heating', function (box) { return new LampHeatControls(o(box)); }, n > 1);
+    c.paint(room.devices);
+    const alert = n > 1 ? this._paintValves(c.box.list, room) : [];
+    return lampTwoHeatRow(hass, room, name, { why: why, more: reads ? ['thermostat' + reads] : [], alert: alert, box: c.box.can, start: c.start });
   }
 
   // The list of the TRVs (11A, 29 December 2026): the name, a flame while heat arrives, and the valve's own reading. Each valve is

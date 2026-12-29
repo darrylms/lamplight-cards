@@ -152,7 +152,8 @@ const LAMP_TSD_CSS = '<style>' +
   // The settings of the heating in their box (H1).
   '.sb-b .td-lbl{padding:4px 2px 8px}.sb-b .sb-t+.td-lbl{padding-top:18px}.sb-b [data-rest]:not(:empty){padding-bottom:12px}.sb-b .td-tank{margin-top:14px;padding:0;margin-bottom:-12px}' +
   // A list of readings under a row (11A): the TRVs that one stepper sets. The figures end at the ring of the plus button.
-  '.td-ls{border-top:1px solid rgba(255,255,255,.09);padding:6px 0 10px}' +
+  // Under a surface with settings, the edge of the surface divides the two, so the list has no line of its own.
+  '.td-ls{padding:0 0 10px}.sb-info+.sb-s .td-ls{border-top:1px solid rgba(255,255,255,.09);padding-top:6px}' +
   '.td-li{display:flex;align-items:center;gap:12px;min-height:32px;box-sizing:border-box;padding:3px 8px 3px 2px;font-size:var(--lamplight-t-body);line-height:18px;color:var(--lamplight-ink-mid)}' +
   '.td-li .n{flex:1;min-width:0;overflow-wrap:break-word}.td-li .f{flex:none;margin-right:-9px;line-height:18px}.td-li .r{flex:none;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}' +
   '.td-li .n>b{font-weight:400;margin-right:8px}.td-li em{display:inline-block;margin-right:8px;font-style:normal;font-size:var(--lamplight-t-caption);color:var(--lamplight-ink-quiet)}' +
@@ -633,7 +634,7 @@ class LampHouseClimateDetail extends HTMLElement {
     });
     const t = this._t, w = this._w;
     const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
-      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, lampRoomNow(z), z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash, z.closed, z.vent, z.power, z.toggle, z.mixed, !!this._acs[z.id] && this._acs[z.id].box.can]; }, this),
+      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, lampRoomNow(z), z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash, z.closed, z.vent, z.power, z.toggle, z.mixed, !!this._acs[z.id] && [this._acs[z.id].box.can, this._acs[z.id].box.info]]; }, this),
       lampDuctHouse(house) && ['fan_mode', 'swing_mode', 'swing_horizontal_mode', 'preset_mode'].map(function (k) { return this._hass.states[t.id].attributes[k]; }, this),
       this._modes && [this._modes.ok, this._modes.current, this._modes.options]]);
     if (key === this._key) return;
@@ -828,7 +829,7 @@ class LampHouseClimateDetail extends HTMLElement {
   // The name of a device's row, and under it what the device does (lampRowSay). The mark gets a new ID each time it is
   // drawn, so the row is written only when its words change.
   _paintSay(r, z) {
-    const box = this._acs[z.id] ? this._acs[z.id].box : null, key = JSON.stringify([z.name, z.say, box && box.can]);
+    const box = this._acs[z.id] ? this._acs[z.id].box : null, key = JSON.stringify([z.name, z.say, box && box.can, box && box.info]);
     if (r.key === key) return;
     r.key = key;
     r.rd.style.display = 'none';
@@ -924,16 +925,16 @@ class LampHouseClimateDetail extends HTMLElement {
   }
 
   // The controls of a row of `systems`, which the owner of the records holds: `make(box)` makes them, once. They have the
-  // functions of LampAcControls. With `info` the row opens a list to read, and not settings.
-  rowControls(id, make, info) { return this._acs[id] || (this._acs[id] = make(this._rowBox(id, this._rowOf(id).row, info))); }
+  // functions of LampAcControls. With `list` the row also opens something to read, in `box.list`.
+  rowControls(id, make, list) { return this._acs[id] || (this._acs[id] = make(this._rowBox(id, this._rowOf(id).row, list))); }
 
-  _rowBox(id, row, info) {
+  _rowBox(id, row, list) {
     const self = this;
     return lampRowBoxMake(row, function (open) {
       if (!open) return;
       self._acs[id].size();
       Object.keys(self._acs).forEach(function (k) { if (k !== id) self._acs[k].reset(); });   // one is open at a time
-    }, info);
+    }, list);
   }
 
   // The name of an entity of the card. With `zone`, only of a zone in the card: else null.

@@ -152,10 +152,11 @@ function lampBoxCss() {
     '.sb-row>.sb-cl,.sb-row::after{opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}' +
     '.sb-row[data-open]>.sb-cl,.sb-row[data-open]::after{opacity:1}' +
     '.sb-row>.sb-s{margin:0 -10px}.sb-row .sb-b{padding:0 10px 2px}' +   // the rings reach past the text
-    // A row that opens a list of readings (11A): the list is straight on the panel, with no surface and no rim. Its divider
-    // is 6px higher than the row's end, so that the row's foot light is on it: one line, and not two.
+    // A row that opens a list of readings (11A): the list is straight on the panel, under the surface with the settings
+    // (option N, 29 December 2026). With no settings there is no surface and no rim. The list's divider is then 6px higher
+    // than the row's end, so that the row's foot light is on it: one line, and not two.
     '.sb-row.sb-info[data-open]{margin:0 -10px;overflow:visible}.sb-info>.sb-cl,.sb-info::after{display:none}' +
-    '.sb-info>.sb-s{transition:' + slide + ',margin ' + LAMP_BOX_MS + 'ms}.sb-info[data-open]>.sb-s{margin-top:-6px}.sb-info .sb-b{padding-bottom:0}' +
+    '.sb-two>.sb-s{transition:' + slide + ',margin ' + LAMP_BOX_MS + 'ms}.sb-two[data-open]>.sb-info+.sb-s{margin-top:-6px}' +
     // The track. A button is 44px tall to touch (Law 09.1) and draws 40px: its border is clear, at the top and the foot.
     '.sb-t{position:relative;box-sizing:border-box;border-radius:14px;padding:1px 3px;overflow:hidden;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}' +
     lampModeCss('.sb-m', '255,255,255', LAMP_MODE.white) +
@@ -184,7 +185,7 @@ function lampBoxCss() {
     '.sb-p[aria-checked=true] i::before,.sb-p[aria-checked=true] u::before,.sb-p[aria-checked=true] u::after{opacity:1}' +
     '.sb-p:active u{filter:brightness(1.15)}' +
     '.sb-p:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-3px;border-radius:22px}' +
-    '@media (prefers-reduced-motion:reduce){.sb-row,.sb-panel,.sb-pill::before,.sb-pill::after,.sb-pill i,.sb>.sb-cl,.sb::after,.sb-s,.sb-cv,.sb-p u,.sb-p u::before,.sb-p u::after,.sb-t .sb-m::before,.sb-t .sb-m::after{transition:none}}';
+    '@media (prefers-reduced-motion:reduce){.sb-row,.sb-panel,.sb-two>.sb-s,.sb-pill::before,.sb-pill::after,.sb-pill i,.sb>.sb-cl,.sb::after,.sb-s,.sb-cv,.sb-p u,.sb-p u::before,.sb-p u::after,.sb-t .sb-m::before,.sb-t .sb-m::after{transition:none}}';
 }
 
 // A note in a sheet: a head and a line, with a bar in the colour `--k`.
@@ -237,7 +238,7 @@ function lampPillHtml(label) {
 
 // Puts the shading of a box, for its width now, into `host`.
 function lampBoxShade(box, host) {
-  const w = box.el.clientWidth;
+  const w = (box.face || box.el).clientWidth;
   if (!w || box._w === w) return;
   box._w = w;
   const from = lampBoxWash(w), c = document.createElement('canvas');
@@ -251,25 +252,42 @@ function lampBoxShade(box, host) {
 }
 
 // The box of a row (U1): the row is the head, and a tap on it, not on its stepper, opens the box:
-// { el, body, can, info, show(can), toggle(open), size() }. show(false) leaves the row, with nothing to open. With `info` the
-// box holds something to read, and not settings. Call size() when the width can have changed.
-function lampRowBoxMake(row, onToggle, info) {
+// { el, body, list, can, info, show(settings), toggle(open), size() }. `body` holds the settings. show(false) leaves the row,
+// with nothing to open. Call size() when the width can have changed.
+// With `withList` the row also opens something to read: `list`, which stands under the surface and not on it. One tap opens the
+// two. With show(false) the list is then all that opens, and `info` is true: the sign has no gear.
+function lampRowBoxMake(row, onToggle, withList) {
   const el = document.createElement('div');
-  el.className = 'sb sb-row' + (info ? ' sb-info' : '');
+  el.className = 'sb sb-row';
   el.innerHTML = '<div class="sb-cl"></div><div class="sb-s"><div><div class="sb-b"></div></div></div>';
   el.insertBefore(row, el.lastChild);
+  let out = el;
+  if (withList) {
+    out = document.createElement('div');
+    out.className = 'sb-two';
+    out.innerHTML = '<div class="sb-s"><div></div></div>';
+    out.insertBefore(el, out.firstChild);
+  }
   const box = {
-    el: el,
+    el: out,
+    face: el,
     body: el.querySelector('.sb-b'),
+    list: withList ? out.lastChild.firstChild : null,
     can: false,
-    info: !!info,
-    show: function (can) { box.can = can; if (!can) box.toggle(false); },
+    info: false,
+    show: function (settings) {
+      box.can = settings || !!withList;
+      box.info = !settings && !!withList;
+      el.classList.toggle('sb-info', box.info);
+      if (!box.can) box.toggle(false);
+    },
     toggle: function (open) {
+      out.toggleAttribute('data-open', open);
       el.toggleAttribute('data-open', open);
       const b = row.querySelector('[aria-expanded]');
       if (b) b.setAttribute('aria-expanded', String(open));
     },
-    size: function () { if (!info) lampBoxShade(box, el.firstChild); }
+    size: function () { if (!box.info) lampBoxShade(box, el.firstChild); }
   };
   row.addEventListener('click', function (e) {
     if (!box.can || e.target.closest('.zs')) return;
