@@ -133,7 +133,7 @@ class LampTwoWatch {
 //   name    the name of the row
 //   say     what stands under the name (lampRowSay)
 //   use     what the stepper changes; a target that waits is dropped when this changes
-//   box     true when the name opens something: the list has its controls (rowControls)
+//   box     true when the name opens something: the list of rows has its controls (rowControls)
 //   mixed   true for valves with different targets: the stepper shows their mean
 //   pct     true for a humidity
 //   fan     { word, down, up, nudge(n) } when the stepper is the fan speed
@@ -164,19 +164,24 @@ function lampRowWords(quiet) {
   return quiet ? quiet.split(' · ').map(function (w) { return /^[A-Z][a-z]/.test(w) ? w.charAt(0).toLowerCase() + w.slice(1) : w; }) : [];
 }
 
-// The heating of a room: its valves, set together. `o` is { why, more, alert, box }; `why` says that no heat comes
-// ("Upstairs is set to 20°, so it isn’t heating"), in the colour of the heat.
+// The heating of a room: its valves, set together. `o` is { why, more, alert, box, start }; `why` says that no heat comes
+// ("Upstairs is set to 20°, so it isn’t heating"), in the colour of the heat. `start` turns them on: with it, a row that is off
+// has the power button.
 function lampTwoHeatRow(hass, room, name, o) {
   const c = lampClimateRoomControl(room), devs = lampClimateControlDevices(room), p = o || {};
   const on = devs.filter(function (d) { return d.ok && d.mode !== 'off'; }), mute = on.length > 0 && on.every(function (d) { return d.action === null; });
-  const r = Object.assign({}, c, { id: 'heating', name: name, use: 'heating', box: !!p.box, ok: devs.some(function (d) { return d.ok; }),
-    mode: room.target.kind === 'off' ? 'off' : mute ? on[0].mode : 'heat', action: lampTwoHeat(room) || (mute ? null : 'idle'),
+  // Some devices report no target while they are off, so the target cannot say that all are off.
+  const ok = devs.filter(function (d) { return d.ok; }), off = ok.length > 0 && !on.length;
+  const r = Object.assign({}, c, { id: 'heating', name: name, use: 'heating', box: !!p.box, ok: ok.length > 0,
+    mode: off ? 'off' : mute ? on[0].mode : 'heat', action: lampTwoHeat(room) || (mute ? null : 'idle'),
     kind: c.ok ? c.kind : 'none', mixed: room.target.kind === 'mixed',
     calls: function (v) { return lampClimateRoomSetCalls(room, v); },
     range_calls: function (lo, hi) { return lampClimateRoomRangeCalls(room, lo, hi); } });
   const more = (r.mixed ? ['set to ' + lampClimateValueText(room.target, null) + '°'] : []).concat(p.more || []);
   r.say = p.why ? { mark: null, word: p.why, ink: 'heating', more: more, alert: p.alert || [] } : lampRowSay(r, more, p.alert);
-  return r;
+  // The mode `auto` of a heating is its schedule, as in the words of its modes.
+  if (!p.why && mute && r.mode === 'auto' && !r.say.mark) r.say.word = 'Schedule mode';
+  return off && p.start ? Object.assign(r, { kind: 'none', power: { label: 'Turn on ' + name, press: p.start } }) : r;
 }
 
 // A zone that heats the room. The room shares it, so a change is for all of it. A ducted zone is the room's own.

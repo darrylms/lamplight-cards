@@ -555,7 +555,11 @@ function lampClimateRoom(hass, config) {
       ? { value: lampMean(humDevices.filter(function (d) { return d.ok; }).map(function (d) { return d.humidity; })), source: 'device' }
       : { value: NaN, source: 'none' });
   const valveTarget = lampCombineTargets(devices);
-  const valvesLead = devices.length > 0 && (valveTarget.kind !== 'none' || devices.some(function (d) { return d.ok && d.action !== null; }));
+  // A device that is off can give no target and no report. It is still the room's own, so its zone does not take its place: the
+  // household turned it off, and the row to turn it on must stay.
+  const valvesLead = devices.length > 0 && (valveTarget.kind !== 'none' || devices.some(function (d) {
+    return d.ok && (d.action !== null || (d.mode === 'off' && (d.features.target || d.features.range)));
+  }));
   // With no valves the leading zone speaks for the room (d-208): a zone that rests must not put its
   // target beside the target of the zone that heats.
   return Object.assign({
