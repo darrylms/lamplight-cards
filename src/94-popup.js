@@ -897,9 +897,8 @@ class LampPopup extends HTMLElement {
                color: var(--lamplight-ink-strong); margin-top: 7px; overflow: hidden;
                text-overflow: ellipsis; white-space: nowrap; }
         /* The line under the title (the #heating sheet with no house thermostat, A4 question 1): which zone
-           heats or cools. 14px, 500, in the state's colour; it ends before the house. */
-        .tl { display: none; font-size: var(--lamplight-t-body); font-weight: 500; line-height: 1.3; margin-top: 6px;
-              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+           heats or cools. 14px, 500, in the state's colour; it ends before the house, and takes a second line when it must. */
+        .tl { display: none; font-size: var(--lamplight-t-body); font-weight: 500; line-height: 1.3; margin-top: 6px; text-wrap: balance; }
         .tl.on { display: block; }
         /* A long title takes two balanced lines at 22px (_fitTitle), never three. */
         .ttl.two { white-space: normal; text-wrap: balance; line-height: 1.12; display: -webkit-box;

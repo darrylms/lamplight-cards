@@ -1,19 +1,16 @@
 // THE CONTROLS OF ONE AIR CONDITIONER
-// Phase 14 step C, design-docs/aircon_sheet_options.html, A5 "Short List". The room sheet uses them, and the
+// Phase 14 step C, design-docs/aircon_sheet_options.html, A5 "Short List". The rows of the climate sheets use them, and the
 // parts are in 19c-settings-box.js. A control is there only when the unit has it now (lampAcUnit).
 //
-//   power      on or off. No question first. A unit that Home Assistant cannot turn on has no switch while it is
-//              off: the household picks a mode, and that starts it
-//   box        the mode as a track, the fan speed, then Swing and Preset, which open in place, one at a time.
-//              The fan speeds are words in their row when they fit beside its name on one line, else a stepper (H2,
-//              25 December 2026). The row has the same height in both
-//   off_modes  the modes in view while the unit is off. To start it is then the one thing to do
-//   speeds     only with `speeds`, for a fan: the speeds as one line of words, out of the box. `speeds_fit` is false when
-//              they do not fit on one line, or are a percentage: the section then shows its stepper in their place
-//              (layout D of design-docs/fan_sheet_options.html, 25 December 2026)
-// A FAN (`is_fan`, 04g-fan.js) uses them too. It has no modes, and it can have a Direction.
-// In a room with two systems (`shared`) the heading is for both, so a power switch there does not say which one it
-// means. Off is then the last word of the mode track, and the box stays while the unit is off, with the modes alone.
+// The box has the mode as a track, the fan speed, then Swing and Preset, which open in place, one at a time. The fan
+// speeds are words in their row when they fit beside its name on one line, else a stepper (H2, 25 December 2026). The row
+// has the same height in both. In Fan only the unit's own row has the speed, in the place of the target.
+//
+// Off is the last word of the mode track. So the box stays while the unit is off, with the modes alone: that is how a unit
+// starts in a mode. Until 29 December 2026 the sheet of a room with one unit had a power switch beside its heading; now each
+// device is a row, and its row has one power button while it is off (lampTwoAirRow).
+//
+// A FAN (`is_fan`, 04g-fan.js) uses them too. It has On and Off in the place of the modes, and it can have a Direction.
 //
 // A press shows at once and is sent. The fan speed waits `delay` ms for more presses. When the unit does not
 // report the new value in 5 seconds, the control goes back to what the unit reports.
@@ -21,23 +18,14 @@
 const LAMP_AC_WAIT_MS = 5000;
 
 class LampAcControls {
-  // o: { title, box, delay, shared, fan_row, speeds, send(call), changed() }. `box` is a box that is there already (lampRowBoxMake).
-  // `fan_row` keeps the fan speed in the box in Fan only: the sheet of an air conditioner and of a ducted unit. Until
-  // 25 December 2026 the sheet had it above the box, and the box moved down 50px at a press on Fan. Without `fan_row` the
-  // unit's own row has it (a room with two systems).
+  // o: { box, delay, fan_row, send(call), changed() }. `box` is the surface that holds the controls (lampRowBoxMake).
+  // `fan_row` keeps the fan speed in the box in Fan only: the unit of a ducted home has no row to show it.
   // `changed` runs when a control has a new value to show.
   constructor(o) {
     this._o = o;
     this._wants = {};
     this._row = null;   // the row that is open: 'swing' or 'preset'
-    const self = this;
-    this.power = lampPowerMake('Power', function (on) { self.turn(on); });
-    this.box = o.box || lampBoxMake(o.title, function () { self.size(); });
-    this.off_modes = document.createElement('div');
-    this.off_modes.style.marginTop = '4px';
-    this.speeds = document.createElement('div');
-    this.speeds.style.marginTop = '4px';
-    this.speeds_fit = false;
+    this.box = o.box;
     this._tracks = [];
   }
 
@@ -123,7 +111,7 @@ class LampAcControls {
   _choice(key, label, options, pick) {
     const self = this, r = document.createElement('div');
     r.className = 'sb-r';
-    r.innerHTML = '<button type="button" class="sb-l" aria-expanded="false"><span>' + label + '</span><span class="v"></span>' + lampBoxChevron(14) + '</button><div class="sb-s"><div><div class="sb-o"></div></div></div>';
+    r.innerHTML = '<button type="button" class="sb-l" aria-expanded="false"><span>' + label + '</span><span class="v"></span>' + lampBoxChevron() + '</button><div class="sb-s"><div><div class="sb-o"></div></div></div>';
     r.querySelector('.sb-o').appendChild(this._track(options, label, key, pick));
     r.querySelector('button').addEventListener('click', function () { self._row = self._row === key ? null : key; self._rows(); self.size(); });
     r._key = key;
@@ -144,18 +132,10 @@ class LampAcControls {
     const self = this, body = this.box.body;
     this._tracks = [];
     body.textContent = '';
-    this.off_modes.textContent = '';
-    this.speeds.textContent = '';
-    this._speeds = null;
-    if (this._o.speeds && u.ok && u.mode === 'fan_only' && u.fan && u.fan.list.length > 1 && !u.fan.percent) {
-      this._speeds = this._speedTrack(u);
-      this.speeds.appendChild(this._speeds);
-    }
-    const pickMode = function (v) { self._mode(v); };
-    if (modes.length) this.off_modes.appendChild(this._track(modes, 'Mode', 'start', pickMode));
     const first = document.createElement('div');
     first.className = 'sb-first';
-    if (modes.length > 1) first.appendChild(this._track(modes, 'Mode', 'mode', pickMode));
+    if (u.is_fan) { if (modes.length) first.appendChild(this._track(modes, 'Power', 'power', function (v) { self.turn(v); })); }
+    else if (modes.length > 1) first.appendChild(this._track(modes, 'Mode', 'mode', function (v) { self._mode(v); }));
     body.appendChild(first);
     this._fan = this._words = null;
     const rows = u.mode !== 'off';
@@ -197,22 +177,16 @@ class LampAcControls {
       const w = self._wants[k];
       if (w.sent && w.v === self._reported(k)) { clearTimeout(w.timer); delete self._wants[k]; }
     });
-    const on = unit.ok && unit.mode !== 'off', shared = !!this._o.shared;
-    this._painting = true;
-    const modes = unit.is_fan ? [] : lampAcModes(unit).concat(shared ? [{ value: 'off', word: 'Off' }] : []);
+    const on = unit.ok && unit.mode !== 'off';
+    // A fan with speeds has On and Off: from a high speed, − is many presses (the user, 29 December 2026). One with no speeds has
+    // a switch in its row.
+    const speeds = unit.fan && unit.fan.list.length > 1, power = speeds && lampAcPowerCall(unit, true) && lampAcPowerCall(unit, false);
+    const modes = unit.is_fan ? (power ? [{ value: true, word: 'On' }, { value: false, word: 'Off' }] : []) : lampAcModes(unit).concat({ value: 'off', word: 'Off' });
     const key = JSON.stringify([modes, unit.fan && unit.fan.list, unit.swing && unit.swing.choices, !!unit.direction, unit.presets_now && unit.presets_now.options, unit.mode === 'fan_only', unit.mode === 'off']);
     if (key !== this._key) { this._key = key; this._build(unit, modes); }
-    this.power.setAttribute('aria-checked', String(!!this._shown('power')));
-    this.power.style.display = unit.ok && lampAcPowerCall(unit, !on) ? '' : 'none';
-    this.box.show((on || (shared && unit.ok)) && this.has_box);
-    this.off_modes.style.display = unit.ok && !on ? '' : 'none';
-    // In Fan only the speed is the one thing that the unit does, so the closed box always says it.
-    const speed = this._o.fan_row && unit.mode === 'fan_only' && unit.fan ? 'Fan ' + this.fanNow().word.toLowerCase() : '';
-    this.box.say(!on ? '' : [speed, unit.quiet].filter(Boolean).join(' · '));
-    this._tracks.forEach(function (t) {
-      // While the unit is off no mode is lit. A mode that was pressed is lit until the unit reports it.
-      lampTrackSet(t, t._key === 'start' ? (self._wants.mode ? self._wants.mode.v : null) : self._shown(t._key));
-    });
+    this.box.show((on || (unit.ok && modes.length > 0)) && this.has_box);
+    // A mode that was pressed is lit until the unit reports it.
+    this._tracks.forEach(function (t) { lampTrackSet(t, self._shown(t._key)); });
     if (this._fan) {
       const f = this.fanNow();
       this._fan.word.textContent = f.word;
@@ -225,7 +199,6 @@ class LampAcControls {
       r.querySelector('.v').textContent = from ? (o ? o.word : from.word) : v === null ? '—' : lampAcWord(v);
     });
     this.size();
-    this._painting = false;
   }
 
   // The sheet is out of view: the box and its rows are closed the next time (the household, 22 December 2026).
@@ -240,9 +213,8 @@ class LampAcControls {
   // Lay out for the width now. Safe to call at any time.
   size() {
     this.box.size();
-    if (this._o.speeds) this._fit();
-    const speeds = this._speeds, words = this._words;
-    this._tracks.forEach(function (t) { if (t !== speeds && !(words && t === words.track)) lampModeLayout(t, !!t._open); });
+    const words = this._words;
+    this._tracks.forEach(function (t) { if (!(words && t === words.track)) lampModeLayout(t, !!t._open); });
     if (words) this._fitWords(words);
   }
 
@@ -255,18 +227,5 @@ class LampAcControls {
     if (w.track.querySelectorAll('.md-row').length === 1) return;
     w.el.style.display = 'none';
     w.step.style.display = '';
-  }
-
-  // Do the speeds fit on one line now? The track says it itself: it measures its words on this device.
-  _fit() {
-    const t = this._speeds, was = this.speeds_fit;
-    this.speeds.style.display = t ? '' : 'none';
-    if (!t) this.speeds_fit = false;
-    else if (t.clientWidth) {
-      lampModeLayout(t, false);
-      this.speeds_fit = t.querySelectorAll('.md-row').length === 1;
-    }
-    if (t && !this.speeds_fit) this.speeds.style.display = 'none';
-    if (was !== this.speeds_fit && !this._painting) this._o.changed();
   }
 }

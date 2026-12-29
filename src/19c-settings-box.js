@@ -1,16 +1,23 @@
-// THE SETTINGS BOX, THE TRACK AND THE POWER SWITCH
-// Phase 14 step C, design-docs/aircon_sheet_options.html (22 December 2026). The room sheet of an air
-// conditioner uses all three. They hold no entity and send nothing: 19d-air-controls.js does that.
+// THE SETTINGS SURFACE, THE SIGN, THE TRACK AND THE POWER SWITCH
+// Phase 14 step C, design-docs/aircon_sheet_options.html (22 December 2026), changed on 29 December 2026
+// (design-docs/climate_declutter_options.html, "Say It Once"). The climate sheets use them. They hold no entity and send
+// nothing, and they do not know what opened them: 19d-air-controls.js, or a card, does that.
 //
-//   the box      N2 One Box with K15 and L2: one quiet row, 52px, that holds what is seldom changed. A tap
-//                slides the controls down from it. The box has one shading, the same open and closed: lighter to
-//                the right, with a soft light from the top right corner. The name is 14px, white 80%. What is
-//                not as usual stands under the name (E1). Each box is closed when its sheet opens: people change a temperature
-//                more often than a mode (the household, 23 December 2026)
+//   the sign     lampSign. A gear and a chevron open settings; a chevron alone opens something to read. It is the
+//                same in every place: after a name, and in the pill under a dial (lampPillHtml)
+//   the surface  settings open on it: N2 One Box with K15. It is lighter to the right, with a soft light from the top right
+//                corner. The surface says that something can be changed there, so a list of readings does not have it.
+//                Closed, nothing of it shows. A device's row is the head of its own surface (lampRowBoxMake). The settings
+//                of a whole house open under a button that is somewhere else (lampPanelMake)
+//                All are closed when their sheet opens: people change a temperature more often than a mode (the
+//                household, 23 December 2026)
 //   the track    T4: one ground behind a group, and the words on it. G12 Bloom with P3 pearl silver: the
 //                selected word has a light that rises from its foot. The track clips the light. It fades in 200 ms
 //   the switch   O16: a power ring on a track. On, the ring is lit and at the right; off, it is plain and at
 //                the left. So the place says on or off, and not only the light
+//
+// Until 29 December 2026 the settings were in a box of 52px with a name, which was always in view. It was the heaviest
+// thing on the sheet, and the least used.
 //
 // THE SHADING IS A CANVAS
 // Plain CSS showed vertical stripes in the fade, because each step of it is less than one level of colour. The
@@ -86,20 +93,33 @@ const LAMP_TRACK_LIGHT = (function () {
 const LAMP_BOX_RING = 'content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding:1px;pointer-events:none;' +
   '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;' +
   'mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;';
+// The gear and the chevron (lampSign), for a card that draws one with no settings of its own.
+function lampSignCss() {
+  return '.sb-cv{display:block;flex:none;color:rgba(255,255,255,.66);transition:transform ' + LAMP_BOX_MS + 'ms}[aria-expanded=true]>.sb-cv,[aria-expanded=true] .sb-sg .sb-cv{transform:rotate(180deg)}' +
+    // The sign takes no height of its own. The chevron's drawing starts 2.6px in from its box, so it is 3px from the gear.
+    '.sb-sg{display:inline-flex;align-items:center;gap:.4px;flex:none;line-height:0}' +
+    '.sb-sg>svg{display:block;flex:none}';
+}
 
 function lampBoxCss() {
   const L = LAMP_TRACK_LIGHT, slide = 'grid-template-rows ' + LAMP_BOX_MS + 'ms cubic-bezier(.3,0,.2,1),visibility ' + LAMP_BOX_MS + 'ms';
-  return '.sb{position:relative;isolation:isolate;margin:18px -4px 0;border-radius:16px;overflow:hidden}' +
-    '.sb>canvas{position:absolute;right:0;top:0;height:' + LAMP_BOX_WASH.h + 'px;z-index:-1;pointer-events:none}' +
+  return '.sb{position:relative;isolation:isolate;border-radius:16px;overflow:hidden}' +
     '.sb::after{' + LAMP_BOX_RING + 'border-radius:16px;background:radial-gradient(340px 190px at 100% 8px,rgba(255,255,255,.17),rgba(255,255,255,.11) 60%,rgba(255,255,255,.05))}' +
-    '.sb-h{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;box-sizing:border-box;padding:6px 15px 6px 14px;border:0;background:none;margin:0;cursor:pointer;' +
-      'font:400 var(--lamplight-t-body)/1.15 var(--primary-font-family, Roboto, Noto, sans-serif);letter-spacing:.02em;color:var(--lamplight-ink-mid);text-align:left;-webkit-tap-highlight-color:transparent}' +
-    '.sb-h svg{flex:none;opacity:.72;color:var(--lamplight-ink-mid)}' +
-    '.sb-h .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}' +
-    '.sb-h .un{font-size:var(--lamplight-t-caption);letter-spacing:0;color:var(--lamplight-ink-quiet)}' +
-    '.sb-h .un:empty{display:none}' +
-    '.sb-h:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-4px;border-radius:16px}' +
-    '.sb-cv{transition:transform ' + LAMP_BOX_MS + 'ms}[data-open]>.sb-h .sb-cv,[aria-expanded=true]>.sb-cv{transform:rotate(180deg)}' +
+    lampSignCss() +
+    // The pill: 52 x 32px, with a tap area 44px high. Its right edge is under the right edge of the rows' plus rings.
+    '.sb-pill{position:relative;isolation:isolate;flex:none;width:64px;height:44px;margin:0;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+    '.sb-pill::before{content:"";position:absolute;left:6px;top:6px;width:52px;height:32px;box-sizing:border-box;border-radius:16px;border:1px solid rgba(255,255,255,.22);pointer-events:none}' +
+    // Open, the pill has the shading of the surface it opened, so the two are one thing (option A, 29 December 2026).
+    '.sb-pill::after{content:"";position:absolute;left:6px;top:6px;width:52px;height:32px;border-radius:16px;z-index:-1;pointer-events:none;opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms;' +
+      'background:radial-gradient(60px 40px at 100% 0,rgba(238,237,240,.05),rgba(238,237,240,0)),linear-gradient(90deg,rgba(238,237,240,.055),rgba(238,237,240,.095))}' +
+    // Its border is then the lit edge of an icon tile that is on (17-edge.js): brighter at the top right. Closed, there is no plate
+    // to light, so the border is the flat ring of the minus and the plus beside it.
+    '.sb-pill i{position:absolute;left:6px;top:6px;width:52px;height:32px;opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}' +
+    '.sb-pill i::before{' + LAMP_BOX_RING + 'border-radius:16px;background:linear-gradient(' + LAMP_EDGE.angle + 'deg,rgba(255,255,255,' + LAMP_EDGE.lit[0] + '),rgba(255,255,255,' + LAMP_EDGE.lit[1] + ') 58%,rgba(255,255,255,' + LAMP_EDGE.tail + '))}' +
+    '.sb-pill::before{transition:border-color ' + LAMP_BOX_MS + 'ms}.sb-pill[aria-expanded=true]::before{border-color:transparent}' +
+    '.sb-pill[aria-expanded=true]::after,.sb-pill[aria-expanded=true] i{opacity:1}' +
+    '.sb-pill:active::before{background:rgba(255,255,255,.12)}' +
+    '.sb-pill:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-2px;border-radius:22px}' +
     // What slides: a grid row from 0 to the height of its content.
     '.sb-s{display:grid;grid-template-rows:0fr;visibility:hidden;transition:' + slide + '}' +
     '.sb-s>div{overflow:hidden;min-height:0}' +
@@ -113,7 +133,7 @@ function lampBoxCss() {
     'button.sb-l{cursor:pointer;padding-right:2px}' +
     'button.sb-l:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-2px;border-radius:8px}' +
     '.sb-l .v{margin-left:auto;color:var(--lamplight-ink-strong);text-align:right}' +
-    '.sb-l .sb-cv{flex:none;margin-left:-3px;color:var(--lamplight-ink-quiet)}' +
+    '.sb-l .sb-cv{margin-left:-3px}' +
     '.sb-o{padding:0 0 12px}' +
     '.sb-vent{padding:4px 0}.sb-vent>.sb-t{flex:none;width:176px;max-width:66%;margin-left:auto}.sb-row .sb-vent,.sb-row .sb-n{padding-left:2px}' +
     '.sb-n{padding:2px 0 10px;font-size:var(--lamplight-t-caption);line-height:1.4;color:var(--lamplight-ink-mid)}' +
@@ -121,14 +141,21 @@ function lampBoxCss() {
     // A fan speed in a stepper is a word, so it is smaller than a temperature, and it may wrap.
     '.sb-w{min-width:66px;max-width:104px;text-align:center;font-size:var(--lamplight-t-body);font-weight:400;letter-spacing:0;line-height:1.2;color:var(--lamplight-ink-strong);overflow-wrap:break-word}' +
     '.sb-w.big{font-size:var(--lamplight-t-name)}' +
+    // The surface under a button that is somewhere else: closed, it takes no space.
+    '.sb-panel{margin:0 -4px;transition:margin ' + LAMP_BOX_MS + 'ms}.sb-panel[data-open]{margin:10px -4px 6px}.sb-panel .sb-b{padding-top:10px}' +
+    '.sb-panel>.sb-cl,.sb-panel::after{opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}.sb-panel[data-open]>.sb-cl,.sb-panel[data-open]::after{opacity:1}' +
     // A row that is the head of its own box (U1): closed, it is only the row. The shading fades in as it opens.
     '.sb-row{margin:0 -10px;padding:0 10px;overflow:visible;transition:margin ' + LAMP_BOX_MS + 'ms}' +
     '.sb-row[data-open]{margin:2px -10px 6px;overflow:hidden}' +
-    '.sb-row>.sb-cl{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:16px;overflow:hidden;z-index:-1;pointer-events:none}' +
+    '.sb>.sb-cl{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:16px;overflow:hidden;z-index:-1;pointer-events:none}' +
     '.sb-cl>canvas{position:absolute;right:0;top:0;height:' + LAMP_BOX_WASH.h + 'px}' +
     '.sb-row>.sb-cl,.sb-row::after{opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}' +
     '.sb-row[data-open]>.sb-cl,.sb-row[data-open]::after{opacity:1}' +
     '.sb-row>.sb-s{margin:0 -10px}.sb-row .sb-b{padding:0 10px 2px}' +   // the rings reach past the text
+    // A row that opens a list of readings (11A): the list is straight on the panel, with no surface and no rim. Its divider
+    // is 6px higher than the row's end, so that the row's foot light is on it: one line, and not two.
+    '.sb-row.sb-info[data-open]{margin:0 -10px;overflow:visible}.sb-info>.sb-cl,.sb-info::after{display:none}' +
+    '.sb-info>.sb-s{transition:' + slide + ',margin ' + LAMP_BOX_MS + 'ms}.sb-info[data-open]>.sb-s{margin-top:-6px}.sb-info .sb-b{padding-bottom:0}' +
     // The track. A button is 44px tall to touch (Law 09.1) and draws 40px: its border is clear, at the top and the foot.
     '.sb-t{position:relative;box-sizing:border-box;border-radius:14px;padding:1px 3px;overflow:hidden;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}' +
     lampModeCss('.sb-m', '255,255,255', LAMP_MODE.white) +
@@ -157,7 +184,7 @@ function lampBoxCss() {
     '.sb-p[aria-checked=true] i::before,.sb-p[aria-checked=true] u::before,.sb-p[aria-checked=true] u::after{opacity:1}' +
     '.sb-p:active u{filter:brightness(1.15)}' +
     '.sb-p:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-3px;border-radius:22px}' +
-    '@media (prefers-reduced-motion:reduce){.sb-row,.sb-row>.sb-cl,.sb-row::after,.sb-s,.sb-cv,.sb-p u,.sb-p u::before,.sb-p u::after,.sb-t .sb-m::before,.sb-t .sb-m::after{transition:none}}';
+    '@media (prefers-reduced-motion:reduce){.sb-row,.sb-panel,.sb-pill::before,.sb-pill::after,.sb-pill i,.sb>.sb-cl,.sb::after,.sb-s,.sb-cv,.sb-p u,.sb-p u::before,.sb-p u::after,.sb-t .sb-m::before,.sb-t .sb-m::after{transition:none}}';
 }
 
 // A note in a sheet: a head and a line, with a bar in the colour `--k`.
@@ -178,11 +205,34 @@ function lampBoxStepCss() {
   '.cd-btn[disabled]{opacity:.35;cursor:default}';
 }
 
-const LAMP_BOX_GLYPH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">' +
-  '<path d="M3.5 6.5h8.2M16.3 6.5h4.2M3.5 12h2.7M10.8 12h9.7M3.5 17.5h10.2M18.3 17.5h2.2"/><circle cx="14" cy="6.5" r="2.1"/><circle cx="8.5" cy="12" r="2.1"/><circle cx="16" cy="17.5" r="2.1"/></svg>';
+// ---- the sign ------------------------------------------------------------------------
 
-function lampBoxChevron(size) {
-  return '<svg class="sb-cv" viewBox="0 0 16 16" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg>';
+// The gear: 9F, the household's graphite gear with deeper teeth, so that they are still teeth at 14px (29 December 2026). It
+// has a soft light, as an object has (Law 02.2). It is not a state, so it is darker than a mark that reports one.
+const LAMP_GEAR = 'M9.10,5.14L10.00,2.00L14.00,2.00L14.90,5.14L15.73,5.55L16.49,6.06L19.66,5.27L21.66,8.73L19.39,11.08L19.45,12.00L19.39,12.92L21.66,15.27L19.66,18.73L16.49,17.94L15.73,18.45L14.90,18.86L14.00,22.00L10.00,22.00L9.10,18.86L8.28,18.45L7.51,17.94L4.34,18.73L2.34,15.27L4.61,12.92L4.55,12.00L4.61,11.08L2.34,8.73L4.34,5.27L7.51,6.06L8.27,5.55ZM8.6,12a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0Z';
+let lampGearCount = 0;
+
+function lampGear(size) {
+  const id = 'lamp-gear-' + (++lampGearCount);
+  return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="rgb(172,175,181)"/><stop offset="1" stop-color="rgb(122,127,133)"/></linearGradient></defs>' +
+    '<path fill="url(#' + id + ')" fill-rule="evenodd" stroke="url(#' + id + ')" stroke-width=".6" stroke-linejoin="round" d="' + LAMP_GEAR + '"/></svg>';
+}
+
+// The chevron is the same in every place.
+function lampBoxChevron() {
+  return '<svg class="sb-cv" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg>';
+}
+
+// What a tap opens: `settings` true for something to change (a gear and a chevron), false for something to read (a chevron).
+// The element round it says with aria-expanded if it is open. `size` is the gear's, in px.
+function lampSign(settings, size) {
+  return '<span class="sb-sg">' + (settings ? lampGear(size || 14) : '') + lampBoxChevron() + '</span>';
+}
+
+// The sign as a button of its own, where there is no name to stand after: beside a dial.
+function lampPillHtml(label) {
+  return '<button type="button" class="sb-pill" aria-expanded="false" aria-label="' + lampEsc(label) + '"><i></i>' + lampSign(true, 18) + '</button>';
 }
 
 // Puts the shading of a box, for its width now, into `host`.
@@ -200,25 +250,26 @@ function lampBoxShade(box, host) {
   host.prepend(c);
 }
 
-// The box of a row (U1): the row is the head, and a tap on it, not on its stepper, opens the box. It has the same
-// functions as lampBoxMake. show(false) leaves the row, with nothing to open.
-function lampRowBoxMake(row, onToggle) {
+// The box of a row (U1): the row is the head, and a tap on it, not on its stepper, opens the box:
+// { el, body, can, info, show(can), toggle(open), size() }. show(false) leaves the row, with nothing to open. With `info` the
+// box holds something to read, and not settings. Call size() when the width can have changed.
+function lampRowBoxMake(row, onToggle, info) {
   const el = document.createElement('div');
-  el.className = 'sb sb-row';
+  el.className = 'sb sb-row' + (info ? ' sb-info' : '');
   el.innerHTML = '<div class="sb-cl"></div><div class="sb-s"><div><div class="sb-b"></div></div></div>';
   el.insertBefore(row, el.lastChild);
   const box = {
     el: el,
     body: el.querySelector('.sb-b'),
     can: false,
-    say: function () {},
+    info: !!info,
     show: function (can) { box.can = can; if (!can) box.toggle(false); },
     toggle: function (open) {
       el.toggleAttribute('data-open', open);
       const b = row.querySelector('[aria-expanded]');
       if (b) b.setAttribute('aria-expanded', String(open));
     },
-    size: function () { lampBoxShade(box, el.firstChild); }
+    size: function () { if (!info) lampBoxShade(box, el.firstChild); }
   };
   row.addEventListener('click', function (e) {
     if (!box.can || e.target.closest('.zs')) return;
@@ -230,32 +281,31 @@ function lampRowBoxMake(row, onToggle) {
   return box;
 }
 
-// A box: { el, body, name(title), say(words), show(on), toggle(open), size() }. `body` takes the controls. Call size() when the
-// width can have changed.
-function lampBoxMake(title, onToggle) {
+// The surface of settings that a button somewhere else opens: { el, body, head(button), show(on), toggle(open), size() }.
+// head() gives it its button, which can change.
+function lampPanelMake(onToggle) {
   const el = document.createElement('div');
-  el.className = 'sb';
-  el.innerHTML = '<button type="button" class="sb-h" aria-expanded="false">' + LAMP_BOX_GLYPH +
-    '<span class="tx"><span>' + lampEsc(title) + '</span><span class="un"></span></span>' + lampBoxChevron(16) + '</button>' +
-    '<div class="sb-s"><div><div class="sb-b"></div></div></div>';
-  const head = el.querySelector('.sb-h'), words = el.querySelector('.un');
+  let head = null;
+  el.className = 'sb sb-panel';
+  el.innerHTML = '<div class="sb-cl"></div><div class="sb-s"><div><div class="sb-b"></div></div></div>';
+  const press = function () { const open = !el.hasAttribute('data-open'); box.toggle(open); if (onToggle) onToggle(open); };
   const box = {
     el: el,
     body: el.querySelector('.sb-b'),
-    say: function (t) { if (words.textContent !== t) words.textContent = t; },
-    name: function (t) { const n = words.previousSibling; if (n.textContent !== t) n.textContent = t; },
-    toggle: function (open) {
-      el.toggleAttribute('data-open', open);
-      head.setAttribute('aria-expanded', String(open));
+    head: function (b) {
+      if (b === head) return;
+      if (head) head.removeEventListener('click', press);
+      head = b;
+      if (head) { head.addEventListener('click', press); head.setAttribute('aria-expanded', String(el.hasAttribute('data-open'))); }
     },
-    show: function (on) { el.style.display = on ? '' : 'none'; },
-    size: function () { lampBoxShade(box, el); }
+    show: function (on) { if (!on) box.toggle(false); el.style.display = on ? '' : 'none'; if (head) head.style.display = on ? '' : 'none'; },
+    toggle: function (open) {
+      if (open) box.size();
+      el.toggleAttribute('data-open', open);
+      if (head) head.setAttribute('aria-expanded', String(open));
+    },
+    size: function () { lampBoxShade(box, el.firstChild); }
   };
-  head.addEventListener('click', function () {
-    const open = !el.hasAttribute('data-open');
-    box.toggle(open);
-    if (onToggle) onToggle(open);
-  });
   return box;
 }
 
@@ -301,6 +351,10 @@ function lampTrackSet(seg, value) {
   if (moved && seg._more && seg._more.isConnected) lampModeLayout(seg, seg._open, true);
 }
 
+function lampPowerGlyph() {
+  return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3.6v8"/><path d="M7.1 6.7a7.6 7.6 0 1 0 9.8 0"/></svg>';
+}
+
 // The power switch.
 function lampPowerMake(label, onPress) {
   const b = document.createElement('button');
@@ -308,8 +362,7 @@ function lampPowerMake(label, onPress) {
   b.className = 'sb-p';
   b.setAttribute('role', 'switch');
   b.setAttribute('aria-label', label);
-  b.innerHTML = '<i></i><u><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' +
-    '<path d="M12 3.6v8"/><path d="M7.1 6.7a7.6 7.6 0 1 0 9.8 0"/></svg></u>';
+  b.innerHTML = '<i></i><u>' + lampPowerGlyph() + '</u>';
   b.addEventListener('click', function () { onPress(b.getAttribute('aria-checked') !== 'true'); });
   return b;
 }

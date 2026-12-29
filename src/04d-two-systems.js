@@ -6,7 +6,9 @@
 //
 //   the row     R4: each system that is on has its mark, its target and its name. One system alone has the usual
 //               line. An amber triangle follows when the two work against each other
-//   the sheet   S2: a row for each system, the warning (M2), then the settings of the air conditioner
+//   the sheet   S2: a row for each system, then the warning (M2). Since 29 December 2026 each device of every room is a
+//               row, also in a room with one (design-docs/climate_declutter_options.html, option 4 "Every Name Opens"):
+//               see "The rows of the sheet" below
 //
 // THE CONFLICT
 // One system heats while the other cools, for 10 minutes (lampAcAgainst, 04c-devices.js). The start comes from
@@ -60,16 +62,22 @@ function lampTwoAgainst(room) {
   return lampAcAgainst(lampTwoHeat(room), room.air, isNaN(t) ? room.air.current : t);
 }
 
-// The warning in the sheet (M2): what each one does, and what to do. `kind` is from lampTwoAgainst.
+// The warning in the sheet (M2): what to do. `kind` is from lampTwoAgainst. The rows over it say already that one heats and the
+// other cools, so it does not say that again. When a unit reports nothing, the card has worked the conflict out, and it says so.
+// A room's own heating is the one to change. A zone or a house has other rooms too, so there it is the air conditioner.
+// The house sheet gives the same advice (lampAirNotes).
 function lampTwoNote(room, kind) {
-  const n = room.devices.length, heats = lampTwoHeat(room) === 'heating';
+  const n = room.devices.length, heats = lampTwoHeat(room) === 'heating', own = room.source !== 'zone';
   const it = n === 1 ? 'the radiator' : n > 1 ? 'the radiators' : 'the heating', be = n > 1 ? ' are ' : ' is ';
-  const first = it.charAt(0).toUpperCase() + it.slice(1);
-  const does = first + be + (heats ? n ? 'heating' : 'on' : 'cooling');
-  const air = kind === 'set' ? 'set to ' + (heats ? 'cool' : 'heat') : heats ? 'cooling' : 'heating';
+  const does = lampAirFirst(it) + be + (heats ? n ? 'heating' : 'on' : 'cooling');
+  const to = function (t, other) { const v = t; return v === null ? (own === heats ? 'lower' : 'higher') + ' than ' + other : (own === heats ? 'below ' : 'above ') + v; };
   return { head: kind === 'set' ? 'Set against each other' : 'Working against each other',
-    text: does + ' while the air conditioner is ' + air + '. Set ' + (heats ? it + ' lower than the air conditioner' : 'the air conditioner lower than ' + it) + ', or turn one off.' };
+    text: (kind === 'set' ? does + ' while the air conditioner is set to ' + (heats ? 'cool' : 'heat') + '. ' : '') +
+      'Set ' + (own ? it + ' ' + to(lampAgainstAir(room.air), 'the air conditioner') : 'the air conditioner ' + to(room.target.kind === 'one' ? lampClimateTargetText(room.target.value) + '°' : null, it)) + ', or turn one off.' };
 }
+
+// The target of an air conditioner, for "below 17.5°", or null when it has no single one.
+function lampAgainstAir(u) { return u.kind === 'single' && (u.use === 'set' || u.use === 'stop') ? lampClimateTargetText(u.target) + '°' : null; }
 
 // Watches one room for a conflict of 10 minutes. `changed` runs when the answer can be new.
 class LampTwoWatch {
@@ -120,33 +128,81 @@ class LampTwoWatch {
 }
 
 // ---- The rows of the sheet ----
-// The two records that lamplight-house-climate-detail draws as rows (its `systems`). A record is a device record
+// The records that lamplight-house-climate-detail draws as rows (its `systems`). A record is a device record
 // (lampClimateDevice) with these keys more:
 //   name    the name of the row
+//   say     what stands under the name (lampRowSay)
 //   use     what the stepper changes; a target that waits is dropped when this changes
-//   say     { mark, word, rgb } under the name; without it the usual word of the state
+//   box     true when the name opens something: the list has its controls (rowControls)
+//   mixed   true for valves with different targets: the stepper shows their mean
 //   pct     true for a humidity
 //   fan     { word, down, up, nudge(n) } when the stepper is the fan speed
+//   power   { label, press() }: one power button in the place of the stepper, for a unit that is off
+//   toggle  { label, on, press(on) }: a power switch in the place of the stepper, for a device with nothing else to change
 //   calls(v), range_calls(low, high)   what a change sends
+// They hold nothing about a pop-up, so a card can draw the same rows.
 
-function lampTwoHeatRow(hass, room, name, why) {
-  const c = lampClimateRoomControl(room), ok = lampClimateControlDevices(room).some(function (d) { return d.ok; });
-  return Object.assign({}, c, { id: 'heating', name: name, use: 'heating', ok: ok, mode: room.target.kind === 'off' ? 'off' : 'heat',
-    action: lampTwoHeat(room) || 'idle', kind: c.ok ? c.kind : 'none', say: why ? { mark: null, word: why } : null,
-    calls: function (v) { return lampClimateRoomSetCalls(room, v); },
-    range_calls: function (lo, hi) { return lampClimateRoomRangeCalls(room, lo, hi); } });
+// What stands under a name: { mark, word, ink, rgb, more, alert }.
+//   mark, word   the state, with its mark (19b-heat-mark.js) or null
+//   ink          'heating' or 'cooling': the colour of the word, when it is not the mark's
+//   rgb          the colour of the drop
+//   more         what is not as usual, in quiet words. Each thing that a device has to say is here, so no line is alone
+//                under the rows (R1 and R2 of design-docs/climate_declutter_options.html, 29 December 2026)
+//   alert        [{ text, warn }]: what a closed list has to say. It goes when the list opens, because the list says it.
+//                `warn` gives it the colour of a low battery
+// A device at rest says Resting only when it reports what it does. Else its mode is the word. The target is never in the
+// words: the stepper beside them says it.
+function lampRowSay(d, more, alert) {
+  const st = lampZoneState(d), on = st === 'heating' || st === 'cooling';
+  const word = on ? st === 'heating' ? 'Heating' : 'Cooling' : st === 'off' ? 'Off' : st === 'unavailable' ? 'Not answering'
+    : d.action === null && d.mode ? (LAMP_AC_MODES[d.mode] || lampAcWord(d.mode)) + ' mode' : 'Resting';
+  return { mark: on ? st : null, word: word, more: more || [], alert: alert || [] };
 }
 
-// `drop` is the colour of the humidity; `fan` is null, or { word, down, up, nudge }.
-function lampTwoAirRow(unit, name, drop, fan) {
-  const s = lampAcSay(unit), r = Object.assign({}, unit, { name: name, use: unit.use, fan: null,
-    say: { mark: s.mark, word: s.word + (s.limit ? ' · stops at ' + s.limit : ''), rgb: drop },
+// "Eco · fan low" as words for `more`. A name in capitals stays.
+function lampRowWords(quiet) {
+  return quiet ? quiet.split(' · ').map(function (w) { return /^[A-Z][a-z]/.test(w) ? w.charAt(0).toLowerCase() + w.slice(1) : w; }) : [];
+}
+
+// The heating of a room: its valves, set together. `o` is { why, more, alert, box }; `why` says that no heat comes
+// ("Upstairs is set to 20°, so it isn’t heating"), in the colour of the heat.
+function lampTwoHeatRow(hass, room, name, o) {
+  const c = lampClimateRoomControl(room), devs = lampClimateControlDevices(room), p = o || {};
+  const on = devs.filter(function (d) { return d.ok && d.mode !== 'off'; }), mute = on.length > 0 && on.every(function (d) { return d.action === null; });
+  const r = Object.assign({}, c, { id: 'heating', name: name, use: 'heating', box: !!p.box, ok: devs.some(function (d) { return d.ok; }),
+    mode: room.target.kind === 'off' ? 'off' : mute ? on[0].mode : 'heat', action: lampTwoHeat(room) || (mute ? null : 'idle'),
+    kind: c.ok ? c.kind : 'none', mixed: room.target.kind === 'mixed',
+    calls: function (v) { return lampClimateRoomSetCalls(room, v); },
+    range_calls: function (lo, hi) { return lampClimateRoomRangeCalls(room, lo, hi); } });
+  const more = (r.mixed ? ['set to ' + lampClimateValueText(room.target, null) + '°'] : []).concat(p.more || []);
+  r.say = p.why ? { mark: null, word: p.why, ink: 'heating', more: more, alert: p.alert || [] } : lampRowSay(r, more, p.alert);
+  return r;
+}
+
+// A zone that heats the room. The room shares it, so a change is for all of it. A ducted zone is the room's own.
+function lampZoneRow(z, name, more) {
+  const words = more || [];
+  if (!z.unit) return Object.assign({}, z, { name: name, say: lampRowSay(z, ['whole zone'].concat(words)) });
+  const s = lampDuctSay(z);
+  return Object.assign({}, z, { name: name, duct: true, box: true,
+    say: { mark: s.mark, word: s.word, more: (s.limit ? ['stops at ' + s.limit] : []).concat(lampDuctWords(z), words), alert: [] } });
+}
+
+// An air conditioner. `o` is { drop, fan, more, turn }: the colour of the humidity; { word, down, up, nudge } for the fan speed
+// in Fan only; more words; and turn(on), which gives a unit that is off its power button. One that Home Assistant cannot
+// turn on has none: a mode in its settings starts it.
+function lampTwoAirRow(unit, name, o) {
+  const p = o || {}, s = lampAcSay(unit), r = Object.assign({}, unit, { name: name, use: unit.use, fan: null,
+    say: { mark: s.mark, word: s.word, rgb: p.drop, more: (s.limit ? ['stops at ' + s.limit] : []).concat(p.more || []), alert: [] },
     calls: function (v) { return [lampClimateSetCall(unit, v)]; },
     range_calls: function (lo, hi) { return [lampClimateRangeCall(unit, lo, hi)]; } });
+  if (p.turn && unit.ok && unit.mode === 'off' && lampAcPowerCall(unit, true)) {
+    return Object.assign(r, { kind: 'none', power: { label: 'Turn on ' + name, press: function () { p.turn(true); } } });
+  }
   if (unit.use === 'humidity') {
     return Object.assign(r, { kind: 'single', pct: true, target: unit.humidity_target, step: unit.humidity_step, min: unit.humidity_min, max: unit.humidity_max,
       calls: function (v) { return [lampAcHumidityCall(unit, v)]; } });
   }
-  if (unit.mode === 'fan_only' && fan) return Object.assign(r, { kind: 'none', fan: fan });
+  if (unit.mode === 'fan_only' && p.fan) return Object.assign(r, { kind: 'none', fan: p.fan });
   return unit.use === 'none' ? Object.assign(r, { kind: 'none' }) : r;
 }

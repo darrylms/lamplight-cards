@@ -409,6 +409,47 @@ function lampClimateChartPaint(cv, o, g) {
   ctx.putImageData(im, 0, 0);
 }
 
+// ---- the closed day ------------------------------------------------------------------
+
+// Is the day open on this phone? With a value, remember it. One answer for all the rooms (5D, 29 December 2026). With no store
+// (a private window) the answer lasts as long as the page.
+const LAMP_CLIMATE_DAY_STORE = 'lamplight-climate-day';
+let lampClimateDayIs = null;
+function lampClimateDayOpen(set) {
+  try {
+    if (set !== undefined) { lampClimateDayIs = set; localStorage.setItem(LAMP_CLIMATE_DAY_STORE, set ? 'open' : 'closed'); }
+    else if (lampClimateDayIs === null) lampClimateDayIs = localStorage.getItem(LAMP_CLIMATE_DAY_STORE) === 'open';
+  } catch (e) { /* no store */ }
+  return !!lampClimateDayIs;
+}
+
+// What the closed row shows, from { now, hass, pin, line, spells, unit }: { words, svg }. The words are the lowest and the highest,
+// then how long a device worked. They read the same for one long run and for twelve short ones. The line is 120px wide and has
+// the light of the chart's, with no bars: at this size they said nothing that the words do not.
+const LAMP_CHART_DAY = { w: 120, h: 34, pad: 5, span: 1.4 };
+function lampClimateChartDay(o) {
+  const hass = o.hass, q = lampClimateChartSeries(o), S = LAMP_CHART_DAY, f = lampChartF, n = function (v) { return lampDisplayNum(hass, v, 1); };
+  const lo = n(q.lo[1]), hi = n(q.hi[1]), words = [(lo === hi ? lo : lo + '–' + hi) + '°'];
+  [['heat', 'heating'], ['cool', 'cooling']].forEach(function (k) {
+    const ms = (o.spells || []).reduce(function (a, p) { return p.kind === k[0] ? a + Math.max(0, Math.min(p.b, o.now) - Math.max(p.a, q.t0)) : a; }, 0);
+    if (ms < 30000) return;
+    const m = Math.max(1, Math.round(ms / 60000)), h = Math.round(m / 30) / 2;
+    words.push(k[1] + ' ' + (h >= 23.5 ? 'all day' : m < 60 ? m + '\u00a0min' : lampDisplayNum(hass, Math.floor(h), 0) + (h % 1 ? '½' : '') + '\u00a0h'));
+  });
+  const s = q.s.filter(function (_, i) { return i % 3 === 0; }), mn = Math.min.apply(null, s), mx = Math.max.apply(null, s), span = Math.max(mx - mn, S.span * (o.unit || 1));
+  const xs = s.map(function (_, i) { return i / (s.length - 1) * S.w; }), ys = s.map(function (v) { return S.pad + (S.h - 2 * S.pad) * (0.5 - (v - (mn + mx) / 2) / span); });
+  const d = lampClimateChartCurve(xs, ys), y1 = ys[ys.length - 1], id = 'lamp-day-' + (++lampHeatMarkCount), c = 'rgb(' + o.line + ')', B = 'y="-10" height="' + (S.h + 30) + '"';
+  const svg = '<svg class="dl" width="' + S.w + '" height="' + (S.h + 8) + '" aria-hidden="true"><defs>' +
+    '<linearGradient id="' + id + 'w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c + '" stop-opacity=".26"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></linearGradient>' +
+    '<linearGradient id="' + id + 'f"><stop offset="0" stop-color="#000"/><stop offset=".16" stop-color="#fff"/></linearGradient>' +
+    '<mask id="' + id + 'm" maskUnits="userSpaceOnUse" x="0" width="' + S.w + '" ' + B + '><rect x="0" width="' + S.w + '" ' + B + ' fill="url(#' + id + 'f)"/></mask>' +
+    '<filter id="' + id + 'b" filterUnits="userSpaceOnUse" x="-12" width="' + (S.w + 24) + '" ' + B + '><feGaussianBlur stdDeviation="3"/></filter></defs>' +
+    '<g mask="url(#' + id + 'm)"><path d="' + d + 'L' + S.w + ' ' + S.h + 'L0 ' + S.h + 'Z" fill="url(#' + id + 'w)"/>' +
+    '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="4" opacity=".3" filter="url(#' + id + 'b)"/><path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="1.25"/></g>' +
+    '<circle cx="' + S.w + '" cy="' + f(y1) + '" r="5" fill="' + c + '" opacity=".5" filter="url(#' + id + 'b)"/><circle cx="' + S.w + '" cy="' + f(y1) + '" r="2" fill="#fff"/></svg>';
+  return { words: words, svg: svg };
+}
+
 // ---- the words ---------------------------------------------------------------------
 
 function lampClimateChartLong(ms, hass) {
@@ -425,6 +466,8 @@ function lampClimateChartSay(o, g) {
     const ms = (o.spells || []).reduce(function (a, p) { return p.kind === k[0] ? a + Math.max(0, Math.min(p.b, o.now) - Math.max(p.a, g.t0)) : a; }, 0);
     if (ms >= 30000) out.push('<b>' + k[1] + '</b> for ' + lampClimateChartLong(ms, hass));
   });
+  // Two sentences with the same time are one (29 December 2026).
+  if (out.length === 2 && out[0].split('</b>')[1] === out[1].split('</b>')[1]) out.splice(0, 2, '<b>Heating and cooling on</b>' + out[0].split('</b>')[1]);
   // "Bedroom had no set temperature" did not tell the household that the vent was closed (28 Dec 2026).
   if (o.sets && !o.sets.length) out.push(o.why ? '<b>' + lampEsc(o.why) + '</b> · no set temperature in the last 24 hours' : '<b>' + lampEsc(o.of) + '</b> had no set temperature');
   if (o.pout && o.pout.length) {

@@ -12,9 +12,14 @@
 //   hot water     only with a `hot_water` entity. Its own modes as buttons; "Tank 52°" only when
 //                 it reports a current temperature
 //   house modes   only with a `modes` entity (kinds 2 and 3), above the rows
-//   settings      the mode, the hot water and the tank are in one shaded box with a name (H1, 19c-settings-box.js). It
-//                 is closed at first in every home: people change a temperature more often than a mode (the household,
-//                 23 December 2026, in place of C2, a box that was always open with no `air:`)
+//   settings      the mode, the hot water and the tank open on one shaded surface (H1, 19c-settings-box.js). It is
+//                 closed at first in every home: people change a temperature more often than a mode (the household,
+//                 23 December 2026). Since 29 December 2026 it has no box with a name (design-docs/
+//                 climate_declutter_options.html):
+//                   with a dial   6A: a pill with the sign of settings, at the right of − and +. What the box said on its
+//                                 closed face ("Hot water 52°") stands at the left of them
+//                   with no dial  12C: "All rooms", or "All zones", with the sign is the heading over the rows, and the
+//                                 mode is at its right. With nothing to set, the heading is the plain "Rooms" or "Zones"
 //   notes         a clash of one outdoor unit, and a unit that works against the heating of its room for 10
 //                 minutes: one note names all the rooms (V1)
 //   air           one row for each air conditioner, of `air:` or in `rooms:`. A tap on its name opens its settings in
@@ -59,11 +64,12 @@
 // The dial sets every active valve to one target (lampClimateRoomSetCalls). The middle has no house
 // or room line, because the sheet's Now already gives the reading, and there are no mode buttons.
 //
-// THE ROWS OF A ROOM IN TWO ZONES (20 Dec 2026, design-docs/heating_zone_names_options.html, option F "A
-// Row for Each Zone"). With `room_zones: true`, which only lamplight-climate-detail sets, the card is just
-// its zone rows, in the order of the config. Each row says what its zone does under the name (the flame and
-// "Heating", "Resting", "Off", "Not answering") in place of the reading, and a quiet line under the rows
-// says that a change is for the whole zone. A name that does not fit wraps.
+// THE ROWS OF DEVICES (20 Dec 2026, design-docs/heating_zone_names_options.html, option F "A Row for Each Zone"; for each
+// device of a room since 29 Dec 2026, design-docs/climate_declutter_options.html, option 4 "Every Name Opens"). With
+// `device_rows: true` the card is just the rows of the records in `systems` (04d-two-systems.js): the name, what the device
+// does under it, and its stepper. The name opens what else there is: settings, or a list to read. rowControls() gives a
+// row its controls. A name that does not fit wraps. lamplight-climate-detail uses it, and the rows do not know that they
+// are in a pop-up: another card can use them.
 //
 // THE FILL (4 Dec 2026, design-docs/dial_gradient_options.html rev 5, option 6 "Ember to Amber, Blue to
 // Sky, Soft Halo"; Law 02.2 names the dial's fill as an exception). The fill is a gradient along its
@@ -76,8 +82,6 @@
 // lamplight-house-climate (05-heating.js), and
 //   climate         a room's zone or valves (one entity or a list), in place of `thermostat`
 //   temperature     with `climate`: the room sensor, for the dot on the track
-//   settings_title  the name of the box. Default "Heating settings", "Thermostat settings" when the thermostat can
-//                   also cool, or "Air conditioner settings" when it is the unit of a ducted home
 //   heating_color, cooling_color, idle_color, send_delay_ms,
 //   dial_heating_colors, dial_idle_colors                     see 01-defaults.js
 
@@ -114,20 +118,47 @@ const LAMP_TSD_CSS = '<style>' +
   '.td-zb[disabled]{opacity:.35;cursor:default}' +
   '.td-zv{min-width:48px;text-align:center;font-size:var(--lamplight-t-room);font-weight:300;line-height:1;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums;white-space:nowrap}' +
   '.td-zv i{font-style:normal;font-size:var(--lamplight-t-state);opacity:.8;vertical-align:top;margin-left:1px}' +
-  // The rows of a room in two zones: two lines of text, and text wraps.
+  // The rows of devices: two lines of text, and text wraps.
   '.td[data-room] .td-zr{height:auto;min-height:58px;padding:5px 2px;grid-template-columns:minmax(0,1fr) auto auto}' +
+  // An open row has room for two lines of words, so a press on a mode does not move the settings under the finger.
+  '.td .sb[data-open]>.td-zr{min-height:62px}' +
+  // The divider of an open list is 6px higher than the row's end (19c-settings-box.js). So keep 8px free under the words: two
+  // lines of words then have the same space over the divider as one line. The name stays where it is when the list opens.
+  '.sb-info[data-open]>.td-zr .nm{align-self:stretch;display:flex;flex-direction:column;align-items:flex-start}' +
+  '.sb-info[data-open]>.td-zr .nm::before,.sb-info[data-open]>.td-zr .nm::after{content:"";flex:1 1 0}.sb-info[data-open]>.td-zr .nm::after{min-height:8px}' +
   '.td[data-room] .td-zr .nm{white-space:normal;overflow:visible;line-height:1.3}' +
   // An air conditioner in a house (U1): the name opens its settings. Text wraps, and the row grows.
   '.td-zr[data-air]{height:auto;min-height:58px;padding:5px 2px;grid-template-columns:minmax(0,1fr) auto auto}' +
   '.td-zr[data-air] .nm{white-space:normal;overflow:visible;line-height:1.3}' +
-  '.td-nb{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin:0;padding:0;border:0;background:none;font:inherit;line-height:1.3;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}' +
-  '.td-nb svg{flex:none;color:var(--lamplight-ink-quiet)}' +
+  '.td-nb>span{white-space:nowrap}.td-nb .sb-sg{margin-left:7px;vertical-align:middle;position:relative;top:-1px}' +
+  '.td-nb{display:inline-block;max-width:100%;margin:0;padding:0;border:0;background:none;font:inherit;line-height:1.3;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}' +
+  // One power button in the place of the plus, or a switch in the place of the stepper. The stepper keeps its place, out of
+  // sight: the row's light is drawn from its figure.
+  '.td-zr .zs{position:relative}.zs[data-only]>.td-zb:not(.td-zp),.zs[data-only]>.td-zv,.zs[data-only]>.lr{visibility:hidden}' +
+  '.zs>.td-zp,.zs>.sb-p{position:absolute;right:0;top:50%;margin:-22px 0 0}.zs>.sb-p{right:6px}.td-zp svg{display:block}' +
+  // The settings beside a dial: the words at the left, the pill at the right, level with − and +.
+  '.td-ctl{position:relative}.td-ctl>.td-pill{position:absolute;right:2px;bottom:6px}' +
+  '.td-un{position:absolute;left:2px;bottom:6px;width:100px;height:44px;display:flex;align-items:center;font-size:var(--lamplight-t-caption);line-height:1.3;color:var(--lamplight-ink-quiet);pointer-events:none}' +
+  // The settings of all the rooms: the heading over the rows.
+  '.td-all{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;box-sizing:border-box;margin:0;padding:4px 6px 4px 2px;border:0;background:none;text-align:left;cursor:pointer;' +
+    'font:400 var(--lamplight-t-body)/1.3 var(--primary-font-family, Roboto, Noto, sans-serif);color:var(--lamplight-ink-strong);-webkit-tap-highlight-color:transparent}' +
+  '.td-all>.nm{display:inline-flex;align-items:center;gap:7px;flex:none;max-width:60%}.td-all>.un{flex:1;min-width:0;text-align:right;font-size:var(--lamplight-t-caption);color:var(--lamplight-ink-quiet)}' +
+  '.td-all:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-2px;border-radius:8px}' +
   '.td-nb:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:3px;border-radius:4px}' +
   // The settings of the heating in their box (H1).
   '.sb-b .td-lbl{padding:4px 2px 8px}.sb-b .sb-t+.td-lbl{padding-top:18px}.sb-b [data-rest]:not(:empty){padding-bottom:12px}.sb-b .td-tank{margin-top:14px;padding:0;margin-bottom:-12px}' +
+  // A list of readings under a row (11A): the TRVs that one stepper sets. The figures end at the ring of the plus button.
+  '.td-ls{border-top:1px solid rgba(255,255,255,.09);padding:6px 0 10px}' +
+  '.td-li{display:flex;align-items:center;gap:12px;min-height:32px;box-sizing:border-box;padding:3px 8px 3px 2px;font-size:var(--lamplight-t-body);line-height:18px;color:var(--lamplight-ink-mid)}' +
+  '.td-li .n{flex:1;min-width:0;overflow-wrap:break-word}.td-li .f{flex:none;margin-right:-9px;line-height:18px}.td-li .r{flex:none;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}' +
+  '.td-li .n>b{font-weight:400;margin-right:8px}.td-li em{display:inline-block;margin-right:8px;font-style:normal;font-size:var(--lamplight-t-caption);color:var(--lamplight-ink-quiet)}' +
+  '.td-warn,.td-li .td-warn{color:rgb(' + LAMP_MEANINGS.battery.alert + ')}' +
+  // What the closed list says goes when it opens.
+  '.sb-row[data-open]>.td-zr .td-shut{display:none}' +
   // The fan speed in the place of the target: a word, that may wrap.
   '.td-zv.td-zw{min-width:56px;max-width:92px;margin:0 -4px;font-size:var(--lamplight-t-body);font-weight:400;line-height:1.2;white-space:normal;overflow-wrap:break-word}' +
   '.td-zst{display:flex;align-items:flex-start;margin-top:1px;font-size:var(--lamplight-t-state);line-height:1.35;color:var(--lamplight-ink-quiet)}' +
+  '.td-zst .w{white-space:normal}.td-zst .w>span{display:inline-block}.td-zst i{font-style:normal;color:var(--lamplight-ink-quiet)}' +
   '.td-zq{font-size:var(--lamplight-t-state);line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
   // Two targets (step B): the two figures, and a zone row with the reading under the name, 64px tall.
   lampRangeCss() +
@@ -191,7 +222,8 @@ class LampHouseClimateDetail extends HTMLElement {
   setConfig(config) {
     // The room dial is made by the room sheet with `climate`: it has no `system`.
     const roomIds = config ? lampIdList(config.climate) : [];
-    const heating = roomIds.length ? null : lampHeatingConfig(config);
+    this._only = !!config && config.device_rows === true;   // only the rows of `systems`
+    const heating = roomIds.length || this._only ? null : lampHeatingConfig(config);
     // The dashboard's values for the keys that this card does not have (04h-dashboard.js).
     this._given = config;
     this._dash = this._hass ? lampDashSig('house-climate-detail', config, this, this._hass) : '';
@@ -200,7 +232,6 @@ class LampHouseClimateDetail extends HTMLElement {
     // The room dial: a room's own devices, not the house.
     this._roomCfg = roomIds.length ? { climate: roomIds, area: config.area || null, temperature: config.temperature || null } : null;
     this._zoneCfg = heating ? heating.zones : [];
-    this._roomZones = config.room_zones === true;   // the rows of a room in two zones (option F)
     this._modesId = heating ? heating.modes : null;
     this._houseCfg = {
       thermostat: heating ? heating.thermostat : null,
@@ -247,12 +278,12 @@ class LampHouseClimateDetail extends HTMLElement {
     this._render();
   }
 
-  // The room sheet of a room with two systems sets `systems` before each `hass`: the records of its two rows
-  // (lampTwoHeatRow, lampTwoAirRow), in place of the zones.
+  // With `device_rows`, `systems` is set before each `hass`: the records of the rows (04d-two-systems.js).
   set hass(hass) { this._hass = hass; this._share(); this._update(); }
 
   // A new setup when the dashboard's values changed. True: it was made.
   _share() {
+    if (this._only) return false;   // the owner of the rows gives the values
     if (lampDashSig('house-climate-detail', this._given, this, this._hass) === this._dash) return false;
     this._flush();
     this.setConfig(this._given);
@@ -312,11 +343,11 @@ class LampHouseClimateDetail extends HTMLElement {
     card.style.boxSizing = 'border-box';
     card.style.display = 'block';
     card.style.textAlign = 'left';
-    if (this._roomZones) card.style.padding = '0';   // the rows start where the sheet's eyebrow starts
+    if (this._only) card.style.padding = '0';
     const D = LAMP_TSD_DIAL, P = LAMP_TSD_HALO_PAD;
     const body = document.createElement('div');
     body.className = 'td';
-    if (this._roomZones) body.dataset.room = '';
+    if (this._only) body.dataset.room = '';
     body.style.setProperty('--td-round-heating', lampRangeGauss(this._colours.heating, LAMP_TSD_ROUND));
     body.style.setProperty('--td-round-cooling', lampRangeGauss(this._colours.cooling, LAMP_TSD_ROUND));
     body.innerHTML =
@@ -340,7 +371,7 @@ class LampHouseClimateDetail extends HTMLElement {
           "<div class='td-now' data-now></div></div>" +
         "<div class='td-btns'><button class='td-btn' data-step='-1' aria-label='Lower'>−</button>" +
           "<button class='td-btn' data-step='1' aria-label='Raise'>+</button></div>" +
-      '</div></div>' +
+      "</div><div class='td-un'></div></div>" +
       "<div data-rest></div><div data-notes></div><div data-zones></div>";
     card.appendChild(body);
     this.shadowRoot.innerHTML = LAMP_TSD_CSS;
@@ -357,12 +388,27 @@ class LampHouseClimateDetail extends HTMLElement {
     this._lists = null;
     this._box = null;
     this._duct = null;
-    if (!this._roomCfg) {
-      // One panel for all the settings (H1), closed at first.
-      const box = this._box = lampBoxMake('', function () { self._sizeBoxes(); });
-      this._rest.before(box.el);
+    this._unEl = body.querySelector('.td-un');
+    if (!this._roomCfg && !this._only) {
+      // One surface for all the settings (H1), closed at first. Its button is the pill beside the dial, or the heading of the rows.
+      const box = this._box = lampPanelMake(function () { self._sizeBoxes(); }), dial = !!this._houseCfg.thermostat;
       box.body.appendChild(this._rest);
       this._boxKey = null;
+      if (dial) {
+        this._ctlEl.insertAdjacentHTML('beforeend', lampPillHtml(''));
+        this._head = this._ctlEl.lastChild;
+        this._head.classList.add('td-pill');
+        this._ctlEl.after(box.el);
+      } else {
+        const h = this._head = document.createElement('button');
+        h.type = 'button';
+        h.className = 'td-all';
+        h.innerHTML = '<span class="nm">All ' + this._houseCfg.noun + lampSign(true) + '</span><span class="un"></span>';
+        const l = this._list('zones');
+        l.label.after(h, box.el);
+      }
+      box.head(this._head);
+      box.show(false);
     }
     this._tank = null;
     this._lrEl = body.querySelector('[data-range]');
@@ -581,13 +627,13 @@ class LampHouseClimateDetail extends HTMLElement {
     this._rows = this.systems || this._roomCfg ? house.zones : this._rowsOf(house);
     if (!this._roomCfg) this._paintNotes(house);
     this._rows.forEach(function (z) {
-      if (zp[z.id] && zp[z.id].sent && z.target === zp[z.id].v) delete zp[z.id];
+      if (zp[z.id] && zp[z.id].sent && z.target === zp[z.id].v && !z.mixed) delete zp[z.id];
       // A target of one kind does not wait for a mode that uses another kind.
       if (zp[z.id] && zp[z.id].use !== z.use) { clearTimeout(zt[z.id]); zt[z.id] = null; delete zp[z.id]; }
     });
     const t = this._t, w = this._w;
     const key = JSON.stringify([this._room ? this._room.target.kind : null, t && [t.ok, t.mode, t.action, t.current, t.target, t.low, t.high, t.preset, t.modes, t.presets, t.min, t.max],
-      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, lampRoomNow(z), z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash, z.closed, z.vent]; }),
+      w && [w.ok, w.mode, w.modes, w.current, w.target, w.min, w.max], this._rows.map(function (z) { return [z.id, z.ok, z.mode, z.action, lampRoomNow(z), z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.clash, z.closed, z.vent, z.power, z.toggle, z.mixed, !!this._acs[z.id] && this._acs[z.id].box.can]; }, this),
       lampDuctHouse(house) && ['fan_mode', 'swing_mode', 'swing_horizontal_mode', 'preset_mode'].map(function (k) { return this._hass.states[t.id].attributes[k]; }, this),
       this._modes && [this._modes.ok, this._modes.current, this._modes.options]]);
     if (key === this._key) return;
@@ -688,23 +734,23 @@ class LampHouseClimateDetail extends HTMLElement {
     lists.air.el.style.display = zones.some(function (z) { return z.list === 'air'; }) ? '' : 'none';
     lists.zones.label.textContent = this._houseCfg.noun === 'rooms' ? 'Rooms' : 'Zones';
     // The quiet line says how a zone works under a house thermostat (kind 1).
-    lists.zones.quiet.style.display = !this.systems && (this._house.thermostat || this._roomZones) ? '' : 'none';
-    if (!this._roomZones) lists.zones.quiet.textContent = lampDuctHouse(this._house) ? 'Each zone follows the air conditioner.' : 'Each zone heats when the house thermostat calls.';
+    lists.zones.quiet.style.display = !this._only && this._house.thermostat ? '' : 'none';
+    lists.zones.quiet.textContent = lampDuctHouse(this._house) ? 'Each zone follows the air conditioner.' : 'Each zone heats when the house thermostat calls.';
     const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
     const at = { zones: 0, air: 0 };
     zones.forEach(function (z) {
       const r = self._rowOf(z.id), name0 = z.list === 'air' ? 'air' : 'zones', host = lists[name0].rows, i = at[name0]++;
-      const el = z.air || z.duct || z.box ? self._acs[z.id].box.el : r.row;
+      const el = self._acs[z.id] ? self._acs[z.id].box.el : r.row;
       if (host.children[i] !== el) host.insertBefore(el, host.children[i] || null);
       r.row.toggleAttribute('data-air', !!z.air || !!z.duct);
       const c = self._zoneCfg.filter(function (x) { return x.entity === z.id; })[0] || {};
       const range = z.ok && z.mode !== 'off' && z.kind === 'range';
       const live = z.ok && z.mode !== 'off' && (z.kind === 'single' || range || !!z.fan), st = lampZoneState(z);
       const tint = st === 'heating' ? 'heat' : st === 'cooling' ? 'cool' : null, sc = lampStepColours(tint);
-      const name = self._roomZones ? null : lampEntityName(hass, z.id, c.name, [{ type: 'area' }]);
+      const name = self._only ? z.name : lampEntityName(hass, z.id, c.name, [{ type: 'area' }]);
       const now = lampRoomNow(z), reading = isNaN(now) ? '—' : fmt(now) + '°';
       r.row.toggleAttribute('data-range', range);
-      if (self._roomZones) self._paintRoomZone(r, z, c, st);
+      if (self._only) self._paintSay(r, z);
       else if (z.air || z.duct) self._paintAirName(r, z, st, reading);
       else if (range) r.nm.innerHTML = "<span lang='en'>" + lampEsc(name) + "</span><div class='td-zrd'>" + reading + '</div>';   // the reading under the name
       else r.nm.textContent = name;
@@ -728,17 +774,18 @@ class LampHouseClimateDetail extends HTMLElement {
         r.white = lampRangeWhite(r.lr, o);
         r.chg = lampRangeChange(r.lr, o);
       } else {
-        r.zv.classList.toggle('td-zw', !!z.fan || (!!z.closed && !self._roomZones));
-        if (z.closed && !self._roomZones) r.zv.textContent = 'Closed';
+        r.zv.classList.toggle('td-zw', !!z.fan || (!!z.closed && !self._only));
+        if (z.closed && !self._only) r.zv.textContent = 'Closed';
         else if (z.fan) r.zv.textContent = z.fan.word;
-        else r.zv.innerHTML = live ? (z.pct ? Math.round(p ? p.v : z.target) + '<i>%</i>' : fmt(p ? p.v : z.target) + '<i>°</i>') : z.mode === 'off' ? (self._roomZones ? '—' : 'Off') : '—';
+        else r.zv.innerHTML = live ? (z.pct ? Math.round(p ? p.v : z.target) + '<i>%</i>' : fmt(p ? p.v : z.target) + '<i>°</i>') : z.mode === 'off' ? (self._only ? '—' : 'Off') : '—';
         r.zv.style.color = sc ? lampStepTone(sc.p, 0.18) : '';
       }
       if (r.lr) r.lr.style.display = range ? '' : 'none';
       r.btns.forEach(function (b) { b.disabled = z.fan ? !(b.dataset.n === '1' ? z.fan.up : z.fan.down) : !live; });
-      // A system with nothing to set has no stepper (d-202). It keeps its place: the row's line is drawn from it.
-      r.zs.style.visibility = !live && (self.systems || (z.air && z.ok && z.mode !== 'off')) ? 'hidden' : '';
-      r.tint = tint;
+      self._paintOnly(r, z);
+      // A device with nothing to set has no stepper (d-202). It keeps its place: the row's line is drawn from it.
+      r.zs.style.visibility = !live && !z.power && !z.toggle && (self._only || (z.air && z.ok && z.mode !== 'off')) ? 'hidden' : '';
+      r.tint = self._only && r.zs.style.visibility ? null : tint;   // the light is the stepper's
     });
     Object.keys(this._zrows).forEach(function (id) {
       if (zones.some(function (z) { return z.id === id; })) return;
@@ -749,18 +796,51 @@ class LampHouseClimateDetail extends HTMLElement {
     this._paintLights();
   }
 
-  // The name of a row in a room with two zones, and under it what the zone does. The mark gets a new ID each
-  // time it is drawn, so the row is written only when its words change.
-  _paintRoomZone(r, z, c, st) {
-    const name = z.name || lampEntityName(this._hass, z.id, c.name), on = st === 'heating' || st === 'cooling', box = z.duct || z.box ? this._acs[z.id].box : null, key = JSON.stringify([name, st, z.say, box && box.can]);
+  // The one button that a row can have in the place of its stepper: the power button of a unit that is off, or the switch of a
+  // device with nothing else to change.
+  _paintOnly(r, z) {
+    const self = this, id = z.id, kind = z.power ? 'power' : z.toggle ? 'toggle' : '';
+    if ((r.only || '') !== kind) {
+      r.only = kind;
+      if (r.one) r.one.remove();
+      r.one = null;
+      r.zs.toggleAttribute('data-only', !!kind);
+      if (kind === 'power') {
+        r.one = document.createElement('button');
+        r.one.type = 'button';
+        r.one.className = 'td-zb td-zp';
+        r.one.innerHTML = lampPowerGlyph();
+        r.one.addEventListener('click', function () { const d = self._zone(id); if (d && d.power) d.power.press(); });
+      } else if (kind) r.one = lampPowerMake('', function (on) { const d = self._zone(id); if (d && d.toggle) d.toggle.press(on); });
+      if (r.one) r.zs.appendChild(r.one);
+    }
+    if (!r.one) return;
+    r.one.setAttribute('aria-label', (z.power || z.toggle).label);
+    if (z.toggle) r.one.setAttribute('aria-checked', String(!!z.toggle.on));
+  }
+
+  // The name of a device's row, and under it what the device does (lampRowSay). The mark gets a new ID each time it is
+  // drawn, so the row is written only when its words change.
+  _paintSay(r, z) {
+    const box = this._acs[z.id] ? this._acs[z.id].box : null, key = JSON.stringify([z.name, z.say, box && box.can]);
     if (r.key === key) return;
     r.key = key;
     r.rd.style.display = 'none';
-    const say = z.say, ink = say && this._colours[say.mark] ? 'color:rgb(' + this._colours[say.mark] + ')' : '';
-    r.nm.innerHTML = (box ? this._nameButton(name, box) : lampEsc(name)) + '<div class="td-zst">' + (say ? say.mark ? lampHeatLine([say.mark], 14, [{ text: say.word, css: ink }], null, say.rgb) : lampEsc(say.word) : on
-      ? lampHeatLine([st], 14, [{ text: st === 'heating' ? 'Heating' : 'Cooling', css: 'color:rgb(' + this._colours[st] + ')' }])
-      : st === 'off' ? 'Off' : st === 'unavailable' ? 'Not answering' : 'Resting') + '</div>';
-    r.btns.forEach(function (b) { b.setAttribute('aria-label', (b.dataset.n < 0 ? 'Lower ' : 'Raise ') + name); });
+    r.nm.innerHTML = (box ? this._nameButton(z.name, box) : lampEsc(z.name)) + this._sayHtml(z.say);
+    r.btns.forEach(function (b) { b.setAttribute('aria-label', (b.dataset.n < 0 ? 'Lower ' : 'Raise ') + z.name); });
+  }
+
+  // The words under a name, from { mark, word, ink, rgb, more, alert }. Each stays whole when it goes to the next line, and its
+  // point stays at the end of the line before.
+  _sayHtml(say) {
+    const ink = this._colours[say.ink || say.mark], parts = [{ text: say.word, css: ink ? 'color:rgb(' + ink + ')' : '' }]
+      .concat((say.more || []).map(function (t) { return { text: t }; }))
+      .concat((say.alert || []).map(function (a) { return { text: a.text, cls: 'td-shut' + (a.warn ? ' td-warn' : '') }; }));
+    return '<div class="td-zst">' + (say.mark ? '<span style="flex:none;white-space:nowrap;margin-right:5px">' + lampHeatMark(say.mark, 14, '', say.rgb) + '</span>' : '') +
+      '<span class="w">' + parts.map(function (p, i) {
+        const next = parts[i + 1];
+        return '<span' + (p.cls ? ' class="' + p.cls + '"' : '') + (p.css ? ' style="' + p.css + '"' : '') + '>' + lampEsc(p.text) + (next ? '<i' + (next.cls ? ' class="td-shut"' : '') + '> ·</i>' : '') + '</span>';
+      }).join(' ') + '</span></div>';
   }
 
   // The two figures of a zone in a range mode, made once (step B).
@@ -813,8 +893,7 @@ class LampHouseClimateDetail extends HTMLElement {
     l.quiet.className = 'td-zq';
     l.el.appendChild(l.label); l.el.appendChild(l.rows);
     if (name === 'zones') {
-      l.quiet.textContent = this._roomZones ? 'Each change is for the whole zone.' : '';
-      if (this._roomZones) { l.label.style.display = 'none'; l.quiet.style.paddingTop = '6px'; }
+      if (this._only) l.label.style.display = 'none';
       l.el.appendChild(l.quiet);
     }
     this._zonesEl.appendChild(l.el);
@@ -827,7 +906,7 @@ class LampHouseClimateDetail extends HTMLElement {
   _airOf(id, row) {
     const self = this;
     if (this._acs[id]) return this._acs[id];
-    return this._acs[id] = new LampAcControls({ box: this._rowBox(id, row), delay: this._delay, shared: true, send: function (c) { self._calls([c]); },
+    return this._acs[id] = new LampAcControls({ box: this._rowBox(id, row), delay: this._delay, send: function (c) { self._calls([c]); },
       changed: function () { self._key = null; self._update(); } });
   }
 
@@ -838,16 +917,17 @@ class LampHouseClimateDetail extends HTMLElement {
       changed: function () { self._key = null; self._update(); } }));
   }
 
-  // A row of the room sheet whose controls the sheet holds: the fan (04g-fan.js). `make(box)` makes them, once.
-  rowControls(id, make) { return this._acs[id] || (this._acs[id] = make(this._rowBox(id, this._rowOf(id).row))); }
+  // The controls of a row of `systems`, which the owner of the records holds: `make(box)` makes them, once. They have the
+  // functions of LampAcControls. With `info` the row opens a list to read, and not settings.
+  rowControls(id, make, info) { return this._acs[id] || (this._acs[id] = make(this._rowBox(id, this._rowOf(id).row, info))); }
 
-  _rowBox(id, row) {
+  _rowBox(id, row, info) {
     const self = this;
     return lampRowBoxMake(row, function (open) {
       if (!open) return;
       self._acs[id].size();
       Object.keys(self._acs).forEach(function (k) { if (k !== id) self._acs[k].reset(); });   // one is open at a time
-    });
+    }, info);
   }
 
   // The name of an entity of the card. With `zone`, only of a zone in the card: else null.
@@ -867,36 +947,34 @@ class LampHouseClimateDetail extends HTMLElement {
       const fan = u.ok && u.mode === 'fan_only' && u.fan && u.fan.list.length > 1 ? Object.assign(ac.fanNow(), { nudge: function (n) { ac.fanStep(n); } }) : null;
       const h = u.humidity, o = self._config;
       const drop = isNaN(h) ? undefined : lampClimateHumidityRgb(h, lampOpt('climate', o, 'humidity_range'), o.humidity_colors || LAMP_CLIMATE_HUMIDITY_COLORS);
-      return Object.assign(lampTwoAirRow(u, self._nameOf(r.id), drop, fan), { list: list, air: true, clash: lampAirClashes(house.clash, r.id) });
+      return Object.assign(lampTwoAirRow(u, self._nameOf(r.id), { drop: drop, fan: fan, turn: function (on) { ac.turn(on); } }), { list: list, air: true, clash: lampAirClashes(house.clash, r.id) });
     };
     return house.zones.map(function (z) {
       const r = house.room_air.filter(function (x) { return x.id === z.id; })[0];
       if (r) return air(r, 'zones');
-      // A room in two ducted zones: each row says what its zone does.
       if (!z.unit) return z;
-      const s = self._roomZones ? lampDuctSay(z) : null;
-      self._ventOf(z.id, self._rowOf(z.id).row).paint(z, !self._roomZones && lampDuctLast(house.zones, z.unit.id) === z.id);
-      return Object.assign({}, z, { duct: true, name: self._nameOf(z.id), say: s ? { mark: s.mark, word: s.word + (s.limit ? ' · stops at ' + s.limit : '') } : null });
+      self._ventOf(z.id, self._rowOf(z.id).row).paint(z, lampDuctLast(house.zones, z.unit.id) === z.id);
+      return Object.assign({}, z, { duct: true, name: self._nameOf(z.id), say: null });
     }).concat(house.air.map(function (r) { return air(r, 'air'); }));
   }
 
   // The name in a row, as the button that opens the box of the row when it has something to set.
   _nameButton(name, box) {
-    return box.can ? '<button type="button" class="td-nb" aria-expanded="' + box.el.hasAttribute('data-open') + '">' + lampEsc(name) + lampBoxChevron(12) + '</button>' : lampEsc(name);
+    const at = name.lastIndexOf(' ') + 1;   // the sign stays with the last word
+    return box.can ? '<button type="button" class="td-nb" aria-expanded="' + box.el.hasAttribute('data-open') + '">' + lampEsc(name.slice(0, at)) + '<span>' + lampEsc(name.slice(at)) + lampSign(!box.info) + '</span></button>' : lampEsc(name);
   }
 
   // The name of a unit's row, which opens its settings. Under it stands what the light does not say: a mode with
   // no report, Dry and Fan only. In a clash each row of the outdoor unit says it.
   _paintAirName(r, z, st, reading) {
     const box = this._acs[z.id].box, range = r.row.hasAttribute('data-range');
-    const say = z.mode !== 'off' && (z.clash || !z.ok || (st !== 'heating' && st !== 'cooling')) ? z.say : null;
+    const say = z.power || z.mode !== 'off' && (z.clash || !z.ok || (st !== 'heating' && st !== 'cooling')) ? z.say : null;
     const key = JSON.stringify([z.name, say, box.can, range && reading]);
     if (r.key === key) return;
     r.key = key;
-    const ink = say && this._colours[say.mark] ? 'color:rgb(' + this._colours[say.mark] + ')' : '';
     r.nm.innerHTML = this._nameButton(z.name, box) +
       (range ? "<div class='td-zrd'>" + reading + '</div>' : '') +
-      (say ? '<div class="td-zst">' + (say.mark ? lampHeatLine([say.mark], 14, [{ text: say.word, css: ink }], null, say.rgb) : lampEsc(say.word)) + '</div>' : '');
+      (say ? this._sayHtml(say) : '');
     const name = z.name;
     r.btns.forEach(function (b) { b.setAttribute('aria-label', (b.dataset.n < 0 ? 'Lower ' : 'Raise ') + name); });
   }
@@ -915,7 +993,7 @@ class LampHouseClimateDetail extends HTMLElement {
     }).join('');
   }
 
-  // ---- the heating's settings in a box (H1) --------------------------------------
+  // ---- the settings of the house (H1) -----------------------------------------------
 
   // The choices of the box: [{ kind, label, options, value, ok }].
   _choices() {
@@ -935,8 +1013,9 @@ class LampHouseClimateDetail extends HTMLElement {
     return out;
   }
 
-  // What the closed box says under its name: a mode off the schedule, and the hot water. For a ducted home, what the
-  // unit does that is not as usual.
+  // What stands beside the button while the settings are closed. Beside a dial, only what is not as usual, and the hot water:
+  // [a mode off the schedule, "hot water 52°"], or for a ducted home what the unit does that is not as usual. On the heading of
+  // the rows (12C) the mode of the house is always there: the heading has an empty side, and the mode says what all rooms do.
   _quiet() {
     const t = this._t, w = this._w, m = this._modes ? lampModeInfo(this._modes.current) : null, out = [];
     const unit = lampDuctHouse(this._house) ? lampAcUnit(this._hass, t.id) : null;
@@ -944,7 +1023,7 @@ class LampHouseClimateDetail extends HTMLElement {
       if (t.preset && t.preset !== 'none') out.push(lampModeInfo(t.preset).word);
       else if (t.modes.indexOf('auto') >= 0 && t.mode !== 'auto') out.push('Schedule off');
     }
-    if (m && this._modes.ok && !m.schedule) out.push(m.word);
+    if (m) out.push(this._modes.ok ? m.word : 'Mode not answering');
     if (w && !w.ok) out.push('hot water not answering');
     if (w && w.ok) {
       if (w.mode === 'off') out.push('hot water off'); else if (!isNaN(w.current)) out.push('hot water ' + Math.round(w.current) + '°');
@@ -960,17 +1039,19 @@ class LampHouseClimateDetail extends HTMLElement {
       const el = document.createElement('div'), none = function () {};
       el.innerHTML = '<div class="td-lbl">Mode</div><div></div>';
       this._rest.before(el);
-      this._duct = new LampAcControls({ box: { el: el, body: el.lastChild, say: none, name: none, show: none, toggle: none, size: none }, delay: this._delay,
-        shared: true, fan_row: true, send: function (c) { self._calls([c]); }, changed: function () { self._key = null; self._update(); } });
+      this._duct = new LampAcControls({ box: { el: el, body: el.lastChild, show: none, toggle: none, size: none }, delay: this._delay,
+        fan_row: true, send: function (c) { self._calls([c]); }, changed: function () { self._key = null; self._update(); } });
     }
     this._duct.paint(lampAcUnit(this._hass, this._t.id));
   }
 
   _paintBox() {
-    const self = this, box = this._box, list = this._choices(), t = this._t;
-    box.show(list.length > 0 || !!this._duct);
-    box.name(this._config.settings_title || (this._duct ? 'Air conditioner settings' : lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings'));
-    box.say(this._quiet());
+    const self = this, box = this._box, list = this._choices(), t = this._t, some = list.length > 0 || !!this._duct, words = some ? this._quiet() : '';
+    const dial = !!this._houseCfg.thermostat, un = dial ? this._unEl : this._head.lastChild;
+    box.show(some);
+    if (dial) this._head.setAttribute('aria-label', this._duct ? 'Air conditioner settings' : lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings');
+    else this._list('zones').label.style.display = some ? 'none' : '';   // the heading of the rows is the button, when there is something to set
+    if (un.textContent !== words) un.textContent = words;
     const key = JSON.stringify(list.map(function (c) { return [c.kind, c.options]; }));
     if (key !== this._boxKey) {
       this._boxKey = key;
@@ -1078,7 +1159,8 @@ class LampHouseClimateDetail extends HTMLElement {
     const p = this._zp[id], z = this._zone(id);
     if (!p || p.sent || !this._hass || !z) return;
     p.sent = true;
-    if (p.v === z.target) { delete this._zp[id]; this._paintZones(); return; }
+    // Valves with different targets get the value even when it is their mean.
+    if (p.v === z.target && !z.mixed) { delete this._zp[id]; this._paintZones(); return; }
     this._calls(z.calls ? z.calls(p.v) : [lampClimateSetCall(z, p.v)]);
     // If the zone does not report the new target in 5 s, the stepper goes back to what it reports.
     const self = this;

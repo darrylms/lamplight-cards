@@ -102,19 +102,22 @@ function lampFanCall(unit, service, data) {
   return !unit || !unit.ok ? null : { domain: 'fan', service: service, data: Object.assign({ entity_id: unit.id }, data) };
 }
 
-// The row of the fan in a sheet of rows (6b). − at the lowest speed turns the fan off, and + turns it on again, so the
-// row has no switch. `ac` is its LampAcControls.
+// The row of the fan in a sheet (6b). − at the lowest speed turns the fan off, and + turns it on again. A fan with no speeds
+// has a power switch in the place of the stepper. `ac` is its LampAcControls. What is not as usual stands after "Running".
 function lampFanRow(unit, name, ac) {
-  const say = lampFanSay(unit), on = ac.on(), f = unit.fan && unit.fan.list.length > 1 ? unit.fan : null, now = f && on && unit.mode !== 'off' ? ac.fanNow() : null;
+  const s = lampFanSay(unit), on = ac.on(), f = unit.fan && unit.fan.list.length > 1 ? unit.fan : null, now = f && on && unit.mode !== 'off' ? ac.fanNow() : null;
   const can = function (v) { return !!lampAcPowerCall(unit, v); };
-  return Object.assign({}, unit, { name: name, box: true, mode: 'fan_only', say: say,
-    fan: !unit.ok ? null : {
+  const r = Object.assign({}, unit, { name: name, box: true, mode: 'fan_only', fan: null,
+    say: { mark: s.mark, word: s.word, more: unit.ok && unit.mode !== 'off' ? lampRowWords(unit.quiet) : [], alert: [] } });
+  if (!unit.ok) return r;
+  if (!f) return Object.assign(r, can(!on) ? { toggle: { label: 'Turn ' + name + ' on or off', on: on, press: function (v) { ac.turn(v); } } } : {});
+  return Object.assign(r, { fan: {
       word: !on ? 'Off' : now ? now.word : 'On',
       down: on && (!!(now && now.down) || can(false)),
       up: on ? !!(now && now.up) : can(true),
       nudge: function (n) {
         if (!ac.on()) { if (n > 0) ac.turn(true); return; }
-        const s = f && ac.fanNow();
+        const s = ac.fanNow();
         if (n > 0) { if (s && s.up) ac.fanStep(1); } else if (s && s.down) ac.fanStep(-1); else ac.turn(false);
       }
     } });

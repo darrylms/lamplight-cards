@@ -77,16 +77,12 @@ function lampDuctSay(z) {
   return lampAcSay(z);
 }
 
-// The quiet line under it in the room sheet: "unit set to cool · fan auto". It names an open vent only when the sheet has
-// no control that shows it.
-function lampDuctSub(z) {
+// What is not as usual in it, for the words under its name in the room sheet: the unit's own quiet words ("fan low"). A closed
+// vent does not say what the unit does, so its words do.
+function lampDuctWords(z) {
   const u = z.unit;
-  if (!z.ok || !u.ok) return '';
-  if (u.mode === 'off') return 'the unit is off';
-  return ['unit set to ' + (LAMP_AC_MODES[u.mode] || lampAcWord(u.mode)).toLowerCase()]
-    .concat(z.use === 'stop' && z.kind === 'single' ? 'stops cooling at ' + lampClimateTargetText(z.target) + '°' : [])
-    .concat(u.fan && u.fan.current !== null ? 'fan ' + lampAcWord(u.fan.current).toLowerCase() : [])
-    .concat(z.closed || z.vent ? [] : 'vent open').join(' · ');
+  if (!z.ok || !u.ok || u.mode === 'off') return [];
+  return (z.closed ? ['unit set to ' + (LAMP_AC_MODES[u.mode] || lampAcWord(u.mode)).toLowerCase()] : []).concat(lampRowWords(u.quiet));
 }
 
 // `icon` is a quiet icon in front of the words: it says the mode, not that the unit works.

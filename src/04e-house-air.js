@@ -95,8 +95,11 @@ function lampAirNotes(records, clash, kinds, nameOf) {
     const does = who === 'the heating' ? (heating ? ' is on' : ' is cooling') + (list.length === 1 ? ' there' : '') : ' is ' + mix;
     out.push({ head: set ? 'Set against each other' : 'Working against each other', rgb: LAMP_MEANINGS.conflict.mark,
       text: list.length === 1 && who === 'the heating'
-        ? lampAirFirst(rooms) + be + (set ? 'set to ' + other : other + 'ing') + ' while its heating' + (heating ? ' is on' : ' cools') + '. Set the air conditioner ' + (heating ? 'higher' : 'lower') + ' than the heating, or turn one off.'
-        : lampAirFirst(who) + does + ' while ' + rooms + be + (set ? 'set to ' + other : other + 'ing') + '. Set ' + (list.length > 1 ? 'them' : rooms) + (heating ? ' higher' : ' lower') + ' than ' + who + ', or turn one off.' });
+        // The room's own heating is the one to change: the advice of the room's sheet (lampTwoNote).
+        ? lampAirFirst(rooms) + be + (set ? 'set to ' + other : other + 'ing') + ' while its heating' + (heating ? ' is on' : ' cools') + '. Set the heating ' +
+          (function (v) { return v === null ? (heating ? 'lower' : 'higher') + ' than the air conditioner' : (heating ? 'below ' : 'above ') + v; })(lampAgainstAir(list[0].unit)) + ', or turn one off.'
+        : lampAirFirst(who) + does + ' while ' + rooms + be + (set ? 'set to ' + other : other + 'ing') + '. Set ' + (who === 'the heating' ? 'the heating there ' + (heating ? 'lower' : 'higher') + ' than the air conditioning'
+          : (list.length > 1 ? 'them' : rooms) + (heating ? ' higher' : ' lower') + ' than ' + who) + ', or turn one off.' });
   });
   return out;
 }
