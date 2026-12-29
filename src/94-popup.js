@@ -10,7 +10,7 @@
 //
 // WHY OPTION 7 REPLACED OPTION 12, 27 SEPTEMBER 2026
 // Option 12's light stopped in a hard line at 250px. The line cut through the body text on the
-// Day, Climate and Plug sheets, and more so on the telephone, which draws text about 15% larger.
+// Day, Climate and Plug sheets, and more so on the phone, which draws text about 15% larger.
 // Option 7's gradients are gone by about 150px. A mask fades the grain tile from 150px to 220px,
 // so no edge falls on the body.
 //
@@ -198,7 +198,7 @@ class LampPopup extends HTMLElement {
     this._checkEditMode();
     if (!this._editMode) this._sync(true);
     // Re-arm the title's watcher (2 Nov 2026). disconnectedCallback drops it, and HA detaches and
-    // re-attaches cards while it draws a view; without this a sheet that changed width (a telephone
+    // re-attaches cards while it draws a view; without this a sheet that changed width (a phone
     // turned with the sheet open) kept the arc or the hero at its old width until it was opened again.
     if (this.$hdrContent) this._watchTitle();
   }
@@ -761,7 +761,7 @@ class LampPopup extends HTMLElement {
     const LEVELS = [24, 22];
     const W = (this._arcEntity || this._hero) && this._open ? this.$sheet.clientWidth : 0;
     // The sky panes stand at W - 161, so the title must end 12px before that; the plug needs
-    // LAMP_PLUG_ROOM (0.75.2-dev: until then it used the trace's limit, so on the 360px telephone
+    // LAMP_PLUG_ROOM (0.75.2-dev: until then it used the trace's limit, so on the 360px phone
     // "Christmas Lights" stayed at 24px and the plug gave way); the other forms need LAMP_ARC_MIN
     // between the title and the right margin.
     const form = this._hero && this._hero.form;
@@ -834,7 +834,7 @@ class LampPopup extends HTMLElement {
         /* overflow-x: a light that reaches past the edge must not add a sideways scroll bar. On a computer the
            bar takes height, and the sheet then changed its width on every frame (the dial shook, 23 Dec 2026).
            scrollbar-gutter: on a computer the scroll bar takes 15px of width. Without this space, a settings box
-           that made the sheet scroll moved all of the content to the left (29 Dec 2026). A telephone has no such bar. */
+           that made the sheet scroll moved all of the content to the left (29 Dec 2026). A phone has no such bar. */
         .scroller { flex: 1; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain;
                     -webkit-overflow-scrolling: touch; }
         .grab { position: absolute; top: 8px; left: 50%; width: 36px; height: 5px;
@@ -883,7 +883,7 @@ class LampPopup extends HTMLElement {
         @media (prefers-reduced-motion: reduce) { .gw svg, .gw .lp-part, .x { transition: none; }
           .gw .lp-in { animation: none; } .gw .lp-out { display: none; } }
         /* 128px, was 164px (27 Sep 2026). The 24px title left 47px of empty light between the close
-           button and the eyebrow; the household saw it on the telephone. The eyebrow now sits 11px
+           button and the eyebrow; the household saw it on the phone. The eyebrow now sits 11px
            under the close button, and the body starts 36px higher, in the glyph's fade. */
         .hdrcontent { position: relative; z-index: 2; height: 128px; padding: 0 22px 18px;
                       display: flex; flex-direction: column; justify-content: flex-end; }
@@ -957,7 +957,7 @@ class LampPopup extends HTMLElement {
 
   // Pull the sheet down to close it. The pull starts from the handle, or from anywhere on the sheet
   // when the content is at its top. Two rules keep it away from the controls:
-  // - A touch that starts inside [data-lamp-own-touch] never pulls. The thermostat dial has this mark.
+  // - A touch that starts inside [data-lamp-own-touch] never pulls. The knobs of the thermostat dial have this mark.
   // - The sheet moves only after LAMP_POPUP_SLOP px, and only if the finger went more down than sideways.
   _swipe() {
     let x0 = 0, y0 = null, far = false, pulling = false, fromHead = false;

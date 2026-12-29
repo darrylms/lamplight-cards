@@ -5,7 +5,8 @@
 //   the dial      (only with a `thermostat`, or `climate` for a room) 270 degrees from the bottom left, the target as the knob and the fill, the house
 //                 temperature as a small dot on the track. The state word, the target and the
 //                 house reading stand in the middle; a − and a + button stand at the bottom.
-//                 Drag the ring, or tap the buttons. The card sends the target `send_delay_ms`
+//                 Drag the knob, or tap the buttons (18-stepper.js, lampPress). The rest of the ring takes no
+//                 touch, so that the page or the sheet can scroll from it (29 Dec 2026). The card sends the target `send_delay_ms`
 //                 after the last change, so a run of taps is one call
 //   the mode      the thermostat's own HVAC modes in household words (Schedule, On, Off), and
 //                 Boost when the thermostat has a `boost` preset
@@ -42,8 +43,8 @@
 // TWO TARGETS (phase 14 step B, design-docs/heating_range_options.html rev 5, 20 Dec 2026; 18b-range.js).
 // A thermostat in a range mode (heat_cool) has two knobs on the ring, and the fill lies between them in the
 // state's colours (option 1 "The Band"). The selected knob is white, the other grey. The middle has two
-// figures, "Heat to" and "Cool to": a tap selects one, and − and + change it. A drag moves the knob nearer
-// to the finger. The two stop 1.5° apart (3°F) and never push each other. A zone in a range mode has the
+// figures, "Heat to" and "Cool to": a tap selects one, and − and + change it. A drag that starts on
+// a knob moves the knob nearer to the finger. The two stop 1.5° apart (3°F) and never push each other. A zone in a range mode has the
 // same two figures in its row, "Heat" and "Cool", and the reading moves under the name (the row is 64px).
 // The light of the two figures is 5E, 5H and 5J (18b-range.js).
 //
@@ -88,7 +89,10 @@
 const LAMP_TSD_CSS = '<style>' +
   '.td{font-family:var(--primary-font-family, Roboto, Noto, sans-serif);color:#fff;line-height:1.25}' +
   '.td-ctl{display:flex;justify-content:center;padding:4px 0 0;user-select:none;-webkit-user-select:none}' +
-  '.td-dial{position:relative;width:268px;height:268px;touch-action:none}' +
+  '.td-dial{position:relative;width:268px;height:268px}' +
+  // The touch area over a knob: 44px (Law 09.1). Only it keeps a touch from the page.
+  '.td-grip{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent}' +
+  '.td-grip:active{cursor:grabbing}' +
   '.td-dial svg{position:absolute;inset:0;overflow:visible}' +
   '.td-dial[data-off] svg{opacity:.4}' +
   '.td-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none}' +
@@ -179,6 +183,8 @@ const LAMP_TSD_CSS = '<style>' +
 
 // The dial: 268 x 268, the ring at r 112, 270 degrees clockwise from 135 (the bottom left).
 const LAMP_TSD_DIAL = { size: 268, c: 134, r: 112, a0: 135, span: 270 };
+// A touch on a knob is a drag after this many px.
+const LAMP_TSD_DRAG = 4;
 // The colour of the house temperature dot on the track.
 const LAMP_TSD_NOW_RGB = '120,190,255';
 // The halo: [blur in px, opacity] for the close copy and the wide copy (option 6, matched to the
@@ -351,8 +357,7 @@ class LampHouseClimateDetail extends HTMLElement {
     body.style.setProperty('--td-round-heating', lampRangeGauss(this._colours.heating, LAMP_TSD_ROUND));
     body.style.setProperty('--td-round-cooling', lampRangeGauss(this._colours.cooling, LAMP_TSD_ROUND));
     body.innerHTML =
-      // The mark keeps a drag on the dial from pulling the pop-up down (94-popup.js).
-      "<div class='td-ctl'><div class='td-dial' data-lamp-own-touch>" +
+      "<div class='td-ctl'><div class='td-dial'>" +
         "<div class='td-glow' data-glow='heating' style='background:" + lampTsdGlow(this._colours.heating) + "'></div>" +
         "<div class='td-glow' data-glow='cooling' style='background:" + lampTsdGlow(this._colours.cooling) + "'></div>" +
         "<svg viewBox='0 0 " + D.size + ' ' + D.size + "' width='" + D.size + "' height='" + D.size + "'>" +
@@ -367,6 +372,8 @@ class LampHouseClimateDetail extends HTMLElement {
           "<circle data-cur r='3.5' fill='rgb(" + LAMP_TSD_NOW_RGB + ")'/>" +
           "<circle data-knob r='13' fill='#fff' stroke='rgba(0,0,0,.25)' stroke-width='2'/>" +
           "<circle data-knob2 r='13' fill='" + LAMP_TSD_KNOB_DIM + "' stroke='rgba(0,0,0,.25)' stroke-width='2' style='display:none'/></svg>" +
+        // The mark keeps a drag of a knob from pulling the pop-up down (94-popup.js).
+        "<div class='td-grip' data-lamp-own-touch></div><div class='td-grip' data-lamp-own-touch></div>" +
         "<div class='td-mid'><div class='td-state' data-state></div><div class='td-target' data-target></div><div data-range style='display:none'></div>" +
           "<div class='td-now' data-now></div></div>" +
         "<div class='td-btns'><button class='td-btn' data-step='-1' aria-label='Lower'>−</button>" +
@@ -378,6 +385,7 @@ class LampHouseClimateDetail extends HTMLElement {
     if (!this._roomCfg) this.shadowRoot.innerHTML += '<style>' + lampLookCss() + lampBoxStepCss() + lampBoxCss() + '</style>';
     this.shadowRoot.appendChild(card);
     this._dial = body.querySelector('.td-dial');
+    this._grips = [].slice.call(body.querySelectorAll('.td-grip'));
     this._rest = body.querySelector('[data-rest]');
     this._zonesEl = body.querySelector('[data-zones]');
     this._ctlEl = body.querySelector('.td-ctl');
@@ -465,55 +473,47 @@ class LampHouseClimateDetail extends HTMLElement {
 
   _wire(body) {
     const self = this, D = LAMP_TSD_DIAL;
-    // The buttons: one step a tap; held, one step every 140 ms after 450 ms.
-    body.querySelectorAll('.td-btn').forEach(function (b) {
-      const n = Number(b.dataset.step);
-      let hold = null;
-      const stop = function () { clearTimeout(hold); hold = null; };
-      b.addEventListener('pointerdown', function (e) {
-        if (b.disabled) return;
-        e.preventDefault();
-        self._nudge(n);
-        hold = setTimeout(function rep() { self._nudge(n); hold = setTimeout(rep, 140); }, 450);
-      });
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, stop); });
-      b.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self._nudge(n); }
-      });
-    });
-    // The ring: a drag within 34px inside and 26px outside the track.
+    body.querySelectorAll('.td-btn').forEach(function (b) { lampPress(b, function () { self._nudge(Number(b.dataset.step)); }); });
+    // The knobs: a drag that starts on a grip. The grip keeps its distance from the finger, so a touch with no movement sets
+    // nothing. The rest of the dial takes no touch, and the page scrolls from there (29 December 2026: a scroll that started on
+    // the ring set 15.5° in place of 25°).
     const dial = this._dial;
-    let drag = false;
-    const at = function (e) {
-      const t = self._t;
-      if (!t) return;
-      const b = dial.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2;
-      let a = Math.atan2(y, x) * 180 / Math.PI;
-      if (a < 0) a += 360;
-      if (a < 90) a += 360;
-      if (a > D.a0 + D.span + 20 || a < D.a0 - 20) return;
-      a = Math.min(D.a0 + D.span, Math.max(D.a0, a));
-      const lo = isNaN(t.min) ? 7 : t.min, hi = isNaN(t.max) ? 30 : t.max, v = lo + (a - D.a0) / D.span * (hi - lo);
-      if (t.kind !== 'range') { self._want(v); return; }
-      // Two targets: the drag moves the knob that was nearer when it began.
-      if (!self._dragEnd) {
-        const s = self._rc.shown(t);
-        self._dragEnd = Math.abs(a - self._ang(t, s[0])) <= Math.abs(a - self._ang(t, s[1])) ? 'lo' : 'hi';
-      }
-      self._rc.want(t, self._dragEnd, v);
+    let drag = null;
+    // The angle of a pointer, 90 to 450 degrees; null in the gap at the bottom.
+    const angle = function (e) {
+      const b = dial.getBoundingClientRect(), a = Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) * 180 / Math.PI;
+      const x = a < 90 ? a + 360 : a;
+      return x > D.a0 + D.span + 20 || x < D.a0 - 20 ? null : x;
     };
-    dial.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('button') || !self._live()) return;
-      const b = dial.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2;
-      const d = Math.hypot(x, y) * D.size / b.width;
-      if (d < D.r - 34 || d > D.r + 26) return;
-      drag = true;
-      self._dragEnd = null;
-      dial.setPointerCapture(e.pointerId);
-      at(e);
+    this._grips.forEach(function (g) {
+      g.addEventListener('pointerdown', function (e) {
+        const t = self._t, a = angle(e);
+        if (e.button > 0 || a === null || !self._live()) return;
+        drag = { end: null };
+        let v = t.kind === 'range' ? null : self._shown();
+        if (v === null) {
+          // Two targets: the knob nearer to the finger. The grips cover each other where the knobs are near.
+          const s = self._rc.shown(t), lo = Math.abs(a - self._ang(t, s[0])), hi = Math.abs(a - self._ang(t, s[1]));
+          drag.end = lo <= hi ? 'lo' : 'hi';
+          v = s[lo <= hi ? 0 : 1];
+          self._rc.pick(drag.end);
+        }
+        drag.off = self._ang(t, v) - a;
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+        try { g.setPointerCapture(e.pointerId); } catch (x) { /* the pointer went */ }
+      });
+      g.addEventListener('pointermove', function (e) {
+        const t = self._t, a = drag ? angle(e) : null;
+        if (a === null || !self._live() || (drag.end !== null) !== (t.kind === 'range')) return;
+        if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < LAMP_TSD_DRAG) return;
+        drag.on = true;
+        const lo = isNaN(t.min) ? 7 : t.min, hi = isNaN(t.max) ? 30 : t.max;
+        const v = lo + (Math.min(D.a0 + D.span, Math.max(D.a0, a + drag.off)) - D.a0) / D.span * (hi - lo);
+        if (drag.end) self._rc.want(t, drag.end, v); else self._want(v);
+      });
+      ['pointerup', 'pointercancel'].forEach(function (n) { g.addEventListener(n, function () { drag = null; }); });
     });
-    dial.addEventListener('pointermove', function (e) { if (drag) at(e); });
-    ['pointerup', 'pointercancel'].forEach(function (ev) { dial.addEventListener(ev, function () { drag = false; }); });
   }
 
   // True when the dial can set a target now.
@@ -659,7 +659,13 @@ class LampHouseClimateDetail extends HTMLElement {
     const fill = d.querySelector('[data-fill]'), knob = d.querySelector('[data-knob]'), knob2 = d.querySelector('[data-knob2]'), cur = d.querySelector('[data-cur]');
     const tgt = d.querySelector('[data-target]'), now = d.querySelector('[data-now]'), lr = this._lrEl;
     const fmt = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
-    const self = this, place = function (k, a) { const p = self._pt(a); k.setAttribute('cx', p[0].toFixed(2)); k.setAttribute('cy', p[1].toFixed(2)); k.style.display = ''; };
+    const self = this, place = function (k, a) { const p = self._pt(a); k.setAttribute('cx', p[0].toFixed(2)); k.setAttribute('cy', p[1].toFixed(2)); k.style.display = '';
+      const g = self._grips[k === knob ? 0 : 1];
+      g.style.display = live ? '' : 'none';
+      g.style.left = p[0].toFixed(2) + 'px';
+      g.style.top = p[1].toFixed(2) + 'px';
+    };
+    this._grips.forEach(function (g) { g.style.display = 'none'; });
     const range = !!t && t.kind === 'range';
     this._foot = { fig: tgt, off: undefined };
     this._white = null;
@@ -1111,21 +1117,7 @@ class LampHouseClimateDetail extends HTMLElement {
 
   _wireZone(r, id) {
     const self = this;
-    r.btns.forEach(function (b) {
-      const n = Number(b.dataset.n);
-      let hold = null;
-      const stop = function () { clearTimeout(hold); hold = null; };
-      b.addEventListener('pointerdown', function (e) {
-        if (b.disabled) return;
-        e.preventDefault();
-        self._zNudge(id, n);
-        hold = setTimeout(function rep() { self._zNudge(id, n); hold = setTimeout(rep, 140); }, 450);
-      });
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, stop); });
-      b.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self._zNudge(id, n); }
-      });
-    });
+    r.btns.forEach(function (b) { lampPress(b, function () { self._zNudge(id, Number(b.dataset.n)); }); });
   }
 
   _zNudge(id, n) {
@@ -1185,18 +1177,7 @@ class LampHouseClimateDetail extends HTMLElement {
       row.innerHTML = "<div class='nm'>Tank</div><div class='rd'></div><div class='zs'><button class='td-zb' data-n='-1' aria-label='Lower the tank target'>−</button>" +
         "<div class='td-zv'></div><button class='td-zb' data-n='1' aria-label='Raise the tank target'>+</button></div>";
       this._tank = { row: row, rd: row.querySelector('.rd'), zv: row.querySelector('.td-zv') };
-      row.querySelectorAll('.td-zb').forEach(function (b) {
-        const n = Number(b.dataset.n);
-        let hold = null;
-        const stop = function () { clearTimeout(hold); hold = null; };
-        b.addEventListener('pointerdown', function (e) {
-          e.preventDefault();
-          self._wNudge(n);
-          hold = setTimeout(function rep() { self._wNudge(n); hold = setTimeout(rep, 140); }, 450);
-        });
-        ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, stop); });
-        b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self._wNudge(n); } });
-      });
+      row.querySelectorAll('.td-zb').forEach(function (b) { lampPress(b, function () { self._wNudge(Number(b.dataset.n)); }); });
     }
     const fmt = function (v) { return lampDisplayNum(hass, v, 1); };
     this._tank.rd.textContent = isNaN(w.current) ? '' : fmt(w.current) + '°';

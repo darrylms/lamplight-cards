@@ -9,6 +9,7 @@
 //   figure F2    white toned 18% toward the state colour (lampStepTone)
 //   foot line    a line 12px under the figure's baseline, with light that rises from it. It shows
 //                only while a device heats or cools. In a zone row it is 17px under the baseline
+//   press        lampPress: a tap acts when the finger lifts, a hold repeats, and a scroll does nothing
 //   zone row     a hairline at the top (white 4% to 14%, toward the right). An active row has instead
 //                one smooth rise of light along the top, a wash from the top right and the foot line
 // The state colours are E2: warm 235,126,102 to 204,84,73; cold 102,163,247 to 64,127,219. The light
@@ -24,7 +25,7 @@
 // luminance, a 40px fade in and a 30px fade out. The opacity is worked out from the tint's own
 // luminance, so that the change of colour does not show as a dip.
 //
-// THE LIGHT UNDER THE TOP LINE (26 Dec 2026, "a very slight hairline shadow under it" on the telephone). No
+// THE LIGHT UNDER THE TOP LINE (26 Dec 2026, "a very slight hairline shadow under it" on the phone). No
 // pixel was dark there. The line stopped at a hard edge on the flat wash (138 to 36 at density 3), and the eye
 // sees a dark band about 1px wide beside such an edge (a Mach band). Now the line's own light falls into the
 // wash: 30% at the edge, down to 1/e in 2.5px, gone at 10px. In a model of the eye the band is then gone; at
@@ -41,7 +42,7 @@ const LAMP_STEP_FADE_MS = 600;
 // the two lines look like one double line.
 const LAMP_STEP_FOOT = 12;
 const LAMP_STEP_ROW_FOOT = 17;
-// The wash of a zone row keeps the width it has on a telephone, where a row is 335px wide. It was a part of the
+// The wash of a zone row keeps the width it has on a phone, where a row is 335px wide. It was a part of the
 // row's width, so on a desktop (500px) it went far to the left of the stepper (26 Dec 2026). A narrower row
 // uses its own width.
 const LAMP_STEP_WASH_W = 335;
@@ -73,6 +74,47 @@ function lampStepRingCss(sel) {
     sel + '::before{content:"";position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;' +
       'box-sizing:border-box;border:1px solid rgba(255,255,255,.22);pointer-events:none}' +
     sel + ':active::before{background:rgba(255,255,255,.12)}';
+}
+
+// THE PRESS ON − AND + (29 December 2026, "Safe touch", design-docs/climate_on_dashboard_options.html). One function for each stepper.
+// `step` runs once for a tap, when the finger lifts. While the button is held, it runs after LAMP_PRESS_HOLD_MS and
+// then every LAMP_PRESS_REPEAT_MS. It ran when the finger landed, so a scroll that started on + changed the target.
+// The tap is the browser's own click: a scroll makes no click, and the keys and a screen reader do make one.
+const LAMP_PRESS_HOLD_MS = 450;
+const LAMP_PRESS_REPEAT_MS = 140;
+// A finger that moves this far starts a scroll or pulls the pop-up down. No hold then. The pop-up's pull stops the browser's
+// scroll, so no pointercancel comes from it.
+const LAMP_PRESS_SLOP = 10;
+
+function lampPress(b, step) {
+  let timer = null, held = false, x = 0, y = 0;
+  const stop = function () { clearTimeout(timer); timer = null; };
+  const rep = function () {
+    // The end of the range can disable the button under the finger, and no pointerup comes then.
+    if (b.disabled || !b.isConnected) { stop(); return; }
+    held = true;
+    step();
+    timer = setTimeout(rep, LAMP_PRESS_REPEAT_MS);
+  };
+  b.addEventListener('pointerdown', function (e) {
+    stop();
+    held = false;
+    if (b.disabled || e.button > 0) return;
+    e.preventDefault();
+    x = e.clientX;
+    y = e.clientY;
+    timer = setTimeout(rep, LAMP_PRESS_HOLD_MS);
+  });
+  b.addEventListener('pointermove', function (e) {
+    if (timer && e.pointerType !== 'mouse' && Math.hypot(e.clientX - x, e.clientY - y) > LAMP_PRESS_SLOP) stop();
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { b.addEventListener(n, stop); });
+  b.addEventListener('click', function (e) {
+    stop();
+    // The click at the end of a hold is not one more step. A click from a key has no detail.
+    if (held && e.detail) { held = false; return; }
+    step();
+  });
 }
 
 // The layers of the light are drawn inside one wrapper per host, so that the wrapper can fade.
