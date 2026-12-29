@@ -132,7 +132,7 @@ While the zone heats the room, its name replaces the word "Heating". The row sho
 is the target and not the temperature upstairs. When the zone rests the line says "Set to 20.5°".
 
 <p align="center">
-  <img src="../images/setup-zones-room.png" alt="The bedroom's climate row with a flame and 20° Upstairs, and its popup with a Heating section for the Upstairs zone" width="720">
+  <img src="../images/setup-zones-room.png" alt="The bedroom's climate row with a flame and 20° Upstairs, and its popup with a row for the Upstairs zone" width="720">
 </p>
 
 A room with no TRVs takes its target and its state from the zone. If it has TRVs as well then the TRVs take priority over
@@ -206,7 +206,7 @@ zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
 ```
 
 <p align="center">
-  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and Settings closed" width="720">
+  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with a row for the air conditioner and the last 24 hours" width="720">
 </p>
 
 ### A room with a fan
@@ -458,7 +458,7 @@ change that one. The selected number has a soft white light under it. While it's
 (Cool) until the device confirms the new number. The two always stay at least 1.5° (3°F) apart.
 
 <p align="center">
-  <img src="../images/climate-range-room.png" alt="A garden room that heats: 20° Heating on the row, and a popup with Heat 20 and Cool 24 between the minus and the plus" width="720">
+  <img src="../images/climate-range-room.png" alt="A garden room that heats: 20° Heating on the row, and a popup with Heat 20 and Cool 24 between the minus and plus buttons of the air conditioner" width="720">
 </p>
 
 In a room with a `zone` and no TRVs, the buttons set the target of the zone. The row has the zone's name and says "whole zone"
@@ -473,7 +473,7 @@ The TRVs can ask for heat while the zone doesn't call for it. Here the bedroom's
 19° and is already warm enough.
 
 <p align="center">
-  <img src="../images/climate-zone-rests.png" alt="A bedroom at 17.4 degrees with its TRVs set to 21: the row says Set to 21° with no flame, and the popup says in red that Upstairs is set to 19°, so it isn't heating. Both TRVs read open, Upstairs resting" width="720">
+  <img src="../images/climate-zone-rests.png" alt="A bedroom at 17.4 degrees with its TRVs set to 21: the row says Set to 21° with no flame, and the popup says in red under Radiators that Upstairs is set to 19°, so it isn't heating. Both TRVs read open, Upstairs resting" width="720">
 </p>
 
 After 2 minutes the glow disappears because no heat reaches the room. The words under "Radiators" say why: "Upstairs is
@@ -485,7 +485,7 @@ With `control: dial` the popup has the same dial as the [house climate popup](ho
 chart is further down the screen.
 
 <p align="center">
-  <img src="../images/climate-dial.png" alt="The dining room heating to 20 degrees, with a dial in its popup in place of the buttons" width="720">
+  <img src="../images/climate-dial.png" alt="The dining room heating to 20 degrees with a dial in its popup in place of the row" width="720">
 </p>
 
 #### The heating on the chart
@@ -518,7 +518,7 @@ With the `air` key the popup has a row for the air conditioner. The small gear n
 Tapping the name opens them. [How it fits together](../climate/how-it-fits-together.md#an-air-conditioners-popup) explains each part.
 
 <p align="center">
-  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and Settings open with the mode, fan speed, swing and preset" width="720">
+  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with the settings of the air conditioner open: the mode, fan speed, swing and preset" width="720">
 </p>
 
 #### A fan in the popup
@@ -528,7 +528,7 @@ speed and the plus button turns it on again. Tap the fan's name to open its sett
 "On" and "Off" and the swing, the direction and the presets that the fan supports.
 
 <p align="center">
-  <img src="../images/fan-popup.png" alt="Three climate popups. A loft with only a fan: a picture of the fan, a power switch and the speeds Low, Medium and High. A study with an air conditioner in Fan only and a fan at 40%. A lounge with a radiator, an air conditioner and a fan, with one row for each" width="760">
+  <img src="../images/fan-popup.png" alt="Three climate popups. A loft with only a fan: a picture of the fan, the speed Medium between minus and plus, and settings with On, Off and the direction. A study with an air conditioner in Fan only and a fan at 40%. A lounge with a row each for a radiator, an air conditioner and a fan" width="760">
 </p>
 
 Home Assistant doesn't provide names for a fan's speeds. Three speeds are called Low, Medium and High, and up to six are
@@ -549,7 +549,7 @@ A room with more than one TRV has a list of them. Tap "Radiators" to open it. An
 something to read and nothing to set.
 
 <p align="center">
-  <img src="../images/setup-valves-room.png" alt="A bedroom with two TRVs: 20° Heating on the row, and a popup with one target and a list of the two TRVs" width="720">
+  <img src="../images/setup-valves-room.png" alt="A bedroom with two TRVs: 20° Heating on the row, and a popup with one target and the list of the two TRVs open under Radiators" width="720">
 </p>
 
 Each TRV shows its own reading. A TRV that's heating has a small flame next to its reading. If the TRVs have different targets
@@ -569,7 +569,7 @@ The study below has two TRVs. One is heating and the one by the door has a low b
 minutes.
 
 <p align="center">
-  <img src="../images/climate-heating-popup.png" alt="A study's climate popup with a Heating section showing a flame and the word Heating, with the target between minus and plus buttons, a chart with a dashed target line and ember heating marks, a TRVs list where By the door shows battery low, and a Window open while heating note" width="375">
+  <img src="../images/climate-heating-popup.png" alt="A study's climate popup with the Radiators row heating to 20.5 degrees and its list of two TRVs open, where By the door shows battery low. The chart below shows the room temperature and the set temperature with marks for the times it was heating, and there is a Window open while heating note" width="375">
 </p>
 
 ### The picture at the top
@@ -592,7 +592,7 @@ The bathroom has been humid for most of the week and is at 71% now. Its comfort 
 risen around its snowflake.
 
 <p align="center">
-  <img src="../images/climate-popup-notes.png" alt="Three climate popups: a cool bedroom with a snowflake and a Colder than usual note, a warm study with a sun and a Warmer than usual note, and a bathroom reading Cool and humid, with a misty snowflake and a Humid most of the week note" width="760">
+  <img src="../images/climate-popup-notes.png" alt="Three climate popups: a cool bedroom with a snowflake and a Colder than usual note, a warm study with a sun and a Warmer than usual note, and a bathroom reading Cool and humid with mist around its snowflake and a Humid most of the week note" width="760">
 </p>
 
 A room with no temperature reading shows its air conditioner instead. The air is blue when it cools, orange when it heats and
@@ -676,8 +676,8 @@ there.
 Without a humidity sensor there is no humidity reading, no humidity chart and no "humid" note. Without an outside sensor the
 text under the chart only describes the room. Without the `graph` key the popup has no extra graph.
 
-Without the `climate`, `zone` or `air` key there's no Heating section, no target line and no TRVs list. Without the `fan` key
-there's no Fan section. A room with TRVs and
+Without the `climate`, `zone` or `air` key there's no row for a heating or cooling device, no set temperature on the chart and no list of TRVs.
+Without the `fan` key there's no row for the fan. A room with TRVs and
 no temperature sensor uses the average of the TRVs, shows "avg" beside the number and says "measured at the radiators" under
 it. A reading from an air conditioner says "measured at the air conditioner". A room with only a zone says "measured at the
 Upstairs thermostat".

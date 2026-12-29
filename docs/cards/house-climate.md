@@ -32,7 +32,7 @@ The `system` key also sets the layout of the popup.
 The popup has a dial for the whole house.
 
 <p align="center">
-  <img src="../images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and Heating settings closed" width="720">
+  <img src="../images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and a gear button for the settings" width="720">
 </p>
 
 If your heating system has zones as well then add them with the `zones` key. Each zone has a chip on the panel and a row
@@ -40,7 +40,7 @@ under the dial with its own target. The quick start is
 [a thermostat with zones](../climate/quick-start.md#a-thermostat-with-zones).
 
 <p align="center">
-  <img src="../images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two handles, Settings closed and a row for Upstairs and the garden room" width="720">
+  <img src="../images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two handles and a row each for Upstairs and the garden room" width="720">
 </p>
 
 This example is a heat pump that regulates the temperature within a specified range. The panel says "set to 20–25°" and the dial
@@ -59,7 +59,7 @@ The popup has a row for each zone with its own − and + buttons. There's no dia
 The popup has the same kind of row for each room. With the `modes` key, buttons like Schedule and Away go above them.
 
 <p align="center">
-  <img src="../images/setup-rooms.png" alt="A Heating panel that says Dining room heating, with a chip for each room, and its popup with the house modes in Heating settings and a row for each room" width="720">
+  <img src="../images/setup-rooms.png" alt="A Heating panel that says Dining room heating with a chip for each room, and its popup with the house modes open under All rooms and a row for each room" width="720">
 </p>
 
 A home that only has air conditioners also uses `system: rooms`. The panel's heading is then "Air conditioning". There's a
@@ -258,7 +258,7 @@ With a ducted system the large unit goes in the `thermostat` key and the rooms w
 vent is shown on its chip and on its row.
 
 <p align="center">
-  <img src="../images/setup-ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and its popup with a dial for the unit, Settings closed and a row for each zone" width="720">
+  <img src="../images/setup-ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and its popup with a dial for the unit and a row for each zone" width="720">
 </p>
 
 Each zone needs the `unit` key. The [ducted quick start](../climate/quick-start.md#ducted-air-conditioning) has the config.
@@ -306,7 +306,7 @@ Both pictures below are the same heat pump. On the left it cools to one number. 
 This is the popup of a thermostat that only heats with its settings open:
 
 <p align="center">
-  <img src="../images/thermostat-popup.png" alt="The heating popup: the lit house at the top, a dial set to 20.5 degrees with the house at 19.4, and Heating settings open with the modes, the hot water and the tank" width="375">
+  <img src="../images/thermostat-popup.png" alt="The heating popup: the lit house at the top, a dial set to 20.5 degrees with the house at 19.4, and the settings open with the mode, the hot water and the tank" width="375">
 </p>
 
 The button with the gear at the bottom right of the dial opens the settings. They're closed each time the popup opens. Any

@@ -24,7 +24,7 @@ Assistant isn't running.
 The cards don't need any extra config:
 
 <p align="center">
-  <img src="../images/schedule-own.png" alt="Two Heating panels, one with a small clock beside set to 20° and one that says Mode Boost, and the popup with Heating settings open and its buttons Schedule, On, Off and Boost" width="720">
+  <img src="../images/schedule-own.png" alt="Two Heating panels, one with a small clock beside set to 20° and one that says Mode Boost, and the popup with its settings open and the buttons Schedule, On, Off and Boost" width="720">
 </p>
 
 - While the thermostat follows its schedule there's a small clock beside the target, like on the first panel.

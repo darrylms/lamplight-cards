@@ -157,7 +157,7 @@ The air conditioner has a row with its name, what it's doing and its target betw
 the row has a power button in place of the target.
 
 <p align="center">
-  <img src="../images/ac-popup-states.png" alt="A bedroom air conditioner twice: heating to 20 degrees with Settings closed and Eco and swing sideways shown under its name, and switched off with its five modes in view" width="720">
+  <img src="../images/ac-popup-states.png" alt="The popup of a bedroom air conditioner twice: heating to 20 degrees with eco and swing sideways under its name, and switched off with a power button in place of the target" width="720">
 </p>
 
 The mode, fan speed, swing and preset are in the unit's settings. Only the ones that the unit supports are shown. A small gear
@@ -247,7 +247,7 @@ A zone in a ducted system has a vent and usually a target. The mode and the fan 
 them under the state, like "unit set to cool · fan auto". Changing the mode on the house popup changes it for every zone.
 
 <p align="center">
-  <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with its target and a Vent switch in Settings" width="720">
+  <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with the settings open to show whether the vent is open or closed" width="720">
 </p>
 
 The switch for the vent is in the room's popup. Tap "Air conditioner" to see it. While the unit is off there's no switch

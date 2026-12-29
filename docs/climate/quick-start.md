@@ -36,7 +36,7 @@ and [Vaillant, Viessmann or Worcester Bosch](examples.md#vaillant-viessmann-or-w
 The popup has a dial for the target.
 
 <p align="center">
-  <img src="../images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and Heating settings closed" width="720">
+  <img src="../images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and a gear button for the settings" width="720">
 </p>
 
 The panel:
@@ -221,7 +221,7 @@ The `zone` key specifies which zone heats the room. The row then says "20° Upst
 changed in the popup.
 
 <p align="center">
-  <img src="../images/setup-zones-room.png" alt="The bedroom's climate row with a flame and 20° Upstairs, and its popup with a Heating section for the Upstairs zone" width="720">
+  <img src="../images/setup-zones-room.png" alt="The bedroom's climate row with a flame and 20° Upstairs, and its popup with a row for the Upstairs zone" width="720">
 </p>
 
 ```yaml
@@ -240,7 +240,7 @@ Every room has its own thermostat or TRVs. Examples: [Tado](examples.md#tado),
 ### The house
 
 <p align="center">
-  <img src="../images/setup-rooms.png" alt="A Heating panel that says Dining room heating, with a chip for each room, and its popup with the house modes in Heating settings and a row for each room" width="720">
+  <img src="../images/setup-rooms.png" alt="A Heating panel that says Dining room heating with a chip for each room, and its popup with the house modes open under All rooms and a row for each room" width="720">
 </p>
 
 ```yaml
@@ -279,7 +279,7 @@ climate:
 The − and + then set them together. Tap "Radiators" in the popup to see what each TRV is doing.
 
 <p align="center">
-  <img src="../images/setup-valves-room.png" alt="A bedroom with two TRVs: 20° Heating on the row, and a popup with one target and a list of the two TRVs" width="720">
+  <img src="../images/setup-valves-room.png" alt="A bedroom with two TRVs: 20° Heating on the row, and a popup with one target and the list of the two TRVs open under Radiators" width="720">
 </p>
 
 ## One air conditioner
@@ -290,7 +290,7 @@ A home with an air conditioner in one room only needs the two room cards. Exampl
 ### A room
 
 <p align="center">
-  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and Settings open with the mode, fan speed, swing and preset" width="720">
+  <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with the settings of the air conditioner open: the mode, fan speed, swing and preset" width="720">
 </p>
 
 ```yaml
@@ -360,7 +360,7 @@ The lounge has a radiator as well. Its room cards have both the `climate` and th
 [A room with both](#a-room-with-both). This is the lounge at the same moment:
 
 <p align="center">
-  <img src="../images/one-panel-room.png" alt="The lounge at 23.8 degrees with a snowflake and 21° Cooling on its row, and a popup where the radiator is idle and the air conditioner is cooling" width="720">
+  <img src="../images/one-panel-room.png" alt="The lounge at 23.8 degrees with a snowflake and 21° beside Air con on its row, and a popup where the radiator is resting and the air conditioner is cooling" width="720">
 </p>
 
 ### A panel of its own
@@ -388,7 +388,7 @@ The panel's title is "Air conditioning". The panel and its popup need their own 
 The room cards are the same for one panel or two. The bedroom only has an air conditioner so it only needs the `air` key:
 
 <p align="center">
-  <img src="../images/setup-ac-panel-room.png" alt="The bedroom at 24.3 degrees with a snowflake and 22° Cooling on its row, and its popup with the power switch, the target and Settings closed" width="720">
+  <img src="../images/setup-ac-panel-room.png" alt="The bedroom at 24.3 degrees with a snowflake and 22° Cooling on its row, and its popup with a row for the air conditioner and the last 24 hours" width="720">
 </p>
 
 ### Units that share an outdoor unit
@@ -420,7 +420,7 @@ for the unit and one for each zone. The `unit` key specifies which unit a zone b
 ### The house
 
 <p align="center">
-  <img src="../images/setup-ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and its popup with a dial for the unit, Settings closed and a row for each zone" width="720">
+  <img src="../images/setup-ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and its popup with a dial for the unit and a row for each zone" width="720">
 </p>
 
 ```yaml
@@ -437,7 +437,7 @@ The room's popup has the target. A switch for the vent is in the settings that o
 to the unit so they are only on the house popup.
 
 <p align="center">
-  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with the target and Settings closed" width="720">
+  <img src="../images/setup-ducted-room.png" alt="The living room cooling to 22 degrees on its row, and its popup with a row for the air conditioner and the last 24 hours" width="720">
 </p>
 
 ```yaml
