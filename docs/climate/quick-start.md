@@ -253,7 +253,7 @@ modes: input_select.house_mode
 ```
 
 The `modes` key is optional. It specifies an entity that switches the whole house between modes like Schedule and Away. The
-popup then has a button for each mode at the top. The [example configs](examples.md#modes-and-overrides) show how to make such
+popup then has a button for each mode in the settings of "All rooms". The [example configs](examples.md#modes-and-overrides) show how to make such
 an entity.
 
 ### A room
@@ -276,7 +276,7 @@ climate:
   - { entity: climate.bedroom_radiator_door, name: By the door }
 ```
 
-The − and + then set them together. The popup shows what each TRV is doing and if its battery is low.
+The − and + then set them together. Tap "Radiators" in the popup to see what each TRV is doing.
 
 <p align="center">
   <img src="../images/setup-valves-room.png" alt="A bedroom with two TRVs: 20° Heating on the row, and a popup with one target and a list of the two TRVs" width="720">
@@ -297,8 +297,7 @@ A home with an air conditioner in one room only needs the two room cards. Exampl
 air: climate.bedroom_air_conditioner
 ```
 
-The power switch, the state and the target are always visible. Everything else is in Settings. Tap it to
-open it.
+The state and the target are always visible. Tap the air conditioner's name to open the rest of its settings.
 
 If the room has no temperature sensor then the card uses the air conditioner's own reading.
 
@@ -434,7 +433,7 @@ zones:
 
 ### A room
 
-The room's popup has the target and a switch for the vent in Settings. The mode and the fan belong
+The room's popup has the target. A switch for the vent is in the settings that open from "Air conditioner". The mode and the fan belong
 to the unit so they are only on the house popup.
 
 <p align="center">

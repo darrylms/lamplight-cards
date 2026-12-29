@@ -399,12 +399,18 @@ one to three degrees high while the radiator is hot. A separate room sensor is m
 This is the body of a room's climate popup.
 
 At the top is how the room feels now. The temperature is in large type with the comfort word and the humidity beside it.
-Below that is a chart of the last 24 hours with a few lines of text under it. The last line is about the nights.
+Below that is a row for each device in the room and then the last 24 hours. A room without a device always shows
+its chart of the day.
 
 A "Worth a look" section appears at the end if the room has been humid for most of the week or is much colder or warmer
 than the week before.
 
 ### The chart
+
+In a room with heating, an air conditioner or a fan the chart is closed at first. The "Last 24 hours" row then shows the
+lowest and highest temperature and how long the heating and cooling were on, like "16.1–20.9° · heating 6½ h · cooling 1 h". A small
+line beside it shows the shape of the day. Tap the row to open the chart and tap "Last 24 hours" to close it again. Your phone
+or browser remembers which one you prefer and uses it for every room.
 
 The line is the room's temperature. The highest and lowest points are marked with their times. There's a small sun at sunrise
 and another at sunset. Touch the chart and slide sideways to read the temperature,
@@ -435,9 +441,10 @@ They can be set on one card or [once for the whole dashboard](#settings-for-the-
 
 ### Heating in the popup
 
-With the same `climate` or `zone` key as the row, the popup has a Heating section between the temperature and the chart. It
-shows what the heating is doing and the target between a − and a + button. The state is a flame and "Heating", a snowflake
-and "Cooling", or "Set to 20.5°" when it's resting. If the TRVs have different targets then the range is shown too.
+With the same `climate` or `zone` key as the row, the popup has a row for the heating between the temperature and the last 24
+hours. It has the target between a − and a + button. Under the name is what the heating is doing: a flame and "Heating", a
+snowflake and "Cooling" or just "Resting". If the TRVs have different targets then the buttons show the average and the range is
+under the name, like "set to 18–20°".
 
 Each tap moves the target one step. The card waits a second after the last tap and then sends the new target to every TRV in
 the room. If two TRVs had different targets then they have the same one afterwards.
@@ -454,13 +461,11 @@ change that one. The selected number has a soft white light under it. While it's
   <img src="../images/climate-range-room.png" alt="A garden room that heats: 20° Heating on the row, and a popup with Heat 20 and Cool 24 between the minus and the plus" width="720">
 </p>
 
-In a room with a `zone` and no TRVs, the buttons set the target of the zone. The popup says "for all of Upstairs" because the
-other rooms in that zone change too. In a room with TRVs and a zone, the buttons set the TRVs. A small line shows what the zone
-is doing, like "Upstairs is heating". Two zones have a line each.
+In a room with a `zone` and no TRVs, the buttons set the target of the zone. The row has the zone's name and says "whole zone"
+because the other rooms in that zone change too. In a room with TRVs and a zone, the buttons set the TRVs.
 
-A room in two zones with no TRVs has a row for each zone in the order of the list. The row shows the zone's name, what it's
-doing ("Heating", "Cooling" or "Resting") and its own − and + so each zone can be changed separately. The other rooms in that
-zone change with it.
+A room in two zones with no TRVs has a row for each zone in the order of the list. Each has its own − and + so the zones can be
+changed separately.
 
 #### When the TRVs and the zone disagree
 
@@ -471,7 +476,7 @@ The TRVs can ask for heat while the zone doesn't call for it. Here the bedroom's
   <img src="../images/climate-zone-rests.png" alt="A bedroom at 17.4 degrees with its TRVs set to 21: the row says Set to 21° with no flame, and the popup says in red that Upstairs is set to 19°, so it isn't heating. Both TRVs read open, Upstairs resting" width="720">
 </p>
 
-After 2 minutes the popup says "Set to 21°" with no glow because no heat reaches the room. A line in ember says why: "Upstairs is
+After 2 minutes the glow disappears because no heat reaches the room. The words under "Radiators" say why: "Upstairs is
 set to 19°, so it isn't heating". To warm the bedroom raise the target of Upstairs.
 
 #### A dial instead of the buttons
@@ -509,8 +514,8 @@ A device that has no target temperature doesn't have a tab. [The chart](#the-cha
 
 #### An air conditioner in the popup
 
-With the `air` key the popup has an Air conditioning section with a power switch and Settings for the mode, the fan and the
-other settings. [How it fits together](../climate/how-it-fits-together.md#an-air-conditioners-popup) explains each part.
+With the `air` key the popup has a row for the air conditioner. The small gear next to its name shows that it has more settings.
+Tapping the name opens them. [How it fits together](../climate/how-it-fits-together.md#an-air-conditioners-popup) explains each part.
 
 <p align="center">
   <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with a power switch, the target and Settings open with the mode, fan speed, swing and preset" width="720">
@@ -518,39 +523,39 @@ other settings. [How it fits together](../climate/how-it-fits-together.md#an-air
 
 #### A fan in the popup
 
-The `fan` key adds a Fan section with a power switch, the speed and Settings. Settings has the swing, the direction and
-the presets that the fan supports. If the fan has none of them then Settings isn't shown.
+The `fan` key adds a row for the fan with − and + for the speed. The minus button turns the fan off when it's at its lowest
+speed and the plus button turns it on again. Tap the fan's name to open its settings. They have
+"On" and "Off" and the swing, the direction and the presets that the fan supports.
 
 <p align="center">
   <img src="../images/fan-popup.png" alt="Three climate popups. A loft with only a fan: a picture of the fan, a power switch and the speeds Low, Medium and High. A study with an air conditioner in Fan only and a fan at 40%. A lounge with a radiator, an air conditioner and a fan, with one row for each" width="760">
 </p>
 
-The speeds are buttons if they fit on one line. If they don't fit then the minus and plus buttons change the speed. Home
-Assistant doesn't provide names for a fan's speeds. Three speeds are called Low, Medium and High, and up to six are numbers.
-More than six are shown as a percentage which changes by 10% with each tap. A fan that can only be turned on or off has just the switch.
-
-In a room with heating, an air conditioner and a fan, each one has its own row. The minus button turns the fan off when it's
-at its lowest speed and the plus button turns it on again. Tap the fan's name to open its other settings.
+Home Assistant doesn't provide names for a fan's speeds. Three speeds are called Low, Medium and High, and up to six are
+numbers. More than six are shown as a percentage which changes by 10% with each tap. A fan that can only be turned on or off has a switch
+in place of the − and +.
 
 Some infrared bridges add a fan as a `climate` entity. If its only modes are Off and Fan only then the popup shows it as a
 fan, whichever key it's in. If it also reports modes that the fan doesn't have, like Cool, then use the `fan` key.
 
 #### A cold room that isn't heating
 
-The popup may say "The thermostat reads 20.5°" when a room is cold and the heating rests.
-[Why isn't it heating?](../climate/how-it-fits-together.md#why-isnt-it-heating) explains when this line appears.
+The popup may say "thermostat 20.5°" under "Radiator" when a room is cold and the heating rests.
+[Why isn't it heating?](../climate/how-it-fits-together.md#why-isnt-it-heating) explains when this appears.
 
 #### The list of TRVs
 
-A room with more than one TRV has a TRVs list.
+A room with more than one TRV has a list of them. Tap "Radiators" to open it. An arrow without a gear means that there is
+something to read and nothing to set.
 
 <p align="center">
   <img src="../images/setup-valves-room.png" alt="A bedroom with two TRVs: 20° Heating on the row, and a popup with one target and a list of the two TRVs" width="720">
 </p>
 
-Each TRV shows its own reading and its target. A TRV that's heating has a small flame next to its reading and a brighter
-name. One that's open while its zone rests says "open · Upstairs resting" and has no flame. A TRV that has lost its
-connection says "not answering". If its battery is low (20% or less) then "battery low" is next to its name. The list can
+Each TRV shows its own reading. A TRV that's heating has a small flame next to its reading. If the TRVs have different targets
+then each one also shows its own, like "set to 18°". One that's open while its zone rests says "open · Upstairs resting" and has no flame. A TRV that has lost its
+connection says "not answering". If its battery is low (20% or less) then "battery low" is next to its name. While the
+list is closed "battery low" is shown under "Radiators" instead. The list can
 help to find a fault: if one radiator says 23° and the other says 19.8° then the second one may not be working.
 
 The list is read only. The buttons above it set every TRV in the room to the same target.
@@ -644,7 +649,6 @@ there.
 | `temperature`, `humidity` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the Area's, or `device` |
 | `air` | none | The room's air conditioner, the same as on the row |
 | `fan` | none | The room's fan: a `fan` entity, a `climate` entity that is really a fan, or `{ entity, name }` |
-| `settings_title` | `Settings` | The name shown for Settings. The default is "Air conditioner settings" in a room with both heating and an air conditioner |
 | `climate` | none | The room's own heating zone or TRVs. Each one can be an entity or `{ entity, name }` to set its name in the list |
 | `zone` | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. With both keys the TRVs take priority over the zone |
 | `control` | `stepper` | `dial` shows the house climate popup's dial in place of the buttons. It has no effect in a room with both heating and an air conditioner |

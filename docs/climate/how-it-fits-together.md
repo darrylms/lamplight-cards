@@ -101,19 +101,19 @@ These rules also apply:
 ### Why isn't it heating?
 
 A TRV or a wall thermostat uses its own reading and not the room sensor. A TRV is attached to the radiator so it can read that
-the room is warm enough while the rest of the room is still cold. When that happens the popup says so under what the heating is
-doing: "The thermostat reads 20.5°". The word is thermostat for a TRV too. For an air conditioner it says "The air conditioner
-reads 21.5°".
+the room is warm enough while the rest of the room is still cold. When that happens the popup shows the device's own reading
+next to what the heating is doing: "Resting · thermostat 20.5°". The word is thermostat for a TRV too. For an air conditioner it says
+"reads 21.5°".
 
 <p align="center">
   <img src="../images/thermostat-reads.png" alt="Two room popups. In the first the room is 18.6 degrees and set to 20, and under Set to 20 it says The thermostat reads 20.5 degrees. In the second the room is 21.2 degrees and still heating, because the thermostat reads 19.5 degrees" width="720">
 </p>
 
-The same line appears when a room is warm enough and still heating. It only appears when the room is at least half a degree
-(1°F) off its target and the device reads that the target is reached. It doesn't appear while the room is heating up because
+The same words appear when a room is warm enough and still heating. They only appear when the room is at least half a degree
+(1°F) off its target and the device reads that the target is reached. They don't appear while the room is heating up because
 a hot TRV normally reads high then.
 
-If the line appears often then check if the TRV can use a room sensor. Look for a setting like "external temperature sensor"
+If they appear often then check if the TRV can use a room sensor. Look for a setting like "external temperature sensor"
 in the TRV's own options. If it has no such setting then set the target a degree higher.
 
 ## The words and marks
@@ -153,30 +153,27 @@ can be "Warm" while the line below it says "22° Cooling".
 
 ## An air conditioner's popup
 
-At the top are the power switch, the state and the target. The ring on the switch is lit and on the right
-when the unit is on. When the unit is off the ring is plain and on the left.
+The air conditioner has a row with its name, what it's doing and its target between a − and a + button. When the unit is off
+the row has a power button in place of the target.
 
 <p align="center">
   <img src="../images/ac-popup-states.png" alt="A bedroom air conditioner twice: heating to 20 degrees with Settings closed and Eco and swing sideways shown under its name, and switched off with its five modes in view" width="720">
 </p>
 
-The mode, fan speed, swing and preset are in Settings. Only the ones that the unit supports are shown. Settings is closed
-each time the popup opens. While it's closed any setting that differs from the usual one is shown under its name, like
-"Eco · swing sideways".
+The mode, fan speed, swing and preset are in the unit's settings. Only the ones that the unit supports are shown. A small gear
+and an arrow next to the name show that there are settings. Tap the name to open them. They're closed each time the popup opens. Any
+setting that differs from the usual one is shown under the name, like "Heating · eco · swing sideways".
 
-When the unit is off Settings is hidden and the popup shows the modes. Selecting one starts the unit.
+"Off" is the last of the modes. When the unit is off only the modes are shown and selecting one starts the unit in that mode.
 
 The fan speeds are buttons if they fit on one line. If they don't fit then the minus and plus buttons change the speed. In Fan
-only the speed is always shown while Settings is closed.
+only the unit's row shows the fan speed in place of the target.
 
-A room that also has a radiator has a row for each system, and Settings is called "Air conditioner settings". There is no power switch because it wouldn't be clear which system
-it belongs to. "Off" is the last of the air conditioner's modes instead. In Fan only the air conditioner's row shows the fan speed in place of the target. On the house popup, tap a room's name to open the
-settings of its air conditioner.
+A room that also has a radiator or a fan has a row for each device. The house popup works in the same way: tap a room's name to
+open the settings of its air conditioner.
 
 A tap shows on the screen immediately. If the air conditioner hasn't confirmed it after 5 seconds then the control goes back to
 what the unit last reported. This means that the unit didn't get the command or refused it.
-
-The `settings_title` key changes the name of Settings.
 
 ## Heating and cooling at the same time
 
@@ -185,8 +182,7 @@ air conditioner is still set to 18°. When one heats and the other cools for 10 
 row. The popup explains:
 
 > **Working against each other**
-> The radiator is heating while the air conditioner is cooling. Set the radiator lower than the air conditioner, or turn one
-> off.
+> Set the radiator below 18°, or turn one off.
 
 <p align="center">
   <img src="../images/two-systems.png" alt="A lounge with a radiator heating to 20 degrees and an air conditioner cooling to 18, with an amber triangle on the row and a Working against each other note in the popup" width="720">
@@ -254,7 +250,7 @@ them under the state, like "unit set to cool · fan auto". Changing the mode on 
   <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with its target and a Vent switch in Settings" width="720">
 </p>
 
-The switch for the vent is in Settings in the room's popup. While the unit is off there's no switch
+The switch for the vent is in the room's popup. Tap "Air conditioner" to see it. While the unit is off there's no switch
 because on some systems opening a vent also starts the unit. A closed vent says "Vent closed" and has no target.
 
 The last open vent can be closed too. On some systems the air conditioner then stops so the house popup shows a warning
