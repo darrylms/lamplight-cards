@@ -35,9 +35,10 @@
 function lampHouseSettingsCss() {
   return '.td-hw{display:flex;justify-content:space-between;align-items:baseline}' +
     '.td-hw span{font-size:var(--lamplight-t-state);font-weight:400;letter-spacing:0;text-transform:none;color:var(--lamplight-ink-soft);padding-right:2px}' +
-    // The settings beside a dial: the words at the left, the pill at the right, level with − and +.
+    // The settings beside a dial: the words at the left, the pill at the right, level with − and +. The words end
+    // before the − on a narrow card.
     '.td-ctl>.td-pill{position:absolute;right:var(--lamp-row-end,2px);bottom:6px}' +
-    '.td-un{position:absolute;left:var(--lamp-row-start,2px);bottom:6px;width:100px;height:44px;display:flex;align-items:center;font-size:var(--lamplight-t-caption);line-height:1.3;color:var(--lamplight-ink-quiet);pointer-events:none}' +
+    '.td-un{position:absolute;left:var(--lamp-row-start,2px);bottom:6px;width:min(100px,calc(50% - 63px - var(--lamp-row-start,2px)));height:44px;display:flex;align-items:center;font-size:var(--lamplight-t-caption);line-height:1.3;color:var(--lamplight-ink-quiet);pointer-events:none}' +
     // The settings of all the rooms: the heading over the rows.
     '.td-all{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;box-sizing:border-box;margin:0;padding:4px 6px 4px 2px;border:0;background:none;text-align:left;cursor:pointer;' +
       'font:400 var(--lamplight-t-body)/1.3 var(--primary-font-family, Roboto, Noto, sans-serif);color:var(--lamplight-ink-strong);-webkit-tap-highlight-color:transparent}' +
@@ -116,7 +117,7 @@ class LampHouseSettings {
     if (this._duct) this._duct.size();
     this._box.size();
     (this._tracks || []).forEach(function (e) { if (e.track) lampModeLayout(e.track, !!e.track._open); });
-    if (this._tank && this._tank.row.isConnected) lampStepRow(this._tank.row, this._tank.zv, null);
+    if (this._tank && this._tank.row.isConnected) lampStepRow(this._tank.row, this._tank.zv, null, undefined, this._o.flat);
   }
 
   // ---- the state ----------------------------------------------------------------
@@ -259,7 +260,7 @@ class LampHouseSettings {
     this._tank.rd.textContent = isNaN(w.current) ? '' : fmt(w.current) + '°';
     this._tank.zv.innerHTML = fmt(this._wp ? this._wp.v : w.target) + '<i>°</i>';
     if (this._tank.row.parentNode !== this._rest) this._rest.appendChild(this._tank.row);
-    lampStepRow(this._tank.row, this._tank.zv, null);
+    lampStepRow(this._tank.row, this._tank.zv, null, undefined, this._o.flat);
   }
 
   _wNudge(n) {

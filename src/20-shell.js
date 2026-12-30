@@ -114,6 +114,9 @@ const LAMP_REDRAW_WAIT = 150;
 // joins the page in which a change still jumps: the light does not move on load.
 const LAMP_MOVE = { rate: 12, ms: 700, frame: 14, scale: 4, quiet: 1000 };
 
+// The part of the panel's colour in the tint for the settings; the rest is white (_writeTint).
+const LAMP_PANEL_TINT = 0.35;
+
 // Composite the padding-box layers of a wash on a canvas: decimals, one
 // triangular dither (the same draw for R, G and B, so no colour speckle),
 // round once. This is the fix in 10-wash.js's note on banding.
@@ -273,6 +276,7 @@ class LampShell extends HTMLElement {
     this._entities = config.entities || [];
     this._grain = lampOpt('shell', config, 'smooth_gradient') !== false;
     this._bg = null;
+    this._tint = undefined;
     this._readAccent(config.accent);
     this._setup(config);            // the card's own configuration
     this._render();
@@ -680,6 +684,17 @@ class LampShell extends HTMLElement {
     this.shadowRoot.appendChild(this._card);
     this._paint();
     this._build();
+  }
+
+  // THE TINT FOR THE SETTINGS. A card that holds climate controls gives them one CSS variable, --lamp-panel-tint: the colour of its light
+  // with white in it, as r,g,b. The open settings have it (19c-settings-box.js), so that they are a lighter part of this panel.
+  _writeTint() {
+    let c = null;
+    try { c = this._lightStyle === 'off' ? null : this._lightColour(); } catch (e) { /* no accent yet */ }
+    if (!this._body || c === this._tint) return;
+    this._tint = c;
+    if (c) this._body.style.setProperty('--lamp-panel-tint', lampAccent(c).split(',').map(function (v) { return Math.round(255 + (v - 255) * LAMP_PANEL_TINT); }).join(','));
+    else this._body.style.removeProperty('--lamp-panel-tint');
   }
 
   // Ask Home Assistant to open the more-info dialog for an entity.

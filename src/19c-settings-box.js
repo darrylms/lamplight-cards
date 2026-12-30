@@ -172,6 +172,11 @@ function lampBoxCss() {
     '[data-flat] .sb-row[data-open]:not(.sb-info)>.td-zr>[data-step-hair]{visibility:hidden}' +   // the rim is the line there
     '[data-flat] .sb-row .sb-b{padding:0 calc(var(--lamp-row-end,2px) + 6px) 2px var(--lamp-row-start,2px)}[data-flat] .sb-row:not(.sb-info) .sb-b{padding-bottom:4px}[data-flat] .sb-b .td-lbl,[data-flat] .sb-row .sb-vent,[data-flat] .sb-row .sb-n{padding-left:0}' +
     '[data-flat] .sb-row .cd-step{margin-right:-6px}' +
+    // The surface of lampPanelMake there: 5px in from the panel at the sides, and what is on it starts with the text of the panel.
+    // --lamp-surface-foot is the space under it: with nothing below, the card pulls its own foot in, so that this is 5px too.
+    '[data-flat] .sb-panel{margin:0 5px;border-radius:15px}[data-flat] .sb-panel::after{display:none}[data-flat] .sb-panel[data-open]{margin:8px 5px var(--lamp-surface-foot,0px)}' +
+    '[data-flat] .sb-panel>.sb-cl{border-radius:15px;background:rgba(var(--lamp-panel-tint,255,255,255),.065);box-shadow:inset 0 0 0 1px rgba(255,255,255,.075)}' +
+    '[data-flat] .sb-panel .sb-b{--lamp-row-start:0px;--lamp-row-end:0px;padding:10px 11px 2px}[data-flat] .sb-b .td-tank{margin-right:-6px}' +
     '[data-flat] .sb-info+.sb-s .td-ls{border-top:0;padding-top:7px;background:linear-gradient(rgba(255,255,255,.09),rgba(255,255,255,.09)) var(--lamp-row-start,2px) 0/calc(100% - var(--lamp-row-start,2px) - var(--lamp-row-end,2px) - 6px) 1px no-repeat}' +   // the list's divider is as long as the others
     // The track. A button is 44px tall to touch (Law 09.1) and draws 40px: its border is clear, at the top and the foot.
     '.sb-t{position:relative;box-sizing:border-box;border-radius:14px;padding:1px 3px;overflow:hidden;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}' +
@@ -322,8 +327,8 @@ function lampRowBoxMake(row, onToggle, withList, flat) {
 }
 
 // The surface of settings that a button somewhere else opens: { el, body, head(button), show(on), toggle(open), size() }.
-// head() gives it its button, which can change.
-function lampPanelMake(onToggle) {
+// head() gives it its button, which can change. `flat`: see ON A PANEL.
+function lampPanelMake(onToggle, flat) {
   const el = document.createElement('div');
   let head = null;
   el.className = 'sb sb-panel';
@@ -344,7 +349,7 @@ function lampPanelMake(onToggle) {
       el.toggleAttribute('data-open', open);
       if (head) head.setAttribute('aria-expanded', String(open));
     },
-    size: function () { lampBoxShade(box, el.firstChild); }
+    size: function () { if (!flat) lampBoxShade(box, el.firstChild); }
   };
   return box;
 }

@@ -24,6 +24,13 @@
 //           "Lounge is heated and cooled at once", then "2 rooms are ..." (warning 6, design-docs/both_light_options.html).
 //           It adds 27px. Until 24 December 2026 a triangle stood in the chip, where red beside it looked like danger
 //
+// THE DIAL (30 December 2026, design-docs/controls_on_the_wash_options.html revision 5, "The dial on the house card"; GitHub issue 11,
+// option E). With `control: dial` the dial of the #heating sheet (19i-dial.js) takes the place of the readings, and a pill beside it opens the
+// mode and the hot water (19j-house-settings.js). The heading, the house and the light stay. With `air:`, the line of the air conditioning
+// stands under the dial; the heating has no line, because the dial says the same. The heading and the chips open `tap_action`; the dial
+// does not, because people touch it to set it. `control` in the `lamplight:` block of a dashboard is for the pop-ups only: it never adds
+// a control to this card.
+//
 // THE LIGHT. The accent family, as lamplight-waste: the fill in the state colour, at the full fill
 // while the device heats or cools, at `idle_fill` of it while it rests, and none when it is off. While the house
 // heats and cools at once, the light goes from the heating colour to the cooling one (LAMP_BOTH, 10-wash.js).
@@ -49,6 +56,10 @@
 //   heating_color, cooling_color, idle_color, idle_fill   see 01-defaults.js
 //   tap_action   { action: "navigate", navigation_path: "#heating" } opens the sheet. Default:
 //                more-info on the thermostat
+//   control      dial: set the target on the card. It needs `system: thermostat`. Default: no control
+//   send_delay_ms, dial_heating_colors, dial_idle_colors   with `control`, as in lamplight-house-climate-detail
+//   light_style  quiet, only with `control`: the soft slate of a resting house in each state, so that the dial is the only light. The
+//                house in the corner, the dial and its word still say the state. Without it the light says the state
 //   plus every key of the shell (20-shell.js). The card forces the accent family.
 
 // ---- The zone chip (the Glowing Chip, C6 of A4; its light since 24 December 2026 is option 12) ----
@@ -133,7 +144,11 @@ class LampHouseClimate extends LampShell {
   }
 
   setConfig(config) {
-    super.setConfig(Object.assign({}, config, { light_style: 'accent' }));
+    const c = config || {}, control = c.control;
+    if (control !== undefined && control !== null && control !== 'dial') throw new Error('`control: ' + control + '` is not a control of this card. Use `control: dial`, or leave it out.');
+    if (control && c.system !== undefined && c.system !== 'thermostat') throw new Error('`control: dial` needs `system: thermostat`: the dial sets the thermostat of the house.');
+    if (c.light_style === 'quiet' && !control) throw new Error('`light_style: quiet` needs `control: dial` on this card. Without a control, the light says what the heating does.');
+    super.setConfig(Object.assign({}, config, { light_style: c.light_style === 'quiet' ? 'quiet' : 'accent' }));
   }
 
   _setup(config) {
@@ -158,6 +173,9 @@ class LampHouseClimate extends LampShell {
       idle: lampColour(lampOpt('thermostat', config, 'idle_color'), 'deep')
     };
     this._idleFill = lampOpt('thermostat', config, 'idle_fill');
+    this._parts().forEach(function (p) { p.disconnect(); });   // a target that waits is sent
+    this._ctl = this._ctlSig = null;
+    this._dialMode = config.control === 'dial';
     this._sig = null;
     this._house = null;
     this._st = { state: 'off', word: '' };
@@ -184,25 +202,27 @@ class LampHouseClimate extends LampShell {
   // The full fill while the house heats or cools, a share at rest, none when off.
   _fill(edge) {
     const full = super._fill(edge);
+    if (this._quiet) return full;   // the share of quiet is in it
     const s = this._look.state;
     return lampHouseLit(s) ? full : s === 'idle' ? full * this._idleFill : 0;
   }
 
   // While the house heats and cools, one light has both colours (LAMP_BOTH, 10-wash.js).
   _both() {
+    if (this._quiet) return false;
     if (!this._house) this._read();
     return this._look.state === 'both';
   }
 
   _background() {
     if (!this._both()) return super._background();
-    const edge = this._config.light_from === 'top-edge', fill = this._fill(edge), own = this._config.edge_strength;
+    const edge = this._edge(), fill = this._fill(edge), own = this._config.edge_strength;
     return lampBothWash(this._colours.heating, this._colours.cooling, fill, own !== undefined ? own : edge ? LAMP_EDGE_RIM : fill, this._grain, this._bounce(), edge);
   }
 
   _washLayers() {
     if (!this._both() || !this._grain) return super._washLayers();
-    const edge = this._config.light_from === 'top-edge';
+    const edge = this._edge();
     return lampBothLayers(this._colours.heating, this._colours.cooling, this._fill(edge), this._bounce(), edge);
   }
 
@@ -220,6 +240,7 @@ class LampHouseClimate extends LampShell {
     this._colours.cooling = lampColour(lampOpt('thermostat', own, 'cooling_color'), 'deep');
     this._read();
     if (!this._content) return;
+    if (this._dialMode) this._paintDial(own);
     const h = this._house, t = h.thermostat, w = h.hot_water, units = h.air.concat(h.room_air);
     this._against = this._watch.look(this._hass, units);
     const sig = JSON.stringify([this._colours, this._st, this._against, h.clash.length, units.map(function (r) { return [r.id, r.unit.ok, r.unit.mode, r.unit.action, lampRoomNow(r.unit), r.unit.use]; }), t && [t.ok, t.mode, t.current, t.target, t.low, t.high, t.preset, t.modes.length],
@@ -237,12 +258,44 @@ class LampHouseClimate extends LampShell {
 
   connectedCallback() {
     super.connectedCallback();
+    this._parts().forEach(function (p) { p.connect(); });
     if (this._hass && this._content) this.hass = this._hass;   // the watch starts again, and the dashboard's colours can be read
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._parts().forEach(function (p) { p.disconnect(); });   // a target that waits is sent
     if (this._watch) this._watch.stop();
+  }
+
+  // ---- the dial (`control: dial`) -------------------------------------------
+
+  _parts() { return this._ctl ? [this._ctl.dial, this._ctl.set] : []; }
+
+  // Makes the dial and its settings, and again when the dashboard gives other colours. Then draws what changed.
+  _paintDial(own) {
+    const looks = lampDialColours(own), delay = lampOpt('thermostat', own, 'send_delay_ms'), sig = JSON.stringify([looks, delay]), self = this;
+    if (sig !== this._ctlSig) {
+      this._ctlSig = sig;
+      this._parts().forEach(function (p) { p.disconnect(); });
+      const base = { hass: function () { return self._hass; }, delay: delay, colours: looks.colours, flat: true,
+        changed: function () { if (self._ctl) self._ctl.key = null; self._onHass(); } };
+      const dial = new LampDial(Object.assign({ fills: looks.fills, reading: 'House' }, base)), set = new LampHouseSettings(base);
+      dial.el.append(set.un, set.head);
+      this._dialEl.replaceChildren(dial.el, set.el);
+      this._ctl = { dial: dial, set: set, key: null };
+      if (this.isConnected) this._parts().forEach(function (p) { p.connect(); });
+    }
+    const c = this._ctl, h = this._house, key = c.dial.take(h.thermostat, this._st) + c.set.take(h, null);
+    if (key === c.key) return;
+    c.key = key;
+    c.dial.paint();
+    c.set.paint();
+  }
+
+  _paint() {
+    super._paint();
+    if (this._dialMode) this._writeTint();
   }
 
   // Two lines of chips, then a count (05-heating.js, lampChipPlan).
@@ -296,6 +349,16 @@ class LampHouseClimate extends LampShell {
       const go = function () { self._tap(tap); };
       this._content.addEventListener('click', go);
       this._eyebrow.addEventListener('click', go);
+    }
+    if (this._dialMode) {
+      const css = document.createElement('style');
+      css.textContent = lampDialCss() + lampHouseSettingsCss() + lampClimateRowsCss();
+      this.shadowRoot.appendChild(css);
+      this._ctl = this._ctlSig = null;
+      this._dialEl = document.createElement('div');
+      this._dialEl.dataset.flat = '';
+      this._dialEl.style.cssText = 'color:#fff;line-height:1.25;--lamp-row-start:16px;--lamp-row-end:10px';
+      this._body.appendChild(this._dialEl);
     }
     this._body.appendChild(this._content);
     // A new width: fit the chips again.
@@ -394,7 +457,14 @@ class LampHouseClimate extends LampShell {
         '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-top:5.5px">' +
           '<div style="flex:0 1 auto;min-width:0;font-size:var(--lamplight-t-state);font-weight:500;line-height:1.25">' + lampHouseWordHtml(this._counted(st, h.zones, h, nameOf), this._colours) + '</div>' + right + '</div>';
 
-    this._content.innerHTML = top + this._chips(nameOf);
+    if (this._dialMode) {
+      // Under the dial: the warning, the line of the air conditioning, and the chips. With none of them, only the foot of the card.
+      const under = warning + (both ? this._systems('', '', setTo, nameOf, true) : '') + this._chips(nameOf);
+      this._content.innerHTML = under;
+      this._content.style.display = under ? '' : 'none';
+      this._dialEl.style.paddingBottom = under ? '0' : '16px';
+      this._dialEl.style.setProperty('--lamp-surface-foot', under ? '0px' : '-11px');
+    } else this._content.innerHTML = top + this._chips(nameOf);
     this._fitChips();
   }
 
@@ -412,8 +482,9 @@ class LampHouseClimate extends LampShell {
     return Object.assign({}, st, { word: lampHouseCount(devices, st.state, h.noun || this._houseCfg.noun, nameOf) });
   }
 
+  // `airOnly`: only the line of the air conditioning, for a card with a dial.
   // Option 4: a line for each system. The mark keeps its place at rest, in grey, so that the lines do not move.
-  _systems(target, clock, setTo, nameOf) {
+  _systems(target, clock, setTo, nameOf, airOnly) {
     const h = this._house, C = this._colours, soft = 'var(--lamplight-ink-quiet)';
     const units = h.air.map(function (r) { return r.unit; }), as = lampAirState(h.air, h.clash, nameOf);
     const at = function (list, state) { return list.filter(function (d) { return lampZoneState(d) === state; }); };
@@ -436,6 +507,7 @@ class LampHouseClimate extends LampShell {
       { st: air, icon: 'mdi:snowflake', target: as.clash || as.state === 'both' ? '' : lampHouseLit(as.state) ? say(at(usable, as.state), as.state) : say(usable), clock: '' }
     ];
     return lines.map(function (l, i) {
+      if (airOnly && !i) return '';
       const lit = lampHouseLit(l.st.state);
       const mark = lit ? lampHeatMark(l.st.state === 'both' ? (i ? 'cooling' : 'heating') : l.st.state, 16)
         : lampMarkIcon(l.icon, 15, 'color:rgba(255,255,255,.28)');

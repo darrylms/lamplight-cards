@@ -75,6 +75,9 @@ const LAMP_DIAL_GLOW = 0.20;
 // The round glow behind the one target: its peak alpha.
 const LAMP_DIAL_ROUND = 0.30;
 const LAMP_DIAL_KNOB_DIM = 'rgb(176,178,186)';
+// The white in the state word. The dial's own glow lies under it: without the white, the red word "Heating" measured 4.0:1 on a panel and
+// 4.1:1 in the pop-up, under the 4.5:1 of master design §13. With it, 4.6:1. "Cooling" is at 4.6:1 as it is (30 December 2026).
+const LAMP_DIAL_WORD = { heating: 0.12, cooling: 0 };
 
 // The glow from the middle: a Gaussian on a 212px disc that ends at 0 at the disc's edge.
 function lampDialGlow(rgb) {
@@ -353,7 +356,7 @@ class LampDial {
     const lit = st.state === 'heating' || st.state === 'cooling';
     const word = d.querySelector('[data-state]');
     word.textContent = st.word;
-    word.style.color = lit ? 'rgb(' + lampHouseColour(st.state, this._o.colours) + ')' : 'var(--lamplight-ink-soft)';
+    word.style.color = lit ? 'rgb(' + lampClimateMix(lampClimateTriple(this._o.colours[st.state]), [255, 255, 255], LAMP_DIAL_WORD[st.state]).join(',') + ')' : 'var(--lamplight-ink-soft)';
     const live = this._live();
     d.toggleAttribute('data-off', !live);
     d.querySelectorAll('.td-btn').forEach(function (b) { b.disabled = !live; });

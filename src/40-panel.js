@@ -20,9 +20,8 @@
 //               the panel, also when it changes (see 20-shell.js). `false`
 //               sets no variable. Lamplight 0.30.0-dev, 10 October 2026
 //
-// THE TINT FOR THE SETTINGS. The panel gives its children one CSS variable, --lamp-panel-tint: the colour of its light with white in
-// it, as r,g,b. The open settings of lamplight-climate-controls have it (19c-settings-box.js), so that they are a lighter part of
-// this panel. It is on the body, because it is for Lamplight children too.
+// The children get the tint of the panel for their settings: _writeTint in 20-shell.js. It is on the body, because it is for Lamplight
+// children too.
 //
 // A panel with `light_style: accent` and no `entities` holds its rim at `glow_strength`.
 // A panel with `light_style: accent` and `entities` holds the fill and lets the rim
@@ -67,8 +66,6 @@ const LAMP_CHILD_THEME = [
   ['--ha-tile-icon-border-radius', '11px'],
   ['--ha-tile-info-secondary-color', 'rgba(255,255,255,0.56)']
 ];
-
-const LAMP_PANEL_TINT = 0.35;   // the part of the panel's colour; the rest is white
 
 class LampPanel extends LampShell {
 
@@ -135,15 +132,6 @@ class LampPanel extends LampShell {
     if (A === this._themeAccent) return;           // nothing moved, so write nothing
     this._themeAccent = A;
     this._themed.forEach(function (el) { this._writeAccent(el, A); }, this);
-  }
-
-  _writeTint() {
-    let c = null;
-    try { c = this._lightStyle === 'off' ? null : this._lightColour(); } catch (e) { /* no accent yet */ }
-    if (!this._body || c === this._tint) return;
-    this._tint = c;
-    if (c) this._body.style.setProperty('--lamp-panel-tint', lampAccent(c).split(',').map(function (v) { return Math.round(255 + (v - 255) * LAMP_PANEL_TINT); }).join(','));
-    else this._body.style.removeProperty('--lamp-panel-tint');
   }
 
   // The accent as rgb(r,g,b), or null when there is none yet (no accent, or
