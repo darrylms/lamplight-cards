@@ -27,7 +27,7 @@ The `light_style` key decides how the light behaves.
 |---|---|---|
 | `activity` (the default) | Moves to the rows that are on and gets slightly brighter as more of them turn on. On the rooms card it spreads across the whole card. When nothing is on, the panel has a faint glow. | Lights, rooms and anything else that switches on and off |
 | `accent` | Shines steadily from the top-right corner. | Panels that show information, such as climate or windows |
-| `quiet` | A soft slate light that stays the same. It doesn't need an `accent`. | Panels that only have [climate controls](climate/controls.md#a-quieter-panel), which have colors of their own |
+| `quiet` | A soft slate light that stays the same. It doesn't need an `accent`. | Panels that only have [climate controls](climate/controls.md#quiet-light-style), which have colors of their own |
 | `off` | No light. The panel is dark and the cards inside it glow on their own. | Cards that already have their own light, such as the house scenes |
 
 ```yaml

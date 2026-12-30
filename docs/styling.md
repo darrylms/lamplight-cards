@@ -7,7 +7,8 @@ the look that can be changed.
 
 ## Colors by name
 
-Every color key in Lamplight takes a name. With `accent: marigold` the card uses the right shade for
+Almost every color key in Lamplight takes a name. The few that need numbers or a hex color say so in the
+**Type** column of their card's options. With `accent: marigold` the card uses the right shade for
 what it's drawing.
 
 <p align="center">
@@ -165,7 +166,7 @@ my_theme:
 If the same token is set in both then the card's `theme` key takes priority over the Home Assistant
 theme. If a token is misspelled the card shows an error with the list of names.
 
-## What you can't change
+## Fixed styles
 
 The light itself is fixed. That includes its brightness, its position and how it fades. Those
 values only work together and they keep the text readable on every color. For a different look,
