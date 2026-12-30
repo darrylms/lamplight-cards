@@ -2,8 +2,13 @@
 
 [← Climate systems](README.md) · [← Back to the README](../../README.md)
 
-A home needs four cards. Two are for the house: a panel for the home page and the popup it opens. The other two
-are for a room: its climate row and the popup that the row opens. Those two are repeated for every room.
+This page has the config for each kind of home. A home normally needs four cards. Two are for the house: a panel for the home page
+and the popup it opens. The other two are for a room: its climate row and the popup that the row opens. Those two are repeated for
+every room.
+
+The target can be changed in the popups. It can also be changed on the dashboard itself, which is what the "On the dashboard" lines in
+each section are for. They are optional and [Where the controls go](controls.md) explains them. When a controls card is below a
+climate row, add `show_heating: false` to the row so that the heating is only described once.
 
 [A house thermostat](#a-house-thermostat) has the full config for all four so start there. The other kinds of home change a
 few lines of it, first for the house and then for the room. Each section has those lines and a picture of the result.
@@ -17,6 +22,7 @@ few lines of it, first for the house and then for the room. Each section has tho
 - [A room with both](#a-room-with-both)
 - [The whole house](#the-whole-house)
 - [Ducted air conditioning](#ducted-air-conditioning)
+- [A room with a fan](#a-room-with-a-fan)
 
 **Do this first:** define a temperature sensor and a humidity sensor for each Area in
 [the Area's settings](how-it-fits-together.md#which-temperature-a-room-shows). A room card then only needs the `area` key.
@@ -121,6 +127,16 @@ The lines in the sections below go in two places. For the house they go on the `
 `lamplight-house-climate-detail` card. For a room they go on the `lamplight-climate` card and its `lamplight-climate-detail`
 card.
 
+### On the dashboard
+
+To have the dial on the house panel add one line to it:
+
+```yaml
+control: dial
+```
+
+The rooms have nothing to control because there's one target for the whole house.
+
 ## A heat pump
 
 This is for any thermostat that both heats and cools. Examples: [ecobee or Nest](examples.md#ecobee-or-nest) and
@@ -149,6 +165,10 @@ The heat pump controls the whole house so the room's config doesn't change. This
 <p align="center">
   <img src="../images/setup-heat-pump-room.png" alt="The lounge's climate row and popup on a warm day: 25.2 degrees and Warm, with no heating or cooling line" width="720">
 </p>
+
+### On the dashboard
+
+Add `control: dial` to the house panel. If the heat pump has two targets then the dial on the panel has both.
 
 ## A thermostat with zones
 
@@ -192,6 +212,21 @@ zone: { entity: climate.house, name: House }
 The TRV then sets the room's target. If the TRV is open and the thermostat isn't calling for heat then the popup says why:
 "House is set to 19°, so it isn't heating".
 
+Some TRVs can start the boiler themselves, for example with Hive's Heat on Demand. Leave out the `zone` key for those because the
+house thermostat then no longer decides whether the radiator gets warm.
+
+### On the dashboard
+
+With `control: dial` the house panel has the dial and a row for each zone.
+
+For a room add a `lamplight-climate-controls` card below the climate row, with the same keys as the row:
+
+```yaml
+- type: custom:lamplight-climate-controls
+  climate: climate.bedroom_trv
+  zone: { entity: climate.house, name: House }
+```
+
 ## Heating zones
 
 Upstairs and Downstairs each have a target and there's no thermostat above them. Example:
@@ -229,6 +264,28 @@ zone: { entity: climate.upstairs, name: Upstairs }
 ```
 
 Every room in the zone shares that target. Changing it in the bedroom changes it for all of Upstairs.
+
+Some rooms get heat from two zones. List both and put the main one first:
+
+```yaml
+zone:
+  - { entity: climate.downstairs, name: Downstairs }
+  - { entity: climate.upstairs, name: Upstairs }
+```
+
+<p align="center">
+  <img src="../images/climate-two-zones.png" alt="A bathroom in two zones: the row says 20° Upstairs, and the popup has a row for Downstairs, resting, and one for Upstairs, heating" width="720">
+</p>
+
+### On the dashboard
+
+With `control: stepper` the house panel has a row with − and + for each zone. This is usually enough because the rooms share these
+targets. A room can have the controls of its zone too:
+
+```yaml
+- type: custom:lamplight-climate-controls
+  zone: { entity: climate.upstairs, name: Upstairs }
+```
 
 ## Heating room by room
 
@@ -279,8 +336,19 @@ climate:
 The − and + then set them together. Tap "Radiators" in the popup to see what each TRV is doing.
 
 <p align="center">
-  <img src="../images/setup-valves-room.png" alt="A bedroom with two TRVs: 20° Heating on the row, and a popup with one target and the list of the two TRVs open under Radiators" width="720">
+  <img src="../images/setup-valves-room.png" alt="A bedroom with two TRVs: 20° Heating on the row, and a popup with one target for both. The settings are open, with On and Off and the list of the two TRVs" width="720">
 </p>
+
+### On the dashboard
+
+With `control: stepper` the house panel has a row with − and + for each room. "All rooms" opens the house modes.
+
+To have the controls on a room's page add this below its climate row:
+
+```yaml
+- type: custom:lamplight-climate-controls
+  climate: climate.dining_room
+```
 
 ## One air conditioner
 
@@ -300,6 +368,15 @@ air: climate.bedroom_air_conditioner
 The state and the target are always visible. Tap the air conditioner's name to open the rest of its settings.
 
 If the room has no temperature sensor then the card uses the air conditioner's own reading.
+
+### On the dashboard
+
+```yaml
+- type: custom:lamplight-climate-controls
+  air: climate.bedroom_air_conditioner
+```
+
+This card goes below the climate row. Tap the air conditioner's name for the mode and the fan speed.
 
 ## A room with both
 
@@ -321,11 +398,21 @@ air: climate.lounge_air_conditioner
 If a zone heats the room then use the `zone` key in place of `climate`.
 
 A warning appears if one heats while the other cools for 10 minutes. In the next picture the radiator heats to 20° while the
-air conditioner cools to 18°. The row has an amber triangle and a note in the popup explains what to change.
+air conditioner cools to 18°. The row has an amber triangle and a note below the controls explains what to change.
 
 <p align="center">
   <img src="../images/two-systems.png" alt="The lounge with its radiator heating to 20 degrees and its air conditioner cooling to 18, with an amber triangle on the row and a Working against each other note in the popup" width="720">
 </p>
+
+### On the dashboard
+
+This has a row for the radiator and one for the air conditioner:
+
+```yaml
+- type: custom:lamplight-climate-controls
+  climate: climate.lounge_radiator
+  air: climate.lounge_air_conditioner
+```
 
 ### The house
 
@@ -411,6 +498,11 @@ For two outdoor units use a list for each: `outdoor: [[climate.a, climate.b], [c
 
 The room cards don't need this key.
 
+### On the dashboard
+
+With `control: dial` the panel for everything has the dial and a row for each air conditioner. With `control: stepper` the
+thermostat has a row as well. A separate air conditioning panel has no house thermostat so it needs `control: stepper`.
+
 ## Ducted air conditioning
 
 One large unit blows air through ducts and each room has a vent. In Home Assistant that's one `climate` entity
@@ -445,3 +537,68 @@ zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
 ```
 
 The `unit` key is needed because a ducted zone doesn't report if it's heating or cooling. The card reads that from the unit.
+
+### On the dashboard
+
+With `control: dial` the house panel has a dial for the unit and a row for each zone. The controls of one room are:
+
+```yaml
+- type: custom:lamplight-climate-controls
+  zone: { entity: climate.living_zone, name: Living, unit: climate.ducted_unit }
+```
+
+## A room with a fan
+
+This is for a fan that isn't part of an air conditioner, like a ceiling fan. In Home Assistant that's a `fan` entity and not a
+`climate` entity. The climate row doesn't show it.
+
+### A room
+
+The `fan` key adds the fan to the room's popup. It goes on the `lamplight-climate-detail` card:
+
+```yaml
+fan: fan.bedroom_ceiling_fan
+```
+
+### On the dashboard
+
+The controls card has a row for the fan with its speed between − and +:
+
+```yaml
+- type: custom:lamplight-climate-controls
+  fan: fan.bedroom_ceiling_fan
+```
+
+If you only want to turn the fan on and off then use a [`lamplight-row`](../cards/rows.md) below the climate row in the same panel:
+
+```yaml
+- type: custom:lamplight-row
+  kind: fan
+  entity: fan.bedroom_ceiling_fan
+  accent: rose
+```
+
+<p align="center">
+  <img src="../images/climate-fan.png" alt="The bedroom's panel on a warm day: 25.6 degrees, Warm, and below it a row for the ceiling fan with its switch on" width="375">
+</p>
+
+The row shows if the fan is on and has a toggle. If the fan has presets, like Sleep, the row shows the active one. Tapping the row
+opens the fan's details in Home Assistant. If the room only has a fan then the row can open the room's popup: set its `tap_action`
+to the popup's hash.
+
+A fan without smart controls can go on a smart plug. The plug is a `switch` entity so use `kind: toggle`:
+
+```yaml
+- type: custom:lamplight-row
+  kind: toggle
+  entity: switch.bedroom_desk_fan
+  name: Desk fan
+  icon: mdi:fan
+  accent: rose
+```
+
+These are three fans: one that's on, one with its Sleep preset and a desk fan on a smart plug that's off.
+
+<p align="center">
+  <img src="../images/climate-fan-rows.png" alt="Three fan rows: a ceiling fan that says on, a tower fan that says sleep, and a desk fan in grey that says off" width="375">
+</p>

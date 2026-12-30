@@ -2,7 +2,8 @@
 
 [← Climate systems](README.md) · [← Back to the README](../../README.md)
 
-This page explains what the cards read, what they show and why. The [quick start](quick-start.md) has configs to copy.
+This page explains what the cards read, what they show and why. The [quick start](quick-start.md) has configs to copy and
+[How a device's row works](device-rows.md) explains the controls.
 
 ## Rooms and the house
 
@@ -20,6 +21,9 @@ The house cards show what's running. [`lamplight-house-climate`](../cards/house-
 `lamplight-house-climate-detail` is its popup. A thermostat in the hallway belongs here because its target is for the whole
 house and not for the hallway.
 
+Both can have [controls on the dashboard](controls.md). For a room they're on a card of their own,
+[`lamplight-climate-controls`](../cards/climate-controls.md).
+
 The [rooms card](../cards/rooms.md) shows a small flame or snowflake next to each room that's being heated or cooled.
 A room that's heated and cooled at the same time has both in one icon.
 
@@ -34,7 +38,7 @@ card also works on its own.
 | `climate` | A room | The room's own heating: its thermostat or its TRVs |
 | `zone` | A room | The heating zone it shares with other rooms, or its ducted zone |
 | `air` | A room | The room's air conditioner. One entity |
-| `thermostat`, `zones`, `rooms` | The house | The heating, or a panel's own air conditioners. [`system` decides which](../cards/house-climate.md#first-what-kind-of-home-is-it) |
+| `thermostat`, `zones`, `rooms` | The house | The heating, or a panel's own air conditioners. [`system` decides which](../cards/house-climate.md#the-system-key) |
 | `air` | The house | The air conditioners beside the heating. A list |
 | `zone` | An entry in the house's `air` or `rooms` | What heats the room this air conditioner is in |
 | `unit` | An entry in `zone` or `zones` | The ducted unit the zone belongs to |
@@ -101,17 +105,18 @@ These rules also apply:
 ### Why isn't it heating?
 
 A TRV or a wall thermostat uses its own reading and not the room sensor. A TRV is attached to the radiator so it can read that
-the room is warm enough while the rest of the room is still cold. When that happens the popup shows the device's own reading
+the room is warm enough while the rest of the room is still cold. When that happens the device's row shows its own reading
 next to what the heating is doing: "Resting · thermostat 20.5°". The word is thermostat for a TRV too. For an air conditioner it says
 "reads 21.5°".
 
 <p align="center">
-  <img src="../images/thermostat-reads.png" alt="Two room popups. In the first the room is 18.6 degrees and set to 20, and under Set to 20 it says The thermostat reads 20.5 degrees. In the second the room is 21.2 degrees and still heating, because the thermostat reads 19.5 degrees" width="720">
+  <img src="../images/thermostat-reads.png" alt="Two room popups. The bedroom is 18.6 degrees and set to 20 but its row says Resting, thermostat 20.5 degrees. The dining room is 21.2 degrees and its row says Heating, thermostat 19.5 degrees" width="720">
 </p>
 
 The same words appear when a room is warm enough and still heating. They only appear when the room is at least half a degree
 (1°F) off its target and the device reads that the target is reached. They don't appear while the room is heating up because
-a hot TRV normally reads high then.
+a hot TRV normally reads high then. A room with several TRVs doesn't show them either. The list
+of TRVs in its settings has the reading of each one.
 
 If they appear often then check if the TRV can use a room sensor. Look for a setting like "external temperature sensor"
 in the TRV's own options. If it has no such setting then set the target a degree higher.
@@ -126,7 +131,7 @@ Each state has its own small mark.
 | Snowflake | The room is cooling | "22° Cooling" |
 | Drop | The air conditioner is in Dry | "Drying · stops at 18°" |
 | Fan | The air conditioner is in Fan only | "Fan only" |
-| Amber triangle | Heating and cooling are working against each other | The note is in the popup |
+| Amber triangle | Heating and cooling are working against each other | The note is below the controls |
 
 <p align="center">
   <img src="../images/ac-rows.png" alt="Four climate rows: one that dries and stops at 18 degrees, one in Fan only, one with its vent closed, and one with no temperature reading that says Cooling, set to 22 degrees" width="720">
@@ -141,8 +146,8 @@ light.
 ### What happens to the target
 
 In Heat and Cool the target is the temperature the unit works towards. In Dry it's a limit so the card says "stops at". Some
-units have a target humidity in Dry and the card shows that. In Fan only there's no target so the popup doesn't
-show one.
+units have a target humidity in Dry and the card shows that. In Fan only there's no target so the
+cards don't show one.
 
 Some air conditioners still report their old target in Fan only. The card hides it because it has no effect.
 
@@ -151,35 +156,11 @@ Some air conditioners still report their old target in Fan only. The card hides 
 "Cool" in the pill under the temperature is how the room feels. It isn't the air conditioner's Cool mode. On a hot day a room
 can be "Warm" while the line below it says "22° Cooling".
 
-## An air conditioner's popup
-
-The air conditioner has a row with its name, what it's doing and its target between a − and a + button. When the unit is off
-the row has a power button in place of the target.
-
-<p align="center">
-  <img src="../images/ac-popup-states.png" alt="The popup of a bedroom air conditioner twice: heating to 20 degrees with eco and swing sideways under its name, and switched off with a power button in place of the target" width="720">
-</p>
-
-The mode, fan speed, swing and preset are in the unit's settings. Only the ones that the unit supports are shown. A small gear
-and an arrow next to the name show that there are settings. Tap the name to open them. They're closed each time the popup opens. Any
-setting that differs from the usual one is shown under the name, like "Heating · eco · swing sideways".
-
-"Off" is the last of the modes. When the unit is off only the modes are shown and selecting one starts the unit in that mode.
-
-The fan speeds are buttons if they fit on one line. If they don't fit then the minus and plus buttons change the speed. In Fan
-only the unit's row shows the fan speed in place of the target.
-
-A room that also has a radiator or a fan has a row for each device. The house popup works in the same way: tap a room's name to
-open the settings of its air conditioner.
-
-A tap shows on the screen immediately. If the air conditioner hasn't confirmed it after 5 seconds then the control goes back to
-what the unit last reported. This means that the unit didn't get the command or refused it.
-
 ## Heating and cooling at the same time
 
 A radiator and an air conditioner in the same room can work against each other, for example when the heating starts while the
 air conditioner is still set to 18°. When one heats and the other cools for 10 minutes, an amber triangle appears on the room's
-row. The popup explains:
+row. A note below the controls explains:
 
 > **Working against each other**
 > Set the radiator below 18°, or turn one off.
@@ -250,10 +231,10 @@ them under the state, like "unit set to cool · fan auto". Changing the mode on 
   <img src="../images/ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and the living room's popup with the settings open to show whether the vent is open or closed" width="720">
 </p>
 
-The switch for the vent is in the room's popup. Tap "Air conditioner" to see it. While the unit is off there's no switch
+The switch for the vent is in the zone's settings. In a room tap "Air conditioner" to see it. While the unit is off there's no switch
 because on some systems opening a vent also starts the unit. A closed vent says "Vent closed" and has no target.
 
-The last open vent can be closed too. On some systems the air conditioner then stops so the house popup shows a warning
+The last open vent can be closed too. On some systems the air conditioner then stops so the house cards show a warning
 first.
 
 ## When there's no temperature
@@ -271,7 +252,7 @@ measures near the ceiling and a TRV is attached to a hot radiator.
 
 - Dampers that Home Assistant shows as `cover` entities aren't supported. A ducted zone has to be a `climate`
   entity.
-- A room's popup has no warning about the last open vent because it only reads its own vent.
+- A room's cards have no warning about the last open vent because they only read their own vent.
 - The cards don't run a schedule. Your thermostat or Home Assistant does that. [Heating schedules](schedules.md) explains how
   to set one up.
 - The cards don't switch anything on their own. They show a warning when two systems work against each other but they don't change either

@@ -6,7 +6,11 @@ Lamplight can show and control most of what heats or cools a home: a house therm
 (thermostatic radiator valves), split air conditioners and ducted systems. They can be combined, for example a boiler for the house and an
 air conditioner in the bedroom.
 
-Start by finding your home in this table. The hardware in the third column is only an example. The cards aren't made for
+There are two choices to make: what heats or cools your home and where you want the controls. They don't depend on each other.
+
+## 1. Find your home
+
+Find your home in this table. The hardware in the third column is only an example. The cards aren't made for
 particular brands. They work with any device that has a `climate` entity in Home Assistant.
 
 | Your home | What it's made of | For example | Start here |
@@ -20,10 +24,29 @@ particular brands. They work with any device that has a `climate` entity in Home
 | A radiator and an air conditioner in the same room | A TRV or a heating zone, plus a split unit | A Tado TRV and a Daikin split unit | [A room with both](quick-start.md#a-room-with-both) |
 | Heating plus several air conditioners | Any of the heating above, plus a split unit in some of the rooms. The units may share one outdoor unit (a multi-split) | A Hive thermostat and a Mitsubishi Electric multi-split | [The whole house](quick-start.md#the-whole-house) |
 | One ducted system with a vent in each room | One large unit in the roof or the basement and a controller that opens and closes the vents | AirTouch, Advantage Air | [Ducted air conditioning](quick-start.md#ducted-air-conditioning) |
+| A fan in a room | A ceiling fan or a tower fan, beside any of the above or on its own | Any fan in Home Assistant | [A room with a fan](quick-start.md#a-room-with-a-fan) |
+
+## 2. Decide where the controls go
+
+The target, the modes and the fan speed can be changed in a popup, on the dashboard or in both:
+
+- With the controls in a popup, the dashboard only shows the temperature and what's running. A tap opens the controls and, for a room,
+  a chart of the last 24 hours. The quick start is set up like this.
+- With the controls on the dashboard, the house panel has a dial or a row with − and + for each room. A room's panel can have the
+  controls of its heating, air conditioner and fan.
+- With both, the controls are on the dashboard and the popup is one tap away.
+
+<p align="center">
+  <img src="../images/controls-choices.png" alt="Three versions of a lounge panel: the climate row with 20 degrees Heating, the climate row with a radiator and an air conditioner to control below it, and the controls without the climate row" width="900">
+</p>
+
+Each room can be different and so can the house. [Where the controls go](controls.md) has a config for each.
 
 ## The pages
 
 - [Quick start](quick-start.md): a short config to copy for each kind of home.
+- [Where the controls go](controls.md): how to put the controls on the dashboard, in popups or in both.
+- [How a device's row works](device-rows.md): the targets, the modes, the list of TRVs and the warnings.
 - [Example configs](examples.md): configs by manufacturer for thermostats, boilers, heat pumps, underfloor heating
   and air conditioners.
 - [How it fits together](how-it-fits-together.md): what the cards read, what the words and marks mean and how
@@ -34,6 +57,7 @@ particular brands. They work with any device that has a `climate` entity in Home
   report its modes. Most homes don't need it.
 
 The card pages list every option: [Room climate](../cards/climate.md) for the rooms,
+[Climate controls](../cards/climate-controls.md) for a room's controls on the dashboard,
 [House climate](../cards/house-climate.md) for the house and [Rooms](../cards/rooms.md) for the list on your home page.
 
 ## Good to know

@@ -3,76 +3,27 @@
 `lamplight-house-climate` · `lamplight-house-climate-detail`
 
 These cards are for your home's heating and cooling. The panel shows how warm the house is, whether
-anything is running and what it's set to. The target is changed in the popup.
+anything is running and what it's set to. The target can be changed in the popup or on the panel itself.
 
 The [quick start](../climate/quick-start.md) has a short config for each kind of home.
 
 [← Back to the README](../../README.md)
 
-## First, what kind of home is it?
+## The system key
 
-Both cards need to know how your home is heated or cooled. The `system` key specifies this and is required.
+Both cards need to know how your home is heated or cooled. The `system` key specifies this and is required. It also sets the
+layout.
 
-| `system:` | Your home | For example | You provide | You can add |
-|---|---|---|---|---|
-| `thermostat` | One thermostat runs the boiler, heat pump or ducted system for the whole house. There can be zones or TRVs below it | Hive, Nest, ecobee, Honeywell Home, the controls of a Vaillant, Viessmann or Worcester Bosch boiler, AirTouch, Advantage Air | `thermostat` | `zones`, `hot_water`, `air` |
-| `zones` | A few zones such as Upstairs and Downstairs, or radiators and underfloor heating, and no thermostat above them | Hive Multizone, a Nest on each floor, a Mitsubishi Ecodan or Vaillant aroTHERM heat pump with two zones | `zones` | `modes`, `hot_water`, `air` |
-| `rooms` | Every room has its own TRV, thermostat or air conditioner | Tado, Drayton Wiser, evohome, Netatmo, Zigbee TRVs, underfloor heating with Heatmiser Neo or Warmup, a Daikin or Mitsubishi multi-split | `rooms` | `modes`, `hot_water`, `air` |
+| `system:` | Your home | You provide | You can add |
+|---|---|---|---|
+| `thermostat` | One thermostat sets the target for the whole house. There can be zones or TRVs below it | `thermostat` | `zones`, `hot_water`, `air` |
+| `zones` | A few zones such as Upstairs and Downstairs and no thermostat above them | `zones` | `modes`, `hot_water`, `air` |
+| `rooms` | Nearly every room has its own TRV, thermostat or air conditioner | `rooms` | `modes`, `hot_water`, `air` |
 
-These are only examples of the kinds of hardware that is supported. Any device with a `climate` entity works. The
-[example configs](../climate/examples.md) lists more models. The [climate guide](../climate/README.md) has a quick start for
-each kind of home.
+[Climate systems](../climate/README.md) has a table of homes and hardware to help you choose. The `air` key is for air
+conditioners that work beside the heating. See [Air conditioners](#air-conditioners).
 
-The `air` key is for air conditioners that work beside the heating. See [Air conditioners](#air-conditioners).
-
-The `system` key also sets the layout of the popup.
-
-### One thermostat
-
-The popup has a dial for the whole house.
-
-<p align="center">
-  <img src="../images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and a gear button for the settings" width="720">
-</p>
-
-If your heating system has zones as well then add them with the `zones` key. Each zone has a chip on the panel and a row
-under the dial with its own target. The quick start is
-[a thermostat with zones](../climate/quick-start.md#a-thermostat-with-zones).
-
-<p align="center">
-  <img src="../images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two handles and a row each for Upstairs and the garden room" width="720">
-</p>
-
-This example is a heat pump that regulates the temperature within a specified range. The panel says "set to 20–25°" and the dial
-has two handles. A heat pump goes in the `thermostat` key like any other thermostat.
-
-### Zones
-
-The popup has a row for each zone with its own − and + buttons. There's no dial because no single target covers the house.
-
-<p align="center">
-  <img src="../images/setup-zones.png" alt="A Heating panel that says Upstairs heating, with a chip for each zone, and its popup with a row for Upstairs and one for Downstairs" width="720">
-</p>
-
-### Rooms
-
-The popup has the same kind of row for each room. With the `modes` key, buttons like Schedule and Away go above them.
-
-<p align="center">
-  <img src="../images/setup-rooms.png" alt="A Heating panel that says Dining room heating with a chip for each room, and its popup with the house modes open under All rooms and a row for each room" width="720">
-</p>
-
-A home that only has air conditioners also uses `system: rooms`. The panel's heading is then "Air conditioning". There's a
-picture under [Air conditioners](#air-conditioners).
-
-### Which one is yours?
-
-Look at your `climate` entities in Home Assistant. If one of them sets the target for the whole house then use
-`thermostat`. If they're named after floors or parts of the house then use `zones`. If there is one for nearly every
-room then use `rooms`.
-
-The [room cards](climate.md#what-type-of-setup-do-you-have) don't have a `system` key. They use the `climate` key for a
-room's own heating and the `zone` key for a zone that the room shares.
+The [room cards](climate.md#which-keys-does-the-room-need) don't have a `system` key.
 
 A key that doesn't fit your `system` shows an error that identifies the key and says what to do. The card also suggests
 the right name for a misspelled key, such as `hot_water` for `hotwater`.
@@ -134,6 +85,29 @@ tap_action:
 This card is already a panel so don't put it inside a [`lamplight-panel`](panel.md). With `light_from: top-edge` the light
 comes from the top edge.
 
+### The controls on the panel
+
+With the `control` key the target can be changed on the panel:
+
+| `control:` | What the panel has |
+|---|---|
+| `dial` | A dial for the house thermostat. It needs `system: thermostat` |
+| `stepper` | A row with − and + for each device. It works with every `system` |
+
+<p align="center">
+  <img src="../images/controls-house.png" alt="A Heating panel with a dial, and a Heating panel with a row for each of three rooms" width="720">
+</p>
+
+With both of them each zone, room and air conditioner has a row of its own, which replaces its chip. The mode and the hot water are
+in the settings: behind the gear of the dial, the name of the thermostat or "All rooms". [How a device's
+row works](../climate/device-rows.md) explains the rows and [The dial](#the-dial) explains the dial.
+
+The heading still opens the `tap_action` and so does the temperature if it's shown. The controls don't. The popup is optional
+with this key. [Where the controls go](../climate/controls.md#a-dial-for-the-house) has a config for each.
+
+With `light_style: quiet` the panel has a soft slate light all the time and not a red or blue one. It needs the `control` key
+because without controls the light shows what the heating is doing.
+
 ### More options
 
 <details>
@@ -149,11 +123,14 @@ comes from the top edge.
 | `air` | none | The air conditioners beside the heating. A list of entities, or `{ entity, name, zone, temperature }`. `zone` specifies what heats that room |
 | `outdoor` | none | The air conditioners that share one outdoor unit. A list, or a list of lists. The panel shows a warning when one is set to heat and another to cool |
 | `modes` | none | The entity that holds your house modes. A `climate`, `select` or `input_select`. Works with `zones` and `rooms` |
+| `control` | none | `dial` or `stepper`: [set the target on the panel](#the-controls-on-the-panel) |
+| `light_style` | the color of the heating | `quiet`: a soft slate light. Only with `control` |
 | `heading` | `{ label: Heating }` | The heading text. The default is "Heating & cooling" if the thermostat can cool or the `air` key is set, and "Air conditioning" if there is no heating |
 | `heating_color` | `232,88,72` (ember) | The color of the light and the word while the house heats |
 | `cooling_color` | `78,152,255` | The same while it cools |
 | `idle_color` | `panel-rest` | The color while it rests or is off |
 | `idle_fill` | `0.35` | How strong the light is while it rests, as a share of full strength |
+| `send_delay_ms`, `dial_heating_colors`, `dial_idle_colors` | as the popup | With `control`: the same as [on the popup](#lamplight-house-climate-detail) |
 | `tap_action` | open the thermostat's details | Any Home Assistant action. Point it at `#heating` to open the popup |
 
 The panel also takes the [panel's own options](panel.md), such as `light_from`.
@@ -169,21 +146,9 @@ The panel also takes the [panel's own options](panel.md), such as `light_from`.
 
 ### Zones and rooms
 
-Some houses have zones, such as Upstairs and Downstairs, instead of one thermostat. In others every room has its own
-heating. This is the config for rooms:
-
-```yaml
-type: custom:lamplight-house-climate
-system: rooms
-rooms:
-  - climate.lounge
-  - climate.study
-  - { entity: climate.bedroom_radiator, name: Bedroom }
-modes: climate.controller
-```
-
-For zones use `system: zones` and a `zones` list. In both cases the large number is the average with a small "avg" beside
-it.
+With `system: zones` or `system: rooms` there's no thermostat for the whole house. The [quick
+start](../climate/quick-start.md#heating-zones) has the config. The large number is the average of the zones or
+rooms with a small "avg" beside it.
 
 The words under the number show which zones or rooms are running:
 
@@ -237,31 +202,15 @@ in one room then that room's chip fades from red to blue. After 10 minutes a war
 [Heating and cooling at the same time](../climate/how-it-fits-together.md#heating-and-cooling-at-the-same-time) has the
 details.
 
-The air conditioners can also have a panel of their own with `system: rooms`:
-
-<p align="center">
-  <img src="../images/setup-ac-panel.png" alt="A Heating panel that is idle, an Air conditioning panel below it with 2 rooms cooling, and the air conditioning popup with a row for each room" width="720">
-</p>
-
-The [quick start for the whole house](../climate/quick-start.md#the-whole-house) has the config for both ways.
-
-Most air conditioners that share one outdoor unit can't heat and cool at the same time. List them in the `outdoor` key and
-a warning appears when one is set to heat and another to cool:
-
-<p align="center">
-  <img src="../images/outdoor-clash.png" alt="An Air conditioning panel that says Heating and cooling clash, and its popup with a note that names the lounge and the bedroom" width="720">
-</p>
+The air conditioners can also have a panel of their own with `system: rooms`. The [quick start for the whole
+house](../climate/quick-start.md#the-whole-house) has the config for both ways and for
+[units that share an outdoor unit](../climate/quick-start.md#units-that-share-an-outdoor-unit).
 
 ### Ducted air conditioning
 
 With a ducted system the large unit goes in the `thermostat` key and the rooms with a vent go in the `zones` key. A closed
-vent is shown on its chip and on its row.
-
-<p align="center">
-  <img src="../images/setup-ducted.png" alt="An Air conditioning panel for a ducted system with a cooling Living chip and a closed Bedroom chip, and its popup with a dial for the unit and a row for each zone" width="720">
-</p>
-
-Each zone needs the `unit` key. The [ducted quick start](../climate/quick-start.md#ducted-air-conditioning) has the config.
+vent is shown on its chip and on its row. The [ducted quick start](../climate/quick-start.md#ducted-air-conditioning) has the
+config.
 
 ### House modes
 
@@ -282,9 +231,20 @@ create an `input_select` for the modes then use options such as `schedule`, `awa
 This is the body of the house climate popup. At the top is a larger version of the house icon on the panel. It shows what the
 heating is doing.
 
-With `system: thermostat` there is a dial below it. The bright handle is the target. Drag it around the ring or tap the −
-and + buttons. The card waits a second after the last change before it sends the new target so three quick taps on + are one
-change for the thermostat. The small blue dot on the ring is the current temperature.
+With `system: thermostat` there is a dial below it. Each zone, room and air conditioner has a row of its own under it. [How a
+device's row works](../climate/device-rows.md) explains the rows.
+
+With `system: zones` or `system: rooms` there's no dial because there's no single target. A line under the popup's title
+shows which ones are running in the same words as the panel: "Upstairs heating" or "Heating and cooling". The line is
+hidden when everything is resting.
+
+### The dial
+
+The dial is the same in the popup and on a panel with `control: dial`.
+
+The bright handle is the target. Drag it around the ring or tap the − and + buttons. The card waits a second after the last
+change before it sends the new target so three quick taps on + are one change for the thermostat. The small blue dot on the ring is
+the current temperature.
 
 The middle of the dial shows the target, the current temperature and what the thermostat is doing. That word only changes
 when the thermostat reports something new. It doesn't change to "Heating" as soon as the target is turned up. The ring is
@@ -293,54 +253,36 @@ in the middle of the dial. The glow is blue while the house cools.
 
 Some thermostats regulate the temperature within a specified range. Home Assistant calls this heat/cool. The dial then has
 two handles with the lit part of the ring between them. The middle shows "Heat to" and "Cool to". Tap one of these numbers to
-select it and use − and +, or drag its handle. The selected handle is white and its number has a soft white light under it. The other handle is grey.
-While a number is changing it glows ember (Heat to) or blue (Cool to) until the thermostat confirms it. The line under a
+select it and use − and +, or drag its handle. The selected handle is white and the other one is grey. The line under a
 number identifies which one the thermostat is working to. The two always stay at least 1.5° (3°F) apart.
 
-Both pictures below are the same heat pump. On the left it cools to one number. On the right it has two in Auto:
-
 <p align="center">
-  <img src="../images/setup-heat-pump.png" alt="A heat pump popup twice: in Cool, with a blue dial set to 22 degrees, and in Auto, with two numbers: heat to 20 and cool to 25" width="720">
+  <img src="../images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two handles and a row each for Upstairs and the garden room" width="720">
 </p>
 
-This is the popup of a thermostat that only heats with its settings open:
+### The settings of the house
+
+The mode of the heating and the hot water are in the settings, which are closed each time the popup opens. This is the popup of a
+thermostat that only heats with its settings open:
 
 <p align="center">
   <img src="../images/thermostat-popup.png" alt="The heating popup: the lit house at the top, a dial set to 20.5 degrees with the house at 19.4, and the settings open with the mode, the hot water and the tank" width="375">
 </p>
 
-The button with the gear at the bottom right of the dial opens the settings. They're closed each time the popup opens. Any
-setting that differs from the usual one is shown on the other side, like "Schedule off". The hot water's temperature is shown
-there too.
+- With a dial the button with the gear at its bottom right opens them. Any setting that differs from the usual one is shown on the
+  other side, like "Schedule off". The hot water's temperature is shown there too.
+- With `control: stepper` and a thermostat on the panel, tap the thermostat's name.
+- Without a thermostat they open from "All rooms" or "All zones" above the rows. The current mode is on the right.
 
 The settings have the thermostat's own modes: "Schedule", "On" and "Off". If the thermostat can also cool then "On" is called
 "Heat" and "Off" is at the end. If it has a boost mode then there is a "Boost" button too. The active mode has a soft
 silver light along its bottom edge.
 
 With the `hot_water` key they also have the hot water modes. If the tank's temperature can be set then there is a "Tank" row
-with its own − and +. The tank's own limits
-still apply.
+with its own − and +. The tank's own limits still apply.
 
-With the `air` key there's a row under the dial for each air conditioner with its own − and +. A small gear next to the room's
-name shows that it has more settings. Tapping the name opens them: mode, fan speed, swing and preset. An air conditioner that's
-off has a power button in place of the target.
-
-With the `modes` key the house modes come first in the settings. Mode buttons take two rows at most. If there are more then a
+With the `modes` key the [house modes](#house-modes) come first. Mode buttons take two rows at most. If there are more then a
 "More" button holds the rest. The active mode is always visible.
-
-With the `zones` or `rooms` key each one has its own row. The row shows the name, the temperature and the target between a −
-and a + button. The card sends the new target a second after the last tap. While a zone heats, its row has a soft ember line
-along the top and a glow under the target. Both are blue for a cooling zone. A resting zone only has a thin line above it. A
-zone that's off says "Off" and has no buttons. A zone with two targets shows "Heat" and "Cool" between its buttons and its
-temperature is under its name. With a house thermostat, a note under the zones says that each zone heats when the house thermostat
-calls for heat.
-
-With `system: zones` or `system: rooms` there's no dial because there's no single target. A line under the popup's title
-shows which ones are running in the same words as the panel: "Upstairs heating" or "Heating and cooling". The line is
-hidden when everything is resting.
-
-If there are settings for the whole house, like the house modes, then "All rooms" or "All zones" is above the rows with the
-current mode on the right. Tap it to open the settings.
 
 ### You need
 
@@ -388,5 +330,5 @@ The `heating_color`, `cooling_color` and `send_delay_ms` keys can also be
 
 ### Without the extras
 
-With only the `thermostat` key the popup ends after the settings. With `system: zones` or `system: rooms` it has the rows
+With only the `thermostat` key the popup ends after the dial. With `system: zones` or `system: rooms` it has the rows
 and, with the `modes` key, the house modes.
