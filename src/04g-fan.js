@@ -103,7 +103,7 @@ function lampFanCall(unit, service, data) {
 }
 
 // The row of the fan in a sheet (6b). − at the lowest speed turns the fan off, and + turns it on again. A fan with no speeds
-// has a power switch in the place of the stepper. `ac` is its LampAcControls. What is not as usual stands after "Running".
+// has a power button in the place of the stepper, lit while it runs. `ac` is its LampAcControls. What is not as usual stands after "Running".
 function lampFanRow(unit, name, ac) {
   const s = lampFanSay(unit), on = ac.on(), f = unit.fan && unit.fan.list.length > 1 ? unit.fan : null, now = f && on && unit.mode !== 'off' ? ac.fanNow() : null;
   const can = function (v) { return !!lampAcPowerCall(unit, v); };

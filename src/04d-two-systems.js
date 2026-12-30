@@ -138,7 +138,7 @@ class LampTwoWatch {
 //   pct     true for a humidity
 //   fan     { word, down, up, nudge(n) } when the stepper is the fan speed
 //   power   { label, press() }: one power button in the place of the stepper, for a unit that is off
-//   toggle  { label, on, press(on) }: a power switch in the place of the stepper, for a device with nothing else to change
+//   toggle  { label, on, press(on) }: the same button for a device with nothing else to change. It stays, lit while the device is on
 //   calls(v), range_calls(low, high)   what a change sends
 // They hold nothing about a pop-up, so a card can draw the same rows.
 

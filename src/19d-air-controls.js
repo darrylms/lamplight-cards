@@ -185,7 +185,7 @@ class LampAcControls {
     });
     const on = unit.ok && unit.mode !== 'off';
     // A fan with speeds has On and Off: from a high speed, − is many presses (the user, 29 December 2026). One with no speeds has
-    // a switch in its row.
+    // a power button in its row.
     const speeds = unit.fan && unit.fan.list.length > 1, power = speeds && lampAcPowerCall(unit, true) && lampAcPowerCall(unit, false);
     const modes = unit.is_fan ? (power ? [{ value: true, word: 'On' }, { value: false, word: 'Off' }] : []) : lampAcModes(unit).concat({ value: 'off', word: 'Off' });
     const key = JSON.stringify([modes, unit.fan && unit.fan.list, unit.swing && unit.swing.choices, !!unit.direction, unit.presets_now && unit.presets_now.options, unit.mode === 'fan_only', unit.mode === 'off']);

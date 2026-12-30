@@ -63,10 +63,9 @@ function lampClimateRowsCss() {
     '.td-rows .td-zr .nm{white-space:normal;overflow:visible;line-height:1.3}' +
     '.td-nb>span{white-space:nowrap}.td-nb .sb-sg{margin-left:7px;vertical-align:middle;position:relative;top:-1px}' +
     '.td-nb{display:inline-block;max-width:100%;margin:0;padding:0;border:0;background:none;font:inherit;line-height:1.3;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}' +
-    // One power button in the place of the plus, or a switch in the place of the stepper. The stepper keeps its place, out of
-    // sight: the row's light is drawn from its figure.
+    // One power button in the place of the plus. The stepper keeps its place, out of sight: the row's light is drawn from its figure.
     '.td-zr .zs{position:relative}.zs[data-only]>.td-zb:not(.td-zp),.zs[data-only]>.td-zv,.zs[data-only]>.lr{visibility:hidden}' +
-    '.zs>.td-zp,.zs>.sb-p{position:absolute;right:0;top:50%;margin:-22px 0 0}.zs>.sb-p{right:6px}.td-zp svg{display:block}' +
+    '.zs>.td-zp{position:absolute;right:0;top:50%;margin:-22px 0 0}.td-zp svg{display:block}' + lampPowerCss('.td-zp[role=switch]') +
     '.td-nb:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:3px;border-radius:4px}' +
     // The headings on a surface with settings.
     '.sb-b .td-lbl{padding:4px 0 8px}.sb-b .sb-t+.td-lbl{padding-top:18px}' +
@@ -284,8 +283,8 @@ class LampClimateRows {
       }).join(' ') + '</span></div>';
   }
 
-  // The one button that a row can have in the place of its stepper: the power button of a unit that is off, or the switch of a
-  // device with nothing else to change.
+  // The power button that a row can have in the place of its stepper. A unit that is off has `power`, and the stepper comes back when it
+  // is on. A device with nothing else to change has `toggle`, and its button stays, lit while the device is on.
   _one(r, z) {
     const self = this, id = z.id, kind = z.power ? 'power' : z.toggle ? 'toggle' : '';
     if ((r.only || '') !== kind) {
@@ -293,14 +292,11 @@ class LampClimateRows {
       if (r.one) r.one.remove();
       r.one = null;
       r.zs.toggleAttribute('data-only', !!kind);
-      if (kind === 'power') {
-        r.one = document.createElement('button');
-        r.one.type = 'button';
-        r.one.className = 'td-zb td-zp';
-        r.one.innerHTML = lampPowerGlyph();
-        r.one.addEventListener('click', function () { const d = self._record(id); if (d && d.power) d.power.press(); });
-      } else if (kind) r.one = lampPowerMake('', function (on) { const d = self._record(id); if (d && d.toggle) d.toggle.press(on); });
-      if (r.one) r.zs.appendChild(r.one);
+      if (kind) {
+        r.one = lampPowerMake(kind === 'toggle', function (on) { const d = self._record(id), c = d && d[kind]; if (c) c.press(on); });
+        if (z.toggle) r.one.setAttribute('aria-checked', String(!!z.toggle.on));   // before it is drawn, so that the light does not fade in
+        r.zs.appendChild(r.one);
+      }
     }
     if (!r.one) return;
     r.one.setAttribute('aria-label', (z.power || z.toggle).label);

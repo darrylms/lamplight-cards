@@ -1,4 +1,4 @@
-// THE SETTINGS SURFACE, THE SIGN, THE TRACK AND THE POWER SWITCH
+// THE SETTINGS SURFACE, THE SIGN, THE TRACK AND THE POWER BUTTON
 // Phase 14 step C, design-docs/aircon_sheet_options.html (22 December 2026), changed on 29 December 2026
 // (design-docs/climate_declutter_options.html, "Say It Once"). The climate sheets use them. They hold no entity and send
 // nothing, and they do not know what opened them: 19d-air-controls.js, or a card, does that.
@@ -13,8 +13,11 @@
 //                household, 23 December 2026)
 //   the track    T4: one ground behind a group, and the words on it. G12 Bloom with P3 pearl silver: the
 //                selected word has a light that rises from its foot. The track clips the light. It fades in 200 ms
-//   the switch   O16: a power ring on a track. On, the ring is lit and at the right; off, it is plain and at
-//                the left. So the place says on or off, and not only the light
+//   the button   a power icon in the ring of the stepper's plus, in its place. A device that is off has it plain. A fan with only on
+//                and off keeps it while it runs, and then it is lit (30 December 2026, "A Button That Stays Lit" option 12,
+//                design-docs/power_button_options.html): the icon is the light, the face is lighter in its middle, and a soft halo is
+//                round it. It must say "on" when it is seen alone. The light is silver, as the fan's mark is: blue is cooling here.
+//                It was a ring on a track of 58px (O16)
 //
 // Until 29 December 2026 the settings were in a box of 52px with a name, which was always in view. It was the heaviest
 // thing on the sheet, and the least used.
@@ -212,23 +215,7 @@ function lampBoxCss() {
     '.sb-t .sb-m[data-down]{background:rgba(255,255,255,.05) padding-box}' +
     '.sb-t .sb-m[aria-pressed=true][data-down]{background:none}.sb-t .sb-m[aria-pressed=true][data-down]::before{opacity:.7}' +
     '.sb-t .sb-m:focus-visible{outline-offset:-3px}' +
-    // The power switch: 58 x 32px, with a tap area 44px high.
-    '.sb-p{position:relative;flex:none;width:58px;height:44px;margin:-6px 6px -6px 0;padding:0;border:0;background:none;cursor:pointer;color:rgba(255,255,255,.62);transition:color .2s;-webkit-tap-highlight-color:transparent}' +
-    '.sb-p[aria-checked=true]{color:rgba(255,255,255,.97)}' +
-    '.sb-p i{position:absolute;left:0;top:6px;width:58px;height:32px;border-radius:16px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}' +
-    '.sb-p i::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:16px;opacity:0;transition:opacity .2s;' +
-      'background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(238,232,240,.17));box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}' +
-    '.sb-p u{position:absolute;left:0;top:6px;width:32px;height:32px;border-radius:50%;isolation:isolate;display:flex;align-items:center;justify-content:center;text-decoration:none;' +
-      'transition:transform .2s;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}' +
-    '.sb-p u::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;z-index:-1;opacity:0;transition:opacity .2s;' +
-      'background:radial-gradient(36px 36px at 82% 6%,rgb(132,129,136),rgb(92,90,96) 62%,rgb(78,76,82))}' +
-    '.sb-p u::after{' + LAMP_BOX_RING + 'border-radius:50%;opacity:0;transition:opacity .2s;' +
-      'background:radial-gradient(38px 38px at 84% 8%,rgba(255,255,255,.75),rgba(255,255,255,.34) 55%,rgba(255,255,255,.18))}' +
-    '.sb-p[aria-checked=true] u{transform:translateX(26px)}' +
-    '.sb-p[aria-checked=true] i::before,.sb-p[aria-checked=true] u::before,.sb-p[aria-checked=true] u::after{opacity:1}' +
-    '.sb-p:active u{filter:brightness(1.15)}' +
-    '.sb-p:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-3px;border-radius:22px}' +
-    '@media (prefers-reduced-motion:reduce){.sb-row,.sb-panel,.sb-two>.sb-s,.sb-pill::before,.sb-pill::after,.sb-pill i,.sb>.sb-cl,.sb-row>.sb-lt,.sb::after,.sb-s,.sb-cv,.sb-p u,.sb-p u::before,.sb-p u::after,.sb-t .sb-m::before,.sb-t .sb-m::after{transition:none}}';
+    '@media (prefers-reduced-motion:reduce){.sb-row,.sb-panel,.sb-two>.sb-s,.sb-pill::before,.sb-pill::after,.sb-pill i,.sb>.sb-cl,.sb-row>.sb-lt,.sb::after,.sb-s,.sb-cv,.sb-t .sb-m::before,.sb-t .sb-m::after{transition:none}}';
 }
 
 // A note in a sheet: a head and a line, with a bar in the colour `--k`.
@@ -406,14 +393,42 @@ function lampPowerGlyph() {
   return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3.6v8"/><path d="M7.1 6.7a7.6 7.6 0 1 0 9.8 0"/></svg>';
 }
 
-// The power switch.
-function lampPowerMake(label, onPress) {
+// The button. `toggle` makes it a switch for a screen reader: set aria-checked to 'true' or 'false'. Without it, it is a button.
+function lampPowerMake(toggle, onPress) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'sb-p';
-  b.setAttribute('role', 'switch');
-  b.setAttribute('aria-label', label);
-  b.innerHTML = '<i></i><u>' + lampPowerGlyph() + '</u>';
+  b.className = 'td-zb td-zp';
+  if (toggle) b.setAttribute('role', 'switch');
+  b.innerHTML = lampPowerGlyph();
   b.addEventListener('click', function () { onPress(b.getAttribute('aria-checked') !== 'true'); });
   return b;
+}
+
+// The light of the button that is on, for the buttons that match `sel`. They already have the ring of lampStepRingCss.
+// Use it only for a button that can be lit: a filter on each button that is off changes how the browser draws the parts near it.
+// All the silver has the hue of the fan's mark (LAMP_AIR_MARK_SILVER). `face` is [lightness, % from the middle], `halo` is
+// [blur px, spread px, lightness, alpha]. The halo can be seen for 8px, and the row has 13px over and under the ring.
+// The icon must have 3:1 on the lightest spot behind it (Law 13.1): it has 4.63:1 on its own glow, and 7.39:1 on the face.
+const LAMP_POWER_LIGHT = {
+  hue: '.014 258',
+  face: [[0.48, 0], [0.45, 26], [0.39, 53], [0.325, 79], [0.28, 100]],
+  ring: [0.70, 0.8],
+  halo: [[4, 0, 0.80, 0.32], [11, 1, 0.74, 0.24], [16, 2, 0.70, 0.10]],
+  icon: [[1.5, 0.95, 0.525], [5, 0.88, 0.42]]   // the glow of the icon: [blur px, lightness, alpha]
+};
+
+function lampPowerCss(sel) {
+  const L = LAMP_POWER_LIGHT, k = function (l, a) { return 'oklch(' + l + ' ' + L.hue + (a === undefined ? '' : ' / ' + a) + ')'; };
+  const on = sel + '[aria-checked=true]', glow = function (s) { return L.icon.map(function (g) { return 'drop-shadow(0 0 ' + g[0] + 'px ' + k(g[1], g[2] * s) + ')'; }).join(' '); };
+  return sel + '{isolation:isolate;transition:color .2s}' +
+    sel + '::before{transition:opacity .2s}' +
+    sel + '::after{content:"";position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;z-index:-1;pointer-events:none;opacity:0;transition:opacity .2s;' +
+      'background:radial-gradient(circle at 50% 50%,' + L.face.map(function (s) { return k(s[0]) + ' ' + s[1] + '%'; }).join(',') + ');' +
+      'box-shadow:' + ['inset 0 0 0 1px ' + k(L.ring[0], L.ring[1])].concat(L.halo.map(function (h) { return '0 0 ' + h[0] + 'px ' + h[1] + 'px ' + k(h[2], h[3]); })).join(',') + '}' +
+    sel + ' svg{overflow:visible;filter:' + glow(0) + ';transition:filter .2s}' +
+    on + '{color:rgba(255,255,255,.97)}' +
+    on + '::before{opacity:0}' + on + '::after{opacity:1}' + on + ' svg{filter:' + glow(1) + '}' +
+    on + ':active::after{filter:brightness(1.15)}' +
+    sel + ':focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-3px}' +
+    '@media (prefers-reduced-motion:reduce){' + sel + ',' + sel + '::before,' + sel + '::after,' + sel + ' svg{transition:none}}';
 }

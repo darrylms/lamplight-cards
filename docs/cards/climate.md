@@ -546,8 +546,8 @@ speed and the plus button turns it on again. Tap the fan's name to open its sett
 </p>
 
 Home Assistant doesn't provide names for a fan's speeds. Three speeds are called Low, Medium and High, and up to six are
-numbers. More than six are shown as a percentage which changes by 10% with each tap. A fan that can only be turned on or off has a switch
-in place of the − and +.
+numbers. More than six are shown as a percentage which changes by 10% with each tap. A fan that can only be turned on or off
+has a power button in place of the − and +, and it's lit while the fan is on.
 
 Some infrared bridges add a fan as a `climate` entity. If its only modes are Off and Fan only then the popup shows it as a
 fan, whichever key it's in. If it also reports modes that the fan doesn't have, like Cool, then use the `fan` key.
