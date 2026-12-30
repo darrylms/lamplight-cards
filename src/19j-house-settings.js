@@ -9,6 +9,8 @@
 //   with a dial   6A: a pill with the sign of settings, at the right of − and +. What the box said on its closed face ("Hot water
 //                 52°") stands at the left of them
 //   with rows     12C: the heading of the rows, "All rooms", opens it
+//   in a row      the name of the thermostat opens it, in its own row (19g-climate-rows.js, house). What the closed settings have to
+//                 say stands under the name
 //
 // WHAT IT KNOWS
 // It gets the house, functions and words from the card that owns it. It reads no card configuration, and it does not know if a pop-up
@@ -19,10 +21,14 @@
 //     o.delay       ms after the last press, before a target is sent
 //     o.heading     the words of the button, "All rooms". Without it the button is the pill beside a dial
 //     o.flat        true: on a panel. The surface is one even shade (19c-settings-box.js, ON A PANEL)
+//     o.box         the surface of a row (lampRowBoxMake). There is then no button: the row has the name, and it calls size(), flush()
+//                   and reset(), as for its other controls
 //     o.changed()   a control changed something: read the state again
 //   el              the surface, to put after the dial or the heading
 //   head, un        the button, and beside a dial the words at its left: put both in the element of the dial
 //   any             true when there is something to set
+//   words           what the closed settings have to say: "Eco · hot water 52°"
+//   start           a function that turns the thermostat on, or null when Home Assistant cannot
 //   take(house, modes)   the house (lampHeatingHouse) and its modes (lampModeSource) or null. It gives a text that changes with them
 //   paint()         draws them
 //   connect(), disconnect(), close()   as the rows (19g-climate-rows.js)
@@ -44,7 +50,9 @@ function lampHouseSettingsCss() {
       'font:400 var(--lamplight-t-body)/1.3 var(--primary-font-family, Roboto, Noto, sans-serif);color:var(--lamplight-ink-strong);-webkit-tap-highlight-color:transparent}' +
     '.td-all>.nm{display:inline-flex;align-items:center;gap:7px;flex:none;max-width:60%}.td-all>.un{flex:1;min-width:0;text-align:right;font-size:var(--lamplight-t-caption);color:var(--lamplight-ink-quiet)}' +
     '.td-all:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-2px;border-radius:8px}' +
-    '.sb-b [data-rest]:not(:empty){padding-bottom:12px}.sb-b .td-tank{margin:14px -6px -12px 0;padding:0}';
+    '.sb-b [data-rest]:not(:empty){padding-bottom:12px}.sb-b .td-zr.td-tank{height:58px;min-height:0;margin:14px -6px -12px 0;padding:0;grid-template-columns:1fr auto auto}' +
+    // In the row of the thermostat: the words of the row are close above, so one group has no heading.
+    '.sb-row [data-rest][data-one]{padding-top:2px}.sb-row [data-one]>.td-lbl{display:none}';
 }
 
 class LampHouseSettings {
@@ -52,6 +60,7 @@ class LampHouseSettings {
     const self = this;
     this._o = o;
     this.any = false;
+    this.words = '';
     this._t = this._w = this._modes = null;
     this._wp = null;            // the tank's new target while it waits or is on its way
     this._duct = null;          // the controls of a ducted unit
@@ -59,8 +68,9 @@ class LampHouseSettings {
     this._key = null;           // the choices that were drawn
     this._rest = document.createElement('div');
     this._rest.dataset.rest = '';
-    const box = this._box = lampPanelMake(function () { self.size(); }), at = document.createElement('div');
+    const box = this.box = o.box || lampPanelMake(function () { self.size(); }), at = document.createElement('div');
     box.body.appendChild(this._rest);
+    if (o.box) return;
     this.el = box.el;
     if (o.heading) {
       const h = this.head = document.createElement('button');
@@ -102,10 +112,12 @@ class LampHouseSettings {
 
   // Closed the next time (the household, 22 December 2026).
   close() {
-    this._box.toggle(false);
+    this.box.toggle(false);
     if (this._duct) this._duct.reset();
     (this._tracks || []).forEach(function (e) { if (e.track && e.track._open) { e.track._open = false; e.track._w = 0; } });
   }
+
+  reset() { this.close(); }
 
   // Send the target that waits.
   flush() {
@@ -169,10 +181,12 @@ class LampHouseSettings {
 
   paint() {
     this._paintDuct();
-    const self = this, list = this._choices(), t = this._t, some = this.any = list.length > 0 || !!this._duct, words = some ? this._quiet() : '';
-    this._box.show(some);
-    if (!this._o.heading) this.head.setAttribute('aria-label', this._duct ? 'Air conditioner settings' : lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings');
-    if (this.un.textContent !== words) this.un.textContent = words;
+    const self = this, list = this._choices(), t = this._t, some = this.any = list.length > 0 || !!this._duct, words = this.words = some ? this._quiet() : '';
+    this.box.show(some);
+    this._rest.toggleAttribute('data-one', list.length === 1 && !this._duct);
+    if (this._duct) this._duct.box.el.toggleAttribute('data-one', !list.length);
+    if (this.head && !this._o.heading) this.head.setAttribute('aria-label', this._duct ? 'Air conditioner settings' : lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings');
+    if (this.un && this.un.textContent !== words) this.un.textContent = words;
     const key = JSON.stringify(list.map(function (c) { return [c.kind, c.options]; }));
     if (key !== this._key) {
       this._key = key;
@@ -206,6 +220,13 @@ class LampHouseSettings {
     if (this._tank && !this._tankOn()) this._tank.row.remove();
     this._paintTank();
     this.size();
+  }
+
+  get start() {
+    const self = this, t = this._t, d = this._duct;
+    if (d) return lampAcPowerCall(lampAcUnit(this._o.hass(), t.id), true) ? function () { d.turn(true); } : null;
+    const calls = t ? lampHeatStartCalls([t]) : [];
+    return calls.length ? function () { calls.forEach(function (c) { self._call(c); }); } : null;
   }
 
   _press(kind, v) {

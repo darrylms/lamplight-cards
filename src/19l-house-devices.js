@@ -29,7 +29,7 @@ class LampHouseDevices {
     this._noteKey = '';
     this.notes = document.createElement('div');
     this._watch = new LampAirWatch(o.changed);
-    this.rows = new LampClimateRows({ hass: o.hass, delay: o.delay, colours: o.colours, changed: o.changed, readings: true,
+    this.rows = new LampClimateRows({ hass: o.hass, delay: o.delay, colours: o.colours, changed: o.changed,
       host: function (z) { return self._list(z.list).rows; } });
     this.el = this.rows.el;
     this._list('zones').label.textContent = o.noun === 'rooms' ? 'Rooms' : 'Zones';
@@ -87,25 +87,27 @@ class LampHouseDevices {
     return l;
   }
 
-  // The records of the rows. A room that is an air conditioner, and each unit of `air:`, has the record of lampTwoAirRow: its
-  // controls get the state first, because a fan speed that waits is theirs. Under its name stands what the light does not say:
-  // a mode with no report, Dry and Fan only. In a clash each row of the outdoor unit says it.
+  // The records of the rows. Under each name stands what the device does, then the reading of its room: "Heating · 20.6°". The controls
+  // of a row get the state before its record is made, because a change that waits is theirs.
   _records(house) {
-    const self = this, o = this._o;
+    const o = this._o, rows = this.rows;
+    const now = function (d) { const t = lampRoomNow(d); return d.ok && !isNaN(t) ? [lampDisplayNum(o.hass(), t, 1) + '°'] : []; };
     const air = function (r, list) {
-      const u = r.unit, ac = self.rows.air(r.id);
-      ac.paint(u);
-      const z = Object.assign(lampTwoAirRow(u, o.name(r.id), { drop: isNaN(u.humidity) ? undefined : o.drop(u.humidity), fan: ac.fanRow(), turn: function (on) { ac.turn(on); } }), { list: list, air: true });
-      const st = lampZoneState(z), lit = st === 'heating' || st === 'cooling';
-      if (!z.power && (z.mode === 'off' || (z.ok && lit && !lampAirClashes(house.clash, r.id)))) z.say = null;
-      return z;
+      const u = r.unit, c = rows.air(r.id);
+      c.paint(u);
+      return Object.assign(lampTwoAirRow(u, o.name(r.id), { drop: isNaN(u.humidity) ? undefined : o.drop(u.humidity), fan: c.fanRow(), now: now(u), more: lampRowWords(u.quiet),
+        turn: function (on) { c.turn(on); } }), { list: list });
     };
     return house.zones.map(function (z) {
-      const r = house.room_air.filter(function (x) { return x.id === z.id; })[0], own = { list: 'zones', name: o.name(z.id), say: null };
+      const r = house.room_air.filter(function (x) { return x.id === z.id; })[0], name = o.name(z.id);
       if (r) return air(r, 'zones');
-      if (!z.unit) return Object.assign({}, z, own);
-      self.rows.vent(z.id).paint(z, lampDuctLast(house.zones, z.unit.id) === z.id);
-      return Object.assign({}, z, own, { duct: true });
+      if (z.unit) {
+        rows.vent(z.id).paint(z, lampDuctLast(house.zones, z.unit.id) === z.id);
+        return Object.assign(lampHouseDuctRow(z, name, now(z), !house.thermostat || z.unit.id !== house.thermostat.id), { list: 'zones' });
+      }
+      const c = rows.heat(z.id);
+      c.paint([z]);
+      return Object.assign(lampHouseRow(z, name, { more: now(z), box: c.box.can, start: c.start }), { list: 'zones' });
     }).concat(house.air.map(function (r) { return air(r, 'air'); }));
   }
 

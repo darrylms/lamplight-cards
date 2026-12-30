@@ -27,7 +27,7 @@
 // The dial sets every active valve to one target (lampClimateRoomSetCalls). The middle has no house
 // or room line, because the sheet's Now already gives the reading, and there are no mode buttons.
 //
-// THE ROWS and their notes come from 19l-house-devices.js. Here a row has the reading at the right.
+// THE ROWS and their notes come from 19l-house-devices.js. Under the name stands what the device does and its reading.
 //
 // Configuration: the same `system`, `thermostat`, `hot_water`, `zones`, `rooms`, `modes`, `air` and `outdoor` as
 // lamplight-house-climate (05-heating.js), and

@@ -189,16 +189,33 @@ function lampZoneRow(z, name, more) {
   const words = more || [];
   if (!z.unit) return Object.assign({}, z, { name: name, say: lampRowSay(z, ['whole zone'].concat(words)) });
   const s = lampDuctSay(z);
-  return Object.assign({}, z, { name: name, duct: true, box: true,
+  return Object.assign({}, z, { name: name, box: true,
     say: { mark: s.mark, word: s.word, more: (s.limit ? ['stops at ' + s.limit] : []).concat(lampDuctWords(z), words), alert: [] } });
 }
 
-// An air conditioner. `o` is { drop, fan, more, turn }: the colour of the humidity; { word, down, up, nudge } for the fan speed
-// in Fan only; more words; and turn(on), which gives a unit that is off its power button. One that Home Assistant cannot
+// The row of a radiator, a zone or a thermostat of a house (19l-house-devices.js), with the modes of its own. `o` is
+// { more, box, start }, as in lampTwoHeatRow.
+function lampHouseRow(z, name, o) {
+  const r = Object.assign({}, z, { name: name, box: !!o.box, say: lampRowSay(z, o.more) });
+  // The mode `auto` of a heating is its schedule, as in the words of its modes.
+  if (z.ok && z.mode === 'auto' && z.action === null) r.say.word = 'Schedule mode';
+  return z.ok && z.mode === 'off' && o.start ? Object.assign(r, { kind: 'none', power: { label: 'Turn on ' + name, press: o.start } }) : r;
+}
+
+// The row of a ducted zone in a house. `now` is its reading, as words. With `apart`, the unit has no place of its own on the card, so
+// the row also says what the unit does that is not as usual. Else the dial or the thermostat's row says it once for all the zones.
+function lampHouseDuctRow(z, name, now, apart) {
+  const s = lampDuctSay(z);
+  return Object.assign({}, z, { name: name, box: !!z.vent,
+    say: { mark: s.mark, word: s.word, more: now.concat(apart ? (s.limit ? ['stops at ' + s.limit] : []).concat(lampDuctWords(z)) : []), alert: [] } });
+}
+
+// An air conditioner. `o` is { drop, fan, now, more, turn }: the colour of the humidity; { word, down, up, nudge } for the fan speed
+// in Fan only; its reading as words, which stand straight after what it does; more words; and turn(on), which gives a unit that is off its power button. One that Home Assistant cannot
 // turn on has none: a mode in its settings starts it.
 function lampTwoAirRow(unit, name, o) {
   const p = o || {}, s = lampAcSay(unit), r = Object.assign({}, unit, { name: name, use: unit.use, fan: null,
-    say: { mark: s.mark, word: s.word, rgb: p.drop, more: (s.limit ? ['stops at ' + s.limit] : []).concat(p.more || []), alert: [] },
+    say: { mark: s.mark, word: s.word, rgb: p.drop, more: (p.now || []).concat(s.limit ? ['stops at ' + s.limit] : [], p.more || []), alert: [] },
     calls: function (v) { return [lampClimateSetCall(unit, v)]; },
     range_calls: function (lo, hi) { return [lampClimateRangeCall(unit, lo, hi)]; } });
   if (p.turn && unit.ok && unit.mode === 'off' && lampAcPowerCall(unit, true)) {
