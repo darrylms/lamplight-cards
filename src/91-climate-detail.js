@@ -356,6 +356,10 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   'button.cd-nm{position:relative;z-index:1;margin:-13px 0;padding:13px 8px 13px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
   '.cd-day:focus-visible,button.cd-nm:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-2px;border-radius:8px}' +
   '.cd-did{display:block;margin-top:1px;font-size:var(--lamplight-t-state);line-height:1.35;color:var(--lamplight-ink-quiet)}.cd-did span{white-space:nowrap}' +
+  // The box that slides when the day opens or closes (_slideDay). While it slides, what goes away (.cd-gone) lies over the new content.
+  // A light or the chart may go past the sides, so only the height is cut. The margins stay inside, so the height is the full height.
+  '.cd-fold{position:relative;display:flow-root}.cd-rest{display:flow-root}.cd-fold[data-slide],.cd-rest[data-slide]{overflow-x:visible;overflow-y:clip}' +
+  '.cd-gone{position:absolute;left:0;right:0;top:0;pointer-events:none}.cd-gone .cd-nm{visibility:hidden}' +
   // The tabs over the chart. With no room beside "Last 24 hours" they take a line of their own. Each is 44px high.
   '.cd-top{position:relative;flex-wrap:wrap;gap:16px}.cd-top:has(.cd-tabs){align-items:center;padding-bottom:8px}' +
   '.cd-tabs{display:flex;flex-wrap:wrap;gap:16px}' +
@@ -521,7 +525,11 @@ class LampClimateDetail extends HTMLElement {
     }
     // ---- how it's been. A ResizeObserver draws it: the sheet opens hidden, with no width.
     this._ioEl = document.createElement('div');
-    sheet.appendChild(this._ioEl);
+    this._dayEl = document.createElement('div');
+    this._dayEl.className = 'cd-fold';
+    this._dayEl.appendChild(this._ioEl);
+    this._dayRun = null;
+    sheet.appendChild(this._dayEl);
     this._ioW = 0;
     if (this._ro) this._ro.disconnect();
     this._ro = new ResizeObserver(() => {
@@ -533,6 +541,7 @@ class LampClimateDetail extends HTMLElement {
     // The nights line, then Worth a look.
     this._sectionsEl = document.createElement('div');
     this._sleepEl = document.createElement('div');
+    this._sleepEl.className = 'cd-rest';
     this._looksEl = document.createElement('div');
     this._sectionsEl.appendChild(this._sleepEl);
     this._sectionsEl.appendChild(this._looksEl);
@@ -903,10 +912,67 @@ class LampClimateDetail extends HTMLElement {
   // would draw the ring.
   _foldDay(open) {
     const old = this.shadowRoot.activeElement, keys = !!old && old.matches(':focus-visible');
+    const slide = this._slideDay();
     lampClimateDayOpen(open);
     this._paintIO();
+    if (slide) slide();
     const b = this._ioEl.querySelector('.cd-day, button.cd-nm');
     if (b && keys) b.focus({ preventScroll: true });
+  }
+
+  // Slide from the day as it is now to the day as _paintIO makes it, with the time and the easing of the settings (19c-settings-box.js).
+  // Call it before the change, then call what it returns. The content is made new, so the old content stays over it and fades out,
+  // while the box takes its new height and the heading goes to its new place. The sheet scrolls with the height, so it does not jump
+  // at its end. A press during a slide starts from what is on the screen. Null when nothing can slide.
+  _slideDay() {
+    const box = this._dayEl, io = this._ioEl, rest = this._sleepEl, run = this._dayRun;
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || this._touch || !io.clientWidth || typeof io.animate !== 'function' || document.visibilityState !== 'visible') { if (run) run.stop(); return null; }
+    const tall = function (e) { return e.getBoundingClientRect().height; };
+    // The chevron gives the place of the heading: its middle stays the same while it turns.
+    const sign = function () { return io.querySelector('.cd-nm .sb-cv'); };
+    const at = function (e) { const r = e.getBoundingClientRect(); return r.top + r.height / 2 - box.getBoundingClientRect().top; };
+    const turned = function (e) { const m = new DOMMatrix(getComputedStyle(e).transform); return Math.abs(Math.atan2(m.b, m.a)) * 180 / Math.PI; };
+    // All but the heading fades.
+    const fades = function () { return [].slice.call(io.querySelectorAll('.cd-did,.cd-day>.sp,.cd-top>:not(.cd-nm)')).concat([].filter.call(io.children, function (e) { return !e.matches('.cd-day,.cd-top'); })); };
+    if (!sign()) { if (run) run.stop(); return null; }
+    const h0 = tall(box) + tall(rest), y0 = at(sign()), turn0 = turned(sign()), seen = run ? +getComputedStyle(fades()[0]).opacity : 1;
+    // The new content is measured in a sheet that is as long as it was. Without this, a sheet that is scrolled to its end jumps up at once.
+    const body = this._body;
+    body.style.minHeight = tall(body) + 'px';
+    const gone = document.createElement('div');
+    gone.className = 'cd-gone';
+    gone.setAttribute('aria-hidden', 'true');
+    gone.inert = true;
+    if (run) run.stop();
+    while (io.firstChild) gone.appendChild(io.firstChild);
+    if (rest.style.display !== 'none') gone.appendChild(rest.cloneNode(true));
+
+    return () => {
+      const cv = sign();
+      if (!cv) { body.style.minHeight = ''; return; }
+      const h1 = tall(box), h2 = tall(rest), dy = y0 - at(cv), anims = [], row = io.querySelector('.cd-day');
+      const go = function (e, frames, easing) { anims.push(e.animate(frames, { duration: LAMP_BOX_MS, easing: easing || 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' })); };
+      box.appendChild(gone);
+      box.setAttribute('data-slide', '');
+      rest.setAttribute('data-slide', '');
+      go(box, [{ height: h0 + 'px' }, { height: h1 + 'px' }]);
+      if (h2) go(rest, [{ height: '0px', opacity: 0 }, { height: h2 + 'px', opacity: 1 }]);
+      go(cv.closest('.cd-nm'), [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }]);
+      go(cv, [{ transform: 'rotate(' + turn0 + 'deg)' }, { transform: 'rotate(' + turned(cv) + 'deg)' }]);
+      go(gone, [{ opacity: seen }, { opacity: 0, offset: .7 }, { opacity: 0 }], 'linear');
+      fades().forEach(function (e) { go(e, [{ opacity: 1 - seen }, { opacity: 1 - seen, offset: .2 }, { opacity: 1 }], 'linear'); });
+      if (row) go(row, [{ borderTopColor: 'transparent' }, { borderTopColor: getComputedStyle(row).borderTopColor }]);
+      body.style.minHeight = '';
+      const mine = this._dayRun = { stop: () => {
+        if (this._dayRun === mine) this._dayRun = null;
+        anims.forEach(function (a) { a.cancel(); });
+        gone.remove();
+        box.removeAttribute('data-slide');
+        rest.removeAttribute('data-slide');
+      } };
+      anims[0].finished.then(mine.stop, function () { /* a newer slide */ });
+    };
   }
 
   // The heading and its tabs. They stay when the chart is drawn again, so that a tab keeps the keyboard's focus.
