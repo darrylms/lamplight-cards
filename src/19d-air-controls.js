@@ -119,7 +119,7 @@ class LampAcControls {
     r.className = 'sb-r';
     r.innerHTML = '<button type="button" class="sb-l" aria-expanded="false"><span>' + label + '</span><span class="v"></span>' + lampBoxChevron() + '</button><div class="sb-s"><div><div class="sb-o"></div></div></div>';
     r.querySelector('.sb-o').appendChild(this._track(options, label, key, pick));
-    r.querySelector('button').addEventListener('click', function () { self._row = self._row === key ? null : key; self._rows(); self.size(); });
+    r.querySelector('button').addEventListener('click', function () { lampSlide(r, function () { self._row = self._row === key ? null : key; self._rows(); self.size(); }); });
     r._key = key;
     return r;
   }

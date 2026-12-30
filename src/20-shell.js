@@ -114,6 +114,9 @@ const LAMP_REDRAW_WAIT = 150;
 // joins the page in which a change still jumps: the light does not move on load.
 const LAMP_MOVE = { rate: 12, ms: 700, frame: 14, scale: 4, quiet: 1000 };
 
+// The place of the canvas in its card (LampShell._paintCanvas).
+const LAMP_CANVAS_CSS = 'position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;border-radius:inherit';
+
 // The part of the panel's colour in the tint for the settings; the rest is white (_writeTint).
 const LAMP_PANEL_TINT = 0.35;
 
@@ -358,7 +361,7 @@ class LampShell extends HTMLElement {
   // size that keeps changing waits. _drawCanvas keeps the last two washes it
   // drew, so a list that opens again draws nothing.
   _resized() {
-    if (!this._canvas || !this._layers) return;
+    if (!this._canvas || !this._layers || this._slideH) return;
     const w = this._card.clientWidth, h = this._card.clientHeight;
     if (w === this._canvas.width && h === this._canvas.height) return;
     const now = Date.now(), quiet = !this._redraw && now - (this._sizedAt || 0) > LAMP_REDRAW_WAIT;
@@ -515,7 +518,7 @@ class LampShell extends HTMLElement {
   // first state of a card jumps. A new accent jumps: the light does not change colour as it moves.
   _canMove(to) {
     const from = this._lightTo;
-    if (!to || !from || from.H !== to.H || !this._canvas || !this.isConnected) return false;
+    if (!to || !from || from.H !== to.H || !this._canvas || !this.isConnected || this._slideH) return false;
     if (Date.now() - (this._joinedAt || 0) < LAMP_MOVE.quiet) return false;
     if (document.visibilityState !== 'visible') return false;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -563,19 +566,24 @@ class LampShell extends HTMLElement {
     }
     const cv = this._lightCanvas, W = this._card.clientWidth, H = this._card.clientHeight;
     if (!W || !H) return;
+    this._drawSmall(cv, this._washLayers(), W, H);
+    cv.style.display = '';
+    this._card.style.setProperty('background', lampActivityRim(to.H, at.b, at.py).join(', '), 'important');
+  }
+
+  // A wash for W x H px, a quarter of the size and with no noise: about 1/16 of the time. CSS stretches it.
+  _drawSmall(cv, list, W, H) {
     const w2 = Math.ceil(W / LAMP_MOVE.scale), h2 = Math.ceil(H / LAMP_MOVE.scale);
     if (cv.width !== w2) cv.width = w2;
     if (cv.height !== h2) cv.height = h2;
     // A length in px becomes a length on the small canvas.
-    const layers = this._washLayers().map(function (l) {
+    const layers = list.map(function (l) {
       const o = Object.assign({}, l);
       if (o.ryPx !== undefined) o.ryPx = o.ryPx * h2 / H;
       if (o.cyPx !== undefined) o.cyPx = o.cyPx * h2 / H;
       return o;
     });
     lampPaintCanvas(cv.getContext('2d'), layers, w2, h2, 0);
-    cv.style.display = '';
-    this._card.style.setProperty('background', lampActivityRim(to.H, at.b, at.py).join(', '), 'important');
   }
 
   // End the move and draw the light at rest. `quiet`: the caller draws.
@@ -607,8 +615,7 @@ class LampShell extends HTMLElement {
     }
     if (!this._canvas) {
       this._canvas = document.createElement('canvas');
-      this._canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;' +
-        'z-index:-1;pointer-events:none;border-radius:inherit';
+      this._canvas.style.cssText = LAMP_CANVAS_CSS;
       this._card.style.setProperty('position', 'relative');
       this._card.style.setProperty('isolation', 'isolate');
       this._card.prepend(this._canvas);
@@ -617,9 +624,45 @@ class LampShell extends HTMLElement {
     this._drawCanvas();
   }
 
+  // THE WASH IN A SLIDE (19k-slide.js). What opens on the panel changes its height from `h0` to `h1`, in px, in one step, and a clip on the
+  // GPU shows it as a movement. The old wash and the new one are stretched to the height on the screen, and the new one fades in over the old
+  // one: all of it is `transform` and `opacity`. The new one is drawn small, if it is not one of the last two, and the full
+  // one takes its place when nothing moves any more. `part`: how far a slide was that this one stops, else null. Gives the animations.
+  _slideWash(h0, h1, o, part) {
+    const cv = this._canvas, w = this._card.clientWidth;
+    this._stopLight();
+    if (!cv || !this._layers || !w || !cv.width || (cv.width === 300 && cv.height === 150)) return [];
+    const rim = this._card.offsetHeight - this._card.clientHeight, from = h0 - rim, to = Math.round(h1 - rim), had = this._slideH || cv.height;
+    const back = part !== null && Math.abs(to - this._slideFrom) < 1;   // the slide turns round
+    const old = this._slideOld = document.createElement('canvas');
+    old.width = cv.width;
+    old.height = cv.height;
+    old.getContext('2d').drawImage(cv, 0, 0);
+    old.style.cssText = cv.style.cssText;
+    cv.before(old);
+    if (this._redraw) { clearTimeout(this._redraw); this._redraw = null; }
+    this._slideFrom = had;
+    this._slideH = to;
+    [[old, had], [cv, to]].forEach(function (p) { p[0].style.height = p[1] + 'px'; p[0].style.bottom = 'auto'; p[0].style.transformOrigin = '0 0'; });
+    if (this._washFor === this._layers && this._washes.some(function (e) { return e.key === w + 'x' + to; })) this._drawCanvas();
+    else this._drawSmall(cv, this._layers, w, to);
+    const scale = function (h) { return [{ transform: 'scaleY(' + from / h + ')' }, { transform: 'scaleY(' + (h1 - rim) / h + ')' }]; };
+    return [old.animate(scale(had), o), cv.animate(scale(to), o), cv.animate([{ opacity: back ? 1 - part : 0 }, { opacity: 1 }], o)];
+  }
+
+  // The slide ended, or a new one takes its place. `done`: draw the wash at rest.
+  _slideRest(done) {
+    if (this._slideOld) { this._slideOld.remove(); this._slideOld = null; }
+    if (!done || !this._slideH) return;
+    this._slideH = 0;
+    if (!this._canvas) return;
+    this._canvas.style.cssText = LAMP_CANVAS_CSS;
+    this._drawCanvas();
+  }
+
   _drawCanvas() {
     if (!this._canvas || !this._layers) return;
-    const w = this._card.clientWidth, h = this._card.clientHeight;
+    const w = this._card.clientWidth, h = this._slideH || this._card.clientHeight;
     if (!w || !h) return;               // not yet in the layout
     if (this._canvas.width !== w) this._canvas.width = w;
     if (this._canvas.height !== h) this._canvas.height = h;
@@ -651,7 +694,8 @@ class LampShell extends HTMLElement {
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
     if (this._redraw) { clearTimeout(this._redraw); this._redraw = null; }
     if (this._lightRaf) { cancelAnimationFrame(this._lightRaf); this._lightRaf = null; }
-    this._lightAt = this._lightTo = this._lightCanvas = null;
+    this._lightAt = this._lightTo = this._lightCanvas = this._slideOld = null;
+    this._slideH = 0;
     this._canvas = null;
     this._washes = [];
     this._washFor = null;

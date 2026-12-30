@@ -167,6 +167,11 @@ function lampBoxCss() {
     '.sb-two>.sb-s{transition:' + slide + ',margin ' + LAMP_BOX_MS + 'ms}.sb-two[data-open]>.sb-info+.sb-s{margin-top:-6px}' +
     // On a panel.
     '[data-flat] .sb-row::after{display:none}' +
+    // It opens in one step, and 19k-slide.js moves it. What closes is `data-held` until the slide ends: it keeps its place in the layout.
+    '[data-flat] .sb-s,[data-flat] .sb-row,[data-flat] .sb-panel{transition:none}' +
+    '[data-held]>.sb-s{grid-template-rows:1fr;visibility:visible}.td-rows .sb[data-held]>.td-zr{margin-bottom:4px}' +   // an open row is 4px higher
+    '[data-flat] .sb-row[data-held]{margin:2px calc(var(--lamp-row-out,10px) * -1) 8px;overflow:hidden}[data-flat] .sb-row.sb-info[data-held]{margin:0 calc(var(--lamp-row-out,10px) * -1);overflow:visible}' +
+    '[data-flat] .sb-row[data-held]:not(.sb-info){clip-path:inset(0 5px round 15px)}.sb-two[data-held]>.sb-info+.sb-s{margin-top:-6px}' +
     '[data-flat] .sb-row>.sb-cl{left:5px;right:5px;border-radius:15px;background:rgba(var(--lamp-panel-tint,255,255,255),.065);box-shadow:inset 0 0 0 1px rgba(255,255,255,.075)}' +
     '[data-flat] .sb-row[data-open]:not(.sb-info){margin-bottom:8px;clip-path:inset(0 5px round 15px)}' +   // the foot light stays on the surface
     '[data-flat] .sb-row[data-open]:not(.sb-info)>.td-zr>[data-step-hair]{visibility:hidden}' +   // the rim is the line there
@@ -174,7 +179,7 @@ function lampBoxCss() {
     '[data-flat] .sb-row .cd-step{margin-right:-6px}' +
     // The surface of lampPanelMake there: 5px in from the panel at the sides, and what is on it starts with the text of the panel.
     // --lamp-surface-foot is the space under it: with nothing below, the card pulls its own foot in, so that this is 5px too.
-    '[data-flat] .sb-panel{margin:0 5px;border-radius:15px}[data-flat] .sb-panel::after{display:none}[data-flat] .sb-panel[data-open]{margin:8px 5px var(--lamp-surface-foot,0px)}' +
+    '[data-flat] .sb-panel{margin:0 5px;border-radius:15px}[data-flat] .sb-panel::after{display:none}[data-flat] .sb-panel:is([data-open],[data-held]){margin:8px 5px var(--lamp-surface-foot,0px)}' +
     '[data-flat] .sb-panel>.sb-cl{border-radius:15px;background:rgba(var(--lamp-panel-tint,255,255,255),.065);box-shadow:inset 0 0 0 1px rgba(255,255,255,.075)}' +
     '[data-flat] .sb-panel .sb-b{--lamp-row-start:0px;--lamp-row-end:0px;padding:10px 11px 2px}[data-flat] .sb-b .td-tank{margin-right:-6px}' +
     '[data-flat] .sb-info+.sb-s .td-ls{border-top:0;padding-top:7px;background:linear-gradient(rgba(255,255,255,.09),rgba(255,255,255,.09)) var(--lamp-row-start,2px) 0/calc(100% - var(--lamp-row-start,2px) - var(--lamp-row-end,2px) - 6px) 1px no-repeat}' +   // the list's divider is as long as the others
@@ -319,9 +324,11 @@ function lampRowBoxMake(row, onToggle, withList, flat) {
   row.addEventListener('click', function (e) {
     if (!box.can || e.target.closest('.zs')) return;
     const open = !el.hasAttribute('data-open');
-    if (open) box.size();
-    box.toggle(open);
-    if (onToggle) onToggle(open);
+    lampSlide(el, function () {
+      if (open) box.size();
+      box.toggle(open);
+      if (onToggle) onToggle(open);
+    });
   });
   return box;
 }
@@ -333,7 +340,7 @@ function lampPanelMake(onToggle, flat) {
   let head = null;
   el.className = 'sb sb-panel';
   el.innerHTML = '<div class="sb-cl"></div><div class="sb-s"><div><div class="sb-b"></div></div></div>';
-  const press = function () { const open = !el.hasAttribute('data-open'); box.toggle(open); if (onToggle) onToggle(open); };
+  const press = function () { const open = !el.hasAttribute('data-open'); lampSlide(el, function () { box.toggle(open); if (onToggle) onToggle(open); }); };
   const box = {
     el: el,
     body: el.querySelector('.sb-b'),
