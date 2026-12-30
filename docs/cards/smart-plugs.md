@@ -119,17 +119,17 @@ See [Putting it together](#putting-it-together).
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `entity` | required | The plug's switch |
-| `power_sensor` | none | The power now, in watts |
-| `energy_sensor` | none | The total energy, in kWh, for "since fitted" |
-| `accent` | `90,150,245` | The plug's color. Use the color of its row |
-| `device_icon` | `plug` | The drawing beside the number: `plug`, `access-point`, `modem` or `string-lights`. Hidden when `icon_in_header` is `true` |
-| `icon_in_header` | `false` | `true` hides the drawing beside the number. Without `header_art` the popup's `icon` at the top lights up with the device. With `header_art: live` the painted plug stays at the top. See [the two pictures](#the-plug-at-the-top-and-the-drawing-beside-the-number) |
-| `active_watts` | `1` | The watts at which the device counts as in use |
-| `usual_tolerance` | `0.2` | How far from the weekly average still counts as "about its usual" (0.2 is 20%) |
-| `power_graph`, `usage_graph` | none | Any card for the bottom of the popup. See [Companion cards](../companions.md#mini-graph-card-graphs-in-the-popups) |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `entity` | switch entity | required | The plug's switch |
+| `power_sensor` | sensor entity | none | The power now, in watts |
+| `energy_sensor` | sensor entity | none | The total energy, in kWh, for "since fitted" |
+| `accent` | color | `90,150,245` | The plug's color. Use the color of its row |
+| `device_icon` | choice | `plug` | The drawing beside the number: `plug`, `access-point`, `modem` or `string-lights`. Hidden when `icon_in_header` is `true` |
+| `icon_in_header` | true / false | `false` | `true` hides the drawing beside the number. Without `header_art` the popup's `icon` at the top lights up with the device. With `header_art: live` the painted plug stays at the top. See [the two pictures](#the-plug-at-the-top-and-the-drawing-beside-the-number) |
+| `active_watts` | number | `1` | The watts at which the device counts as in use |
+| `usual_tolerance` | number, 0 to 1 | `0.2` | How far from the weekly average still counts as "about its usual" (0.2 is 20%) |
+| `power_graph`, `usage_graph` | card | none | Any card for the bottom of the popup |
 
 </details>
 

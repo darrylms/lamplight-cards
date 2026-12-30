@@ -11,6 +11,43 @@ explains the last day in plain words.
   <img src="../images/climate-row.png" alt="Climate rows that read Cool, Comfortable and Warm" width="375">
 </p>
 
+## Putting it together
+
+The climate row goes in a [`lamplight-panel`](panel.md) and opens a [`lamplight-popup`](popups.md). The row's `navigation_path` and the
+popup's `hash` need to be the same. Both cards go on the same view:
+
+```yaml
+- type: custom:lamplight-panel
+  accent: marigold
+  light_style: accent
+  heading:
+    icon: mdi:thermometer
+    label: Climate
+  cards:
+    - type: custom:lamplight-climate
+      area: living_room
+      accent: marigold
+      tap_action:
+        action: navigate
+        navigation_path: '#living-room-climate'
+- type: custom:lamplight-popup
+  hash: '#living-room-climate'
+  heading: Living room
+  title: Climate
+  icon: 'lamp:thermometer'
+  accent: marigold
+  header_art: live
+  cards:
+    - type: custom:lamplight-climate-detail
+      area: living_room
+      line_color: marigold
+```
+
+Use the room's color for `accent` so that the wave matches the lights in that room.
+
+This is enough for a room that only has a temperature sensor. If the room has its own heating or air conditioner then
+[identify your system](../climate/README.md#1-identify-your-system) to find the keys to add to both cards.
+
 ## lamplight-climate
 
 ### What it does
@@ -26,10 +63,10 @@ humid".
 
 This is a row and not a panel so put it inside a [`lamplight-panel`](panel.md).
 
-### Which keys does the room need?
+### Required keys
 
 Start with the room's `area`. The other keys depend on what heats or cools the room. [Climate systems](../climate/README.md) has a
-table to find your home and the [quick start](../climate/quick-start.md) has the config for each one.
+table to identify your system and the [quick start](../climate/quick-start.md) has the config for each one.
 
 | Key | What goes in it |
 |---|---|
@@ -73,11 +110,11 @@ A long line wraps onto a second line. With `show_heating: false` the line is hid
 ### Changing the target
 
 This row only shows the target. It can be changed in the room's popup or with a [`lamplight-climate-controls`](climate-controls.md)
-card below the row. [Where the controls go](../climate/controls.md) has a config for each.
+card below the row. [Layouts for the climate controls](../climate/controls.md) has a config for each.
 
 ### You need
 
-- An Area in Home Assistant with a temperature sensor [defined in its settings](../climate/how-it-fits-together.md#which-temperature-a-room-shows). A device in `climate`, `zone` or
+- An Area in Home Assistant with a temperature sensor [defined in its settings](../climate/how-it-fits-together.md#room-temperature-source). A device in `climate`, `zone` or
   `air` that measures the temperature works too.
 - Optional: a humidity sensor, defined in the same place.
 - Optional: the room's heating zone, TRVs or air conditioner. A fan isn't one of this card's options.
@@ -86,85 +123,38 @@ card below the row. [Where the controls go](../climate/controls.md) has a config
 
 ### Quick start
 
-```yaml
-type: custom:lamplight-panel
-accent: lagoon
-light_style: accent
-heading:
-  icon: mdi:thermometer
-  label: Climate
-cards:
-  - type: custom:lamplight-climate
-    area: living_room
-    accent: marigold
-```
-
-Use the room's color for `accent` so that the wave matches the lights in that room.
+See [Putting it together](#putting-it-together).
 
 ### More options
 
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `area` | the Area of the room's devices | The room's Area in Home Assistant, by its name or its ID. The card uses the temperature and humidity sensors [defined in the Area](../climate/how-it-fits-together.md#which-temperature-a-room-shows). Required for a room with no `climate`, `zone` or `air` |
-| `temperature`, `humidity` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the Area's, or `device` |
-| `climate` | none | The room's own heating zone or TRVs: one entity or a list |
-| `air` | none | The room's air conditioner: one entity, or `{ entity, name }`. The entry can also hold [corrections for the unit](../climate/device-file.md) |
-| `zone` | none | The shared heating zone the room is in, such as Upstairs. One entity, `{ entity, name }` or a list with the main zone first. Its name shows while it heats. For a [ducted zone](../climate/quick-start.md#ducted-air-conditioning) add `unit` |
-| `heating_color` | ember, `232,88,72` | The color of the target while the room heats. The flame keeps its own colors |
-| `cooling_color` | `78,152,255` | The color of the target while the room cools |
-| `accent` | `90,150,245` | The room's color, for the wave and the glow under the number |
-| `comfort_range` | `[18, 25]` °C (`[64.4, 77]` °F) | Below the first number is "Cool" and above the second is "Warm". In your system units |
-| `dry_below` | `40` | Under this humidity the comfort word says dry (%) |
-| `comfort_words` | Cool, Warm, Comfortable, Humid, Dry, and | Your own words: `{ cool, warm, comfortable, humid, dry, and }`. A two-part word is put together as cool + and + humid |
-| `comfort_colors` | the [comfort colors](../styling.md#reserved-styles) | Your own colors: `{ cool, warm, comfortable, humid, dry }` |
-| `humidity_range` | `[45, 65]` | The dry and damp ends of the humidity color |
-| `humidity_colors` | three blues | The humidity color: dry, middle, damp |
-| `damp_range` | `[60, 70]` | From the second number the drop icon glows and the comfort word says humid (%) |
-| `humid_icon_color` | soft white | The color of the drop icon |
-| `show_wave` | `true` | `false` hides the 24-hour wave |
-| `show_heating` | `true` | `false` hides [the line](#the-line-below-the-comfort-word) about the heating or the air conditioner. For a panel that also has the [climate controls](climate-controls.md) |
-| `tap_action` | open the temperature's details | Any Home Assistant action. It can open the room's climate popup |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `area` | Area name or ID | the Area of the room's devices | The room's Area in Home Assistant, by its name or its ID. The card uses the temperature and humidity sensors [defined in the Area](../climate/how-it-fits-together.md#room-temperature-source). Required for a room with no `climate`, `zone` or `air` |
+| `temperature`, `humidity` | sensor entity or `device` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the Area's, or `device` |
+| `climate` | climate entity or entry, or a list of them | none | The room's own heating zone or TRVs: one entity or a list |
+| `air` | climate entity or entry | none | The room's air conditioner: one entity, or `{ entity, name }`. The entry can also hold [corrections for the unit](../climate/device-file.md) |
+| `zone` | climate entity or entry, or a list of them | none | The shared heating zone the room is in, such as Upstairs. One entity, `{ entity, name }` or a list with the main zone first. Its name shows while it heats. For a [ducted zone](../climate/quick-start.md#ducted-air-conditioning) add `unit` |
+| `heating_color` | color | ember, `232,88,72` | The color of the target while the room heats. The flame keeps its own colors |
+| `cooling_color` | color | `78,152,255` | The color of the target while the room cools |
+| `accent` | color | `90,150,245` | The room's color, for the wave and the glow under the number |
+| `comfort_range` | list of two numbers: `[low, high]` | `[18, 25]` °C (`[64.4, 77]` °F) | Below the low number is "Cool" and above the high one is "Warm". In your system units |
+| `dry_below` | number | `40` | Under this humidity the comfort word says dry (%) |
+| `comfort_words` | group of keys | Cool, Warm, Comfortable, Humid, Dry, and | Your own words: `{ cool, warm, comfortable, humid, dry, and }`. A two-part word is put together as cool + and + humid |
+| `comfort_colors` | group of [colors as numbers](../option-types.md#single-values) | the [comfort colors](../styling.md#reserved-styles) | Your own colors: `{ cool, warm, comfortable, humid, dry }` |
+| `humidity_range` | list of two numbers: `[low, high]` | `[45, 65]` | The humidity number changes color between these two values, from the dry color to the damp one (%) |
+| `humidity_colors` | list of three colors: `[[r, g, b], [r, g, b], [r, g, b]]` | grey to blue | The three colors of the humidity number: dry, middle and damp. Each one is red, green and blue from 0 to 255, like `[160, 176, 188]` |
+| `damp_range` | list of two numbers: `[low, high]` | `[60, 70]` | From the higher number the drop icon glows and the comfort word says humid (%). The lower number is only used by the popup |
+| `humid_icon_color` | color | soft white | The color of the drop icon |
+| `show_wave` | true / false | `true` | `false` hides the 24-hour wave |
+| `show_heating` | true / false | `true` | `false` hides [the line](#the-line-below-the-comfort-word) about the heating or the air conditioner. For a panel that also has the [climate controls](climate-controls.md) |
+| `tap_action` | [action](../option-types.md#actions) | open the temperature's details | What a tap does. It can open the room's climate popup |
 
 </details>
 
-### Settings for the whole dashboard
-
-Some climate settings are usually the same in every room. Setting them once for the whole dashboard is recommended, so that they
-don't have to be repeated on every card.
-
-1. Open your dashboard and select the pencil. Then select the three dots and **Raw configuration editor**.
-2. Add these lines at the very top, above `views:`
-
-   ```yaml
-   lamplight:
-     climate:
-       comfort_range: [20, 27]
-       outside: sensor.outside_temperature
-   ```
-
-3. Save.
-
-These keys can be set under `climate:`
-
-| Key | Cards that use it |
-|---|---|
-| `comfort_range`, `damp_range`, `dry_below`, `comfort_words` | `lamplight-climate`, `lamplight-climate-detail` |
-| `heating_color`, `cooling_color` | Every climate card |
-| `send_delay_ms` | The cards with controls: `lamplight-climate-detail`, `lamplight-climate-controls`, `lamplight-house-climate-detail` and `lamplight-house-climate` |
-| `open_window_minutes` | `lamplight-climate-detail`, `lamplight-climate-controls` |
-| `outside`, `outside_line`, `daylight`, `humidity_chart` | `lamplight-climate-detail` |
-| `devices` | Every card that shows an air conditioner or a room's heat pump. This is the path to a [device file](../climate/device-file.md) and can only be set here |
-
-If a room needs a different value, such as a warmer comfort range for a nursery, set the key on that room's cards. A key on a card
-takes priority over the dashboard's. With `comfort_words` a card can change one word and keep the dashboard's other words. To
-hide the outside temperature in one room, set `outside: false` on its card.
-
-Each dashboard needs its own `lamplight:` lines.
-
-If a value isn't valid or a key is in the wrong place, the cards use the default and a warning appears in the browser's console.
+The comfort keys and the colors can also be [set once for the whole dashboard](../shared-settings.md).
 
 ### Without the extras
 
@@ -175,7 +165,7 @@ If the temperature sensor stops then the row says "--" and "No reading". In a ro
 doesn't measure the temperature shows what it's doing in place of the number.
 
 "No area sensor" means that the Area has no temperature sensor defined yet.
-[Which temperature a room shows](../climate/how-it-fits-together.md#which-temperature-a-room-shows) explains how to set it.
+[Room temperature source](../climate/how-it-fits-together.md#room-temperature-source) explains how to set it.
 
 In a room with TRVs and no room sensor, the row uses the average reading of the TRVs. A TRV is attached to the radiator and can read
 one to three degrees high while the radiator is hot. A separate room sensor is more accurate.
@@ -183,11 +173,9 @@ one to three degrees high while the radiator is hot. A separate room sensor is m
 ### Tips
 
 - In a cold climate try `comfort_range: [17, 23]`. In a warm climate try `[20, 27]`. In Fahrenheit that's
-  about `[63, 73]` and `[68, 81]`. It can be [set once for every room](#settings-for-the-whole-dashboard).
+  about `[63, 73]` and `[68, 81]`. It can be [set once for every room](../shared-settings.md).
 - If a room says "humid" too often then try `damp_range: [65, 75]`. This also changes the drop's glow and the "humid"
   notes in the popup.
-- To open the room's climate popup from the row add
-  `tap_action: { action: navigate, navigation_path: '#living-room-climate' }`.
 
 ## lamplight-climate-detail
 
@@ -221,6 +209,8 @@ The text under the chart appears when there's something to say:
 
 - How long the heating or the cooling was on.
 - The outside temperature, whether it's rising or falling and how it compares with the room.
+- How warm the nights were in the last week, like "Nights this week 17.2–19°". With `bedroom: true` it says how many were good
+  for sleep instead.
 - How much warmer or cooler the room was than usual. This appears from 1°C (1.8°F) and compares each hour with the same hour
   in the 7 days before.
 
@@ -228,13 +218,13 @@ If the humidity changed by 10 points or more then it has a small chart of its ow
 
 Three settings change what the chart shows:
 
-| Key | Default | What it does |
-|---|---|---|
-| `daylight` | `true` | `false` removes the sunrise and the sunset |
-| `outside_line` | `false` | `true` adds a small chart of the outside temperature. It needs the `outside` key |
-| `humidity_chart` | `auto` | `always` shows the humidity chart every day and `never` hides it |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `daylight` | true / false | `true` | `false` removes the sunrise and the sunset |
+| `outside_line` | true / false | `false` | `true` adds a small chart of the outside temperature. It needs the `outside` key |
+| `humidity_chart` | choice | `auto` | `always` shows the humidity chart every day and `never` hides it |
 
-They can be set on one card or [once for the whole dashboard](#settings-for-the-whole-dashboard).
+They can be set on one card or [once for the whole dashboard](../shared-settings.md).
 
 ### The rows of devices
 
@@ -245,7 +235,7 @@ button. The `fan` key adds a row for a fan. Tapping a device's name opens its mo
   <img src="../images/ac-popup.png" alt="A bedroom with an air conditioner: 20° Heating on the row, and a popup with the settings of the air conditioner open: the mode, fan speed, swing and preset" width="720">
 </p>
 
-[How a device's row works](../climate/device-rows.md) explains the targets, the modes, the list of TRVs and the warnings. The
+[Device rows](../climate/device-rows.md) explains the targets, the modes, the list of TRVs and the warnings. The
 [climate controls](climate-controls.md) have the same rows for the dashboard.
 
 ### A dial instead of the buttons
@@ -285,7 +275,7 @@ A device that has no target temperature doesn't have a tab. [The chart](#the-cha
 
 With the room's window sensors in the `windows` key, a "Window open while heating" note appears when a window has been open for
 2 minutes while the heating is on. The `open_window_minutes` key changes the 2 minutes. Home Assistant can also
-[send a message to your phone](../climate/controls.md#a-message-when-a-window-is-open).
+[send a message to your phone](../climate/controls.md#open-window-note).
 
 ### The picture at the top
 
@@ -294,7 +284,7 @@ room cools. From 20.5° it's a sun, which grows and turns from gold to orange as
 is a light mist at the base of the snowflake or sun. From 70% the mist rises around it. The `damp_range` option sets both numbers.
 
 The change at 20.5° belongs to the default `comfort_range` of 18 to 25°. If you set your own range, for the
-[whole dashboard](#settings-for-the-whole-dashboard) or on the popup's `lamplight-climate-detail` card, then the change moves
+[whole dashboard](../shared-settings.md) or on the popup's `lamplight-climate-detail` card, then the change moves
 with it to 1° (1.8°F) below the middle of the range. With
 `comfort_range: [22, 27]` the snowflake becomes a sun at 23.5°. The sizes and the colors of the sun move by the same amount.
 
@@ -326,63 +316,38 @@ white in Fan only. If the room only has a fan then the picture is the fan, with 
 
 ### Quick start
 
-Put it in a [`lamplight-popup`](popups.md):
-
-```yaml
-type: custom:lamplight-popup
-hash: '#living-room-climate'
-title: Living room
-heading: Climate
-icon: 'lamp:thermometer'
-accent: marigold
-header_art: live
-cards:
-  - type: custom:lamplight-climate-detail
-    area: living_room
-    line_color: marigold
-```
-
-To show the outside temperature in every room's popup, set the sensor once at the top of the dashboard's config:
-
-```yaml
-lamplight:
-  climate:
-    outside: sensor.outside_temperature
-```
-
-[Settings for the whole dashboard](#settings-for-the-whole-dashboard) explains where to add it and which other settings can go
-there.
+See [Putting it together](#putting-it-together).
 
 ### More options
 
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `area` | the Area of the room's devices | The room's Area in Home Assistant, by its name or its ID. The card uses the temperature and humidity sensors [defined in the Area](../climate/how-it-fits-together.md#which-temperature-a-room-shows). Required for a room with no `climate`, `zone`, `air` or `fan` |
-| `temperature`, `humidity` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the Area's, or `device` |
-| `air` | none | The room's air conditioner, the same as on the row |
-| `fan` | none | The room's fan: a `fan` entity, a `climate` entity that is really a fan, or `{ entity, name }` |
-| `climate` | none | The room's own heating zone or TRVs. Each one can be an entity or `{ entity, name }` to set its name in the list |
-| `zone` | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. With both keys the TRVs take priority over the zone |
-| `control` | `stepper` | `dial` shows the house climate popup's dial in place of the buttons. It has no effect in a room with a `zone` or with both heating and an air conditioner |
-| `windows` | none | The room's window sensors, for the "Window open while heating" note |
-| `open_window_minutes` | `2` | How long a window has to be open while the heating is on before the note appears |
-| `heating_color` | ember, `232,88,72` | The color of the heating in the section and the chart. The chart uses a brighter orange if this key isn't set. The glow under the target keeps its own colors |
-| `cooling_color` | `78,152,255` | The same while the room cools |
-| `send_delay_ms` | `1000` | How long the card waits after the last tap before it sends the target, in milliseconds |
-| `outside` | the dashboard's | The outside temperature sensor, for the text under the chart. [Set it once for the whole dashboard](#settings-for-the-whole-dashboard). Use the key here for a room with a different sensor, or `false` to hide it |
-| `outside_line`, `daylight`, `humidity_chart` | `false`, `true`, `auto` | What [the chart](#the-chart) shows |
-| `sun_entity` | `sun.sun` | The sun entity, for sunrise and sunset |
-| `line_color` | white | The color of the room's line in the chart |
-| `bedroom` | `false` | `true` for a bedroom: the nights line says how many nights were cool enough to sleep well |
-| `sleep_max_temp` | `20` °C (`68` °F) | A night warmer than this on average is too warm for sleep. In your system units |
-| `unusual_gap` | `2` °C (`3.6` °F) | How far past last week's coldest or warmest the room has to go before "Colder than usual" or "Warmer than usual" appears |
-| `night_hours` | `[23, 7]` | When night starts and ends, for the line about the nights |
-| `damp_range` | `[60, 70]` | The humidity bands for "humid" (%). The comfort word says humid from the second number |
-| `comfort_range`, `comfort_words`, `dry_below` | as the row | The same as on `lamplight-climate`. Set them [once for every room](#settings-for-the-whole-dashboard) or use the same values on both cards, so that they show the same word. `comfort_range` also sets when the [image at the top](#the-picture-at-the-top) changes from a snowflake to a sun |
-| `graph` | none | Any card for the bottom of the popup, for example a [mini-graph-card](../companions.md#mini-graph-card-graphs-in-the-popups) |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `area` | Area name or ID | the Area of the room's devices | The room's Area in Home Assistant, by its name or its ID. The card uses the temperature and humidity sensors [defined in the Area](../climate/how-it-fits-together.md#room-temperature-source). Required for a room with no `climate`, `zone`, `air` or `fan` |
+| `temperature`, `humidity` | sensor entity or `device` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the Area's, or `device` |
+| `air` | climate entity or entry | none | The room's air conditioner, the same as on the row |
+| `fan` | fan or climate entity, or entry | none | The room's fan: a `fan` entity, a `climate` entity that is really a fan, or `{ entity, name }` |
+| `climate` | climate entity or entry, or a list of them | none | The room's own heating zone or TRVs. Each one can be an entity or `{ entity, name }` to set its name in the list |
+| `zone` | climate entity or entry, or a list of them | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. With both keys the TRVs take priority over the zone |
+| `control` | choice | `stepper` | `dial` shows the house climate popup's dial in place of the buttons. It has no effect in a room with a `zone` or with both heating and an air conditioner |
+| `windows` | binary_sensor entity or a list of them | none | The room's window sensors, for the "Window open while heating" note |
+| `open_window_minutes` | number | `2` | How long a window has to be open while the heating is on before the note appears |
+| `heating_color` | color | ember, `232,88,72` | The color of the heating in the section and the chart. The chart uses a brighter orange if this key isn't set. The glow under the target keeps its own colors |
+| `cooling_color` | color | `78,152,255` | The same while the room cools |
+| `send_delay_ms` | number | `1000` | How long the card waits after the last tap before it sends the target, in milliseconds |
+| `outside` | sensor entity or `false` | the dashboard's | The outside temperature sensor, for the text under the chart. [Set it once for the whole dashboard](../shared-settings.md). Use the key here for a room with a different sensor, or `false` to hide it |
+| `outside_line`, `daylight`, `humidity_chart` | true / false for the first two, choice | `false`, `true`, `auto` | Show the outside temperature, sunrise and sunset, or the humidity on the chart. [The chart](#the-chart) explains the values |
+| `sun_entity` | sun entity | `sun.sun` | The sun entity, for sunrise and sunset |
+| `line_color` | color | white | The color of the room's line in the chart |
+| `bedroom` | true / false | `false` | `true` for a bedroom: the text under the chart says how many of the last nights were cool enough to sleep well, like "5 of 7 nights good for sleep" |
+| `sleep_max_temp` | number | `20` °C (`68` °F) | With `bedroom: true`, a night with a higher average than this is too warm for sleep. In your system units |
+| `unusual_gap` | number | `2` °C (`3.6` °F) | How far past last week's coldest or warmest the room has to go before "Colder than usual" or "Warmer than usual" appears |
+| `night_hours` | list of two numbers, 0 to 23: `[start, end]` | `[23, 7]` | The hours when night starts and ends, on the 24-hour clock. Used for the text about the nights |
+| `damp_range` | list of two numbers: `[low, high]` | `[60, 70]` | From the lower number there is a light mist in [the picture at the top](#the-picture-at-the-top). From the higher one the mist rises and the comfort word says humid (%) |
+| `comfort_range`, `comfort_words`, `dry_below` | the same as on the row | as the row | The same as on `lamplight-climate`. Set them [once for every room](../shared-settings.md) or use the same values on both cards, so that they show the same word. `comfort_range` also sets when the [image at the top](#the-picture-at-the-top) changes from a snowflake to a sun |
+| `graph` | card | none | Any card for the bottom of the popup |
 
 </details>
 

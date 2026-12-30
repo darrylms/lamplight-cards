@@ -23,10 +23,41 @@ layout.
 [Climate systems](../climate/README.md) has a table of homes and hardware to help you choose. The `air` key is for air
 conditioners that work beside the heating. See [Air conditioners](#air-conditioners).
 
-The [room cards](climate.md#which-keys-does-the-room-need) don't have a `system` key.
+The [room cards](climate.md#required-keys) don't have a `system` key.
 
 A key that doesn't fit your `system` shows an error that identifies the key and says what to do. The card also suggests
 the right name for a misspelled key, such as `hot_water` for `hotwater`.
+
+## Putting it together
+
+The panel opens the popup when it's tapped. The panel's `navigation_path` and the popup's `hash` need to be the same. This example
+is for a home with one thermostat. Both cards go on the same view:
+
+```yaml
+- type: custom:lamplight-house-climate
+  system: thermostat
+  thermostat: climate.house
+  hot_water: water_heater.hot_water
+  light_from: top-edge
+  tap_action:
+    action: navigate
+    navigation_path: '#heating'
+- type: custom:lamplight-popup
+  hash: '#heating'
+  heading: House
+  title: Heating
+  icon: mdi:radiator
+  accent: '232,88,72'
+  header_art: live
+  cards:
+    - type: custom:lamplight-house-climate-detail
+      system: thermostat
+      thermostat: climate.house
+      hot_water: water_heater.hot_water
+```
+
+This card is already a panel so don't put it inside a [`lamplight-panel`](panel.md). With `light_from: top-edge` the light
+comes from the top edge. With `header_art: live` the popup draws the house icon at the top.
 
 ## lamplight-house-climate
 
@@ -71,19 +102,7 @@ target doesn't belong on the hallway's climate row.
 
 ### Quick start
 
-```yaml
-type: custom:lamplight-house-climate
-system: thermostat
-thermostat: climate.house
-hot_water: water_heater.hot_water
-light_from: top-edge
-tap_action:
-  action: navigate
-  navigation_path: '#heating'
-```
-
-This card is already a panel so don't put it inside a [`lamplight-panel`](panel.md). With `light_from: top-edge` the light
-comes from the top edge.
+See [Putting it together](#putting-it-together).
 
 ### The controls on the panel
 
@@ -99,11 +118,11 @@ With the `control` key the target can be changed on the panel:
 </p>
 
 With both of them each zone, room and air conditioner has a row of its own, which replaces its chip. The mode and the hot water are
-in the settings: behind the gear of the dial, the name of the thermostat or "All rooms". [How a device's
-row works](../climate/device-rows.md) explains the rows and [The dial](#the-dial) explains the dial.
+in the settings: behind the gear of the dial, the name of the thermostat or "All rooms". [Device rows](../climate/device-rows.md)
+explains the rows and [The dial](#the-dial) explains the dial.
 
 The heading still opens the `tap_action` and so does the temperature if it's shown. The controls don't. The popup is optional
-with this key. [Where the controls go](../climate/controls.md#a-dial-for-the-house) has a config for each.
+with this key. [Layouts for the climate controls](../climate/controls.md#house-dial) has a config for each.
 
 With `light_style: quiet` the panel has a soft slate light all the time and not a red or blue one. It needs the `control` key
 because without controls the light shows what the heating is doing.
@@ -113,25 +132,25 @@ because without controls the light shows what the heating is doing.
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `system` | required | `thermostat`, `zones` or `rooms` |
-| `thermostat` | none | The thermostat for the whole house. Needed with `system: thermostat` |
-| `hot_water` | none | The hot water. Adds a "Hot water" reading |
-| `zones` | none | A list of zones. Each one is an entity, or `{ entity, name, temperature }` to set a name or a sensor. Each zone has a small chip at the bottom. For a [ducted system](../climate/quick-start.md#ducted-air-conditioning) add `unit` |
-| `rooms` | none | The same kind of list, for `system: rooms`. They can be air conditioners too |
-| `air` | none | The air conditioners beside the heating. A list of entities, or `{ entity, name, zone, temperature }`. `zone` specifies what heats that room |
-| `outdoor` | none | The air conditioners that share one outdoor unit. A list, or a list of lists. The panel shows a warning when one is set to heat and another to cool |
-| `modes` | none | The entity that holds your house modes. A `climate`, `select` or `input_select`. Works with `zones` and `rooms` |
-| `control` | none | `dial` or `stepper`: [set the target on the panel](#the-controls-on-the-panel) |
-| `light_style` | the color of the heating | `quiet`: a soft slate light. Only with `control` |
-| `heading` | `{ label: Heating }` | The heading text. The default is "Heating & cooling" if the thermostat can cool or the `air` key is set, and "Air conditioning" if there is no heating |
-| `heating_color` | `232,88,72` (ember) | The color of the light and the word while the house heats |
-| `cooling_color` | `78,152,255` | The same while it cools |
-| `idle_color` | `panel-rest` | The color while it rests or is off |
-| `idle_fill` | `0.35` | How strong the light is while it rests, as a share of full strength |
-| `send_delay_ms`, `dial_heating_colors`, `dial_idle_colors` | as the popup | With `control`: the same as [on the popup](#lamplight-house-climate-detail) |
-| `tap_action` | open the thermostat's details | Any Home Assistant action. Point it at `#heating` to open the popup |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `system` | choice | required | `thermostat`, `zones` or `rooms` |
+| `thermostat` | climate entity | none | The thermostat for the whole house. Needed with `system: thermostat` |
+| `hot_water` | water_heater entity | none | The hot water. Adds a "Hot water" reading |
+| `zones` | list of climate entities or entries | none | A list of zones. Each one is an entity, or `{ entity, name, temperature }` to set a name or a sensor. Each zone has a small chip at the bottom. For a [ducted system](../climate/quick-start.md#ducted-air-conditioning) add `unit` |
+| `rooms` | list of climate entities or entries | none | The same kind of list, for `system: rooms`. They can be air conditioners too |
+| `air` | list of climate entities or entries | none | The air conditioners beside the heating. A list of entities, or `{ entity, name, zone, temperature }`. `zone` specifies what heats that room |
+| `outdoor` | list of climate entities | none | The air conditioners that share one outdoor unit. A list, or a list of lists. The panel shows a warning when one is set to heat and another to cool |
+| `modes` | climate, select or input_select entity | none | The entity that holds your house modes. A `climate`, `select` or `input_select`. Works with `zones` and `rooms` |
+| `control` | choice | none | `dial` or `stepper`: [set the target on the panel](#the-controls-on-the-panel) |
+| `light_style` | choice | the color of the heating | `quiet`: a soft slate light. Only with `control` |
+| `heading` | group of keys | `{ label: Heating }` | The heading text. The default is "Heating & cooling" if the thermostat can cool or the `air` key is set, and "Air conditioning" if there is no heating |
+| `heating_color` | color | `232,88,72` (ember) | The color of the light and the word while the house heats |
+| `cooling_color` | color | `78,152,255` | The same while it cools |
+| `idle_color` | color | `panel-rest` | The color while it rests or is off. `panel-rest` is a [soft slate](../styling.md#reserved-styles) |
+| `idle_fill` | number, 0 to 1 | `0.35` | How strong the light is while it rests. `1` is as strong as while it heats and `0` is no light |
+| `send_delay_ms`, `dial_heating_colors`, `dial_idle_colors` | the same as on the popup | as the popup | With `control`: the same as [on the popup](#lamplight-house-climate-detail) |
+| `tap_action` | [action](../option-types.md#actions) | open the thermostat's details | What a tap does. Point it at `#heating` to open the popup |
 
 The panel also takes the [panel's own options](panel.md), such as `light_from`.
 
@@ -168,7 +187,7 @@ Each zone or room has a chip at the bottom with its name and temperature. A chip
 along the bottom edge and a cooling one glows blue. Resting chips have no glow.
 
 A room or an air conditioner shows
-[the sensor defined in its Area](../climate/how-it-fits-together.md#which-temperature-a-room-shows) if there is one. A zone
+[the sensor defined in its Area](../climate/how-it-fits-together.md#room-temperature-source) if there is one. A zone
 shows its own reading. To specify another sensor add `temperature` to the entry:
 `{ entity: climate.study, temperature: sensor.study_temperature }`. The average uses the same numbers as the chips.
 
@@ -231,8 +250,8 @@ create an `input_select` for the modes then use options such as `schedule`, `awa
 This is the body of the house climate popup. At the top is a larger version of the house icon on the panel. It shows what the
 heating is doing.
 
-With `system: thermostat` there is a dial below it. Each zone, room and air conditioner has a row of its own under it. [How a
-device's row works](../climate/device-rows.md) explains the rows.
+With `system: thermostat` there is a dial below it. Each zone, room and air conditioner has a row of its own under it. [Device
+rows](../climate/device-rows.md) explains the rows.
 
 With `system: zones` or `system: rooms` there's no dial because there's no single target. A line under the popup's title
 shows which ones are running in the same words as the panel: "Upstairs heating" or "Heating and cooling". The line is
@@ -290,43 +309,26 @@ With the `modes` key the [house modes](#house-modes) come first. Mode buttons ta
 
 ### Quick start
 
-Put it in a [`lamplight-popup`](popups.md):
-
-```yaml
-type: custom:lamplight-popup
-hash: '#heating'
-heading: House
-title: Heating
-icon: mdi:radiator
-accent: '232,88,72'
-header_art: live
-cards:
-  - type: custom:lamplight-house-climate-detail
-    system: thermostat
-    thermostat: climate.house
-    hot_water: water_heater.hot_water
-```
-
-With `header_art: live` the popup draws the house icon at the top.
+See [Putting it together](#putting-it-together).
 
 ### More options
 
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `system`, `thermostat`, `zones`, `rooms`, `modes`, `air`, `outdoor` | as the panel | Use the same values as on the panel |
-| `hot_water` | none | The hot water. Adds its mode buttons, and a Tank row if the tank's temperature can be set |
-| `heating_color`, `cooling_color`, `idle_color` | as the panel | The color of the word. While the house cools, the ring uses `cooling_color` too |
-| `dial_heating_colors` | six colors, ember to amber | The ring's colors while the house heats, from the start of the ring to the handle. Two or more, as `r,g,b` or palette names |
-| `dial_idle_colors` | six colors, sky blue | The ring's colors the rest of the time |
-| `send_delay_ms` | `1000` | How long the card waits after the last change before it sends the new target, in milliseconds |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `system`, `thermostat`, `zones`, `rooms`, `modes`, `air`, `outdoor` | the same as on the panel | as the panel | Use the same values as on the panel |
+| `hot_water` | water_heater entity | none | The hot water. Adds its mode buttons, and a Tank row if the tank's temperature can be set |
+| `heating_color`, `cooling_color`, `idle_color` | color | as the panel | The color of the word. While the house cools, the ring uses `cooling_color` too |
+| `dial_heating_colors` | list of colors: `[persimmon, honey]` | six colors, ember to amber | The ring's colors while the house heats, from the start of the ring to the handle. Two or more, as `r,g,b` or palette names |
+| `dial_idle_colors` | list of colors: `[denim, cerulean]` | six colors, sky blue | The ring's colors the rest of the time |
+| `send_delay_ms` | number | `1000` | How long the card waits after the last change before it sends the new target, in milliseconds |
 
 </details>
 
 The `heating_color`, `cooling_color` and `send_delay_ms` keys can also be
-[set once for the whole dashboard](climate.md#settings-for-the-whole-dashboard).
+[set once for the whole dashboard](../shared-settings.md).
 
 ### Without the extras
 

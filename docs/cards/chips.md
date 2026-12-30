@@ -62,24 +62,24 @@ Without the panel the chips are on a plain strip with square edges and a line al
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `chips` | required | The chips. See the next table |
-| `label` | none | A small title in capitals above the chips |
-| `months` | all year | The months the whole strip shows, as numbers: `[11, 12, 1, 2, 3]` is November to March |
-| `full_width` | `false` | `true` spreads the chips across the whole row |
-| `raised` | `false` | `true` gives the chips a stronger border and a soft shadow |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `chips` | list of entries | required | The chips. See the next table |
+| `label` | text | none | A small title in capitals above the chips |
+| `months` | list of numbers, 1 to 12: `[11, 12, 1]` | all year | The months the whole strip shows, as numbers: `[11, 12, 1, 2, 3]` is November to March |
+| `full_width` | true / false | `false` | `true` spreads the chips across the whole row |
+| `raised` | true / false | `false` | `true` gives the chips a stronger border and a soft shadow |
 
 Each chip:
 
-| Key | Default | What it does |
-|---|---|---|
-| `entity` | required, unless `tap_action` says what to do | The scene, script or device |
-| `name`, `icon` | from the entity | Your own words and icon. `name` can also use [name parts](../how-it-works.md#names-and-icons) |
-| `icon_color` | soft white | The icon's color: numbers or a [palette name](../styling.md#colors-by-name) |
-| `tap_action` | run it or open its details | Any Home Assistant action |
-| `months` | the strip's months | The months this chip shows |
-| `confirm` | none | Ask before running: `{ title, text, confirm, dismiss }`. `title` is required |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `entity` | entity | required, unless `tap_action` says what to do | The scene, script or device |
+| `name`, `icon` | text or [name parts](../how-it-works.md#names-and-icons), icon | from the entity | Your own words and icon. `name` can also use [name parts](../how-it-works.md#names-and-icons) |
+| `icon_color` | color | soft white | The icon's color: numbers or a [palette name](../styling.md#colors-by-name) |
+| `tap_action` | [action](../option-types.md#actions) | run it or open its details | Any Home Assistant action |
+| `months` | list of numbers, 1 to 12: `[11, 12, 1]` | the strip's months | The months this chip shows |
+| `confirm` | group of keys | none | Ask before running: `{ title, text, confirm, dismiss }`. `title` is required |
 
 </details>
 

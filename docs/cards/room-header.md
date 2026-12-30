@@ -39,12 +39,12 @@ lights:
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `name` | required | The room's name |
-| `back` | none | The home button: `{ navigation_path, icon, label }`. `icon` defaults to `mdi:home-outline`. `label` is read out by screen readers (default "Home"). Without `back` there is no button |
-| `lights` | none | The lights that make the glow. Each is a light, or `{ light, members }` for a light group |
-| `hide_ha_title` | `false` | `true` hides Home Assistant's own view title at the top of the screen because it repeats the room name |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `name` | text | required | The room's name |
+| `back` | group of keys | none | The home button: `{ navigation_path, icon, label }`. `icon` defaults to `mdi:home-outline`. `label` is read out by screen readers (default "Home"). Without `back` there is no button |
+| `lights` | list of light entities or entries | none | The lights that make the glow. Each is a light, or `{ light, members }` for a light group |
+| `hide_ha_title` | true / false | `false` | `true` hides Home Assistant's own view title at the top of the screen because it repeats the room name |
 
 </details>
 

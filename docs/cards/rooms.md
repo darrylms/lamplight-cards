@@ -45,7 +45,7 @@ off. If the room is dark then a tap turns them all on.
 
 - A light or a light group for each room.
 - Optional: a temperature and a humidity sensor for each room,
-  [set in the room's Area](../climate/how-it-fits-together.md#which-temperature-a-room-shows).
+  [set in the room's Area](../climate/how-it-fits-together.md#room-temperature-source).
 - Optional: the room's TRVs, the heating zone it's in or its air conditioner.
 
 ### Quick start
@@ -82,44 +82,44 @@ rooms:
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `accent` | required | The color of the panel's light |
-| `rooms` | required | The rooms, top to bottom. See the next table |
-| `heading` | none | A small title at the top: `{ icon, label }` |
-| `humidity_range` | `[45, 65]` | The dry and damp ends of the humidity color |
-| `humidity_colors` | three blues | The humidity color: dry, middle, damp |
-| `side_bar_opacity` | `[0.22, 0.60]` | The thin bar on the left of each row, when the room is dark and when it is lit. `false` hides it |
-| `toggle_color`, `toggle_icon_color_on` | warm white | The lit toggle and its icon |
-| `words` | built in | The words on the lights line |
-| `entities` | the rooms' lights | The entities that move the panel's light. Most dashboards don't need this |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `accent` | color | required | The color of the panel's light |
+| `rooms` | list of entries | required | The rooms, top to bottom. See the next table |
+| `heading` | group of keys | none | A small title at the top: `{ icon, label }` |
+| `humidity_range` | list of two numbers: `[low, high]` | `[45, 65]` | The humidity number changes color between these two values, from the dry color to the damp one (%) |
+| `humidity_colors` | list of three colors: `[[r, g, b], [r, g, b], [r, g, b]]` | grey to blue | The three colors of the humidity number: dry, middle and damp. Each one is red, green and blue from 0 to 255, like `[160, 176, 188]` |
+| `side_bar_opacity` | list of two numbers, 0 to 1: `[dark, lit]`, or `false` | `[0.22, 0.60]` | How strong the thin bar on the left of each row is when the room is dark and when it's lit. Two strengths from 0 to 1, or `false` to hide the bar |
+| `toggle_color`, `toggle_icon_color_on` | color, hex color | warm white | The color of the round toggle and of the icon inside it while a room is lit. Write the icon's color as hex, such as `#ffd9a0` |
+| `words` | group of keys | English | Your own words for the line about the lights: `{ none, one, both, all, some, unavailable }`. `{on}` and `{n}` are replaced by how many are lit and how many there are. For example `none: 'all off'` |
+| `entities` | list of entities | the rooms' lights | The entities that move the panel's light. Most dashboards don't need this |
 
 Plus all the panel keys, such as `light_style` and `theme`. See [The panel](panel.md#more-options).
 
 Each room:
 
-| Key | Default | What it does |
-|---|---|---|
-| `name` | required | Your word for the room |
-| `light` | required | The room's light or light group |
-| `icon` | required | The room's icon |
-| `accent` | required | The room's color |
-| `extra_lights` | none | More lights that are not in the group. They count too |
-| `area` | the Area of the room's devices | The room's Area in Home Assistant, by its name or its ID. The row uses the temperature and humidity sensors [defined in the Area](../climate/how-it-fits-together.md#which-temperature-a-room-shows). With no sensor and no device that measures the row shows "--" |
-| `temperature`, `humidity` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases) |
-| `climate` | none | The room's own TRVs or thermostat: one entity or a list |
-| `zone` | none | The shared heating zone the room is in: one entity or a list. Don't put the same entity in both `climate` and `zone` |
-| `air` | none | The room's air conditioner: one entity, or `{ entity, name }` |
-| `tap_action` | none | What a tap does. Without it the row doesn't respond to a tap |
-| `chips` | none | Small counters on the lights line. See the example below |
-| `chip_color`, `glow_color`, `side_bar_color` | the room's accent | Fine-tune the room's colors |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `name` | text | required | Your word for the room |
+| `light` | light entity | required | The room's light or light group |
+| `icon` | icon | required | The room's icon |
+| `accent` | color | required | The room's color |
+| `extra_lights` | list of light entities | none | More lights that are not in the group. They count too |
+| `area` | Area name or ID | the Area of the room's devices | The room's Area in Home Assistant, by its name or its ID. The row uses the temperature and humidity sensors [defined in the Area](../climate/how-it-fits-together.md#room-temperature-source). With no sensor and no device that measures the row shows "--" |
+| `temperature`, `humidity` | sensor entity or `device` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases) |
+| `climate` | climate entity or entry, or a list of them | none | The room's own TRVs or thermostat: one entity or a list |
+| `zone` | climate entity or entry, or a list of them | none | The shared heating zone the room is in: one entity or a list. Don't put the same entity in both `climate` and `zone` |
+| `air` | climate entity or entry | none | The room's air conditioner: one entity, or `{ entity, name }` |
+| `tap_action` | [action](../option-types.md#actions) | none | What a tap does. Without it the row doesn't respond to a tap |
+| `chips` | list of entries | none | Small counters on the line about the lights: `{ entities, icon, color, state }` for each. `state` is the state to count and is `on` by default. See the [example](#example-show-open-windows-on-the-rooms-row) |
+| `chip_color`, `glow_color`, `side_bar_color` | color | the room's accent | A different color for the tile behind the icon, for the icon's glow or for the bar on the left |
 
 </details>
 
 ### Example: show open windows on the room's row
 
 A chip counts how many of its entities are on and hides when the count is zero. The
-[Windows](windows.md#where-an-open-window-is-shown) page shows the other cards that show an open
+[Windows](windows.md#open-window-indicators) page shows the other cards that show an open
 window.
 
 ```yaml
@@ -141,7 +141,7 @@ Without the `color` key the chip is orange, which means that something needs att
 
 If a room has its own TRVs or thermostat then specify them with the `climate` key. If it shares a heating
 zone with other rooms then specify the zone with the `zone` key. Both work as they do on the
-[climate row](climate.md#which-keys-does-the-room-need).
+[climate row](climate.md#required-keys).
 
 ```yaml
 rooms:
@@ -166,7 +166,7 @@ reading. A room sensor is more accurate because a TRV is attached to the radiato
 degrees high while it's hot.
 
 An air conditioner goes in the `air` key, the same as on the
-[climate row](climate.md#which-keys-does-the-room-need):
+[climate row](climate.md#required-keys):
 
 ```yaml
     air: climate.bedroom_air_conditioner

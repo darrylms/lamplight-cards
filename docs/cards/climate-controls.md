@@ -17,10 +17,10 @@ This card puts the controls of a room's heating, air conditioner and fan on the 
 The card has a row for each device with its name, what it's doing and its target between a − and a + button. Tapping a name opens
 the other settings of that device, like the mode or the fan speed. If a room has several TRVs then one row sets them all.
 
-The rows are the same as in the room's popup. [How a device's row works](../climate/device-rows.md) explains them.
+The rows are the same as in the room's popup. [Device rows](../climate/device-rows.md) explains them.
 
 This is a row and not a panel so put it inside a [`lamplight-panel`](panel.md). It can be the only card in the panel or go below
-the room's [`lamplight-climate`](climate.md) row. [Where the controls go](../climate/controls.md) has a config for both and for
+the room's [`lamplight-climate`](climate.md) row. [Layouts for the climate controls](../climate/controls.md) has a config for both and for
 the controls of the whole house.
 
 ### You need
@@ -57,23 +57,23 @@ Leave out the keys that your room doesn't need.
 The device keys have the same meaning as on the room's popup, [`lamplight-climate-detail`](climate.md#lamplight-climate-detail). The
 card needs at least one of `climate`, `zone`, `air` and `fan`.
 
-| Key | Default | What it does |
-|---|---|---|
-| `climate` | none | The room's own heating: a thermostat or a TRV, or a list of the room's TRVs. Each one can be an entity or `{ entity, name }` |
-| `zone` | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. For a [ducted zone](../climate/quick-start.md#ducted-air-conditioning) add `unit` |
-| `air` | none | The room's air conditioner: one entity, or `{ entity, name }` |
-| `fan` | none | The room's fan: one entity, or `{ entity, name }` |
-| `area` | the Area of the room's devices | The room's Area in Home Assistant. Its temperature sensor is used to explain [why a room isn't heating](../climate/how-it-fits-together.md#why-isnt-it-heating) |
-| `temperature`, `humidity` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the Area's, or `device` |
-| `windows` | none | The room's window sensors, for the "Window open while heating" note |
-| `open_window_minutes` | `2` | How long a window has to be open while the room heats before the note appears |
-| `heating_color` | ember, `232,88,72` | The color of the word "Heating" |
-| `cooling_color` | `78,152,255` | The color of the word "Cooling" |
-| `send_delay_ms` | `1000` | How long the card waits after the last tap before it sends the target, in milliseconds |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `climate` | climate entity or entry, or a list of them | none | The room's own heating: a thermostat or a TRV, or a list of the room's TRVs. Each one can be an entity or `{ entity, name }` |
+| `zone` | climate entity or entry, or a list of them | none | The shared heating zone the room is in. One entity, `{ entity, name }` or a list. For a [ducted zone](../climate/quick-start.md#ducted-air-conditioning) add `unit` |
+| `air` | climate entity or entry | none | The room's air conditioner: one entity, or `{ entity, name }` |
+| `fan` | fan or climate entity, or entry | none | The room's fan: one entity, or `{ entity, name }` |
+| `area` | Area name or ID | the Area of the room's devices | The room's Area in Home Assistant. Its temperature sensor is used to explain [why a room isn't heating](../climate/how-it-fits-together.md#differences-between-sensor-readings) |
+| `temperature`, `humidity` | sensor entity or `device` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the Area's, or `device` |
+| `windows` | binary_sensor entity or a list of them | none | The room's window sensors, for the "Window open while heating" note |
+| `open_window_minutes` | number | `2` | How long a window has to be open while the room heats before the note appears |
+| `heating_color` | color | ember, `232,88,72` | The color of the word "Heating" |
+| `cooling_color` | color | `78,152,255` | The color of the word "Cooling" |
+| `send_delay_ms` | number | `1000` | How long the card waits after the last tap before it sends the target, in milliseconds |
 
 </details>
 
-The last four keys can also be [set once for the whole dashboard](climate.md#settings-for-the-whole-dashboard).
+The last four keys can also be [set once for the whole dashboard](../shared-settings.md).
 
 ### Without the extras
 

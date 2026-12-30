@@ -27,7 +27,7 @@ kinds:
 
 Below is one of each. From the top they are a plug using 11 W, an air purifier on auto, a scene
 that ran yesterday evening and an open window whose sensor battery is low. The
-[Windows](windows.md#where-an-open-window-is-shown) page shows the other cards that change when a
+[Windows](windows.md#open-window-indicators) page shows the other cards that change when a
 window opens.
 
 <p align="center">
@@ -67,39 +67,39 @@ cards:
 
 Every kind:
 
-| Key | Default | What it does |
-|---|---|---|
-| `kind` | required | `toggle`, `fan`, `run` or `contact` |
-| `entity` | required | The entity |
-| `accent` | required | The color of the icon tile |
-| `name`, `icon` | from the entity | Your own words and icon. `name` can also use [name parts](../how-it-works.md#names-and-icons) |
-| `tap_action` | open its details (`run`: nothing) | What a tap on the row does |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `kind` | choice | required | `toggle`, `fan`, `run` or `contact` |
+| `entity` | entity | required | The entity |
+| `accent` | color | required | The color of the icon tile |
+| `name`, `icon` | text or [name parts](../how-it-works.md#names-and-icons), icon | from the entity | Your own words and icon. `name` can also use [name parts](../how-it-works.md#names-and-icons) |
+| `tap_action` | [action](../option-types.md#actions) | open its details (`run`: nothing) | What a tap on the row does |
 
 `toggle` and `fan`:
 
-| Key | Default | What it does |
-|---|---|---|
-| `power_sensor` | none | A power sensor. The row shows the watts while it's on |
-| `confirm_off` | none | `true` asks before turning off. Or `{ title, text, confirm, dismiss }` for your own words |
-| `side_bar_opacity` | `[0.08, 0.60]` | The thin left bar when off and when on |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `power_sensor` | sensor entity | none | A power sensor. The row shows the watts while it's on |
+| `confirm_off` | true / false or group of keys | none | `true` asks before turning off. Or `{ title, text, confirm, dismiss }` for your own words |
+| `side_bar_opacity` | list of two numbers, 0 to 1: `[off, on]`, or `false` | `[0.08, 0.60]` | How strong the thin bar on the left is when the device is off and when it's on. Two strengths from 0 to 1, or `false` to hide the bar |
 
 `fan` only:
 
-| Key | Default | What it does |
-|---|---|---|
-| `air_sensor` | none | A PM2.5 sensor. The row shows the air quality in words |
-| `air_quality_limits` | `[12, 35, 55]` | Where each word starts |
-| `air_quality_labels` | clean, fair, poor, very poor | The words |
-| `filters` | none | `{ entity, name, job }` for each filter. `job` is `clean` or `replace` |
-| `filter_alert_level` | `20` | At or below this % the row says "replace the filter" |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `air_sensor` | sensor entity | none | A PM2.5 sensor. The row shows the air quality in words |
+| `air_quality_limits` | list of numbers: `[12, 35, 55]` | `[12, 35, 55]` | The highest reading for each word except the last. With the defaults up to 12 is "clean", up to 35 is "fair", up to 55 is "poor" and above that is "very poor" |
+| `air_quality_labels` | list of text: `[clean, fair, poor]` | clean, fair, poor, very poor | Your own words, from the cleanest air to the worst. There has to be one more word than there are limits |
+| `filters` | list of entries | none | The filters: `{ entity, name, job }` for each. `entity` is a sensor for the life that's left in %. `job` says what the filter needs at the end of it: `clean` or `replace` |
+| `filter_alert_level` | number, 0 to 100 | `20` | At or below this % the row says what to do, like "replace the filter" |
 
 `contact` only:
 
-| Key | Default | What it does |
-|---|---|---|
-| `icon_on` | `icon` | The icon when the sensor is on (open) |
-| `icon_unknown` | a question mark | The icon when the state is unknown |
-| `battery_sensor` | none | The sensor's battery. A mark shows at 39% or less |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `icon_on` | icon | `icon` | The icon when the sensor is on (open) |
+| `icon_unknown` | icon | a question mark | The icon when the state is unknown |
+| `battery_sensor` | sensor entity | none | The sensor's battery. A mark shows at 39% or less |
 
 </details>
 

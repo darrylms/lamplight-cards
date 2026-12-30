@@ -11,7 +11,7 @@ open and what the weather is like outside.
   <img src="../images/windows-house-day.png" alt="The whole-home windows popup on a sunny afternoon: sunlight falls through the window, one window is open, and it will stay dry until 21:00" width="375">
 </p>
 
-## Where an open window is shown
+## Open window indicators
 
 An open window shows on every card that has its sensor. The pictures below show the bedroom's left
 window 35 minutes after it was opened on a cold morning. In order:
@@ -39,6 +39,8 @@ All five go back to normal when the window is closed.
 > show it. A card without the sensor doesn't show the window and there is no error.
 
 ## Putting it together
+
+### Every window in the home
 
 The small windows panel opens a popup called `#windows`. Put this popup on the same view. In this
 example the panel is beside the [small batteries panel](batteries.md) in a
@@ -90,6 +92,41 @@ example the panel is beside the [small batteries panel](batteries.md) in a
 
 If you only want windows then leave out the batteries panel and its popup.
 
+### The windows of one room
+
+A room's windows are [`lamplight-row`](rows.md) cards that open the room's own popup. Put both on the room's page:
+
+```yaml
+- type: custom:lamplight-panel
+  accent: rose
+  light_style: accent
+  heading:
+    icon: mdi:window-closed-variant
+    label: Windows
+  cards:
+    - type: custom:lamplight-row
+      kind: contact
+      entity: binary_sensor.bedroom_window
+      icon: mdi:window-closed
+      icon_on: mdi:window-open
+      accent: window-open
+      tap_action:
+        action: navigate
+        navigation_path: '#bedroom-windows'
+- type: custom:lamplight-popup
+  hash: '#bedroom-windows'
+  heading: Bedroom
+  title: Windows
+  icon: 'lamp:window'
+  accent: window-open
+  header_art: live
+  cards:
+    - type: custom:lamplight-windows-detail
+      weather: weather.home
+      windows:
+        - entity: binary_sensor.bedroom_window
+```
+
 ## lamplight-window-strip
 
 ### What it does
@@ -128,15 +165,15 @@ rooms:
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `rooms` | required | The rooms and their windows: `{ name, windows: [{ entity, name }] }` |
-| `weather` | none | A weather entity with an hourly forecast, for the pill |
-| `warning_sensor`, `warning_count_sensor` | none | Weather warning sensors. See [Weather sensors](../weather-sensors.md) |
-| `outlook_hours` | `6` | How many hours ahead to look for bad weather |
-| `cold_below` | `12` °C (`53.6` °F) | It counts as cold when it feels this cold or colder. In your system units |
-| `rain_above` | `40` | It counts as rain when the chance is this high or higher (%) |
-| `tap_action` | open `#windows` | What a tap does |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `rooms` | list of entries | required | The rooms and their windows: `{ name, windows: [{ entity, name }] }` |
+| `weather` | weather entity | none | A weather entity with an hourly forecast, for the pill |
+| `warning_sensor`, `warning_count_sensor` | sensor entity | none | Weather warning sensors. See [Weather sensors](../weather-sensors.md) |
+| `outlook_hours` | number | `6` | How many hours ahead to look for bad weather |
+| `cold_below` | number | `12` °C (`53.6` °F) | It counts as cold when it feels this cold or colder. In your system units |
+| `rain_above` | number, 0 to 100 | `40` | It counts as rain when the chance is this high or higher (%) |
+| `tap_action` | [action](../option-types.md#actions) | open `#windows` | What a tap does |
 
 </details>
 
@@ -224,42 +261,25 @@ as in the pictures above.
 
 ### Quick start
 
-For one room:
-
-```yaml
-type: custom:lamplight-popup
-hash: '#bedroom-windows'
-title: Bedroom
-heading: Windows
-icon: 'lamp:window'
-accent: window-open
-header_art: live
-cards:
-  - type: custom:lamplight-windows-detail
-    weather: weather.home
-    windows:
-      - entity: binary_sensor.bedroom_window
-```
-
-For the whole home see [Putting it together](#putting-it-together).
+See [Putting it together](#putting-it-together) for one room and for the whole home.
 
 ### More options
 
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `windows` | required for one room | The room's windows: `{ entity, name, battery_sensor }` for each |
-| `rooms` | required for the whole home | `{ name, windows: [{ entity, name, long_name, battery_sensor }] }`. `long_name` is the name in a sentence, for example "bedroom left" |
-| `weather` | none | A weather entity with an hourly forecast, for the band |
-| `warning_sensor`, `warning_count_sensor` | none | Weather warning sensors. See [Weather sensors](../weather-sensors.md) |
-| `outlook_hours` | `6` | How many hours ahead to look |
-| `cold_below` | `12` °C (`53.6` °F) | It counts as cold when it feels this cold or colder. In your system units |
-| `rain_above` | `40` | The chance of rain in % that counts as rain |
-| `sun_entity` | `sun.sun` | The sun, for "after dark" (one room only) |
-| `history_days` | `7` | How many days the history covers, including today (one room only) |
-| `accent` | `window-open` | The "open" color |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `windows` | list of entries | required for one room | The room's windows: `{ entity, name, battery_sensor }` for each |
+| `rooms` | list of entries | required for the whole home | `{ name, windows: [{ entity, name, long_name, battery_sensor }] }`. `long_name` is the name in a sentence, for example "bedroom left" |
+| `weather` | weather entity | none | A weather entity with an hourly forecast, for the band |
+| `warning_sensor`, `warning_count_sensor` | sensor entity | none | Weather warning sensors. See [Weather sensors](../weather-sensors.md) |
+| `outlook_hours` | number | `6` | How many hours ahead to look |
+| `cold_below` | number | `12` °C (`53.6` °F) | It counts as cold when it feels this cold or colder. In your system units |
+| `rain_above` | number, 0 to 100 | `40` | The chance of rain in % that counts as rain |
+| `sun_entity` | sun entity | `sun.sun` | The sun, for "after dark" (one room only) |
+| `history_days` | number | `7` | How many days the history covers, including today (one room only) |
+| `accent` | color | `window-open` | The "open" color |
 
 </details>
 

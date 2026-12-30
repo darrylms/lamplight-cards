@@ -156,12 +156,12 @@ midnight without a reload.
 With the `confirm` key a chip asks for confirmation. A tap opens a small dialog. The action only runs after a tap on
 the confirm button.
 
-| Key | Default | What it does |
-|---|---|---|
-| `title` | required | The question at the top, for example "Turn off all the lights?" |
-| `text` | none | A line under the question that says what will happen |
-| `confirm` | `Turn off` | The words on the red button that runs the action |
-| `dismiss` | `Cancel` | The words on the button that cancels it |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `title` | text | required | The question at the top, for example "Turn off all the lights?" |
+| `text` | text | none | A line under the question that says what will happen |
+| `confirm` | text | `Turn off` | The words on the red button that runs the action |
+| `dismiss` | text | `Cancel` | The words on the button that cancels it |
 
 The dismiss button is already selected. A tap outside the dialog, the back gesture and the Escape key
 also cancel the action.
@@ -176,27 +176,29 @@ The [Chips](chips.md) page has all the chip settings.
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `routines` | required | The routines, in the order of the day. See the next table |
-| `layout` | `path` | `path` (a curve through the day) or `grid` (rows of lamps) |
-| `lamp_style` | `glass` | `glass` (a glass lamp), `icon` (a backlit line icon) or `orb` (a glass orb). `icon` and `orb` need `layout: grid` |
-| `columns` | `3` | The lamps in each row of the grid |
-| `lit_lamps` | `all` | `one` only lights the routine that is most fully set |
-| `light_spill` | `false` | `true` lets the lit icon's light spread softly across the card. Only with `lamp_style: icon` |
-| `brightness_tolerance` | `3` | How close a light's brightness must be to the scene's, from 0 to 255 |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `routines` | list of entries | required | The routines, in the order of the day. See the next table |
+| `layout` | choice | `path` | `path` (a curve through the day) or `grid` (rows of lamps) |
+| `lamp_style` | choice | `glass` | `glass` (a glass lamp), `icon` (a backlit line icon) or `orb` (a glass orb). `icon` and `orb` need `layout: grid` |
+| `columns` | number | `3` | The lamps in each row of the grid |
+| `lit_lamps` | choice | `all` | `one` only lights the routine that is most fully set |
+| `light_spill` | true / false | `false` | `true` lets the lit icon's light spread softly across the card. Only with `lamp_style: icon` |
+| `brightness_tolerance` | number, 0 to 255 | `3` | How far a light's brightness can be from the scene's and still count as set. Home Assistant's brightness goes from 0 to 255 so `3` is about 1% |
 
 Each routine:
 
-| Key | Default | What it does |
-|---|---|---|
-| `entity` | required | The script. A tap runs it |
-| `accent` | required | The lamp's color. A [palette name](../styling.md#colors-by-name) also gives the matching glow and glass |
-| `name`, `icon` | from the script | Your own words and icon. `name` can also use [name parts](../how-it-works.md#names-and-icons) |
-| `rooms` | none | The scenes this routine sets: `{ scene, light }` for each |
-| `glow_color`, `glass_color`, `glass_tint` | from the accent | Fine-tune the lamp's colors |
-| `lamp_height` | built in | On the path, the position of the lamp in pixels from the top |
-| `tap_action` | run the script | Any Home Assistant action |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `entity` | script entity | required | The script. A tap runs it |
+| `accent` | color | required | The lamp's color. A [palette name](../styling.md#colors-by-name) also gives the matching glow and glass |
+| `name`, `icon` | text or [name parts](../how-it-works.md#names-and-icons), icon | from the script | Your own words and icon. `name` can also use [name parts](../how-it-works.md#names-and-icons) |
+| `rooms` | list of entries | none | The scenes this routine sets: `{ scene, light }` for each |
+| `glow_color` | color | from the accent | The color of the lamp's glow |
+| `glass_color` | color | from the accent | The color of the glass while the lamp isn't lit |
+| `glass_tint` | number, 0 to 1 | from the accent | How strongly the unlit glass is colored, from 0 to 1 |
+| `lamp_height` | number | built in | On the path, the position of the lamp in pixels from the top |
+| `tap_action` | [action](../option-types.md#actions) | run the script | Any Home Assistant action |
 
 </details>
 

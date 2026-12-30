@@ -47,19 +47,22 @@ cards:
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `accent` | required, except with `quiet` or `off` | The panel's color: a [palette name](../styling.md#colors-by-name), a number or a [rule](../how-it-works.md#the-accent-color) |
-| `cards` | none | The cards inside the panel |
-| `heading` | none | A small title at the top: `{ icon, label }` |
-| `entities` | none | The entities that move the light, in the same order as the rows |
-| `light_style` | `activity` | `activity` (follows what's on), `accent` (steady), `quiet` (a soft slate light) or `off` |
-| `light_from` | `corner`, or `top-edge` with `quiet` | `corner` or `top-edge`: where the light comes from |
-| `restyle_children` | `true` | Give standard cards inside the panel the Lamplight look |
-| `smooth_gradient` | `true` | A fine grain that hides color bands |
-| `theme` | none | Change the background, radius or text sizes for this panel. See [Styling](../styling.md#changing-the-look) |
-| `glow_strength`, `glow_position`, `edge_strength`, `bounce_strength` | built in | Fine-tune the light. The defaults suit most dashboards |
-| `gap` | Home Assistant's gap | The space between the cards inside |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `accent` | color or [rule](../how-it-works.md#the-accent-color) | required, except with `quiet` or `off` | The panel's color: a [palette name](../styling.md#colors-by-name), a number or a [rule](../how-it-works.md#the-accent-color) |
+| `cards` | list of cards | none | The cards inside the panel |
+| `heading` | group of keys | none | A small title at the top: `{ icon, label }` |
+| `entities` | list of entities | none | The entities that move the light, in the same order as the rows |
+| `light_style` | choice | `activity` | `activity` (follows what's on), `accent` (steady), `quiet` (a soft slate light) or `off` |
+| `light_from` | choice | `corner`, or `top-edge` with `quiet` | `corner` or `top-edge`: where the light comes from |
+| `restyle_children` | true / false | `true` | Give standard cards inside the panel the Lamplight look |
+| `smooth_gradient` | true / false | `true` | A fine grain over the light, so that it fades smoothly without visible stripes. `false` removes it |
+| `theme` | group of keys | none | Change the background, radius or text sizes for this panel. See [Styling](../styling.md#changing-the-look) |
+| `glow_strength` | number, 0 to 1 | follows the light | How strong the light on the panel is, from 0 to 1. With a fixed number the light no longer gets brighter as more rows turn on |
+| `glow_position` | number, 0 to 100 | follows the rows | Where the light is, from 0 (the top) to 100 (the bottom). With a fixed number it no longer moves. Only with `light_style: activity` |
+| `edge_strength` | number, 0 to 1 | follows the light | How bright the lit edge of the panel is, from 0 to 1 |
+| `bounce_strength` | number, 0 to 1 | about `0.05` | How strong the faint second glow in the bottom left corner is, from 0 to 1 |
+| `gap` | CSS length | Home Assistant's gap, usually `8px` | The space between the cards inside, as a CSS length such as `12px` |
 
 </details>
 
@@ -101,9 +104,9 @@ cards:
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `cards` | required | Exactly two cards: left and then right |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `cards` | list of two cards | required | Exactly two cards: left and then right |
 
 </details>
 
@@ -125,8 +128,8 @@ type: custom:lamplight-spacer
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `height` | `70px` | The height of the space: a number of pixels or any CSS length |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `height` | number or CSS length | `70px` | The height of the space: a number of pixels or any CSS length |
 
 </details>

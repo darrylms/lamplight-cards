@@ -74,26 +74,26 @@ scenes:
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `light` | required | The light or light group |
-| `accent` | required | The color of the icon tile |
-| `name`, `icon` | from the light | Your own words and icon. `name` can also use [name parts](../how-it-works.md#names-and-icons) |
-| `members` | the group's members | The bulbs to count. List them for a light group (see Tips) |
-| `side_bar` | `members` | The bulbs whose colors show in the left bar, top to bottom |
-| `side_bar_opacity` | `[0.14, 0.85]` | The left bar when the bulb is off and when it is on. `false` hides it |
-| `side_bar_default_color` | grey | The bar for a bulb that doesn't report a color |
-| `toggle_color` | warm white | The toggle for a light that doesn't report a color |
-| `toggle_icon_color_on` | warm white | The icon inside a lit toggle |
-| `icon_on`, `icon_off` | light bulbs | The toggle's icon when on and when off |
-| `slider` | none | A card for the slider slot |
-| `scenes` | none | A card for the scenes slot, usually `lamplight-scenes` |
-| `slider_lock` | off | `true` puts a glass cover over the slider. See [Companion cards](../companions.md#two-slider-extras) |
-| `scroll_guard_ms` | `500` | After a scroll a touch on the slider is ignored for this long. `0` turns it off |
-| `tap_action` | open the light's details | What a tap does |
-| `tap_area` | `icon` | `icon` or `row`: where a tap counts |
-| `effect_colors` | none | A color for a light effect, for example `{ Candle: honey }`. Use `white` for an effect that is white light |
-| `words` | built in | The words on the lit-count line |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `light` | light entity | required | The light or light group |
+| `accent` | color | required | The color of the icon tile |
+| `name`, `icon` | text or [name parts](../how-it-works.md#names-and-icons), icon | from the light | Your own words and icon. `name` can also use [name parts](../how-it-works.md#names-and-icons) |
+| `members` | list of light entities | the group's members | The bulbs in a light group, from top to bottom. The row counts them and shows their colors in this order (see Tips) |
+| `side_bar` | list of light entities | `members` | The bulbs whose colors show in the left bar, top to bottom |
+| `side_bar_opacity` | list of two numbers, 0 to 1: `[off, on]`, or `false` | `[0.14, 0.85]` | How strong the left bar is when the bulb is off and when it's on. Two strengths from 0 to 1, or `false` to hide the bar |
+| `side_bar_default_color` | color as numbers | grey, `120,120,130` | The color of the left bar for a bulb that doesn't report one. Written as red, green and blue numbers |
+| `toggle_color` | color | warm white, `255,190,120` | The color of the round toggle for a light that doesn't report one |
+| `toggle_icon_color_on` | hex color | warm white, `#ffe4c0` | The color of the icon inside the toggle while the light is on. Palette names don't work here |
+| `icon_on`, `icon_off` | icon | `mdi:lightbulb-on`, `mdi:lightbulb-outline` | The icon inside the toggle while the light is on and while it's off |
+| `slider` | card | none | The config of a slider card, which goes below the name. See [Companion cards](../companions.md#bubble-card-the-brightness-slider) for an example |
+| `scenes` | card | none | The config of a card for the bottom of the row, usually [`lamplight-scenes`](#lamplight-scenes) |
+| `slider_lock` | true / false or group of keys | off | `true` puts a glass cover over the slider. `{ relock, slide, hint }` changes how it works. See [Companion cards](../companions.md#two-slider-extras) |
+| `scroll_guard_ms` | number | `500` | How long the slider ignores a touch after the page was scrolled, in milliseconds. `0` turns it off |
+| `tap_action` | [action](../option-types.md#actions) | open the light's details | What a tap does |
+| `tap_area` | choice | `icon` | Where a tap runs the `tap_action`: only on the `icon` or anywhere on the `row` |
+| `effect_colors` | group of colors | none | A color for a light effect, for example `{ Candle: honey }`. Use `white` for an effect that is white light |
+| `words` | group of keys | English | Your own words for the line below the name: `{ off, off_since, one, both, all, some }`. `{on}`, `{n}` and `{t}` are replaced by how many are lit, how many there are and the time. For example `some: '{on} of {n} lit'` |
 
 </details>
 
@@ -150,16 +150,16 @@ scenes:
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `scenes` | required | The scenes: `{ entity, name }` for each. Without `name` the scene's own name is used |
-| `light` | none | The light the scenes belong to. Without it no scene is marked |
-| `title` | Scenes | The word on the line |
-| `icon` | a chevron | The icon on the line |
-| `accent` | warm orange | The color of the active mark |
-| `show_count` | `true` | Show how many scenes there are |
-| `expanded` | `false` | Start open |
-| `animation` | `true` | Animate opening and closing |
-| `remember_open_as` | none | A name that this browser uses to remember if the list is open after a reload |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `scenes` | list of entries | required | The scenes: `{ entity, name }` for each. Without `name` the scene's own name is used |
+| `light` | light entity | none | The light the scenes belong to. Without it no scene is marked |
+| `title` | text | Scenes | The word on the line |
+| `icon` | icon | a chevron | The icon on the line |
+| `accent` | color | warm orange | The color that marks the active scene |
+| `show_count` | true / false | `true` | Show how many scenes there are |
+| `expanded` | true / false | `false` | `true` shows the list open when the page loads |
+| `animation` | true / false | `true` | `false` opens and closes the list at once, without the movement |
+| `remember_open_as` | text | none | Remembers in this browser whether the list was left open. The value is any name you choose, such as `lounge-scenes`. Use a different one for each list |
 
 </details>

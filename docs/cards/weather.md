@@ -75,27 +75,28 @@ The `lamp-arc` icon draws the path of the sun across the day at the top of the p
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `entity` | required | The weather entity |
-| `sun_entity` | `sun.sun` | The sun, for the sky's light, sunrise and sunset |
-| `warning_sensor` | none | The weather warning. Without it there is no warning strip |
-| `warning_count_sensor` | none | How many warnings there are |
-| `warning_start_sensor`, `warning_end_sensor` | none | When the warning starts and ends |
-| `gust_sensor` | none | Wind gusts, for a weather entity that doesn't have its own gust speed |
-| `feels_like_sensor` | none | The feels-like temperature |
-| `feels_like_gap` | `2` °C (`3.6` °F) | How far the feels-like temperature has to be from the actual temperature before the card shows it. A number without a unit, such as `3`. In your system units |
-| `rain_bands` | `[0.2, 1, 4]` mm (about `[0.008, 0.04, 0.16]` in) | Rain in an hour that counts as light, moderate and heavy. Below the first number it's "a trace". In your system units |
-| `uv_sensor` | none | The UV index |
-| `outlook_hours` | `12` | How far ahead the rain line and the rain chart look, in hours |
-| `rain_ribbon_threshold` | `40` | The chance of rain in % that shows the rain chart |
-| `forecast_slots` | `4` | How many hours to show |
-| `forecast_type` | `hourly` | The forecast to read |
-| `sky_style` | `plates` | `plates` (painted pictures), `painted` (drawn by the card) or `classic` (a plain gradient) |
-| `plate_folder`, `mask_folder` | in `lamplight-sky/` | The folders with the sky pictures. Only needed if you move them |
-| `hide_ha_title` | `false` | `true` hides Home Assistant's own view title |
-| `smooth_gradient` | `true` | A fine grain that hides color bands |
-| `tap_action` | open the weather details | What a tap does |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `entity` | weather entity | required | The weather entity |
+| `sun_entity` | sun entity | `sun.sun` | The sun, for the sky's light, sunrise and sunset |
+| `warning_sensor` | sensor entity | none | The weather warning. Without it there is no warning strip |
+| `warning_count_sensor` | sensor entity | none | How many warnings there are |
+| `warning_start_sensor`, `warning_end_sensor` | sensor entity | none | When the warning starts and ends |
+| `gust_sensor` | sensor entity | none | Wind gusts, for a weather entity that doesn't have its own gust speed |
+| `feels_like_sensor` | sensor entity | none | The feels-like temperature |
+| `feels_like_gap` | number | `2` °C (`3.6` °F) | How far the feels-like temperature has to be from the actual temperature before the card shows it. A number without a unit, such as `3`. In your system units |
+| `rain_bands` | list of three numbers: `[light, moderate, heavy]` | `[0.2, 1, 4]` mm (about `[0.008, 0.04, 0.16]` in) | Rain in an hour that counts as light, moderate and heavy. Below the light number it's "a trace". In your system units |
+| `uv_sensor` | sensor entity | none | The UV index |
+| `outlook_hours` | number | `12` | How far ahead the rain line and the rain chart look, in hours |
+| `rain_ribbon_threshold` | number, 0 to 100 | `40` | The chance of rain in % that shows the rain chart |
+| `forecast_slots` | number | `4` | How many hours the row at the bottom shows |
+| `forecast_type` | choice | `hourly` | Which of the weather entity's forecasts to read. The card is made for the hourly one so leave this at `hourly` |
+| `show_current` | true / false | `true` | `false` hides the current weather, with the temperature and the summary line. The card then only has the hours ahead, the rain chart and the warning strip |
+| `sky_style` | choice | `plates` | `plates` (painted pictures), `painted` (drawn by the card) or `classic` (a plain gradient) |
+| `plate_folder`, `mask_folder` | folder path | in `lamplight-sky/` | The folders with the sky pictures. Only needed if you move them |
+| `hide_ha_title` | true / false | `false` | `true` hides Home Assistant's own view title |
+| `smooth_gradient` | true / false | `true` | A fine grain over the sky, so that it fades smoothly without visible stripes. `false` removes it |
+| `tap_action` | [action](../option-types.md#actions) | open the weather details | What a tap does |
 
 See the [Weather sensors](../weather-sensors.md) page for the sensors and their formats.
 
@@ -164,15 +165,15 @@ See [Open the Today popup with a tap](#open-the-today-popup-with-a-tap).
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `entity` | required | The weather entity |
-| `sun_entity` | `sun.sun` | The sun, for sunrise and sunset |
-| `warning_sensor`, `warning_count_sensor` | none | The weather warning and how many there are |
-| `warning_start_sensor`, `warning_end_sensor` | none | When the warning starts and ends. With both the timeline marks the hours it covers |
-| `forecast_type` | `hourly` | The forecast to read |
-| `feels_like_gap` | `2` °C (`3.6` °F) | How far the feels-like temperature has to be from the actual temperature before the popup shows it. A number without a unit, such as `3`. In your system units |
-| `rain_bands` | `[0.2, 1, 4]` mm (about `[0.008, 0.04, 0.16]` in) | Rain in an hour that counts as light, moderate and heavy. Below the first number it's "a trace". In your system units |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `entity` | weather entity | required | The weather entity |
+| `sun_entity` | sun entity | `sun.sun` | The sun, for sunrise and sunset |
+| `warning_sensor`, `warning_count_sensor` | sensor entity | none | The weather warning and how many there are |
+| `warning_start_sensor`, `warning_end_sensor` | sensor entity | none | When the warning starts and ends. With both the timeline marks the hours it covers |
+| `forecast_type` | choice | `hourly` | Which of the weather entity's forecasts to read. The card is made for the hourly one so leave this at `hourly` |
+| `feels_like_gap` | number | `2` °C (`3.6` °F) | How far the feels-like temperature has to be from the actual temperature before the popup shows it. A number without a unit, such as `3`. In your system units |
+| `rain_bands` | list of three numbers: `[light, moderate, heavy]` | `[0.2, 1, 4]` mm (about `[0.008, 0.04, 0.16]` in) | Rain in an hour that counts as light, moderate and heavy. Below the light number it's "a trace". In your system units |
 
 </details>
 

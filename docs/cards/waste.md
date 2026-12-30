@@ -89,27 +89,27 @@ This card is already a panel so don't put it inside a `lamplight-panel`.
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `bins` | required | One entry for each bin. See the next table. When two bins go out on the same day the first in the list takes priority |
-| `heading` | none | A small title at the top: `{ icon, label }` |
-| `show_following_collection` | `true` | Show the "Then …" line for the collection after the next |
-| `locale` | your profile | The language and style of the dates, for example `de-DE`. Without it the dates follow your Home Assistant profile |
-| `idle_color` | `panel-rest` | The panel's color when no collection is coming up |
-| `tap_action` | open the details of the next bin | What a tap does |
-| `light_from` | `corner` | `top-edge` starts the light from the top |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `bins` | list of entries | required | One entry for each bin. See the next table. When two bins go out on the same day the first in the list takes priority |
+| `heading` | group of keys | none | A small title at the top: `{ icon, label }` |
+| `show_following_collection` | true / false | `true` | Show the "Then …" line for the collection after the next |
+| `locale` | language code | your profile | The language and style of the dates, for example `de-DE`. Without it the dates follow your Home Assistant profile |
+| `idle_color` | color | `panel-rest` | The panel's color when no collection is coming up |
+| `tap_action` | [action](../option-types.md#actions) | open the details of the next bin | What a tap does |
+| `light_from` | choice | `corner` | `top-edge` starts the light from the top |
 
 Plus the other panel keys, such as `theme`. The waste panel always uses the steady `accent` light
 so it has no `light_style` key.
 
 Each bin:
 
-| Key | Default | What it does |
-|---|---|---|
-| `entity` | required | The bin's Waste Collection Schedule sensor |
-| `label` | required | Your word for the bin |
-| `icon` | required | The bin's icon |
-| `color` | required | A [palette name](../styling.md#colors-by-name) |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `entity` | sensor entity | required | The bin's Waste Collection Schedule sensor |
+| `label` | text | required | Your word for the bin |
+| `icon` | icon | required | The bin's icon |
+| `color` | color | required | A [palette name](../styling.md#colors-by-name) |
 
 </details>
 

@@ -61,9 +61,9 @@ type: custom:lamplight-battery-strip
 
 The same keys as [`lamplight-batteries`](#lamplight-batteries), plus:
 
-| Key | Default | What it does |
-|---|---|---|
-| `tap_action` | open `#batteries` | What a tap does |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `tap_action` | [action](../option-types.md#actions) | open `#batteries` | What a tap does |
 
 </details>
 
@@ -94,12 +94,12 @@ type: custom:lamplight-batteries
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `exclude` | none | Batteries to leave out, for example a phone that reports its battery |
-| `names` | from the sensor | Better names: `{ entity_id: { name, model, short } }`. `short` is used where space is limited |
-| `categories` | the model | A word for each model, for the collapsed list: `{ "Hue dimmer switch": dimmer }` |
-| `thresholds` | `{ replace_soon: 20, worth_noticing: 39, fine: 99 }` | Where each band ends, in % |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `exclude` | list of sensor entities | none | Batteries to leave out, for example a phone that reports its battery |
+| `names` | group of keys | from the sensor | Better names: `{ entity_id: { name, model, short } }`. `short` is used where space is limited |
+| `categories` | group of keys | the model | A short word for each model, used where several batteries are counted together: `{ "Hue dimmer switch": dimmer }` |
+| `thresholds` | group of keys | `{ replace_soon: 20, worth_noticing: 39, fine: 99 }` | The highest level in each group, in %. With the defaults a battery at 20% or less is under "Replace soon" and one at 21 to 39% is under "Worth noticing". Above `fine` it counts as full |
 
 </details>
 
