@@ -49,12 +49,12 @@ cards:
 
 | Key | Default | What it does |
 |---|---|---|
-| `accent` | required | The panel's color: a [palette name](../styling.md#colors-by-name), a number or a [rule](../how-it-works.md#the-accent-color) |
+| `accent` | required, except with `quiet` or `off` | The panel's color: a [palette name](../styling.md#colors-by-name), a number or a [rule](../how-it-works.md#the-accent-color) |
 | `cards` | none | The cards inside the panel |
 | `heading` | none | A small title at the top: `{ icon, label }` |
 | `entities` | none | The entities that move the light, in the same order as the rows |
-| `light_style` | `activity` | `activity` (follows what's on), `accent` (steady) or `off` |
-| `light_from` | `corner` | `corner` or `top-edge`: where the light comes from |
+| `light_style` | `activity` | `activity` (follows what's on), `accent` (steady), `quiet` (a soft slate light) or `off` |
+| `light_from` | `corner`, or `top-edge` with `quiet` | `corner` or `top-edge`: where the light comes from |
 | `restyle_children` | `true` | Give standard cards inside the panel the Lamplight look |
 | `smooth_gradient` | `true` | A fine grain that hides color bands |
 | `theme` | none | Change the background, radius or text sizes for this panel. See [Styling](../styling.md#changing-the-look) |
@@ -71,6 +71,7 @@ Without the `entities` key an `activity` panel keeps its faint resting glow.
 
 - Use one panel for each group, such as the living room lights, the climate readings or the plugs.
 - Use `light_style: accent` for a climate or windows panel. It's easier to read.
+- Use `light_style: quiet` for a panel that only has [climate controls](climate-controls.md). They have colors of their own.
 - The `first-on` rule changes the color when a window opens. See [How it
   works](../how-it-works.md#the-accent-color).
 - Standard Home Assistant cards work inside a panel too.

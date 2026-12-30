@@ -271,6 +271,13 @@ If the hot water isn't in Home Assistant then leave out both `hot_water` lines.
   <img src="images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and a gear button for the settings" width="640">
 </p>
 
+The dial can also be on the home page itself. Add `control: dial` to the panel for this. The popup is then optional.
+[Where the controls go](climate/controls.md#a-dial-for-the-house) has more about this.
+
+<p align="center">
+  <img src="images/controls-dial.png" alt="A Heating panel with a dial set to 20.5 degrees, the house at 19.4, and a − button, a + button and a gear button below it" width="300">
+</p>
+
 ### Step 7: The house scenes
 
 This card has a lamp for each of your everyday routines. Tapping a lamp runs its script. The lamp stays
@@ -511,6 +518,23 @@ It's then used in every room's climate popup. Some
 <p align="center">
   <img src="images/guide-climate.png" alt="The bedroom climate panel: 17.2 degrees, Cool, with the humidity and the range of the last 24 hours" width="300">
   <img src="images/guide-climate-popup.png" alt="The bedroom climate popup, with the last 24 hours as a chart" width="300">
+</p>
+
+If the bedroom has a radiator with a smart TRV, an air conditioner or a fan then it can be controlled from the popup. The
+[quick start](climate/quick-start.md) has the lines to add for each kind of heating.
+
+It can also be controlled from the dashboard. Add this card to the climate panel below `lamplight-climate`:
+
+```yaml
+  - type: custom:lamplight-climate-controls
+    climate: climate.bedroom_radiator
+```
+
+It has a − and a + button for the target. [Where the controls go](climate/controls.md) has the config for other rooms and for a room
+without a popup.
+
+<p align="center">
+  <img src="images/guide-controls.png" alt="The bedroom climate panel at 17.2 degrees, with a radiator heating to 19 degrees below the climate row" width="300">
 </p>
 
 ### Step 13: The lights

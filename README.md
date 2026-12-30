@@ -160,6 +160,16 @@ house icon while the heating is on. The popup has a dial for the target and the 
   <img src="docs/images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and a gear button for the settings" width="640">
 </p>
 
+#### Controls on the dashboard or in a popup
+
+The temperature, the modes and the fan speed can be changed in a popup, on the dashboard itself or in both. The house panel can
+have the dial or a row with − and + for each room. A room's panel can have the controls of its heating, air
+conditioner and fan. [Where the controls go](docs/climate/controls.md) has a config to copy for each.
+
+<p align="center">
+  <img src="docs/images/controls-overview.png" alt="A Heating panel with a dial set to 20.5 degrees, and a lounge panel with a radiator and an air conditioner to control below the temperature" width="720">
+</p>
+
 #### One panel or two
 
 Many homes have more than one type of climate device. There may be a boiler, a heat pump or underfloor
@@ -185,8 +195,8 @@ for each end of the range. The home is heated when it's below the range and cool
 #### A climate row for each room
 
 Each room has a climate row with the temperature, a comfort word, the humidity and the temperature over the last 24 hours. A
-line below the comfort word shows what the room's own heating or cooling system is doing. The target is
-changed in the room's popup.
+line below the comfort word shows what the room's own heating or cooling system is doing. The target
+can be changed in the room's popup or with controls below the row.
 
 <p align="center">
   <img src="docs/images/setup-rooms-room.png" alt="The dining room's climate row with a flame and 20° Heating, and its popup with the room's own target" width="640">
@@ -216,13 +226,13 @@ The climate cards show a warning when something wastes energy or stops a room fr
 
 - If a room is [heated and cooled at the same time](docs/climate/how-it-fits-together.md#heating-and-cooling-at-the-same-time)
   for 10 minutes then an amber triangle appears on its climate
-  row. The popup explains what to change. The house panel can show this warning too.
-- If a [window has been open](docs/cards/climate.md#a-window-open-while-heating) for 2 minutes while the heating
-  is on then the room's popup shows "Window open
+  row. A note explains what to change. The house panel can show this warning too.
+- If a [window has been open](docs/climate/device-rows.md#notes-below-the-rows) for 2 minutes while the heating
+  is on then a note says "Window open
   while heating".
 - If air conditioners [share one outdoor unit](docs/climate/how-it-fits-together.md#units-that-share-an-outdoor-unit) and one is set to heat while another is set to cool then the
   house panel says "Heating and cooling clash".
-- If a room is cold but isn't heating then the popup can show [the reason](docs/cards/climate.md#when-the-trvs-and-the-zone-disagree), like "Upstairs is set to 19°, so it isn't
+- If a room is cold but isn't heating then its controls can show [the reason](docs/climate/device-rows.md#why-the-room-isnt-heating), like "Upstairs is set to 19°, so it isn't
   heating".
 
 <p align="center">
@@ -260,7 +270,7 @@ each light a brightness slider and mini-graph-card adds graphs to the popups.
 
 ## The cards
 
-There are 24 cards in 15 groups and each group has its own page. Select a picture to open it.
+There are 25 cards in 16 groups and each group has its own page. Select a picture to open it.
 The groups are sorted by where the cards usually go on a dashboard.
 
 ### On the home page
@@ -346,10 +356,18 @@ The groups are sorted by where the cards usually go on a dashboard.
       <sub>Temperature, humidity and comfort, with a popup that explains them</sub>
     </td>
     <td align="center" valign="top" width="50%">
+      <a href="docs/cards/climate-controls.md"><img src="docs/images/tiles/climate-controls.webp" alt="A lounge panel with a radiator and an air conditioner to control below the temperature" width="360"></a><br>
+      <b><a href="docs/cards/climate-controls.md">Climate controls</a></b><br>
+      <sub>A room's heating, air conditioner and fan with − and + on the dashboard</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
       <a href="docs/cards/chips.md"><img src="docs/images/tiles/chips.webp" alt="Three chips at the bottom of a panel" width="360"></a><br>
       <b><a href="docs/cards/chips.md">Chips</a></b><br>
       <sub>A row of small buttons for the things you do most</sub>
     </td>
+    <td width="50%"></td>
   </tr>
 </table>
 
@@ -431,6 +449,7 @@ something else then the card's own page explains what it needs and what the alte
   dashboard step by step.
 - [Climate systems](docs/climate/README.md) helps you find the setup that matches your
   home and has a quick start for each one.
+- [Where the controls go](docs/climate/controls.md) shows how to control the heating from the dashboard, a popup or both.
 - [How it works](docs/how-it-works.md) explains panels, light, accent colors and popups.
 - [Styling](docs/styling.md) has the color palette and shows you how to change the look.
 - [Weather sensors](docs/weather-sensors.md) is about what the weather cards read. It includes a full

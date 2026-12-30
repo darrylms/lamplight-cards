@@ -123,7 +123,7 @@ The panel is brighter when both are on.
   <img src="images/quick-start.png" alt="The quick-start panel with the light off, then on" width="640">
 </p>
 
-[How it works](how-it-works.md) has more about the three light styles and the color rules.
+[How it works](how-it-works.md) has more about the light styles and the color rules.
 
 ## Your first popup
 

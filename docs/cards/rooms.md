@@ -141,7 +141,7 @@ Without the `color` key the chip is orange, which means that something needs att
 
 If a room has its own TRVs or thermostat then specify them with the `climate` key. If it shares a heating
 zone with other rooms then specify the zone with the `zone` key. Both work as they do on the
-[climate row](climate.md#what-type-of-setup-do-you-have).
+[climate row](climate.md#which-keys-does-the-room-need).
 
 ```yaml
 rooms:
@@ -166,13 +166,14 @@ reading. A room sensor is more accurate because a TRV is attached to the radiato
 degrees high while it's hot.
 
 An air conditioner goes in the `air` key, the same as on the
-[climate row](climate.md#a-room-with-an-air-conditioner):
+[climate row](climate.md#which-keys-does-the-room-need):
 
 ```yaml
     air: climate.bedroom_air_conditioner
 ```
 
-The target isn't on this card. It's on the climate row and in the room's popup.
+The target isn't on this card. It's on the climate row, in the room's popup and on the
+[climate controls](climate-controls.md).
 
 ### Tips
 

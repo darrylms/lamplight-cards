@@ -169,7 +169,7 @@ theme. If a token is misspelled the card shows an error with the list of names.
 
 The light itself is fixed. That includes its brightness, its position and how it fades. Those
 values only work together and they keep the text readable on every color. For a different look,
-use another color or [light style](how-it-works.md#three-light-styles).
+use another color or [light style](how-it-works.md#light-styles).
 
 ## Smooth gradients
 

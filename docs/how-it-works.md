@@ -10,23 +10,24 @@ popups.
 Most Lamplight cards use the same panel. It has a dark background, a soft rim and light that comes
 in from the right edge. There are two exceptions. The weather card has a painted sky and the house
 scenes have no panel light because their lamps glow on their own. What the light does depends on the
-panel's [light style](#three-light-styles).
+panel's [light style](#light-styles).
 
 You can use the panel on its own (`custom:lamplight-panel`) and put your cards inside it. Some
 cards, such as the rooms card and the waste card, already have the panel built in.
 
-## Three light styles
+## Light styles
 
 The `light_style` key decides how the light behaves.
 
 <p align="center">
-  <img src="images/light-styles.png" alt="The three light styles side by side: activity, accent and off" width="760">
+  <img src="images/light-styles.png" alt="Three light styles side by side: activity, accent and off" width="760">
 </p>
 
 | Style | What the light does | Good for |
 |---|---|---|
 | `activity` (the default) | Moves to the rows that are on and gets slightly brighter as more of them turn on. On the rooms card it spreads across the whole card. When nothing is on, the panel has a faint glow. | Lights, rooms and anything else that switches on and off |
 | `accent` | Shines steadily from the top-right corner. | Panels that show information, such as climate or windows |
+| `quiet` | A soft slate light that stays the same. It doesn't need an `accent`. | Panels that only have [climate controls](climate/controls.md#a-quieter-panel), which have colors of their own |
 | `off` | No light. The panel is dark and the cards inside it glow on their own. | Cards that already have their own light, such as the house scenes |
 
 ```yaml
@@ -38,7 +39,7 @@ cards:
     area: living_room
 ```
 
-With `light_from: top-edge` the light comes from the top edge instead of the corner.
+With `light_from: top-edge` the light comes from the top edge instead of the corner. This is the default for `quiet`.
 
 ## What moves the light
 
