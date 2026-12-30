@@ -144,7 +144,8 @@ function lampBoxCss() {
     '.sb-b{padding:0 14px 2px}' +
     '.sb-first{padding:2px 0 10px}' +
     '.sb-r{border-top:1px solid rgba(255,255,255,.07)}' +
-    '.sb-first:empty+.sb-r{border-top:0}' +
+    // The place of one setting, which comes and goes with the mode (LampAcControls). In a closed surface it is out of view too.
+    '.sb-more[data-open]>.sb-s{visibility:inherit}.sb-more[data-top] .sb-r{border-top:0}' +
     '.sb-l{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;box-sizing:border-box;padding:0;margin:0;border:0;background:none;text-align:left;' +
       'font:400 var(--lamplight-t-body)/1.25 var(--primary-font-family, Roboto, Noto, sans-serif);color:var(--lamplight-ink-mid);-webkit-tap-highlight-color:transparent}' +
     'button.sb-l{cursor:pointer;padding-right:2px}' +

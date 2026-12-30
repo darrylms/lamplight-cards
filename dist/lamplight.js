@@ -5364,7 +5364,8 @@ function lampBoxCss() {
     '.sb-b{padding:0 14px 2px}' +
     '.sb-first{padding:2px 0 10px}' +
     '.sb-r{border-top:1px solid rgba(255,255,255,.07)}' +
-    '.sb-first:empty+.sb-r{border-top:0}' +
+    // The place of one setting, which comes and goes with the mode (LampAcControls). In a closed surface it is out of view too.
+    '.sb-more[data-open]>.sb-s{visibility:inherit}.sb-more[data-top] .sb-r{border-top:0}' +
     '.sb-l{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;box-sizing:border-box;padding:0;margin:0;border:0;background:none;text-align:left;' +
       'font:400 var(--lamplight-t-body)/1.25 var(--primary-font-family, Roboto, Noto, sans-serif);color:var(--lamplight-ink-mid);-webkit-tap-highlight-color:transparent}' +
     'button.sb-l{cursor:pointer;padding-right:2px}' +
@@ -5682,7 +5683,14 @@ class LampAcControls {
     this._wants = {};
     this._row = null;   // the row that is open: 'swing' or 'preset'
     this.box = o.box;
-    this._tracks = [];
+    this._modes = [];   // the track of the modes, or none
+    this._into = null;  // the list that a new track goes in
+    this._places = ['fan', 'swing', 'direction', 'preset'].map(function (id) {
+      const el = document.createElement('div');
+      el.className = 'sb-more';
+      el.innerHTML = '<div class="sb-s"><div></div></div>';
+      return { id: id, el: el, in: el.firstChild.firstChild, on: false, key: null, tracks: [], timer: null };
+    });
   }
 
   // ---- what to show, and what to send
@@ -5754,12 +5762,15 @@ class LampAcControls {
 
   // ---- the parts
 
+  // The tracks that are in view, or come into view.
+  get _tracks() { return this._places.reduce(function (a, s) { return s.on ? a.concat(s.tracks) : a; }, this._modes); }
+
   _mode(v) { this._want('mode', v, [lampClimateModeCall(this._unit, v) || (v === 'off' ? lampAcPowerCall(this._unit, false) : null)]); }
 
   _track(options, label, key, pick) {
     const t = lampTrackMake(options, label, pick);
     t._key = key;
-    this._tracks.push(t);
+    this._into.push(t);
     return t;
   }
 
@@ -5789,51 +5800,82 @@ class LampAcControls {
     });
   }
 
-  // Make the controls that the unit has now. They are made again only when that changes.
-  _build(u, modes) {
-    const self = this, body = this.box.body;
-    this._tracks = [];
-    body.textContent = '';
-    const first = document.createElement('div');
-    first.className = 'sb-first';
+  // The modes, made again only when the unit has other ones.
+  _buildModes(u, modes) {
+    const self = this, first = this._first;
+    first.textContent = '';
+    this._modes = this._into = [];
     if (u.is_fan) { if (modes.length) first.appendChild(this._track(modes, 'Power', 'power', function (v) { self.turn(v); })); }
     else if (modes.length > 1) first.appendChild(this._track(modes, 'Mode', 'mode', function (v) { self._mode(v); }));
-    body.appendChild(first);
-    this._fan = this._words = null;
-    const rows = u.mode !== 'off';
-    if (rows && u.fan && u.fan.list.length > 1 && (u.mode !== 'fan_only' || this._o.fan_row)) {
-      const r = document.createElement('div');
-      r.className = 'sb-r';
-      r.innerHTML = '<div class="sb-l"><span>Fan speed</span><div class="cd-step"><button type="button" class="cd-btn" aria-label="Slower">−</button><div class="sb-w" aria-live="polite"></div>' +
-        '<button type="button" class="cd-btn" aria-label="Faster">+</button></div></div>';
-      const b = r.querySelectorAll('.cd-btn');
-      b[0].addEventListener('click', function () { self.fanStep(-1); });
-      b[1].addEventListener('click', function () { self.fanStep(1); });
-      this._fan = { word: r.querySelector('.sb-w'), down: b[0], up: b[1] };
-      if (!u.fan.percent) {
-        const el = document.createElement('div'), track = this._speedTrack(u);
-        el.className = 'sb-fw';
-        el.appendChild(track);
-        r.firstChild.appendChild(el);
-        this._words = { el: el, track: track, step: r.querySelector('.cd-step') };
-      }
-      body.appendChild(r);
+  }
+
+  // The fan speed: words, and a stepper for when they do not fit.
+  _speeds(u) {
+    const self = this, r = document.createElement('div');
+    r.className = 'sb-r';
+    r.innerHTML = '<div class="sb-l"><span>Fan speed</span><div class="cd-step"><button type="button" class="cd-btn" aria-label="Slower">−</button><div class="sb-w" aria-live="polite"></div>' +
+      '<button type="button" class="cd-btn" aria-label="Faster">+</button></div></div>';
+    const b = r.querySelectorAll('.cd-btn');
+    b[0].addEventListener('click', function () { self.fanStep(-1); });
+    b[1].addEventListener('click', function () { self.fanStep(1); });
+    this._fan = { word: r.querySelector('.sb-w'), down: b[0], up: b[1] };
+    this._words = null;
+    if (!u.fan.percent) {
+      const el = document.createElement('div'), track = this._speedTrack(u);
+      el.className = 'sb-fw';
+      el.appendChild(track);
+      r.firstChild.appendChild(el);
+      this._words = { el: el, track: track, step: r.querySelector('.cd-step') };
     }
-    if (rows && u.swing && u.swing.choices.length > 1) body.appendChild(this._choice('swing', 'Swing', u.swing.choices, function (v) { self._want('swing', v, lampAcSwingCalls(self._unit, v)); }));
-    if (rows && u.direction) body.appendChild(this._choice('direction', 'Direction', u.direction.choices, function (v) { self._want('direction', v, [lampFanCall(self._unit, 'set_direction', { direction: v })]); }));
-    if (rows && u.presets_now && u.presets_now.options.length > (u.entity_fan ? 0 : 1)) {
-      body.appendChild(this._choice('preset', 'Preset', u.presets_now.options.map(function (p) { return { value: p, word: lampAcWord(p) }; }),
-        function (v) { self._want('preset', v, [lampAcPresetCall(self._unit, v)]); }));
+    return r;
+  }
+
+  // The settings under the modes that the unit has now: { key: [what they are made from, make()] }. A unit that is off has none. A press on Off
+  // counts at once: until 1.2.0-beta.6-dev.22 they stayed until the unit reported it, and then went in one frame.
+  _settings(u) {
+    const self = this, w = this._wants, off = !u.ok || u.mode === 'off' || (w.mode && w.mode.v === 'off') || (w.power && w.power.v === false), out = {};
+    if (off) return out;
+    if (u.fan && u.fan.list.length > 1 && (u.mode !== 'fan_only' || this._o.fan_row)) out.fan = [[u.fan.list, u.fan.percent], function () { return self._speeds(u); }];
+    if (u.swing && u.swing.choices.length > 1) {
+      out.swing = [u.swing.choices, function () { return self._choice('swing', 'Swing', u.swing.choices, function (v) { self._want('swing', v, lampAcSwingCalls(self._unit, v)); }); }];
     }
-    // A unit with nothing to set has no box.
-    this.has_box = body.children.length > 1 || first.children.length > 0;
-    this._rows();
-    this.size();
+    if (u.direction) {
+      out.direction = [u.direction.choices, function () { return self._choice('direction', 'Direction', u.direction.choices, function (v) { self._want('direction', v, [lampFanCall(self._unit, 'set_direction', { direction: v })]); }); }];
+    }
+    if (u.presets_now && u.presets_now.options.length > (u.entity_fan ? 0 : 1)) {
+      out.preset = [u.presets_now.options, function () {
+        return self._choice('preset', 'Preset', u.presets_now.options.map(function (p) { return { value: p, word: lampAcWord(p) }; }), function (v) { self._want('preset', v, [lampAcPresetCall(self._unit, v)]); });
+      }];
+    }
+    return out;
+  }
+
+  // Each setting has a place of its own that opens and closes (`.sb-more`), so one that comes or goes slides, and the others and the modes are
+  // not made again. One that closes keeps what it says until it is out of view, and then it is emptied.
+  _place(s, to) {
+    const self = this, key = to && JSON.stringify(to[0]);
+    clearTimeout(s.timer);
+    s.on = !!to;
+    if (to && key !== s.key) {
+      s.key = key;
+      s.tracks = this._into = [];
+      s.in.replaceChildren(to[1]());
+    }
+    s.el.toggleAttribute('data-open', s.on);
+    if (s.on || s.key === null) return;
+    const empty = function () {
+      if (s.el.hasAttribute('data-held')) { s.timer = setTimeout(empty, LAMP_BOX_MS); return; }   // a slide on a panel still shows it
+      s.key = null;
+      s.tracks = [];
+      s.in.textContent = '';
+      if (s.id === 'fan') self._fan = self._words = null;
+    };
+    if (this.box.el.closest('[data-open]')) s.timer = setTimeout(empty, LAMP_BOX_MS + 40); else empty();
   }
 
   // Show the unit as it is now.
   paint(unit) {
-    const self = this;
+    const self = this, body = this.box.body;
     this._unit = unit;
     Object.keys(this._wants).forEach(function (k) {
       const w = self._wants[k];
@@ -5844,18 +5886,37 @@ class LampAcControls {
     // a power button in its row.
     const speeds = unit.fan && unit.fan.list.length > 1, power = speeds && lampAcPowerCall(unit, true) && lampAcPowerCall(unit, false);
     const modes = unit.is_fan ? (power ? [{ value: true, word: 'On' }, { value: false, word: 'Off' }] : []) : lampAcModes(unit).concat({ value: 'off', word: 'Off' });
-    const key = JSON.stringify([modes, unit.fan && unit.fan.list, unit.swing && unit.swing.choices, !!unit.direction, unit.presets_now && unit.presets_now.options, unit.mode === 'fan_only', unit.mode === 'off']);
-    if (key !== this._key) { this._key = key; this._build(unit, modes); }
+    if (!this._first) {
+      this._first = document.createElement('div');
+      this._first.className = 'sb-first';
+      body.replaceChildren.apply(body, [this._first].concat(this._places.map(function (s) { return s.el; })));
+    }
+    const mkey = JSON.stringify(modes), to = this._settings(unit);
+    if (mkey !== this._mkey) { this._mkey = mkey; this._buildModes(unit, modes); }
+    if (this._places.some(function (s) { return s.on !== !!to[s.id] || (s.on && s.key !== JSON.stringify(to[s.id][0])); })) {
+      const place = function () {
+        self._places.forEach(function (s) { self._place(s, to[s.id]); });
+        // With no modes over them, the first has no line at its top.
+        const top = self._first.children.length ? null : self._places.filter(function (s) { return s.on; })[0];
+        self._places.forEach(function (s) { if (s.on) s.el.toggleAttribute('data-top', s === top); });
+        self._rows();
+        self.size();
+      };
+      // On a panel, what is under it moves too (19k-slide.js). A closed surface has nothing to move.
+      if (this.box.el.closest('[data-open]')) lampSlide(body, place); else place();
+    }
+    // A unit with nothing to set has no box.
+    this.has_box = this._first.children.length > 0 || this._places.some(function (s) { return s.on; });
     this.box.show((on || (unit.ok && modes.length > 0)) && this.has_box);
     // A mode that was pressed is lit until the unit reports it.
     this._tracks.forEach(function (t) { lampTrackSet(t, self._shown(t._key)); });
-    if (this._fan) {
+    if (this._fan && this._places[0].on) {
       const f = this.fanNow();
       this._fan.word.textContent = f.word;
       this._fan.down.disabled = !f.down;
       this._fan.up.disabled = !f.up;
     }
-    this.box.body.querySelectorAll('.sb-r').forEach(function (r) {
+    body.querySelectorAll('.sb-more[data-open] .sb-r').forEach(function (r) {
       if (!r._key) return;
       const v = self._shown(r._key), from = r._key === 'preset' ? null : unit[r._key], o = from ? from.choices.filter(function (c) { return c.value === v; })[0] : null;
       r.querySelector('.v').textContent = from ? (o ? o.word : from.word) : v === null ? '—' : lampAcWord(v);
@@ -5874,7 +5935,7 @@ class LampAcControls {
 
   // Lay out for the width now. Safe to call at any time.
   size() {
-    const words = this._words;
+    const words = this._places[0].on ? this._words : null;
     this._tracks.forEach(function (t) { if (!(words && t === words.track)) lampModeLayout(t, !!t._open); });
     if (words) this._fitWords(words);
   }
@@ -7504,7 +7565,7 @@ function lampSlide(el, change) {
   const was = list('[data-open],[data-held]'), run = lampSlideRun;
   const parts = Array.from(new Set([].slice.call(scope.children).concat(list('.td-list>*,.td-list>div>.sb,.sb-two>*,.sb-row>.sb-s,.sb-panel>.sb-s'),
     list('.sb-r').filter(function (r) { return was.some(function (b) { return b !== r && b.contains(r); }); }), lampSlideMovers(scope, true))));
-  const boxes = list('.sb-row:not(.sb-info),.sb-panel,.sb-two>.sb-s,.sb-r>.sb-s').concat(panel || []);
+  const boxes = list('.sb-row:not(.sb-info),.sb-panel,.sb-two>.sb-s,.sb-r>.sb-s,.sb-more>.sb-s').concat(panel || []);
   const p0 = parts.map(top), part = run ? run.anims[0].effect.getComputedTiming().progress : null;
   const h0 = boxes.map(function (b) {
     const c = run && run.clips.get(b);
