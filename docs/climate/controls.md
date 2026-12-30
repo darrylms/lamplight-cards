@@ -1,4 +1,4 @@
-# Where the controls go
+# Layouts for the climate controls
 
 [← Climate systems](README.md) · [← Back to the README](../../README.md)
 
@@ -12,18 +12,18 @@ different and so can the house.
 Your devices are specified with the same keys wherever the controls are. Start with the config for your home from the
 [quick start](quick-start.md), which has the controls in popups. Then use this page to put them on the dashboard:
 
-| You want | What to change |
+| Layout | What to change |
 |---|---|
-| [A room's controls below its climate row](#a-rooms-controls-below-its-climate-row) | Add a `lamplight-climate-controls` card to the room's panel |
-| [Only the controls of a room](#only-the-controls-of-a-room) | Put a `lamplight-climate-controls` card in a panel |
-| [A dial for the house](#a-dial-for-the-house) | Add `control: dial` to the house panel |
-| [A stepper for every room or zone](#a-stepper-for-every-room-or-zone) | Add `control: stepper` to the house panel |
-| [A mix](#a-mix) | Any of the above, one room at a time |
+| [Climate row with controls](#climate-row-with-controls) | Add a `lamplight-climate-controls` card to the room's panel |
+| [Controls without a climate row](#controls-without-a-climate-row) | Put a `lamplight-climate-controls` card in a panel |
+| [House dial](#house-dial) | Add `control: dial` to the house panel |
+| [Steppers for rooms or zones](#steppers-for-rooms-or-zones) | Add `control: stepper` to the house panel |
+| [Combined layouts](#combined-layouts) | Any of the above, one room at a time |
 
-[How a device's row works](device-rows.md) explains the targets, the modes and the warnings. They are the same in a popup
+[Device rows](device-rows.md) explains the targets, the modes and the warnings. They are the same in a popup
 and on the dashboard.
 
-## A room's controls below its climate row
+## Climate row with controls
 
 The climate row shows how the room feels and the controls are right below it. Tapping the climate row still opens the popup with
 the chart of the last 24 hours.
@@ -64,7 +64,7 @@ in the same row.
 With `show_heating: false` the climate row no longer has its own line about the heating, like "20° Heating". The controls below
 it already show this.
 
-## Only the controls of a room
+## Controls without a climate row
 
 This is a smaller panel for a room where the temperature and the chart aren't needed. It has no popup.
 
@@ -92,7 +92,7 @@ The card needs at least one of the `climate`, `zone`, `air` and `fan` keys and h
 To show the temperature as well use the config in the section above and leave out the `tap_action`. Tapping the climate row
 then opens Home Assistant's own details for the temperature sensor.
 
-## A dial for the house
+## House dial
 
 If one thermostat sets the target for the whole house then add `control: dial` to the house panel:
 
@@ -118,7 +118,7 @@ conditioner has a row below the dial.
 Tapping the panel's heading opens the popup. With the controls on the panel the house popup is optional. If you don't want it
 then leave out the `tap_action` and the heading opens Home Assistant's own details for the thermostat.
 
-## A stepper for every room or zone
+## Steppers for rooms or zones
 
 With `control: stepper` the house panel has a row with a stepper for every device. It works for every kind of home. This one
 has heating in each room:
@@ -150,7 +150,7 @@ What the rows are depends on your home:
 The rows replace the small chips at the bottom of the panel. The heading and the temperature open the `tap_action`, as in the
 section above.
 
-## A mix
+## Combined layouts
 
 The house and the rooms don't have to match. A common choice is to have the house on the dashboard and the rooms in popups. The
 house panel then has a `control` key and the room cards stay as they are in the quick start.
@@ -160,7 +160,7 @@ nursery's panel and leave the other rooms alone.
 
 The popup and the dashboard always show the same target because both read it from the device.
 
-## A quieter panel
+## Quiet light style
 
 With `light_style: quiet` a panel has a soft slate light in place of its usual color. This suits a dial or a panel that only has
 controls. It works on a `lamplight-panel` and on a house panel that has the `control` key:
@@ -176,19 +176,19 @@ light_style: quiet
 A house panel normally glows red while it heats and blue while it cools. A quiet one keeps the same light all the time. The dial,
 the rows and the house icon still show what the heating is doing.
 
-## What to know before you choose
+## Limitations
 
 - The chart of the last 24 hours is only in the room's popup. So are the outside temperature and the "Worth a look" notes about
   an unusually cold, warm or humid room.
 - A dial on the dashboard is only for the house and needs `system: thermostat`. A room can have a dial in its popup with
   `control: dial` on the [`lamplight-climate-detail`](../cards/climate.md#a-dial-instead-of-the-buttons) card.
 - A controls card is for one room. If its `climate` key has several TRVs then they're set together. For several rooms in one
-  panel use [the house panel](#a-stepper-for-every-room-or-zone).
+  panel use [the house panel](#steppers-for-rooms-or-zones).
 - The target of a shared zone is the same everywhere. Changing Upstairs in one room changes it for every room in that zone.
 - The warning about an open window is only for rooms. It appears in the room's popup and below the controls on its panel. The house panel
   doesn't have it.
 
-## A message when a window is open
+## Open window note
 
 The room's popup and the controls card can show a "Window open while heating" note. Add the room's window sensor to the card:
 

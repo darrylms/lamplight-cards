@@ -7,7 +7,7 @@ and the popup it opens. The other two are for a room: its climate row and the po
 every room.
 
 The target can be changed in the popups. It can also be changed on the dashboard itself, which is what the "On the dashboard" lines in
-each section are for. They are optional and [Where the controls go](controls.md) explains them. When a controls card is below a
+each section are for. They are optional and [Layouts for the climate controls](controls.md) explains them. When a controls card is below a
 climate row, add `show_heating: false` to the row so that the heating is only described once.
 
 [A house thermostat](#a-house-thermostat) has the full config for all four so start there. The other kinds of home change a
@@ -25,7 +25,7 @@ few lines of it, first for the house and then for the room. Each section has tho
 - [A room with a fan](#a-room-with-a-fan)
 
 **Do this first:** define a temperature sensor and a humidity sensor for each Area in
-[the Area's settings](how-it-fits-together.md#which-temperature-a-room-shows). A room card then only needs the `area` key.
+[the Area's settings](how-it-fits-together.md#room-temperature-source). A room card then only needs the `area` key.
 
 The [example configs](examples.md) are sorted by manufacturer, from Hive and Drayton Wiser to Vaillant, Heatmiser and Daikin.
 

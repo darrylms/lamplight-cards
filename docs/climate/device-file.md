@@ -10,7 +10,7 @@ Some details aren't reported, for example if the unit uses its target in Dry or 
 speed. The cards have these details for Tado, AirTouch 4, AirTouch 5 and Advantage Air. For any other unit they use a default.
 If the default is wrong for your unit then it can be corrected here.
 
-## Which devices it applies to
+## Supported devices
 
 The device file applies to `climate` entities that work as an air conditioner:
 
@@ -65,11 +65,11 @@ Create the file before you add the lines. If the browser looks for the file befo
 that it's missing.
 
 Each dashboard needs its own `lamplight:` lines. They can all use the same file. Some
-[climate settings](../cards/climate.md#settings-for-the-whole-dashboard) can be set in the same place.
+[climate settings](../shared-settings.md) can be set in the same place.
 
 In the betas before 1.2.0-beta.5 the `devices` key was directly under `lamplight:`. Move it under `climate:` if you have it there.
 
-## Which units a rule is for
+## Matching units
 
 The `match` key identifies the units. Every key in it has to match.
 
@@ -82,7 +82,7 @@ The `match` key identifies the units. Every key in it has to match.
 When more than one rule matches a unit they all apply. If they disagree then the more specific rule takes priority. This allows
 one rule for all your units and another for a unit that's different.
 
-## What you can change
+## Available settings
 
 | Key | What it does |
 |---|---|
@@ -115,7 +115,7 @@ This example has two rules:
 }
 ```
 
-## Which setting takes priority
+## Order of priority
 
 If the same setting is in more than one place then the first of these takes priority:
 
@@ -124,7 +124,7 @@ If the same setting is in more than one place then the first of these takes prio
 3. what the unit currently reports
 4. the built-in list
 
-## If it doesn't work
+## Troubleshooting
 
 Open the browser's console (F12 on most computers). A mistake in the file is shown there as a line that starts
 with "Lamplight: the device file". It identifies the rule and the part that's wrong. The cards skip that rule and use the

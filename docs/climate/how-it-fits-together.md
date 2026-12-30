@@ -3,7 +3,7 @@
 [← Climate systems](README.md) · [← Back to the README](../../README.md)
 
 This page explains what the cards read, what they show and why. The [quick start](quick-start.md) has configs to copy and
-[How a device's row works](device-rows.md) explains the controls.
+[Device rows](device-rows.md) explains the controls.
 
 ## Rooms and the house
 
@@ -30,7 +30,7 @@ A room that's heated and cooled at the same time has both in one icon.
 All of them read the same entities so they agree with each other. In the picture the dining room is heating on all three. Each
 card also works on its own.
 
-## Which key does what
+## Climate keys
 
 | Key | Where | It specifies |
 |---|---|---|
@@ -46,7 +46,7 @@ card also works on its own.
 
 An entity can only go in one of these keys. The card shows an error if the same one is in both `climate` and `air`.
 
-### Do I need `air`?
+### The `air` key
 
 Use the `air` key for every air conditioner because it always works.
 
@@ -54,7 +54,7 @@ If an air conditioner is the only device in the room then the `climate` key work
 speeds, its swing or a Dry or Fan mode. A few units have none of these and need the `air` key. In a room that also has
 radiators, an air conditioner in the `climate` list would be treated as another TRV.
 
-## Which temperature a room shows
+## Room temperature source
 
 Home Assistant allows an Area to have its own temperature and humidity sensors. To set them:
 
@@ -102,7 +102,7 @@ These rules also apply:
 - On the house cards the rooms and air conditioners find their Area by themselves. An entry there can have a `temperature` key
   but not an `area` key.
 
-### Why isn't it heating?
+### Differences between sensor readings
 
 A TRV or a wall thermostat uses its own reading and not the room sensor. A TRV is attached to the radiator so it can read that
 the room is warm enough while the rest of the room is still cold. When that happens the device's row shows its own reading
@@ -121,7 +121,7 @@ of TRVs in its settings has the reading of each one.
 If they appear often then check if the TRV can use a room sensor. Look for a setting like "external temperature sensor"
 in the TRV's own options. If it has no such setting then set the target a degree higher.
 
-## The words and marks
+## States and icons
 
 Each state has its own small mark.
 
@@ -137,13 +137,13 @@ Each state has its own small mark.
   <img src="../images/ac-rows.png" alt="Four climate rows: one that dries and stops at 18 degrees, one in Fan only, one with its vent closed, and one with no temperature reading that says Cooling, set to 22 degrees" width="720">
 </p>
 
-### "Cooling" or "Cool mode"?
+### "Cooling" and "Cool mode"
 
 "Cooling" means that the unit reports that it's cooling now. "Cool mode" means that it's set to cool but doesn't report what
 it's doing. Many air conditioners only report their mode to Home Assistant. The card then shows the mode without a colored
 light.
 
-### What happens to the target
+### Target by mode
 
 In Heat and Cool the target is the temperature the unit works towards. In Dry it's a limit so the card says "stops at". Some
 units have a target humidity in Dry and the card shows that. In Fan only there's no target so the
@@ -151,7 +151,7 @@ cards don't show one.
 
 Some air conditioners still report their old target in Fan only. The card hides it because it has no effect.
 
-### The comfort word is about the room
+### Comfort word
 
 "Cool" in the pill under the temperature is how the room feels. It isn't the air conditioner's Cool mode. On a hot day a room
 can be "Warm" while the line below it says "22° Cooling".
@@ -204,7 +204,7 @@ the `outdoor` key the panel says "Heating and cooling clash" and the popup ident
   <img src="../images/outdoor-clash.png" alt="An Air conditioning panel that says Heating and cooling clash, and its popup with a note that names the lounge and the bedroom" width="720">
 </p>
 
-## What the house panel shows
+## House panel
 
 With only heating, the line under the temperature says what it's doing and the target is on the right. With the `air` key each
 system has a line of its own with its own target. The rooms are below the thin line with one chip each.
@@ -237,7 +237,7 @@ because on some systems opening a vent also starts the unit. A closed vent says 
 The last open vent can be closed too. On some systems the air conditioner then stops so the house cards show a warning
 first.
 
-## When there's no temperature
+## Missing temperature readings
 
 | What happened | What the card shows |
 |---|---|
@@ -248,7 +248,7 @@ first.
 There's no comfort word without a temperature. A room sensor is more accurate than the devices because an air conditioner
 measures near the ceiling and a TRV is attached to a hot radiator.
 
-## What the cards don't do
+## Limitations
 
 - Dampers that Home Assistant shows as `cover` entities aren't supported. A ducted zone has to be a `climate`
   entity.

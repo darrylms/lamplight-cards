@@ -1,4 +1,4 @@
-# How a device's row works
+# Device rows
 
 [← Climate systems](README.md) · [← Back to the README](../../README.md)
 
@@ -113,14 +113,14 @@ numbers. More than six are shown as a percentage which changes by 10% with each 
 Some infrared bridges add a fan as a `climate` entity. If its only modes are Off and Fan only then the cards show it as a
 fan, whichever key it's in. If it also reports modes that the fan doesn't have, like Cool, then use the `fan` key.
 
-## When a device is off
+## Devices that are off
 
 A device that's off has a power button in place of the − and +. For heating it starts the device's schedule if there is one. If
 not then it turns the heating on.
 
 A fan that can only be turned on or off always has the power button. It's lit while the fan is on.
 
-## Why the room isn't heating
+## Reasons for no heat
 
 The row of a radiator can say why no heat is arriving.
 
@@ -139,7 +139,7 @@ target of Upstairs.
 ### The thermostat reads a different temperature
 
 The row may say "thermostat 20.5°" when a room is cold and its heating rests.
-[Why isn't it heating?](how-it-fits-together.md#why-isnt-it-heating) explains when this appears and what to do.
+[Differences between sensor readings](how-it-fits-together.md#differences-between-sensor-readings) explains when this appears and what to do.
 
 ## Notes below the rows
 
@@ -158,4 +158,4 @@ This study has two TRVs. One is heating and the one by the door has a low batter
 </p>
 
 The `open_window_minutes` key changes the 2 minutes. A card can only show a note while the dashboard is open.
-[A message when a window is open](controls.md#a-message-when-a-window-is-open) explains how to get a message on your phone.
+[Open window note](controls.md#open-window-note) explains how to get a message on your phone.

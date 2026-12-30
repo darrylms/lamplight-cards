@@ -12,7 +12,7 @@ There are three ways to set one up:
 |---|---|
 | A thermostat with a schedule in its own app | [Its own schedule](#a-thermostat-with-its-own-schedule) |
 | A thermostat or TRVs without one | [A schedule helper](#a-schedule-in-home-assistant), built into Home Assistant |
-| A lot of rooms or a week with many different times | [An add-on](#an-add-on) |
+| A lot of rooms or a week with many different times | [Schedule editors](#schedule-editors) |
 
 Only use one of them for each thermostat. Two schedules on the same device keep changing each other's target.
 
@@ -33,7 +33,7 @@ The cards don't need any extra config:
 
 The cards read this from the thermostat's `auto` mode. A thermostat without that mode has no clock and no button.
 
-### If you change the target by hand
+### Manual changes to the target
 
 The − and + also work while a schedule runs. The thermostat decides how long the new target lasts. Some keep it until the next
 change in the schedule and others until it's cancelled. The manufacturer's app may have a setting for this.
@@ -141,7 +141,7 @@ actions:
 The "Away" button in the popup then sets every room to 15° and the panel says "Mode Away". The "Schedule" button sets the rooms
 back to the temperature in the schedule.
 
-## An add-on
+## Schedule editors
 
 The helper works well for a few blocks a day. For more than that, the community has made tools with a full schedule editor.
 Two of them are:

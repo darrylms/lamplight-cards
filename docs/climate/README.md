@@ -8,9 +8,9 @@ air conditioner in the bedroom.
 
 There are two choices to make: what heats or cools your home and where you want the controls. They don't depend on each other.
 
-## 1. Find your home
+## 1. Identify your system
 
-Find your home in this table. The hardware in the third column is only an example. The cards aren't made for
+Find your system in this table. The hardware in the third column is only an example. The cards aren't made for
 particular brands. They work with any device that has a `climate` entity in Home Assistant.
 
 | Your home | What it's made of | For example | Start here |
@@ -26,7 +26,7 @@ particular brands. They work with any device that has a `climate` entity in Home
 | One ducted system with a vent in each room | One large unit in the roof or the basement and a controller that opens and closes the vents | AirTouch, Advantage Air | [Ducted air conditioning](quick-start.md#ducted-air-conditioning) |
 | A fan in a room | A ceiling fan or a tower fan, beside any of the above or on its own | Any fan in Home Assistant | [A room with a fan](quick-start.md#a-room-with-a-fan) |
 
-## 2. Decide where the controls go
+## 2. Choose a layout for the controls
 
 The target, the modes and the fan speed can be changed in a popup, on the dashboard or in both:
 
@@ -40,17 +40,19 @@ The target, the modes and the fan speed can be changed in a popup, on the dashbo
   <img src="../images/controls-choices.png" alt="Three versions of a lounge panel: the climate row with 20 degrees Heating, the climate row with a radiator and an air conditioner to control below it, and the controls without the climate row" width="900">
 </p>
 
-Each room can be different and so can the house. [Where the controls go](controls.md) has a config for each.
+Each room can be different and so can the house. [Layouts for the climate controls](controls.md) has a config for each.
 
-## The pages
+## Climate guides
 
 - [Quick start](quick-start.md): a short config to copy for each kind of home.
-- [Where the controls go](controls.md): how to put the controls on the dashboard, in popups or in both.
-- [How a device's row works](device-rows.md): the targets, the modes, the list of TRVs and the warnings.
+- [Layouts for the climate controls](controls.md): how to put the controls on the dashboard, in popups or in both.
+- [Device rows](device-rows.md): the targets, the modes, the list of TRVs and the warnings.
 - [Example configs](examples.md): configs by manufacturer for thermostats, boilers, heat pumps, underfloor heating
   and air conditioners.
 - [How it fits together](how-it-fits-together.md): what the cards read, what the words and marks mean and how
   a room, a zone and the house relate to each other.
+- [Settings for the whole dashboard](../shared-settings.md): the comfort range, the outside sensor and other settings that are
+  the same in every room.
 - [Heating schedules](schedules.md): how to set a different temperature for the evening and the night, and what the cards
   show while a schedule runs.
 - [The device file](device-file.md): for an air conditioner or a room's heat pump that doesn't accurately
@@ -60,7 +62,7 @@ The card pages list every option: [Room climate](../cards/climate.md) for the ro
 [Climate controls](../cards/climate-controls.md) for a room's controls on the dashboard,
 [House climate](../cards/house-climate.md) for the house and [Rooms](../cards/rooms.md) for the list on your home page.
 
-## Good to know
+## Testing and support
 
 These cards were built and tested with simulated devices. They follow what each Home Assistant integration
 says it does. A real device may behave differently. If yours shows something wrong please

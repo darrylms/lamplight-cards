@@ -7,7 +7,7 @@ house cards and for a room. They go in the same places as in the [quick start](q
 config for all four cards.
 
 The device keys are the same if you want the controls on the dashboard. Copy the lines for a room to a
-`lamplight-climate-controls` card or add the `control` key to the house panel. [Where the controls go](controls.md) explains both.
+`lamplight-climate-controls` card or add the `control` key to the house panel. [Layouts for the climate controls](controls.md) explains both.
 
 If yours isn't here then use [the table on the first page](README.md) to find your setup. Any device with a `climate`
 entity works.
@@ -114,7 +114,7 @@ The buttons come from the `modes` key, which works with `system: zones` and `sys
 popup shows the thermostat's own modes. There's a Boost button too if the thermostat has a boost preset, like Hive.
 
 When a target is changed by hand, the thermostat decides how long that lasts.
-[Heating schedules](schedules.md#if-you-change-the-target-by-hand) lists what some thermostats do.
+[Heating schedules](schedules.md#manual-changes-to-the-target) lists what some thermostats do.
 
 ### ecobee or Nest
 
