@@ -538,7 +538,7 @@ Tapping the name opens them. [How it fits together](../climate/how-it-fits-toget
 #### A fan in the popup
 
 The `fan` key adds a row for the fan with − and + for the speed. The minus button turns the fan off when it's at its lowest
-speed and the plus button turns it on again. Tap the fan's name to open its settings. They have
+speed. A fan that's off has a power button instead, which turns it on again. Tap the fan's name to open its settings. They have
 "On" and "Off" and the swing, the direction and the presets that the fan supports.
 
 <p align="center">
@@ -547,7 +547,7 @@ speed and the plus button turns it on again. Tap the fan's name to open its sett
 
 Home Assistant doesn't provide names for a fan's speeds. Three speeds are called Low, Medium and High, and up to six are
 numbers. More than six are shown as a percentage which changes by 10% with each tap. A fan that can only be turned on or off
-has a power button in place of the − and +, and it's lit while the fan is on.
+always has the power button and it's lit while the fan is on.
 
 Some infrared bridges add a fan as a `climate` entity. If its only modes are Off and Fan only then the popup shows it as a
 fan, whichever key it's in. If it also reports modes that the fan doesn't have, like Cool, then use the `fan` key.

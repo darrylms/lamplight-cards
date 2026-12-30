@@ -102,7 +102,8 @@ function lampFanCall(unit, service, data) {
   return !unit || !unit.ok ? null : { domain: 'fan', service: service, data: Object.assign({ entity_id: unit.id }, data) };
 }
 
-// The row of the fan in a sheet (6b). − at the lowest speed turns the fan off, and + turns it on again. A fan with no speeds
+// The row of the fan in a sheet (6b). − at the lowest speed turns the fan off. It then has the power button of an air conditioner that is off, in the
+// place of the plus. Until 30 December 2026 it had "− Off +", and + turned it on: the user did not expect that. A fan with no speeds
 // has a power button in the place of the stepper, lit while it runs. `ac` is its LampAcControls. What is not as usual stands after "Running".
 function lampFanRow(unit, name, ac) {
   const s = lampFanSay(unit), on = ac.on(), f = unit.fan && unit.fan.list.length > 1 ? unit.fan : null, now = f && on && unit.mode !== 'off' ? ac.fanNow() : null;
@@ -111,12 +112,12 @@ function lampFanRow(unit, name, ac) {
     say: { mark: s.mark, word: s.word, more: unit.ok && unit.mode !== 'off' ? lampRowWords(unit.quiet) : [], alert: [] } });
   if (!unit.ok) return r;
   if (!f) return Object.assign(r, can(!on) ? { toggle: { label: 'Turn ' + name + ' on or off', on: on, press: function (v) { ac.turn(v); } } } : {});
+  if (!on) return Object.assign(r, can(true) ? { power: { label: 'Turn on ' + name, press: function () { ac.turn(true); } } } : {});
   return Object.assign(r, { fan: {
-      word: !on ? 'Off' : now ? now.word : 'On',
-      down: on && (!!(now && now.down) || can(false)),
-      up: on ? !!(now && now.up) : can(true),
+      word: now ? now.word : 'On',
+      down: !!(now && now.down) || can(false),
+      up: !!(now && now.up),
       nudge: function (n) {
-        if (!ac.on()) { if (n > 0) ac.turn(true); return; }
         const s = ac.fanNow();
         if (n > 0) { if (s && s.up) ac.fanStep(1); } else if (s && s.down) ac.fanStep(-1); else ac.turn(false);
       }

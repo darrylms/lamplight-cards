@@ -312,7 +312,8 @@ function lampRowBoxMake(row, onToggle, withList, flat) {
     light: function (tint) { if (!flat) lampBoxLight(el.children[1], tint); }
   };
   row.addEventListener('click', function (e) {
-    if (!box.can || e.target.closest('.zs')) return;
+    // A press on the stepper is not for the row. A power button can be gone from the page by now, so look at the path of the press.
+    if (!box.can || e.composedPath().some(function (n) { return n.classList && n.classList.contains('zs'); })) return;
     const open = !el.hasAttribute('data-open');
     lampSlide(el, function () {
       box.toggle(open);
