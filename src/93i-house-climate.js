@@ -546,7 +546,9 @@ class LampHouseClimate extends LampShell {
       const mix = kind === 'against' && (unit || h.room_air.filter(function (r) { return r.id === id; })[0]).mix;
       if (mix) states = states.concat(mix);
       const has = function (s) { return states.indexOf(s) >= 0; };
-      const state = has('heating') && has('cooling') ? 'both' : has('heating') ? 'heating' : has('cooling') ? 'cooling' : has('resting') ? 'resting' : states[0];
+      const state = has('heating') && has('cooling') ? 'both' : has('heating') ? 'heating' : has('cooling') ? 'cooling'
+        // With no report the count of the hidden chips says "+3 more", not "+3 resting" (lampChipCount).
+        : has('resting') ? (lampZoneSilent(d) || (unit && lampZoneSilent(unit.unit)) ? 'silent' : 'resting') : states[0];
       return lampZoneChip(nameOf(d.id) + mode, isNaN(lampRoomNow(d)) ? '' : Math.round(lampRoomNow(d)) + '°', state, !!kind);
     };
     const list = h.zones.map(function (z) {

@@ -20,7 +20,8 @@
 //             design-docs/heating_a4_design.html, A4 question 15)
 // With no thermostat the word names what happens (A4 question 1, Picture 3's names): one zone, "Upstairs
 // heating"; two, "Lounge and Study heating"; three or more, "3 zones heating" (or "3 rooms heating"); all of them, "Heating
-// everywhere"; both kinds at once, "Heating and cooling" (L2); none, "Resting" or "Off".
+// everywhere"; both kinds at once, "Heating and cooling" (L2); none, "Resting" or "Off". When nothing acts and a zone
+// gives no report, the word is its mode, "Heat mode", as on the rows of the sheets (the household, 30 December 2026).
 
 // The words in the household's language.
 const LAMP_HOUSE_MODE_WORDS = {
@@ -99,6 +100,14 @@ function lampHouseState(house, nameOf) {
   if (house && house.air && house.air.length && !lampThermostatCools(t) && ['Off', 'Idle', 'Resting'].indexOf(st.word) >= 0) st.word = 'Heating ' + st.word.toLowerCase();
   return st;
 }
+// The mode of the heating that gives no report, or ''. `heat` comes first, because one zone in it can heat now. The
+// mode `auto` of a heating is its schedule (lampHouseRow). An air conditioner has its own words (lampAirState).
+function lampHouseSilentWord(house) {
+  const air = (house.room_air || []).map(function (r) { return r.id; });
+  const modes = house.zones.filter(function (z) { return lampZoneSilent(z) && air.indexOf(z.id) < 0; }).map(function (z) { return z.mode; });
+  const m = modes.indexOf('heat') >= 0 ? 'heat' : modes[0];
+  return !m ? '' : m === 'auto' ? 'Schedule mode' : (LAMP_AC_MODES[m] || lampAcWord(m)) + ' mode';
+}
 function lampHouseOwnState(house, nameOf) {
   const t = house && house.thermostat;
   if (t) {
@@ -118,7 +127,7 @@ function lampHouseOwnState(house, nameOf) {
   const mix = house ? house.mix : 'none';
   if (mix === 'both') return { state: 'both', word: 'Heating and cooling', parts: [['Heating', 'heat'], [' and ', 'quiet'], ['cooling', 'cool']] };
   if (mix === 'heating' || mix === 'cooling') return { state: mix, word: lampHouseActiveWord(house, mix, nameOf) };
-  if (mix === 'resting') return { state: 'idle', word: 'Resting' };
+  if (mix === 'resting') return { state: 'idle', word: lampHouseSilentWord(house) || 'Resting' };
   if (mix === 'off') return { state: 'off', word: 'Off' };
   return { state: 'off', word: 'Unavailable', gone: true };
 }

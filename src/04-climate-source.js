@@ -371,6 +371,12 @@ function lampZoneState(d) {
   return 'resting';
 }
 
+// A device that is on and does not report what it does (evohome, Roth Touchline). Its state above is `resting`, but the
+// cards must not say "Resting", because it can heat now.
+function lampZoneSilent(d) {
+  return !!d && d.ok && !!d.mode && d.mode !== 'off' && d.action === null;
+}
+
 // The rank of a state when a room in two zones picks its leading zone: heating or cooling first,
 // then resting, then off, then unavailable.
 const LAMP_ZONE_RANK = { heating: 0, cooling: 0, resting: 1, off: 2, unavailable: 3 };
