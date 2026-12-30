@@ -917,6 +917,19 @@ function lampClimateApart(hass, room) {
   return odd ? d.current : NaN;
 }
 
+// Is it so now, however long: { zone, target }, or null.
+function lampClimateW3Now(room) {
+  if (!room || room.source !== 'valves' || room.heating !== true || !room.lead) return null;
+  const z = room.lead, t = room.target;
+  if (!z.ok || z.mode === 'off') return null;
+  const tv = t.kind === 'one' ? t.value : t.kind === 'mixed' ? t.high : NaN, cur = room.temperature.value;
+  if (isNaN(tv) || isNaN(cur) || cur >= tv) return null;
+  // The zone does not call: it reports idle; with no hvac_action, its own target is met.
+  const idle = z.action !== null ? LAMP_HEAT_ACTIONS.indexOf(z.action) < 0 && z.action !== 'cooling'
+    : z.kind === 'single' && !isNaN(z.current) && z.current >= z.target;
+  return idle ? { zone: z, target: tv } : null;
+}
+
 // "W3, the state told straight" (A4 question 16). The room's valves want heat and report heating,
 // but the room's leading zone does not call: no heat comes. Returns null, or
 //   { zone, target, since }   since is when both had been true, from the devices' rows (the time of the
@@ -925,16 +938,9 @@ function lampClimateApart(hass, room) {
 // `rows` is { id: [rows] } from lampClimateHistoryRows, for the valves and the zone. With no rows
 // there is no evidence of how long, and the answer is null.
 function lampClimateW3(room, rows) {
-  if (!room || room.source !== 'valves' || room.heating !== true || !room.lead) return null;
-  const z = room.lead, t = room.target;
-  if (!z.ok || z.mode === 'off') return null;
-  const tv = t.kind === 'one' ? t.value : t.kind === 'mixed' ? t.high : NaN;
-  const cur = room.temperature.value;
-  if (isNaN(tv) || isNaN(cur) || cur >= tv) return null;
-  // The zone does not call: it reports idle; with no hvac_action, its own target is met.
-  const idle = z.action !== null ? LAMP_HEAT_ACTIONS.indexOf(z.action) < 0 && z.action !== 'cooling'
-    : z.kind === 'single' && !isNaN(z.current) && z.current >= z.target;
-  if (!idle || !rows) return null;
+  const c = rows ? lampClimateW3Now(room) : null;
+  if (!c) return null;
+  const z = c.zone;
   const zrows = rows[z.id] || [];
   if (!zrows.length) return null;
   // The start of the zone's idle run: walk back from the newest row while the zone does not heat.
@@ -952,7 +958,7 @@ function lampClimateW3(room, rows) {
   const spells = lampClimateHeatSpells(vrows, Infinity);
   const open = spells.length ? spells[spells.length - 1] : null;
   if (!open || open.b !== Infinity) return null;
-  return { zone: z, target: tv, since: Math.max(since, open.a) };
+  return { zone: z, target: c.target, since: Math.max(since, open.a) };
 }
 
 // One record that the stepper and the dial can drive for a whole room, shaped as a device record

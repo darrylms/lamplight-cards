@@ -46,8 +46,8 @@
 // Stepper", option C "The Dial, If You Want It"; master design rows 204 and 205). With `climate:` (the
 // room's zone or valves):
 //   the devices    between Now and Last 24 hours, a row for each device (29 December 2026, option 4 "Every Name Opens" of
-//                  design-docs/climate_declutter_options.html). The rows are lamplight-house-climate-detail with
-//                  `device_rows`, and the records are in 04d-two-systems.js. A row has the name, what the device does under
+//                  design-docs/climate_declutter_options.html). The rows are in 19g-climate-rows.js,
+//                  and the records and the notes in 19h-room-devices.js. A row has the name, what the device does under
 //                  it, and its stepper (18-stepper.js). It is the same with one device and with three, so there is no heading
 //                  over the rows (R3), and no line stands alone under them (R2). The stepper is the target, so the words do
 //                  not say it. A press moves one step (the largest step of the valves, else 0.5°); the card sends
@@ -372,7 +372,7 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-sleep{display:flex;gap:9px;align-items:center;font-size:var(--lamplight-t-body);line-height:1.35;color:var(--lamplight-ink-soft);margin:12px 2px 0}' +
   '.cd-sleep svg{flex:none}' +
   '.cd-sleep b{font-weight:500;color:var(--lamplight-ink-strong)}' +
-  lampLookCss() + lampSignCss() +
+  lampLookCss() + lampClimateRowsCss() +
   '.cd-dev{padding-top:20px}' +
   '.cd-graph-wrap{position:relative;margin-top:4px}' +
   '.cd-bands{position:absolute;inset:0;width:100%;height:100%;z-index:0}' +
@@ -401,36 +401,16 @@ class LampClimateDetail extends HTMLElement {
 
   // `config` is the household's, with a climate entity that is a fan moved to `fan:` (lampFanConfig).
   _setup(config) {
-    this._climateIds = lampIdList(config.climate);
-    this._zoneIds = lampIdList(config.zone);
-    this._zoneNames = lampIdNames(config.zone);
-    this._units = lampDuctUnits(config.zone);
-    this._air = lampAcConfig(config.air, true)[0] || null;
-    // `air:` alone: the unit is the room's own device, for the history and the readings too.
-    this._airOnly = !!this._air && !this._climateIds.length && !this._zoneIds.length;
-    if (this._airOnly) this._climateIds = [this._air.entity];
-    this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0;
-    this._two = !!this._air && !this._airOnly;
-    if (this._watch) this._watch.stop();
-    this._fanEntry = lampFanEntry(config.fan);
-    if (!lampSourceEntity(config.temperature) && !config.area && !this._heated && !this._fanEntry) throw new Error('lamplight-climate-detail needs an `area`, `temperature`, `climate`, `air`, `fan` or `zone`');
+    const s = this._set = lampRoomSetup(config);   // the devices of the room (19h-room-devices.js)
+    if (!lampSourceEntity(config.temperature) && !config.area && !s.heated && !s.fan) throw new Error('lamplight-climate-detail needs an `area`, `temperature`, `climate`, `air`, `fan` or `zone`');
     this._config = config;
     // A named sensor is known now; the area's needs hass (_sensors).
     this._temperature = lampSourceEntity(config.temperature);
     // The room's own heating (step A3).
-    this._names = lampIdNames(config.climate);
-    this._windows = lampIdList(config.windows);
-    this._winMin = lampOpt('climate-detail', config, 'open_window_minutes');
-    this._dialMode = !this._two && this._climateIds.length > 0 && !this._zoneIds.length && lampOpt('climate-detail', config, 'control') === 'dial';
+    this._dialMode = !s.two && s.climate.length > 0 && !s.zone.length && lampOpt('climate-detail', config, 'control') === 'dial';
     this._heatRgb = lampColour(lampOpt('thermostat', config, 'heating_color'), 'deep');
     this._coolRgb = lampColour(lampOpt('thermostat', config, 'cooling_color'), 'deep');
-    this._delay = lampOpt('thermostat', config, 'send_delay_ms');
     this._fan = null;
-    this._acFile = false;
-    const self = this;
-    this._watch = this._two ? new LampTwoWatch(function () { if (self._room) self._paintRows(); }) : null;
-    this._w3 = null;
-    this._w3Rows = null;
     this._room = null;
     this._devWeek = null;
     this._humidity = lampSourceEntity(config.humidity);
@@ -465,14 +445,8 @@ class LampClimateDetail extends HTMLElement {
     }
     this._sensors();
     if (this._child) this._child.hass = hass;
-    if (this._dialEl) this._dialEl.hass = hass;   // the rows get it with their records
+    if (this._dialEl) this._dialEl.hass = hass;
     if (first) this._startStats();
-    // The household's device file, when this room has an air conditioner.
-    if (!this._acFile && (this._air || (this._fanEntry && lampDomain(this._fanEntry.entity) === 'climate') || Object.keys(this._units).length || lampAcAny(hass, this._climateIds))) {
-      const self = this;
-      this._acFile = true;
-      lampAcLoad(hass, function () { if (self._hass) { self._ioKey = null; self._update(); self._fetchDay(); } });
-    }
     this._update();
   }
 
@@ -489,15 +463,14 @@ class LampClimateDetail extends HTMLElement {
   }
 
   connectedCallback() {
+    if (this._devices) this._devices.connect();
     if (!this._hass) return;
     this.hass = this._hass;   // the dashboard's settings can be read from here on
     this._startStats();
-    if (this._watch && this._room) this._paintRows();
   }
   disconnectedCallback() {
     this._stopStats();
-    // A target that waits is sent by the rows and the dial: they leave the page too.
-    if (this._watch) this._watch.stop();
+    if (this._devices) this._devices.disconnect();   // a target that waits is sent; the dial leaves the page too, and sends its own
   }
 
   getCardSize() { return this._graph ? 7 : 5; }
@@ -529,21 +502,21 @@ class LampClimateDetail extends HTMLElement {
     this._heroEl = document.createElement('div');
     sheet.appendChild(this._heroEl);
     // ---- the devices of the room, between Now and Last 24 hours
-    this._dialEl = this._rowsEl = this._noteEl = null;
-    if (this._heated || this._fanEntry) {
-      const c = this._config, el = document.createElement('div'), rows = document.createElement('lamplight-house-climate-detail');
+    if (this._devices) this._devices.disconnect();
+    this._dialEl = this._devices = null;
+    if (this._set.heated || this._set.fan) {
+      const c = this._config, el = document.createElement('div'), self = this;
       el.className = 'cd-dev';
       if (this._dialMode) {
         this._dialEl = document.createElement('lamplight-house-climate-detail');
         this._dialEl.setConfig({ climate: c.climate, area: c.area, temperature: c.temperature, heating_color: c.heating_color, send_delay_ms: c.send_delay_ms });
         el.appendChild(this._dialEl);
       }
-      rows.setConfig({ device_rows: true, heating_color: c.heating_color, cooling_color: c.cooling_color, send_delay_ms: c.send_delay_ms });
-      this._rowsEl = rows;
-      this._noteEl = document.createElement('div');
-      this._noteKey = '';
-      el.appendChild(rows);
-      el.appendChild(this._noteEl);
+      this._devices = new LampRoomDevices(this._set, { hass: function () { return self._hass; }, delay: lampOpt('thermostat', c, 'send_delay_ms'), colours: { heating: this._heatRgb, cooling: this._coolRgb },
+        minutes: lampOpt('climate-detail', c, 'open_window_minutes'), dial: this._dialMode, space: '14px 2px 0',
+        file: function () { if (self._hass) { self._ioKey = null; self._update(); self._fetchDay(); } } });
+      if (this.isConnected) this._devices.connect();
+      el.appendChild(this._devices.el);
       sheet.appendChild(el);
     }
     // ---- how it's been. A ResizeObserver draws it: the sheet opens hidden, with no width.
@@ -635,12 +608,11 @@ class LampClimateDetail extends HTMLElement {
   // The devices that give the room's temperature, target and heating history: the valves, or the
   // zone with no valves. In a room with only a fan that is a climate entity, the fan.
   _ctlIds() {
-    const f = this._fanEntry && lampDomain(this._fanEntry.entity) === 'climate' ? [this._fanEntry.entity] : [];
-    return this._climateIds.length ? this._climateIds : this._zoneIds.length ? this._zoneIds : f;
+    const f = this._set.fan && lampDomain(this._set.fan.entity) === 'climate' ? [this._set.fan.entity] : [];
+    return this._set.climate.length ? this._set.climate : this._set.zone.length ? this._set.zone : f;
   }
 
-  // The name of a zone: the household's, else the entity's own.
-  _zoneName(d) { return lampEntityName(this._hass, d.id, this._zoneNames[d.id]); }
+  _zoneName(d) { return this._devices.zoneName(d); }
 
   // The hourly rows (the shape of lampClimateDetailRows) of the mean of the devices' readings, 194
   // hours, from their history. Fetched again after an hour, not every five minutes: about 90 KB a device.
@@ -691,11 +663,9 @@ class LampClimateDetail extends HTMLElement {
       };
       let dev = null;
       if (this._ctlIds().length) {
-        // The valves, or the zone with no valves; with both, the zone's rows too, for W3. In a room with two systems the
-        // air conditioner's rows are for its times at work only.
-        const ctl = this._ctlIds(), cooler = this._two && ctl.indexOf(this._air.entity) < 0 ? [this._air.entity] : [];
-        const all = await lampClimateFetchRows(this._hass, (this._climateIds.length ? ctl.concat(this._zoneIds) : ctl).concat(cooler), t0, now);
-        this._w3Rows = all;
+        // In a room with two systems the air conditioner's rows are for its times at work only.
+        const ctl = this._ctlIds(), cooler = this._set.two && ctl.indexOf(this._set.air.entity) < 0 ? [this._set.air.entity] : [];
+        const all = await lampClimateFetchRows(this._hass, ctl.concat(cooler), t0, now);
         const dr = {};
         ctl.forEach(function (id) { if (all[id]) dr[id] = all[id]; });
         const mean = lampClimateMeanSeries(dr);
@@ -705,7 +675,7 @@ class LampClimateDetail extends HTMLElement {
         // The devices of the tabs, each with its own rows.
         const own = {}, air = this._room && this._room.air;
         ctl.concat(cooler).forEach(function (id) { if (all[id]) own[id] = air && air.id === id ? lampAcHistory(self._hass, id, self._air, all[id]) : all[id]; });
-        dev = { own: this._heated ? own : {}, spells: this._heated ? lampClimateWorkSpells(work, now) : [], mean: mean.length ? mean : null };
+        dev = { own: this._set.heated ? own : {}, spells: this._set.heated ? lampClimateWorkSpells(work, now) : [], mean: mean.length ? mean : null };
       }
       if (from !== this._temperature) return;   // the sensor changed while this ran
       this._daySeries = { now: now, pin: this._temperature ? rows(this._temperature) : dev && dev.mean, pout: rows(this._outside), dev: dev,
@@ -768,15 +738,10 @@ class LampClimateDetail extends HTMLElement {
     this._feel = feel;
     // The dashboard's damp range changed: the week's notes use it too.
     if (was && String(was.damp) !== String(feel.damp) && this._statsTimer) this._fetchStats();
-    this._fan = this._fanEntry ? lampFanUnit(this._hass, this._fanEntry) : null;
-    const room = this._heated
-      ? lampClimateRoom(this._hass, { temperature: this._temperature || 'device', humidity: this._humidity || 'device', climate: this._airOnly ? [] : this._climateIds, zone: this._zoneIds, units: this._units, air: this._air, fan: this._config.fan }) : null;
-    // The room's one device, when it is an air conditioner.
-    const unit = this._unit = room && room.air && !room.two ? room.air : null;
-    this._room = room;
-    // W3: the valves want heat and the zone does not call. Shown after the window note's wait.
-    const w3 = lampClimateW3(this._room, this._w3Rows);
-    this._w3 = w3 && Date.now() - w3.since >= this._winMin * 60000 ? w3 : null;
+    const d = this._devices;
+    if (d) d.read(this._temperature, this._humidity);
+    this._fan = d && d.fan;
+    const room = this._room = d && d.room, unit = this._unit = d && d.unit;
     const t = room && room.target;
     // A new target or a new heating state: fetch the day again when the recorder has it (measured
     // 4 Dec 2026: more than 8 s late), so that the strip does not wait for the 5-minute tick. The step
@@ -790,7 +755,7 @@ class LampClimateDetail extends HTMLElement {
       this._devKey = dk;
     }
     this._paintHero();
-    this._paintRows();
+    if (d) d.paint({ bare: this._bare });
     this._paintIO();
     this._paintLooks();
   }
@@ -825,9 +790,9 @@ class LampClimateDetail extends HTMLElement {
     const feel = this._feel;
     const air = room && room.air, never = air && air.ok && !this._temperature && !(this._daySeries && this._daySeries.pin);
     // No reading ever, and nothing else to say: the sheet starts with the device.
-    this._bare = !this._two && tVal === null && hVal === null && !!(never || (!this._heated && this._fan && !this._temperature));
+    this._bare = !this._set.two && tVal === null && hVal === null && !!(never || (!this._set.heated && this._fan && !this._temperature));
     if (this._bare) { if (this._heroHtml !== '') { this._heroHtml = ''; this._heroEl.innerHTML = ''; } return; }
-    const word = tVal === null ? (never ? 'No temperature reading' : (!this._heated && lampAreaGap(this._hass, this._config)) || 'No reading')
+    const word = tVal === null ? (never ? 'No temperature reading' : (!this._set.heated && lampAreaGap(this._hass, this._config)) || 'No reading')
       : lampClimateComfort(tRaw, hVal, feel.range, feel.damp, feel.dry, feel.words).word;
     const html = '<div class="cd-now"><div class="cd-big">' + (tVal === null ? '--' : lampDisplayNum(this._hass, tVal, 1)) + '<span>°</span>' + avg + '</div>' +
       '<div class="cd-feel"><b>' + lampEsc(word) + '</b>' + (hVal !== null ? '<span>' + Math.round(hVal) + '% humidity</span>' : '') + where + '</div></div>';
@@ -841,15 +806,15 @@ class LampClimateDetail extends HTMLElement {
   _tabList() {
     const room = this._room, hass = this._hass, own = this._daySeries && this._daySeries.dev && this._daySeries.dev.own;
     if (!room || !own) return [];
-    const given = Object.assign({}, this._zoneNames, this._names), ids = room.devices.map(function (d) { return d.id; }), first = room.devices[0], tabs = [];
+    const given = Object.assign({}, this._set.zoneNames, this._set.names), ids = room.devices.map(function (d) { return d.id; }), first = room.devices[0], tabs = [];
     const kind = function (list) { return list.some(function (d) { return d.unit; }) ? 'Air con' : list.some(lampThermostatCools) ? 'Thermostat' : 'Heating'; };
     // A zone's name is there to tell two zones apart. Alone it is odd: the zone "Living" in the Living room (household, 28 Dec 2026).
     if (room.source === 'zone') room.zones.forEach((z) => { tabs.push({ name: room.zones.length > 1 ? this._zoneName(z) : kind([z]), ids: [z.id] }); });
     else if (ids.length) {
-      tabs.push({ ids: ids, name: this._two ? lampTwoNames(hass, room, this._air, given).heat : room.air ? this._air && this._air.name || given[first.id] || 'Air con'
+      tabs.push({ ids: ids, name: this._set.two ? lampTwoNames(hass, room, this._set.air, given).heat : room.air ? this._set.air && this._set.air.name || given[first.id] || 'Air con'
         : ids.length === 1 && given[first.id] || kind(room.devices) });
     }
-    if (this._two && room.air) tabs.push({ name: this._air.name || 'Air con', ids: [room.air.id] });
+    if (this._set.two && room.air) tabs.push({ name: this._set.air.name || 'Air con', ids: [room.air.id] });
     return tabs.filter(function (t) {
       t.key = t.ids.join();
       return t.ids.some(function (id) {
@@ -870,7 +835,7 @@ class LampClimateDetail extends HTMLElement {
       rows[id] = r;
       if (!d) return;
       const off = !d.ok || d.mode === 'off', live = { t: now, mode: d.mode, action: d.action, target: off ? NaN : d.target, low: off ? NaN : d.low, high: off ? NaN : d.high, current: d.current };
-      rows[id] = r.concat(air && air.id === id ? lampAcHistory(hass, id, this._air, [live]) : [live]);
+      rows[id] = r.concat(air && air.id === id ? lampAcHistory(hass, id, this._set.air, [live]) : [live]);
       heats = heats || (d.ok && d.heating === true);
       cools = cools || (d.ok && d.action === 'cooling');
       heat = heat || d.modes.indexOf('heat') >= 0 || d.modes.indexOf('cool') < 0;
@@ -886,7 +851,7 @@ class LampClimateDetail extends HTMLElement {
   // Last 24 hours, closed: what happened in words, and a small line. Open: the heading with its tabs, the chart and its sentences.
   _paintIO() {
     const ds = this._daySeries, W = this._ioW;
-    const fold = this._heated || !!this._fanEntry, open = !fold || lampClimateDayOpen();
+    const fold = this._set.heated || !!this._set.fan, open = !fold || lampClimateDayOpen();
     this._sleepEl.style.display = open ? '' : 'none';
     if (!ds || !ds.pin || !W) { this._ioEl.innerHTML = ''; this._ioKey = null; this._touch = false; return; }
     if (this._touch) return;   // a finger is on the chart: draw when it goes
@@ -1005,125 +970,13 @@ class LampClimateDetail extends HTMLElement {
   // Worth a look: the notes of the week, then the window note, which can start at any minute.
   _paintLooks() {
     const looks = this._stats ? this._stats.looks.slice() : [];
-    const w = this._windowLook();
+    const w = this._devices && this._devices.windowNote();
     if (w) looks.push(w);
-    const heat = this._heatRgb;
     const html = looks.length ? '<div class="cd-eb">Worth a look</div>' + looks.map(function (l) {
-      const k = l.kind === 'window' ? heat : LAMP_CLIMATE_DETAIL_LOOK[l.kind], col = typeof k === 'number' ? lampComfortColour(k) : k;
-      return '<div class="cd-look" style="--k:rgb(' + col + ')"><b>' + lampEsc(l.head) + '</b><span>' + lampEsc(l.line) + '</span></div>';
+      const k = LAMP_CLIMATE_DETAIL_LOOK[l.kind];
+      return lampLookHtml(l.rgb ? l : { head: l.head, text: l.line, rgb: typeof k === 'number' ? lampComfortColour(k) : k });
     }).join('') : '';
     if (html !== this._looksHtml) { this._looksHtml = html; this._looksEl.innerHTML = html; }
-  }
-
-  // "Window open while heating", or null.
-  _windowLook() {
-    const room = this._room;
-    if (!room || !this._windows.length) return null;
-    const now = Date.now(), n = lampClimateWindowNote(this._hass, this._windows, room, this._winMin, now);
-    if (!n) return null;
-    const min = Math.floor((now - n.since) / 60000), hr = Math.floor(min / 60);
-    const long = min < 60 ? min + (min === 1 ? ' minute' : ' minutes') : hr + (hr === 1 ? ' hour' : ' hours');
-    const all = room.devices.length, on = room.heating_ids.length;
-    const who = room.source === 'zone' && room.lead ? this._zoneName(room.lead) + ' is heating' : this._unit ? 'the air conditioner is heating' : all < 2 ? 'the heating is on' : on === all ? (all === 2 ? 'both radiators are on' : 'all the radiators are on')
-      : on === 1 ? 'one radiator is on' : on + ' radiators are on';
-    return { kind: 'window', head: 'Window open while heating',
-      line: lampEntityName(this._hass, n.id) + ' has been open ' + long + ', and ' + who + '.' };
-  }
-
-  // ---- the devices ------------------------------------------------------------
-
-  // The colour of the drop in Dry: the humidity of the room, or undefined with no reading.
-  _dropRgb() {
-    const room = this._room, h = this._humidity ? this._number(this._humidity) : isNaN(room.humidity.value) ? null : room.humidity.value;
-    return h === null ? undefined
-      : lampClimateHumidityRgb(h, lampOpt('climate', this._config, 'humidity_range'), this._config.humidity_colors || LAMP_CLIMATE_HUMIDITY_COLORS);
-  }
-
-  // The rows of the devices, and the warning when two of them work against each other.
-  _paintRows() {
-    const el = this._rowsEl, room = this._room, hass = this._hass, self = this, rows = [];
-    if (!el) return;
-    const o = function (box) {
-      return { box: box, delay: self._delay, send: function (c) { hass0().callService(c.domain, c.service, c.data); }, changed: function () { self._paintRows(); } };
-    }, hass0 = function () { return self._hass; };
-    const air = function (id) { return el.rowControls(id, function (box) { return new LampAcControls(o(box)); }); };
-    if (room) {
-      const unit = this._two ? room.air : this._unit;
-      // Why it rests in a cold room, or works in a warm one (lampClimateApart). W3 is a reason already. Home Assistant does not
-      // say if a device is a valve or a thermostat on the wall. A valve has a thermostat too, so the word is right for both
-      // (the household's choice, 23 Dec 2026).
-      const own = this._w3 ? NaN : lampClimateApart(hass, room), reads = isNaN(own) ? '' : '\u00a0' + lampDisplayNum(hass, own, 1) + '°';
-      if (room.source === 'zone' && (this._two || !unit)) {
-        room.zones.forEach(function (z) {
-          if (z.unit) el.rowControls(z.id, function (box) { return new LampVentControl(o(box)); }).paint(z, false);
-          rows.push(lampZoneRow(z, z.unit && room.zones.length < 2 ? 'Air conditioner' : self._zoneName(z), reads && z.id === room.lead.id ? ['thermostat' + reads] : []));
-        });
-      } else if (room.devices.length && (this._two || !unit)) rows.push(this._valvesRow(room, reads, o));
-      if (unit) {
-        const ac = air(unit.id), more = lampRowWords(unit.quiet).concat(!this._two && reads ? 'reads' + reads : [], this._bare ? 'no temperature reading' : []);
-        ac.paint(unit);
-        rows.push(lampTwoAirRow(unit, this._air && this._air.name || this._names[unit.id] || 'Air conditioner', { more: more, drop: lampAcSay(unit).mark === 'drying' ? this._dropRgb() : undefined,
-          fan: unit.ok && unit.mode === 'fan_only' && unit.fan && unit.fan.list.length > 1 ? Object.assign(ac.fanNow(), { nudge: function (n) { ac.fanStep(n); } }) : null,
-          turn: function (on) { ac.turn(on); } }));
-      }
-      // An entity that Home Assistant does not have: the room has no record of it.
-      if (!rows.length) rows.push({ id: 'heating', name: 'Heating', ok: false, mode: null, action: null, kind: 'none', target: NaN, say: lampRowSay(null) });
-      // The dial has the target, so a row has no stepper, and it is there only when its name opens something.
-      if (this._dialEl) rows.splice(0, rows.length, ...rows.filter(function (r) { return r.box || r.id === (unit && unit.id); }).map(function (r) { return Object.assign(r, r.fan ? {} : { kind: 'none' }); }));
-    }
-    if (this._fan) {
-      const ac = air(this._fan.id);
-      ac.paint(this._fan);
-      rows.push(lampFanRow(this._fan, this._fanEntry.name || 'Fan', ac));
-    }
-    el.style.display = rows.length ? '' : 'none';
-    el.systems = rows;
-    el.hass = hass;
-    if (!this._two || !room) return;
-    const kind = this._watch.look(hass, room), note = kind ? lampTwoNote(room, kind) : null, key = JSON.stringify(note);
-    if (key === this._noteKey) return;
-    this._noteKey = key;
-    this._noteEl.innerHTML = note ? '<div class="cd-look" role="status" style="--k:rgb(' + LAMP_MEANINGS.conflict.mark + ');margin:14px 2px 0"><b>' + lampEsc(note.head) + '</b><span>' + lampEsc(note.text) + '</span></div>' : '';
-  }
-
-  // The row of the room's own valves: one stepper sets them all, and so do the modes that its name opens (19f-heat-modes.js). With
-  // more than one valve, the list of them stands under the modes. `reads` is a reading that is not the room's, or ''.
-  _valvesRow(room, reads, o) {
-    const n = room.devices.length, d = room.devices[0], w = this._w3 && room.lead, hass = this._hass;
-    const name = n > 1 ? 'Radiators' : this._names[d.id] || (lampThermostatCools(d) ? 'Thermostat' : 'Radiator');
-    const why = w ? this._zoneName(w) + (w.kind === 'single' ? ' is set to ' + lampClimateTargetText(w.target) + '°, so it isn’t heating' : ' isn’t heating') : null;
-    const c = this._rowsEl.rowControls('heating', function (box) { return new LampHeatControls(o(box)); }, n > 1);
-    c.paint(room.devices);
-    const alert = n > 1 ? this._paintValves(c.box.list, room) : [];
-    return lampTwoHeatRow(hass, room, name, { why: why, more: reads ? ['thermostat' + reads] : [], alert: alert, box: c.box.can, start: c.start });
-  }
-
-  // The list of the TRVs (11A, 29 December 2026): the name, a flame while heat arrives, and the valve's own reading. Each valve is
-  // heating (it is open and its zone heats, or it has no zone), open (it is open and no heat arrives: "open · Upstairs
-  // resting") or resting. After the name stands only what is not as usual. The target is there only when the valves have
-  // different ones: the stepper over the list has it. Gives the words for the closed row.
-  _paintValves(body, room) {
-    const hass = this._hass, names = this._names, self = this, low = lampDefault('batteries', 'thresholds').replace_soon;
-    let weak = false, gone = 0;
-    const list = room.devices.map(function (d) {
-      const bat = lampClimateValveBattery(hass, d.id), vs = lampClimateValveState(d, room.lead), notes = [];
-      if (!d.ok) { notes.push('not answering'); gone++; }
-      else if (d.mode === 'off') notes.push('off');
-      else if (room.target.kind === 'mixed' && d.kind === 'single') notes.push('set to ' + lampClimateTargetText(d.target) + '°');
-      if (vs.state === 'open' && room.lead) notes.push('open · ' + self._zoneName(room.lead) + ' ' + (vs.source_state === 'off' ? 'off' : 'resting'));
-      const weakOne = bat !== null && bat <= low;
-      weak = weak || weakOne;
-      return [lampEntityName(hass, d.id, names[d.id]), notes, weakOne, vs.state === 'heating', !d.ok || isNaN(d.current) ? '—' : lampDisplayNum(hass, d.current, 1) + '°'];
-    });
-    const key = JSON.stringify(list);
-    if (body._key !== key) {   // a flame has an ID of its own each time, so the comparison is on the words
-      body._key = key;
-      body.innerHTML = '<div class="td-ls" role="list">' + list.map(function (v) {
-        return '<div class="td-li" role="listitem"><span class="n"><b>' + lampEsc(v[0]) + '</b>' + v[1].map(function (t) { return ' <em>' + lampEsc(t) + '</em>'; }).join('') + (v[2] ? ' <em class="td-warn">battery low</em>' : '') + '</span>' +
-          (v[3] ? '<span class="f">' + lampHeatMark('heating', 14, 'Heating') + '</span>' : '') + '<span class="r">' + v[4] + '</span></div>';
-      }).join('') + '</div>';
-    }
-    return (gone && gone < list.length ? [{ text: gone === 1 ? 'one not answering' : gone + ' not answering' }] : []).concat(weak ? [{ text: 'battery low', warn: true }] : []);
   }
 
   // ---- the optional graph slot -------------------------------------------------

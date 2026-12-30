@@ -196,6 +196,12 @@ function lampLookCss() {
   '.cd-look span{display:block;font-size:var(--lamplight-t-body);line-height:1.45;color:var(--lamplight-ink-mid)}';
 }
 
+// The note itself, from { head, text, rgb }. A note about what happens now has a `margin`: it stands under the thing it is about,
+// and a screen reader says it when it comes. Without one, it is in a list with a heading.
+function lampLookHtml(n, margin) {
+  return '<div class="cd-look"' + (margin ? ' role="status"' : '') + ' style="--k:rgb(' + n.rgb + ')' + (margin ? ';margin:' + margin : '') + '"><b>' + lampEsc(n.head) + '</b><span>' + lampEsc(n.text) + '</span></div>';
+}
+
 // The stepper of a sheet: two rings, 44px to touch.
 function lampBoxStepCss() {
   return '.cd-step{display:flex;align-items:center;gap:6px;flex:none;user-select:none;-webkit-user-select:none}' +

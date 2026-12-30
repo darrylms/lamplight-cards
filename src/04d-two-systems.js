@@ -128,12 +128,12 @@ class LampTwoWatch {
 }
 
 // ---- The rows of the sheet ----
-// The records that lamplight-house-climate-detail draws as rows (its `systems`). A record is a device record
+// The records that LampClimateRows draws (19g-climate-rows.js). A record is a device record
 // (lampClimateDevice) with these keys more:
 //   name    the name of the row
 //   say     what stands under the name (lampRowSay)
 //   use     what the stepper changes; a target that waits is dropped when this changes
-//   box     true when the name opens something: the list of rows has its controls (rowControls)
+//   box     true when the name opens something: the rows have its controls
 //   mixed   true for valves with different targets: the stepper shows their mean
 //   pct     true for a humidity
 //   fan     { word, down, up, nudge(n) } when the stepper is the fan speed

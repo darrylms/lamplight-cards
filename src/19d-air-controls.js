@@ -90,6 +90,12 @@ class LampAcControls {
     return { word: now === null && u.entity_fan && p && p.current ? lampAcWord(p.current) : lampAcFanWord(f, now), down: at !== 0, up: at < f.list.length - 1 };
   }
 
+  // The fan speed as the stepper of a row, in Fan only: { word, down, up, nudge(n) }, else null.
+  fanRow() {
+    const u = this._unit, self = this;
+    return u.ok && u.mode === 'fan_only' && u.fan && u.fan.list.length > 1 ? Object.assign(this.fanNow(), { nudge: function (n) { self.fanStep(n); } }) : null;
+  }
+
   // ---- the parts
 
   _mode(v) { this._want('mode', v, [lampClimateModeCall(this._unit, v) || (v === 'off' ? lampAcPowerCall(this._unit, false) : null)]); }
