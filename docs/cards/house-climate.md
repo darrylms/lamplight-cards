@@ -176,6 +176,7 @@ The words under the number show which zones or rooms are running:
 - All of them heat: "Heating everywhere". Cooling works the same way.
 - One heats while another cools: "Heating and cooling". The house icon shows a flame and waves together.
 - Nothing is running: "Resting", or "Off" if everything is off.
+- The heating is on but doesn't report what it's doing: "Heat mode" or "Schedule mode".
 
 <p align="center">
   <img src="../images/panel-words.png" alt="Four panels for the same three rooms: 2 rooms heating, Heating everywhere, Resting, and Resting with Mode Away on the right" width="720">
@@ -192,8 +193,8 @@ shows its own reading. To specify another sensor add `temperature` to the entry:
 `{ entity: climate.study, temperature: sensor.study_temperature }`. The average uses the same numbers as the chips.
 
 Chips never take more than two lines. If there are too many then the resting ones at the end of the list are replaced by a
-count, like "+3 resting". In a large house some of the running ones can be replaced too, like "+2 heating". Put the most
-important rooms first. The popup always lists every room.
+count, like "+3 resting". The count says "+3 more" if the rooms don't report what they're doing. In a large house some of
+the running ones can be replaced too, like "+2 heating". Put the most important rooms first. The popup always lists every room.
 
 The name comes from the Area if the device has one. To set another name use
 `{ entity: climate.upstairs, name: Upstairs }`.

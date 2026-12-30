@@ -97,7 +97,8 @@ If the underfloor heating is one zone of a heat pump or a boiler then use
 The entity names are only examples. Replace them with yours.
 
 Some integrations don't report when a room is heating. evohome and Roth Touchline are two of them. The temperatures, the
-targets and the − and + still work but there's no flame and the house panel says "Resting".
+targets and the − and + still work but there's no flame. The house panel and the popups say "Heat mode"
+instead of "Heating" or "Resting".
 
 ### Modes and overrides
 
