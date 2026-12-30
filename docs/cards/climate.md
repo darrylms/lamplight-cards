@@ -73,6 +73,7 @@ table to identify your system and the [quick start](../climate/quick-start.md) h
 | `climate` | The room's own heating: its thermostat, its TRV or a list of TRVs |
 | `zone` | A heating zone that the room shares with other rooms, like Upstairs. For a ducted system it's the room's zone |
 | `air` | The room's air conditioner |
+| `fan` | fan or climate entity, or entry | none | The room's fan. The line shows "Fan on" while it's running. A `fan` entity, a `climate` entity that is really a fan, or `{ entity, name }` |
 
 Use the same keys on the row, on the room's popup and on the [climate controls](climate-controls.md). A room where one thermostat
 heats the whole house only needs the `area` key.
@@ -105,6 +106,9 @@ conditioner doesn't measure the temperature. The row shows what the air conditio
   <img src="../images/ac-rows.png" alt="Four climate rows: one that dries and stops at 18 degrees, one in Fan only, one with its vent closed, and one with no temperature reading that says Cooling" width="720">
 </p>
 
+A fan specified with the `fan` key is at the end of the line while it's running, as in "20.5° Heating" and then "Fan on". If the fan
+has a `name` then the line uses it: "Ceiling fan on".
+
 A long line wraps onto a second line. With `show_heating: false` the line is hidden.
 
 ### Changing the target
@@ -117,8 +121,8 @@ card below the row. [Layouts for the climate controls](../climate/controls.md) h
 - An Area in Home Assistant with a temperature sensor [defined in its settings](../climate/how-it-fits-together.md#room-temperature-source). A device in `climate`, `zone` or
   `air` that measures the temperature works too.
 - Optional: a humidity sensor, defined in the same place.
-- Optional: the room's heating zone, TRVs or air conditioner. A fan isn't one of this card's options.
-  [A room with a fan](../climate/quick-start.md#a-room-with-a-fan) shows where it goes.
+- Optional: the room's heating zone, TRVs, air conditioner or fan. [A room with a fan](../climate/quick-start.md#a-room-with-a-fan) has
+  the configs for a fan.
 - Home Assistant's history (the recorder, which is on by default), for the wave and the 24-hour range.
 
 ### Quick start
@@ -132,7 +136,7 @@ See [Putting it together](#putting-it-together).
 
 | Key | [Type](../option-types.md) | Default | What it does |
 |---|---|---|---|
-| `area` | Area name or ID | the Area of the room's devices | The room's Area in Home Assistant, by its name or its ID. The card uses the temperature and humidity sensors [defined in the Area](../climate/how-it-fits-together.md#room-temperature-source). Required for a room with no `climate`, `zone` or `air` |
+| `area` | Area name or ID | the Area of the room's devices | The room's Area in Home Assistant, by its name or its ID. The card uses the temperature and humidity sensors [defined in the Area](../climate/how-it-fits-together.md#room-temperature-source). Required for a room with no `climate`, `zone`, `air` or `fan` |
 | `temperature`, `humidity` | sensor entity or `device` | the Area's sensors | Only for [special cases](../climate/how-it-fits-together.md#special-cases): a sensor to use in place of the Area's, or `device` |
 | `climate` | climate entity or entry, or a list of them | none | The room's own heating zone or TRVs: one entity or a list |
 | `air` | climate entity or entry | none | The room's air conditioner: one entity, or `{ entity, name }`. The entry can also hold [corrections for the unit](../climate/device-file.md) |
@@ -149,7 +153,7 @@ See [Putting it together](#putting-it-together).
 | `damp_range` | list of two numbers: `[low, high]` | `[60, 70]` | From the higher number the drop icon glows and the comfort word says humid (%). The lower number is only used by the popup |
 | `humid_icon_color` | color | soft white | The color of the drop icon |
 | `show_wave` | true / false | `true` | `false` hides the 24-hour wave |
-| `show_heating` | true / false | `true` | `false` hides [the line](#the-line-below-the-comfort-word) about the heating or the air conditioner. For a panel that also has the [climate controls](climate-controls.md) |
+| `show_heating` | true / false | `true` | `false` hides [the line](#the-line-below-the-comfort-word) about the heating, the air conditioner and the fan. For a panel that also has the [climate controls](climate-controls.md) |
 | `tap_action` | [action](../option-types.md#actions) | open the temperature's details | What a tap does. It can open the room's climate popup |
 
 </details>

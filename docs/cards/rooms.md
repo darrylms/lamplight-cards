@@ -137,6 +137,25 @@ rooms:
 
 Without the `color` key the chip is orange, which means that something needs attention.
 
+### Example: show a running fan
+
+A chip can also show that a fan was left on. The number is how many of the fans in `entities` are running:
+
+```yaml
+rooms:
+  - name: Bedroom
+    icon: mdi:bed-outline
+    accent: rose
+    light: light.bedroom
+    chips:
+      - entities:
+          - fan.bedroom_ceiling_fan
+        icon: mdi:fan
+        color: 176,188,204
+```
+
+A fan on a smart plug works too. Use the plug's `switch` entity.
+
 ### Example: show which rooms are heating or cooling
 
 If a room has its own TRVs or thermostat then specify them with the `climate` key. If it shares a heating

@@ -550,7 +550,7 @@ With `control: dial` the house panel has a dial for the unit and a row for each 
 ## A room with a fan
 
 This is for a fan that isn't part of an air conditioner, like a ceiling fan. In Home Assistant that's a `fan` entity and not a
-`climate` entity. The climate row doesn't show it.
+`climate` entity. For a fan on a smart plug start with [A fan on a smart plug](#a-fan-on-a-smart-plug).
 
 ### A room
 
@@ -562,12 +562,22 @@ fan: fan.bedroom_ceiling_fan
 
 ### On the dashboard
 
-The controls card has a row for the fan with its speed between − and +:
+The same key on the climate row adds "Fan on" while the fan is running:
+
+```yaml
+- type: custom:lamplight-climate
+  area: bedroom
+  fan: fan.bedroom_ceiling_fan
+```
+
+The row doesn't have a control for the fan. The controls card has a row for it with its speed between − and +:
 
 ```yaml
 - type: custom:lamplight-climate-controls
   fan: fan.bedroom_ceiling_fan
 ```
+
+If the panel already has a row for the fan then leave the `fan` key out of the climate row. Both would say that it's on.
 
 If you only want to turn the fan on and off then use a [`lamplight-row`](../cards/rows.md) below the climate row in the same panel:
 
@@ -586,7 +596,21 @@ The row shows if the fan is on and has a toggle. If the fan has presets, like Sl
 opens the fan's details in Home Assistant. If the room only has a fan then the row can open the room's popup: set its `tap_action`
 to the popup's hash.
 
-A fan without smart controls can go on a smart plug. The plug is a `switch` entity so use `kind: toggle`:
+The Rooms card can show a running fan [with a chip](../cards/rooms.md#example-show-a-running-fan).
+
+### A fan on a smart plug
+
+A smart plug is a `switch` entity in Home Assistant and the `fan` key only takes a fan. Home Assistant has a helper that changes the
+type of a switch:
+
+1. Go to **Settings > Devices & services > Helpers** and select **Create helper**.
+2. Choose **Change device type of a switch**.
+3. Select the plug and choose **Fan** as the new type.
+
+Home Assistant adds a `fan` entity and hides the switch. The new fan works everywhere on this page and has a power button because it has no
+speeds. It shows if the plug is on. If the fan is turned off with its own button then the plug is still on and so is the fan entity.
+
+A plug can also stay a switch. Then use a `lamplight-row` with `kind: toggle`:
 
 ```yaml
 - type: custom:lamplight-row
