@@ -50,12 +50,15 @@ class LampAcControls {
 
   _shown(k) { return this._wants[k] ? this._wants[k].v : this._reported(k); }
 
-  // Show `v` now, and send the calls now or after `delay` ms.
+  // Show `v` now, and send the calls now or after `delay` ms. `after` says that an earlier press was sent and the unit did not
+  // report it yet. So the value that the unit reports is old, and `v` is sent even when it is the same (30 December 2026). The
+  // power and the mode change the same thing, so a press on one takes the place of a press on the other.
   _want(k, v, calls, delay) {
-    const self = this, old = this._wants[k], list = calls.filter(Boolean);
+    const self = this, pair = { power: 'mode', mode: 'power' }[k], old = this._wants[k], other = pair && this._wants[pair], list = calls.filter(Boolean);
     if (!list.length) return;
     if (old) clearTimeout(old.timer);
-    const w = this._wants[k] = { v: v, calls: list };
+    if (other) { clearTimeout(other.timer); delete this._wants[pair]; }
+    const w = this._wants[k] = { v: v, calls: list, after: !!(old && (old.sent || old.after)) || !!(other && (other.sent || other.after)) };
     if (delay) w.timer = setTimeout(function () { self._send(k); }, delay); else this._send(k);
     this._o.changed();
   }
@@ -65,7 +68,7 @@ class LampAcControls {
     if (!w || w.sent) return;
     w.sent = true;
     // Back to the value that the unit has: there is nothing to send.
-    if (w.v === this._reported(k)) { delete this._wants[k]; return; }
+    if (w.v === this._reported(k) && !w.after) { delete this._wants[k]; return; }
     w.calls.forEach(function (c) { self._o.send(c); });
     w.timer = setTimeout(function () { if (self._wants[k] === w) { delete self._wants[k]; self._o.changed(); } }, LAMP_AC_WAIT_MS);
   }
@@ -222,7 +225,8 @@ class LampAcControls {
     this._unit = unit;
     Object.keys(this._wants).forEach(function (k) {
       const w = self._wants[k];
-      if (w.sent && w.v === self._reported(k)) { clearTimeout(w.timer); delete self._wants[k]; }
+      if (w.v !== self._reported(k)) w.after = false;   // the unit reported the earlier press
+      else if (w.sent && !w.after) { clearTimeout(w.timer); delete self._wants[k]; }
     });
     const on = unit.ok && unit.mode !== 'off';
     // A fan with speeds has On and Off: from a high speed, − is many presses (the user, 29 December 2026). One with no speeds has
