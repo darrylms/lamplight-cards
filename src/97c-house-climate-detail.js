@@ -70,6 +70,7 @@ class LampHouseClimateDetail extends HTMLElement {
       air: heating ? heating.air : [],
       outdoor: heating ? heating.outdoor : []
     };
+    const self = this;
     if (this._watch) this._watch.stop();
     this._watch = new LampAirWatch(function () { self._key = null; self._update(); });
     this._looks = lampDialColours(config);
