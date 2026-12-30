@@ -74,7 +74,7 @@ function lampClimateRowsCss() {
     '.zs>.td-zp,.zs>.sb-p{position:absolute;right:0;top:50%;margin:-22px 0 0}.zs>.sb-p{right:6px}.td-zp svg{display:block}' +
     '.td-nb:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:3px;border-radius:4px}' +
     // The headings on a surface with settings.
-    '.sb-b .td-lbl{padding:4px 2px 8px}.sb-b .sb-t+.td-lbl{padding-top:18px}' +
+    '.sb-b .td-lbl{padding:4px 0 8px}.sb-b .sb-t+.td-lbl{padding-top:18px}' +
     // A list of readings under a row (11A): the TRVs that one stepper sets. The figures end at the ring of the plus button.
     // Under a surface with settings, the edge of the surface divides the two, so the list has no line of its own.
     '.td-ls{padding:0 0 10px}.sb-info+.sb-s .td-ls{border-top:1px solid rgba(255,255,255,.09);padding-top:6px}' +
@@ -327,11 +327,12 @@ class LampClimateRows {
 
   // The light of every row: drawn again when the size changes.
   lights() {
-    const rows = this._rows, flat = this._o.flat;
+    const self = this, rows = this._rows, flat = this._o.flat;
     Object.keys(rows).forEach(function (id) {
       const r = rows[id];
       lampStepRow(r.row, r.fig || r.zv, r.tint || null, r.foot, flat);
       lampStepSel(r.row, r.white || null, LAMP_RANGE_FOOT);
+      if (self.controls[id]) self.controls[id].box.light(r.tint || null);
       lampStepChange(r.row, r.chg && r.chg.fig, r.chg && r.chg.tint, LAMP_RANGE_FOOT);
     });
   }

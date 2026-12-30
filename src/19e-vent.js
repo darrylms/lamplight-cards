@@ -53,7 +53,6 @@ class LampVentControl {
   reset() { this.box.toggle(false); }
 
   size() {
-    this.box.size();
     lampModeLayout(this._track, false);
   }
 }

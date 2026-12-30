@@ -11,7 +11,8 @@
 //                only while a device heats or cools. In a zone row it is 17px under the baseline
 //   press        lampPress: a tap acts when the finger lifts, a hold repeats, and a scroll does nothing
 //   zone row     a hairline at the top (white 4% to 14%, toward the right). An active row has instead
-//                one smooth rise of light along the top, a wash from the top right and the foot line
+//                one smooth rise of light along the top, a wash from the top right and the foot line. While its settings are
+//                open, the light along the top is on the edge of their surface instead (19c-settings-box.js, THE LIT RIM)
 // The state colours are E2: warm 235,126,102 to 204,84,73; cold 102,163,247 to 64,127,219. The light
 // fades in and out over 600ms.
 //
@@ -302,16 +303,20 @@ function lampStepChange(host, fig, tint, foot, k) {
 }
 
 // A zone row: the hairline, and for a heating or cooling row the top line, the wash and the foot
-// line. `fig` is the element that holds the target. tint is 'heat', 'cool' or null. `foot` is the foot
+// line. The top of it is a layer of its own, because the open settings hide it (19c-settings-box.js, THE LIT RIM).
+// `fig` is the element that holds the target. tint is 'heat', 'cool' or null. `foot` is the foot
 // line's distance under the baseline, LAMP_STEP_ROW_FOOT when it is not given. `flat`: the row is on a panel, see ON A PANEL.
 function lampStepRow(row, fig, tint, foot, flat) {
   const hair = lampStepWrap(row, 'Hair'), act = lampStepWrap(row, 'Act'), g = lampStepFigure(row, fig);
-  const c = lampStepColours(tint);
+  const c = lampStepColours(tint), top = flat ? null : lampStepWrap(row, 'Top');
+  if (!c && top) lampStepShow(top, null);
   if (!c) lampStepShow(act, null);   // also with no figure: see lampStepFoot
   if (g) {
     lampStepShow(hair, tint && !flat ? null : 'quiet', [Math.round(g.w)], function () { return [flat ? lampStepEvenEl() : lampStepHairEl(g.w)]; });
-    if (c) lampStepShow(act, tint, [Math.round(g.w), Math.round(g.h), Math.round(g.fx)], function () {
-      return (flat ? [] : lampStepTopEls(c.p, g.w, g.h, g.fx)).concat(lampStepFootEls(c.p, c.q, g.fx, g.base + (foot === undefined ? LAMP_STEP_ROW_FOOT : foot)));
+    const size = [Math.round(g.w), Math.round(g.h), Math.round(g.fx)];
+    if (c && top) lampStepShow(top, tint, size, function () { return lampStepTopEls(c.p, g.w, g.h, g.fx); });
+    if (c) lampStepShow(act, tint, size, function () {
+      return lampStepFootEls(c.p, c.q, g.fx, g.base + (foot === undefined ? LAMP_STEP_ROW_FOOT : foot));
     });
   }
 }

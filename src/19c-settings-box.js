@@ -5,8 +5,8 @@
 //
 //   the sign     lampSign. A gear and a chevron open settings; a chevron alone opens something to read. It is the
 //                same in every place: after a name, and in the pill under a dial (lampPillHtml)
-//   the surface  settings open on it: N2 One Box with K15. It is lighter to the right, with a soft light from the top right
-//                corner. The surface says that something can be changed there, so a list of readings does not have it.
+//   the surface  settings open on it: N2 One Box, one even shade with a quiet edge. The surface says that
+//                something can be changed there, so a list of readings does not have it.
 //                Closed, nothing of it shows. A device's row is the head of its own surface (lampRowBoxMake). The settings
 //                of a whole house open under a button that is somewhere else (lampPanelMake)
 //                All are closed when their sheet opens: people change a temperature more often than a mode (the
@@ -23,57 +23,67 @@
 // in its corner already. There (`flat`) the open settings are one even surface, in the panel's colour with white, 5px in from the
 // panel. Its corners are 15px, so they follow the panel's 20px. It has a quiet rim, and no light and no canvas of its own.
 //
-// THE SHADING IS A CANVAS
-// Plain CSS showed vertical stripes in the fade, because each step of it is less than one level of colour. The
-// canvas is worked out in fractions, with noise of less than one level. It is see-through, so it lies on any
-// ground. It is placed from the top right in px: a box that grows shows more of the same picture.
+// THE LIT RIM (30 December 2026, "The Light With No Lamp" option 3, design-docs/settings_in_popups_options.html). In a pop-up the surface
+// was lighter to the right (K15), with a grey light in its corner that came from nothing. Now it is one even shade in the hue of the
+// sheet. While the device heats or cools, the line of light along the top of its row goes to the edge of the surface and round the
+// corner, with a soft light in the corner. The light under the target stays. A surface under a button (lampPanelMake) has no light: the
+// dial above it says what the house does.
+// The corner's light is a canvas. Plain CSS shows stripes in it, because each step is less than one level of colour. The canvas has noise
+// of one step.
+//
+// THE FOOT ("One Edge", the same document). The edge of an open surface divides it from the row below. So that row has no divider of its
+// own, and there is the same space over the surface and under it. In a pop-up a row that heats or cools keeps its line: it is a light.
 
-const LAMP_BOX_WASH = { h: 640, a0: 0.037, a1: 0.064,
-  // [px from the right, px from the top, x radius, y radius, strength]
-  lights: [[0, 0, 240, 120, 0.024], [0, 10, 420, 280, 0.018]], ink: [238, 237, 240] };
+const LAMP_BOX_TINT = '190,203,238';   // the hue of the sheet, rgb(16,18,25)
+// [the colour of the edge, the colour of the corner]
+const LAMP_BOX_LIT = { heat: ['218,157,144', '226,142,120'], cool: ['145,180,227', '122,170,240'] };
+// Each light has its centre `x` px from the right, at the top. rx and ry are its size, a its strength.
+const LAMP_BOX_RIM = { x: 14, rx: 280, ry: 40, a: 0.92 }, LAMP_BOX_CORNER = { x: 20, rx: 300, ry: 96, a: 0.115 };
 // The space below the last item of the two climate sheets. With 8px, the last row was
 // almost on the edge of the screen when the sheet was scrolled to its end (25 December 2026).
 const LAMP_CLIMATE_FOOT = '32px';
 const LAMP_BOX_MS = 280;
 const LAMP_TRACK_FLOW = { gap: 0, min: 44 };
 
-let lampBoxWashLast = null;   // { key, canvas }: the boxes of one sheet have one width
+// How a light falls, from 1 at its centre (t = 0) to 0 at its end (t = 1).
+function lampBoxFall(t) { return (1 - t) * (1 - t) * (1 + 1.1 * t); }
 
-function lampBoxWash(w) {
-  const D = Math.min(2, window.devicePixelRatio || 1), key = w + '|' + D;
-  if (lampBoxWashLast && lampBoxWashLast.key === key) return lampBoxWashLast.canvas;
-  const S = LAMP_BOX_WASH, W = Math.ceil(w * D), H = S.h * D, c = document.createElement('canvas');
+const lampBoxCorners = {};   // the light of a corner for each tint, drawn once
+
+function lampBoxCorner(tint) {
+  if (lampBoxCorners[tint]) return lampBoxCorners[tint];
+  const D = Math.min(2, window.devicePixelRatio || 1), S = LAMP_BOX_CORNER, W = (S.x + S.rx) * D, H = S.ry * D, c = document.createElement('canvas');
   c.width = W;
   c.height = H;
-  const x = c.getContext('2d'), im = x.createImageData(W, H), d = new Uint32Array(im.data.buffer);
-  // One write for each pixel: alpha, blue, green, red (each device that runs Home Assistant is little-endian).
-  const ink = (S.ink[2] << 16) | (S.ink[1] << 8) | S.ink[0];
-  const sm = function (t) { return t * t * (3 - 2 * t); };
-  const base = [];
-  for (let i = 0; i < W; i++) base.push(S.a0 + (S.a1 - S.a0) * sm(i / W));
-  // One level of colour on the sheet's ground is about 1/218 of white. The noise comes from a table.
-  const noise = 0.75 / 218, N = new Float32Array(8191);
-  for (let i = 0; i < N.length; i++) N[i] = (Math.random() - Math.random()) * noise;
-  let n = 0;
-  // Under the lights each row is alike, so 64px of them are worked out and then copied.
-  const tile = 64 * D, lit = Math.ceil(Math.max.apply(null, S.lights.map(function (l) { return l[1] + l[3]; })) * D);
+  const x = c.getContext('2d'), im = x.createImageData(W, H), d = im.data, rgb = LAMP_BOX_LIT[tint][1].split(',').map(Number);
   for (let y = 0, o = 0; y < H; y++) {
-    if (y >= lit + tile) { d.copyWithin(y * W, (y - tile) * W, (y - tile + 1) * W); continue; }
-    const near = S.lights.map(function (l) { return Math.pow((y / D - l[1]) / l[3], 2); });
-    for (let i = 0; i < W; i++, o++) {
-      let a = base[i];
-      for (let k = 0; k < near.length; k++) {
-        if (near[k] >= 1) continue;
-        const l = S.lights[k], q = Math.pow(((W - i) / D - l[0]) / l[2], 2) + near[k];
-        if (q < 1) a += l[4] * sm(1 - Math.sqrt(q));
-      }
-      d[o] = (((a + N[n]) * 255 + 0.5) << 24) | ink;
-      if (++n === N.length) n = Math.floor(Math.random() * 997);
+    for (let i = 0; i < W; i++, o += 4) {
+      const t = Math.hypot((i + 0.5 - S.rx * D) / (S.rx * D), (y + 0.5) / H);
+      if (t >= 1) continue;
+      d[o] = rgb[0];
+      d[o + 1] = rgb[1];
+      d[o + 2] = rgb[2];
+      d[o + 3] = Math.max(0, Math.round(S.a * lampBoxFall(t) * 255 + Math.random() - Math.random()));
     }
   }
   x.putImageData(im, 0, 0);
-  lampBoxWashLast = { key: key, canvas: c };
-  return c;
+  return lampBoxCorners[tint] = c;
+}
+
+// The light of the device on its open surface, in `host` (THE LIT RIM). tint is 'heat', 'cool' or null, and a change fades.
+function lampBoxLight(host, tint) {
+  if (!tint && !host._lampStepLit) return;
+  const wrap = lampStepWrap(host, 'Lit');
+  host.style.position = 'absolute';   // lampStepWrap makes a host with no styles yet `relative`
+  lampStepShow(wrap, tint, ['lit'], function () {
+    const from = lampBoxCorner(tint), c = document.createElement('canvas'), rim = document.createElement('i'), S = LAMP_BOX_RIM, stops = [];
+    c.width = from.width;
+    c.height = from.height;
+    c.getContext('2d').drawImage(from, 0, 0);
+    for (let t = 0; t <= 20; t++) stops.push('rgba(' + LAMP_BOX_LIT[tint][0] + ',' + (S.a * lampBoxFall(t / 20)).toFixed(3) + ') ' + t * 5 + '%');
+    rim.style.background = 'radial-gradient(' + S.rx + 'px ' + S.ry + 'px at calc(100% - ' + S.x + 'px) 0,' + stops.join(',') + ')';
+    return [c, rim];
+  });
 }
 
 // The light of a selected word, as CSS. The pearl silver is chroma .0148 at hue 320; the body of the piece has
@@ -108,14 +118,14 @@ function lampSignCss() {
 function lampBoxCss() {
   const L = LAMP_TRACK_LIGHT, slide = 'grid-template-rows ' + LAMP_BOX_MS + 'ms cubic-bezier(.3,0,.2,1),visibility ' + LAMP_BOX_MS + 'ms';
   return '.sb{position:relative;isolation:isolate;border-radius:16px;overflow:hidden}' +
-    '.sb::after{' + LAMP_BOX_RING + 'border-radius:16px;background:radial-gradient(340px 190px at 100% 8px,rgba(255,255,255,.17),rgba(255,255,255,.11) 60%,rgba(255,255,255,.05))}' +
+    '.sb::after{' + LAMP_BOX_RING + 'border-radius:16px;background:rgba(' + LAMP_BOX_TINT + ',.115)}' +
     lampSignCss() +
     // The pill: 52 x 32px, with a tap area 44px high. Its right edge is under the right edge of the rows' plus rings.
     '.sb-pill{position:relative;isolation:isolate;flex:none;width:64px;height:44px;margin:0;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
     '.sb-pill::before{content:"";position:absolute;left:6px;top:6px;width:52px;height:32px;box-sizing:border-box;border-radius:16px;border:1px solid rgba(255,255,255,.22);pointer-events:none}' +
     // Open, the pill has the shading of the surface it opened, so the two are one thing (option A, 29 December 2026).
     '.sb-pill::after{content:"";position:absolute;left:6px;top:6px;width:52px;height:32px;border-radius:16px;z-index:-1;pointer-events:none;opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms;' +
-      'background:radial-gradient(60px 40px at 100% 0,rgba(238,237,240,.05),rgba(238,237,240,0)),linear-gradient(90deg,rgba(238,237,240,.055),rgba(238,237,240,.095))}' +
+      'background:rgba(var(--lamp-panel-tint,' + LAMP_BOX_TINT + '),.085)}' +
     // Its border is then the lit edge of an icon tile that is on (17-edge.js): brighter at the top right. Closed, there is no plate
     // to light, so the border is the flat ring of the minus and the plus beside it.
     '.sb-pill i{position:absolute;left:6px;top:6px;width:52px;height:32px;opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}' +
@@ -139,49 +149,54 @@ function lampBoxCss() {
     '.sb-l .v{margin-left:auto;color:var(--lamplight-ink-strong);text-align:right}' +
     '.sb-l .sb-cv{margin-left:-3px}' +
     '.sb-o{padding:0 0 12px}' +
-    '.sb-vent{padding:4px 0}.sb-vent>.sb-t{flex:none;width:176px;max-width:66%;margin-left:auto}.sb-row .sb-vent,.sb-row .sb-n{padding-left:2px}' +
+    '.sb-vent{padding:4px 0}.sb-vent>.sb-t{flex:none;width:176px;max-width:66%;margin-left:auto}' +
     '.sb-n{padding:2px 0 10px;font-size:var(--lamplight-t-caption);line-height:1.4;color:var(--lamplight-ink-mid)}' +
-    '.sb-l .cd-step{margin-right:-8px}.sb-fw{flex:1;min-width:0}' +
+    '.sb-l .cd-step{margin-right:-6px}.sb-fw{flex:1;min-width:0}' +
     // A fan speed in a stepper is a word, so it is smaller than a temperature, and it may wrap.
     '.sb-w{min-width:66px;max-width:104px;text-align:center;font-size:var(--lamplight-t-body);font-weight:400;letter-spacing:0;line-height:1.2;color:var(--lamplight-ink-strong);overflow-wrap:break-word}' +
     '.sb-w.big{font-size:var(--lamplight-t-name)}' +
     // In a row, the two rings stand under the rings of the row's own stepper (30 December 2026: the plus was 10px and the minus 12px
     // to the side).
-    '.sb-row .cd-step{gap:4px;margin-right:calc(var(--lamp-row-end,2px) - var(--lamp-row-start,2px) + 2px)}.sb-row .sb-w{min-width:56px;margin:0 -4px}' +
-    // The surface under a button that is somewhere else: closed, it takes no space.
-    '.sb-panel{margin:0 -4px;transition:margin ' + LAMP_BOX_MS + 'ms}.sb-panel[data-open]{margin:10px -4px 6px}.sb-panel .sb-b{padding-top:10px}' +
+    '.sb-row .cd-step{gap:4px;margin-right:calc(var(--lamp-row-end,2px) - var(--lamp-row-start,2px))}.sb-row .sb-w{min-width:56px;margin:0 -4px}' +
+    // The surface under a button that is somewhere else: closed, it takes no space. It is as wide as the surface of a row.
+    '.sb-panel{margin:0 -10px;transition:margin ' + LAMP_BOX_MS + 'ms}.sb-panel[data-open]{margin:8px -10px}.sb-panel .sb-b{padding:10px 12px 2px}' +
     '.sb-panel>.sb-cl,.sb-panel::after{opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}.sb-panel[data-open]>.sb-cl,.sb-panel[data-open]::after{opacity:1}' +
     // A row that is the head of its own box (U1): closed, it is only the row. The shading fades in as it opens. It goes
     // --lamp-row-out past the row, and what is in it starts with the row's name (19g-climate-rows.js).
     '.sb-row{margin:0 calc(var(--lamp-row-out,10px) * -1);padding:0 var(--lamp-row-out,10px);overflow:visible;transition:margin ' + LAMP_BOX_MS + 'ms}' +
-    '.sb-row[data-open]{margin:2px calc(var(--lamp-row-out,10px) * -1) 6px;overflow:hidden}' +
-    '.sb>.sb-cl{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:16px;overflow:hidden;z-index:-1;pointer-events:none}' +
-    '.sb-cl>canvas{position:absolute;right:0;top:0;height:' + LAMP_BOX_WASH.h + 'px}' +
-    '.sb-row>.sb-cl,.sb-row::after{opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}' +
-    '.sb-row[data-open]>.sb-cl,.sb-row[data-open]::after{opacity:1}' +
-    '.sb-row>.sb-s{margin:0 calc(var(--lamp-row-out,10px) * -1)}.sb-row .sb-b{padding:0 calc(var(--lamp-row-out,10px) + var(--lamp-row-start,2px) - 2px) 2px}' +   // the rings reach past the text
+    '.sb-row[data-open]{margin:8px calc(var(--lamp-row-out,10px) * -1);overflow:hidden}' +
+    '.sb>.sb-cl{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:16px;overflow:hidden;z-index:-1;pointer-events:none;background:rgba(' + LAMP_BOX_TINT + ',.068)}' +
+    '.sb-lt{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:16px;z-index:-1;pointer-events:none}.sb-lt canvas{position:absolute;right:0;top:0;height:' + LAMP_BOX_CORNER.ry + 'px;border-top-right-radius:16px}' +
+    '.sb-lt i{' + LAMP_BOX_RING.replace('content:"";', '') + 'border-radius:16px}' +
+    '.sb-row>.sb-cl,.sb-row>.sb-lt,.sb-row::after{opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}' +
+    '.sb-row[data-open]>.sb-cl,.sb-row[data-open]>.sb-lt,.sb-row[data-open]::after{opacity:1}' +
+    // The edge is the line at the top of an open row, and the divider of the row under any open surface (THE FOOT).
+    '.sb-row[data-open]:not(.sb-info)>.td-zr>[data-step-top]{opacity:0!important;transition-duration:' + LAMP_BOX_MS + 'ms!important}' +
+    ['.sb-row[data-open]:not(.sb-info)>.td-zr>', '.sb-row[data-open]:not(.sb-info)+.td-zr>', '.sb-row[data-open]:not(.sb-info)+.sb>.td-zr>', '.sb-row[data-open]:not(.sb-info)+.sb-two>.sb>.td-zr>',
+      '.sb-panel[data-open]+*>.td-zr:first-child>', '.sb-panel[data-open]+*>.sb:first-child>.td-zr>', '.sb-panel[data-open]+*>.sb-two:first-child>.sb>.td-zr>'].map(function (s) { return s + '[data-step-hair]'; }).join(',') + '{opacity:0!important}' +
+    '.sb-row>.sb-s{margin:0 calc(var(--lamp-row-out,10px) * -1)}.sb-row .sb-b{padding:0 calc(var(--lamp-row-out,10px) + var(--lamp-row-start,2px)) 2px}' +
     // A row that opens a list of readings (11A): the list is straight on the panel, under the surface with the settings
     // (option N, 29 December 2026). With no settings there is no surface and no rim. The list's divider is then 6px higher
     // than the row's end, so that the row's foot light is on it: one line, and not two.
-    '.sb-row.sb-info[data-open]{margin:0 calc(var(--lamp-row-out,10px) * -1);overflow:visible}.sb-info>.sb-cl,.sb-info::after{display:none}' +
+    '.sb-row.sb-info[data-open]{margin:0 calc(var(--lamp-row-out,10px) * -1);overflow:visible}.sb-info>.sb-cl,.sb-info>.sb-lt,.sb-info::after{display:none}' +
     '.sb-two>.sb-s{transition:' + slide + ',margin ' + LAMP_BOX_MS + 'ms}.sb-two[data-open]>.sb-info+.sb-s{margin-top:-6px}' +
     // On a panel.
     '[data-flat] .sb-row::after{display:none}' +
     // It opens in one step, and 19k-slide.js moves it. What closes is `data-held` until the slide ends: it keeps its place in the layout.
     '[data-flat] .sb-s,[data-flat] .sb-row,[data-flat] .sb-panel{transition:none}' +
     '[data-held]>.sb-s{grid-template-rows:1fr;visibility:visible}.td-rows .sb[data-held]>.td-zr{margin-bottom:4px}' +   // an open row is 4px higher
-    '[data-flat] .sb-row[data-held]{margin:2px calc(var(--lamp-row-out,10px) * -1) 8px;overflow:hidden}[data-flat] .sb-row.sb-info[data-held]{margin:0 calc(var(--lamp-row-out,10px) * -1);overflow:visible}' +
+    '[data-flat] .sb-row[data-held]{margin:8px calc(var(--lamp-row-out,10px) * -1);overflow:hidden}[data-flat] .sb-row.sb-info[data-held]{margin:0 calc(var(--lamp-row-out,10px) * -1);overflow:visible}' +
     '[data-flat] .sb-row[data-held]:not(.sb-info){clip-path:inset(0 5px round 15px)}.sb-two[data-held]>.sb-info+.sb-s{margin-top:-6px}' +
     '[data-flat] .sb-row>.sb-cl{left:5px;right:5px;border-radius:15px;background:rgba(var(--lamp-panel-tint,255,255,255),.065);box-shadow:inset 0 0 0 1px rgba(255,255,255,.075)}' +
-    '[data-flat] .sb-row[data-open]:not(.sb-info){margin-bottom:8px;clip-path:inset(0 5px round 15px)}' +   // the foot light stays on the surface
+    '[data-flat] .sb-row[data-open]:not(.sb-info){clip-path:inset(0 5px round 15px)}' +   // the foot light stays on the surface
     '[data-flat] .sb-row[data-open]:not(.sb-info)>.td-zr>[data-step-hair]{visibility:hidden}' +   // the rim is the line there
-    '[data-flat] .sb-row .sb-b{padding:0 calc(var(--lamp-row-end,2px) + 6px) 2px var(--lamp-row-start,2px)}[data-flat] .sb-row:not(.sb-info) .sb-b{padding-bottom:4px}[data-flat] .sb-b .td-lbl,[data-flat] .sb-row .sb-vent,[data-flat] .sb-row .sb-n{padding-left:0}' +
+    '[data-flat] .sb-row .sb-b{padding:0 calc(var(--lamp-row-end,2px) + 6px) 2px var(--lamp-row-start,2px)}[data-flat] .sb-row:not(.sb-info) .sb-b{padding-bottom:4px}' +
     '[data-flat] .sb-row .cd-step{margin-right:-6px}' +
     // The surface of lampPanelMake there: 5px in from the panel at the sides, and what is on it starts with the text of the panel.
     // --lamp-surface-foot is the space under it: with nothing below, the card pulls its own foot in, so that this is 5px too.
     '[data-flat] .sb-panel{margin:0 5px;border-radius:15px}[data-flat] .sb-panel::after{display:none}[data-flat] .sb-panel:is([data-open],[data-held]){margin:8px 5px var(--lamp-surface-foot,0px)}' +
     '[data-flat] .sb-panel>.sb-cl{border-radius:15px;background:rgba(var(--lamp-panel-tint,255,255,255),.065);box-shadow:inset 0 0 0 1px rgba(255,255,255,.075)}' +
-    '[data-flat] .sb-panel .sb-b{--lamp-row-start:0px;--lamp-row-end:0px;padding:10px 11px 2px}[data-flat] .sb-b .td-tank{margin-right:-6px}' +
+    '[data-flat] .sb-panel .sb-b{--lamp-row-start:0px;--lamp-row-end:0px;padding:10px 11px 2px}' +
     '[data-flat] .sb-info+.sb-s .td-ls{border-top:0;padding-top:7px;background:linear-gradient(rgba(255,255,255,.09),rgba(255,255,255,.09)) var(--lamp-row-start,2px) 0/calc(100% - var(--lamp-row-start,2px) - var(--lamp-row-end,2px) - 6px) 1px no-repeat}' +   // the list's divider is as long as the others
     // The track. A button is 44px tall to touch (Law 09.1) and draws 40px: its border is clear, at the top and the foot.
     '.sb-t{position:relative;box-sizing:border-box;border-radius:14px;padding:1px 3px;overflow:hidden;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}' +
@@ -211,7 +226,7 @@ function lampBoxCss() {
     '.sb-p[aria-checked=true] i::before,.sb-p[aria-checked=true] u::before,.sb-p[aria-checked=true] u::after{opacity:1}' +
     '.sb-p:active u{filter:brightness(1.15)}' +
     '.sb-p:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-3px;border-radius:22px}' +
-    '@media (prefers-reduced-motion:reduce){.sb-row,.sb-panel,.sb-two>.sb-s,.sb-pill::before,.sb-pill::after,.sb-pill i,.sb>.sb-cl,.sb::after,.sb-s,.sb-cv,.sb-p u,.sb-p u::before,.sb-p u::after,.sb-t .sb-m::before,.sb-t .sb-m::after{transition:none}}';
+    '@media (prefers-reduced-motion:reduce){.sb-row,.sb-panel,.sb-two>.sb-s,.sb-pill::before,.sb-pill::after,.sb-pill i,.sb>.sb-cl,.sb-row>.sb-lt,.sb::after,.sb-s,.sb-cv,.sb-p u,.sb-p u::before,.sb-p u::after,.sb-t .sb-m::before,.sb-t .sb-m::after{transition:none}}';
 }
 
 // A note in a sheet: a head and a line, with a bar in the colour `--k`.
@@ -268,30 +283,15 @@ function lampPillHtml(label) {
   return '<button type="button" class="sb-pill" aria-expanded="false" aria-label="' + lampEsc(label) + '"><i></i>' + lampSign(true, 18) + '</button>';
 }
 
-// Puts the shading of a box, for its width now, into `host`.
-function lampBoxShade(box, host) {
-  const w = (box.face || box.el).clientWidth;
-  if (!w || box._w === w) return;
-  box._w = w;
-  const from = lampBoxWash(w), c = document.createElement('canvas');
-  c.width = from.width;
-  c.height = from.height;
-  c.style.width = w + 'px';
-  c.getContext('2d').drawImage(from, 0, 0);
-  const old = host.querySelector(':scope > canvas');
-  if (old) old.remove();
-  host.prepend(c);
-}
-
 // The box of a row (U1): the row is the head, and a tap on it, not on its stepper, opens the box:
-// { el, body, list, can, info, show(settings), toggle(open), size() }. `body` holds the settings. show(false) leaves the row,
-// with nothing to open. Call size() when the width can have changed.
+// { el, body, list, can, info, show(settings), toggle(open), light(tint) }. `body` holds the settings. show(false) leaves the row,
+// with nothing to open. light() says what the device does: 'heat', 'cool' or null.
 // With `withList` the row also opens something to read: `list`, which stands under the surface and not on it. One tap opens the
 // two. With show(false) the list is then all that opens, and `info` is true: the sign has no gear. `flat`: see ON A PANEL.
 function lampRowBoxMake(row, onToggle, withList, flat) {
   const el = document.createElement('div');
   el.className = 'sb sb-row';
-  el.innerHTML = '<div class="sb-cl"></div><div class="sb-s"><div><div class="sb-b"></div></div></div>';
+  el.innerHTML = '<div class="sb-cl"></div>' + (flat ? '' : '<div class="sb-lt"></div>') + '<div class="sb-s"><div><div class="sb-b"></div></div></div>';
   el.insertBefore(row, el.lastChild);
   let out = el;
   if (withList) {
@@ -319,13 +319,12 @@ function lampRowBoxMake(row, onToggle, withList, flat) {
       const b = row.querySelector('[aria-expanded]');
       if (b) b.setAttribute('aria-expanded', String(open));
     },
-    size: function () { if (!box.info && !flat) lampBoxShade(box, el.firstChild); }
+    light: function (tint) { if (!flat) lampBoxLight(el.children[1], tint); }
   };
   row.addEventListener('click', function (e) {
     if (!box.can || e.target.closest('.zs')) return;
     const open = !el.hasAttribute('data-open');
     lampSlide(el, function () {
-      if (open) box.size();
       box.toggle(open);
       if (onToggle) onToggle(open);
     });
@@ -333,9 +332,9 @@ function lampRowBoxMake(row, onToggle, withList, flat) {
   return box;
 }
 
-// The surface of settings that a button somewhere else opens: { el, body, head(button), show(on), toggle(open), size() }.
-// head() gives it its button, which can change. `flat`: see ON A PANEL.
-function lampPanelMake(onToggle, flat) {
+// The surface of settings that a button somewhere else opens: { el, body, head(button), show(on), toggle(open) }.
+// head() gives it its button, which can change.
+function lampPanelMake(onToggle) {
   const el = document.createElement('div');
   let head = null;
   el.className = 'sb sb-panel';
@@ -352,11 +351,9 @@ function lampPanelMake(onToggle, flat) {
     },
     show: function (on) { if (!on) box.toggle(false); el.style.display = on ? '' : 'none'; if (head) head.style.display = on ? '' : 'none'; },
     toggle: function (open) {
-      if (open) box.size();
       el.toggleAttribute('data-open', open);
       if (head) head.setAttribute('aria-expanded', String(open));
-    },
-    size: function () { if (!flat) lampBoxShade(box, el.firstChild); }
+    }
   };
   return box;
 }

@@ -107,7 +107,6 @@ class LampHeatControls {
   }
 
   size() {
-    this.box.size();
     if (this._track) lampModeLayout(this._track, !!this._track._open);
   }
 }

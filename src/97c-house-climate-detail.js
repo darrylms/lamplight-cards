@@ -9,7 +9,7 @@
 //   hot water     only with a `hot_water` entity. Its own modes as buttons; "Tank 52°" only when
 //                 it reports a current temperature
 //   house modes   only with a `modes` entity (kinds 2 and 3), above the rows
-//   settings      the mode, the hot water and the tank, on one shaded surface behind one button (19j-house-settings.js): the
+//   settings      the mode, the hot water and the tank, on one surface behind one button (19j-house-settings.js): the
 //                 pill beside the dial, or "All rooms" and "All zones" over the rows. With nothing to set, the heading of the
 //                 rows is the plain "Rooms" or "Zones"
 //   notes         a clash of one outdoor unit, and a unit that works against the heating of its room for 10

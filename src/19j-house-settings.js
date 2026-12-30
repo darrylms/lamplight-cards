@@ -3,7 +3,7 @@
 // conditioner that is the thermostat has the controls of a unit here (19d-air-controls.js). The #heating sheet and
 // lamplight-house-climate with `control: dial` use it (30 December 2026).
 //
-// They open on one shaded surface (H1, 19c-settings-box.js). It is closed at first in every home: people change a temperature more
+// They open on one surface (H1, 19c-settings-box.js). It is closed at first in every home: people change a temperature more
 // often than a mode (the household, 23 December 2026). Since 29 December 2026 it has no box with a name (design-docs/
 // climate_declutter_options.html):
 //   with a dial   6A: a pill with the sign of settings, at the right of − and +. What the box said on its closed face ("Hot water
@@ -44,7 +44,7 @@ function lampHouseSettingsCss() {
       'font:400 var(--lamplight-t-body)/1.3 var(--primary-font-family, Roboto, Noto, sans-serif);color:var(--lamplight-ink-strong);-webkit-tap-highlight-color:transparent}' +
     '.td-all>.nm{display:inline-flex;align-items:center;gap:7px;flex:none;max-width:60%}.td-all>.un{flex:1;min-width:0;text-align:right;font-size:var(--lamplight-t-caption);color:var(--lamplight-ink-quiet)}' +
     '.td-all:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-2px;border-radius:8px}' +
-    '.sb-b [data-rest]:not(:empty){padding-bottom:12px}.sb-b .td-tank{margin-top:14px;padding:0;margin-bottom:-12px}';
+    '.sb-b [data-rest]:not(:empty){padding-bottom:12px}.sb-b .td-tank{margin:14px -6px -12px 0;padding:0}';
 }
 
 class LampHouseSettings {
@@ -59,7 +59,7 @@ class LampHouseSettings {
     this._key = null;           // the choices that were drawn
     this._rest = document.createElement('div');
     this._rest.dataset.rest = '';
-    const box = this._box = lampPanelMake(function () { self.size(); }, o.flat), at = document.createElement('div');
+    const box = this._box = lampPanelMake(function () { self.size(); }), at = document.createElement('div');
     box.body.appendChild(this._rest);
     this.el = box.el;
     if (o.heading) {
@@ -115,7 +115,6 @@ class LampHouseSettings {
 
   size() {
     if (this._duct) this._duct.size();
-    this._box.size();
     (this._tracks || []).forEach(function (e) { if (e.track) lampModeLayout(e.track, !!e.track._open); });
     if (this._tank && this._tank.row.isConnected) lampStepRow(this._tank.row, this._tank.zv, null, undefined, this._o.flat);
   }
@@ -230,7 +229,7 @@ class LampHouseSettings {
       const el = document.createElement('div'), none = function () {};
       el.innerHTML = '<div class="td-lbl">Mode</div><div></div>';
       this._rest.before(el);
-      this._duct = new LampAcControls({ box: { el: el, body: el.lastChild, show: none, toggle: none, size: none }, delay: this._o.delay,
+      this._duct = new LampAcControls({ box: { el: el, body: el.lastChild, show: none, toggle: none }, delay: this._o.delay,
         fan_row: true, send: function (c) { self._call(c); }, changed: this._o.changed });
     }
     this._duct.paint(lampAcUnit(this._o.hass(), this._t.id));

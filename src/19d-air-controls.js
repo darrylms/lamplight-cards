@@ -218,7 +218,6 @@ class LampAcControls {
 
   // Lay out for the width now. Safe to call at any time.
   size() {
-    this.box.size();
     const words = this._words;
     this._tracks.forEach(function (t) { if (!(words && t === words.track)) lampModeLayout(t, !!t._open); });
     if (words) this._fitWords(words);
