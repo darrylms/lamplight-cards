@@ -10,8 +10,8 @@
 //   foot line    a line 12px under the figure's baseline, with light that rises from it. It shows
 //                only while a device heats or cools. In a zone row it is 17px under the baseline
 //   press        lampPress: a tap acts when the finger lifts, a hold repeats, and a scroll does nothing
-//   zone row     a hairline at the top (white 4% to 14%, toward the right). An active row has instead
-//                one smooth rise of light along the top, a wash from the top right and the foot line. While its settings are
+//   zone row     a hairline at the top (white 4% to 14%, toward the right). An active row has on it
+//                one smooth rise of light over the stepper, a wash from the top right and the foot line. While its settings are
 //                open, the light along the top is on the edge of their surface instead (19c-settings-box.js, THE LIT RIM)
 // The state colours are E2: warm 235,126,102 to 204,84,73; cold 102,163,247 to 64,127,219. The light
 // fades in and out over 600ms.
@@ -25,6 +25,10 @@
 // One smooth rise in luminance, s = .05 + .95 (x / (W - 30))^1.9, peak 97% of the state colour's
 // luminance, a 40px fade in and a 30px fade out. The opacity is worked out from the tint's own
 // luminance, so that the change of colour does not show as a dip.
+// Since 30 December 2026 the rise starts 150px left of the figure and is there in full 30px left of it (LAMP_STEP_TOP_AT; the
+// household's choice, version 4 of design-docs/house_devices/top_line/v4.html). It was a part of the row's width, so on a wide screen its
+// grey part went far to the left. The brightness over the stepper is the same. The hairline of a row at rest lies under the light and
+// goes on to the left.
 //
 // ON A PANEL (30 Dec 2026, "Two Lights, One Corner" option 6, design-docs/controls_on_the_wash_options.html). The light of a row was
 // made for the flat charcoal of a pop-up. A panel has a light of its own in the same corner, and the two clashed. A row on a panel
@@ -54,6 +58,7 @@ const LAMP_STEP_WASH_W = 335;
 // The light under a zone row's top line: its strength at the edge, its fall and its height in px.
 const LAMP_STEP_FALL = { a: 0.30, d: 2.5, h: 10 };
 const LAMP_STEP_TOP_LIFT = 0.2;   // how far the top line's colour goes toward white
+const LAMP_STEP_TOP_AT = [150, 30];   // the light starts, and is there in full, this many px left of the figure's centre
 
 function lampStepSs(a, b, x) {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -188,7 +193,7 @@ function lampStepTopEls(P, W, H, fx) {
     const c0 = [255, 255, 255].map(function (v, i) { return Math.round(v + (P[i] - v) * t); });
     const Y = lampStepLum(c0), c = c0.map(function (v) { return Math.round(Y + (v - Y) * SAT); });   // 70% saturation, same luminance
     const a = Math.min(1, PEAK * (lampStepLum(P) - Yg) / (Y - Yg) * (0.05 + 0.95 * Math.pow(Math.min(1.1, x / hx), POW)) *
-      lampStepSs(0, 40, x) * lampStepSs(0, 30, W - x));
+      lampStepSs(fx - LAMP_STEP_TOP_AT[0], fx - LAMP_STEP_TOP_AT[1], x) * lampStepSs(0, 40, x) * lampStepSs(0, 30, W - x));
     const end = ',' + a.toFixed(3) + ') ' + x + 'px';
     s.push('rgba(' + c.join(',') + end);
     sl.push('rgba(' + c.map(function (v) { return Math.round(v + (255 - v) * LAMP_STEP_TOP_LIFT); }).join(',') + end);
@@ -302,7 +307,7 @@ function lampStepChange(host, fig, tint, foot, k) {
   });
 }
 
-// A zone row: the hairline, and for a heating or cooling row the top line, the wash and the foot
+// A zone row: the hairline, and on it for a heating or cooling row the top line, the wash and the foot
 // line. The top of it is a layer of its own, because the open settings hide it (19c-settings-box.js, THE LIT RIM).
 // `fig` is the element that holds the target. tint is 'heat', 'cool' or null. `foot` is the foot
 // line's distance under the baseline, LAMP_STEP_ROW_FOOT when it is not given. `flat`: the row is on a panel, see ON A PANEL.
@@ -312,7 +317,7 @@ function lampStepRow(row, fig, tint, foot, flat) {
   if (!c && top) lampStepShow(top, null);
   if (!c) lampStepShow(act, null);   // also with no figure: see lampStepFoot
   if (g) {
-    lampStepShow(hair, tint && !flat ? null : 'quiet', [Math.round(g.w)], function () { return [flat ? lampStepEvenEl() : lampStepHairEl(g.w)]; });
+    lampStepShow(hair, 'quiet', [Math.round(g.w)], function () { return [flat ? lampStepEvenEl() : lampStepHairEl(g.w)]; });
     const size = [Math.round(g.w), Math.round(g.h), Math.round(g.fx)];
     if (c && top) lampStepShow(top, tint, size, function () { return lampStepTopEls(c.p, g.w, g.h, g.fx); });
     if (c) lampStepShow(act, tint, size, function () {
