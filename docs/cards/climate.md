@@ -143,9 +143,9 @@ See [Putting it together](#putting-it-together).
 | `comfort_range` | list of two numbers: `[low, high]` | `[18, 25]` °C (`[64.4, 77]` °F) | Below the low number is "Cool" and above the high one is "Warm". In your system units |
 | `dry_below` | number | `40` | Under this humidity the comfort word says dry (%) |
 | `comfort_words` | group of keys | Cool, Warm, Comfortable, Humid, Dry, and | Your own words: `{ cool, warm, comfortable, humid, dry, and }`. A two-part word is put together as cool + and + humid |
-| `comfort_colors` | group of [colors as numbers](../option-types.md#single-values) | the [comfort colors](../styling.md#reserved-styles) | Your own colors: `{ cool, warm, comfortable, humid, dry }` |
+| `comfort_colors` | group of colors | the [comfort colors](../styling.md#reserved-styles) | Your own colors: `{ cool, warm, comfortable, humid, dry }` |
 | `humidity_range` | list of two numbers: `[low, high]` | `[45, 65]` | The humidity number changes color between these two values, from the dry color to the damp one (%) |
-| `humidity_colors` | list of three colors: `[[r, g, b], [r, g, b], [r, g, b]]` | grey to blue | The three colors of the humidity number: dry, middle and damp. Each one is red, green and blue from 0 to 255, like `[160, 176, 188]` |
+| `humidity_colors` | list of three colors: `[dry, middle, damp]` | grey to blue | The three colors of the humidity number, for example `[sand, mint, denim]` |
 | `damp_range` | list of two numbers: `[low, high]` | `[60, 70]` | From the higher number the drop icon glows and the comfort word says humid (%). The lower number is only used by the popup |
 | `humid_icon_color` | color | soft white | The color of the drop icon |
 | `show_wave` | true / false | `true` | `false` hides the 24-hour wave |

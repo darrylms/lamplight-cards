@@ -14,8 +14,6 @@ Every card page has a table of its options. The **Type** column says what each o
 | choice | One of the words in the option's description. Put quotes around `off` because it can be read as `false` without them | `light_style: 'off'` |
 | icon | An icon name that starts with `mdi:` | `icon: mdi:sofa` |
 | color | A [palette name](styling.md#colors-by-name) or [numbers](styling.md#other-ways-to-write-a-color). A hex color needs quotes | `accent: marigold` |
-| color as numbers | Red, green and blue from 0 to 255. Palette names and hex colors don't work here | `side_bar_default_color: "120,120,130"` |
-| hex color | A hex color in quotes. Palette names don't work here | `toggle_icon_color_on: "#ffe4c0"` |
 | CSS length | A number with a unit | `gap: 12px` |
 
 ## Entities

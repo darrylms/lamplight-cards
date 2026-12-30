@@ -78,7 +78,7 @@
 //   side_bar_opacity [0.22, 0.60]. The left bar when the room is dark and
 //                    when it is lit. false takes the rail away
 //   humidity_range   [45, 65]. The dry and wet ends of the colour ramp
-//   humidity_colors  three rgb triples: dry, middle, wet. The middle sits at
+//   humidity_colors  three colours: dry, middle, wet. The middle sits at
 //                    0.55 of the ramp, which is where the card it replaces put
 //                    it
 //   toggle_color     255,190,120. The lit toggle, its ring and its glow
@@ -112,8 +112,6 @@ const LAMP_ROOM_WORDS = {
   unavailable: 'unavailable'    // the group is not in the state machine
 };
 
-const LAMP_ROOM_COLORS = LAMP_MEANINGS.humidity.ramp;
-
 // Where the middle colour sits on the ramp. The card this replaces used 0.55
 // and the value is not configurable, because a third stop that moves is two
 // decisions to explain and nobody has needed the first one.
@@ -133,7 +131,7 @@ class LampRooms extends LampShell {
       throw new Error('lamplight-rooms needs a `rooms` list');
     }
     const ramp = lampOpt('rooms', config, 'humidity_range');
-    const colors = config.humidity_colors || LAMP_ROOM_COLORS;
+    const colors = lampHumidityColours(config.humidity_colors);
     this._rooms = config.rooms.map(function (r) {
       if (!r.name) throw new Error('every room needs a name');
       if (!r.light) throw new Error('every room needs a light: ' + r.name);
@@ -159,7 +157,7 @@ class LampRooms extends LampShell {
         air: r.air || null,
         tap: r.tap_action || null,
         ramp: r.humidity_range || ramp,
-        colors: r.humidity_colors || colors,
+        colors: r.humidity_colors ? lampHumidityColours(r.humidity_colors) : colors,
         chips: (r.chips || []).map(function (c) {
           return {
             entities: c.entities || [],
@@ -179,7 +177,7 @@ class LampRooms extends LampShell {
     this._railAlpha = config.side_bar_opacity === false ? null
                     : lampOpt('rooms', config, 'side_bar_opacity');
     this._toggleAccent = lampColour(lampOpt('rooms', config, 'toggle_color'), 'soft');
-    this._toggleIconOn = lampOpt('rooms', config, 'toggle_icon_color_on');
+    this._toggleIconOn = lampCssColour(lampOpt('rooms', config, 'toggle_icon_color_on'), 'soft');
     const w = config.words || {};
     this._words = {};
     const self = this;

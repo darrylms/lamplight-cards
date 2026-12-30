@@ -158,7 +158,7 @@ class LampRoomDevices {
   // The colour of the drop in Dry: the humidity of the room, or undefined with no reading.
   _dropRgb(room) {
     const h = room.humidity.value, c = this._set.config;
-    return isNaN(h) ? undefined : lampClimateHumidityRgb(h, lampOpt('climate', c, 'humidity_range'), c.humidity_colors || LAMP_CLIMATE_HUMIDITY_COLORS);
+    return isNaN(h) ? undefined : lampClimateHumidityRgb(h, lampOpt('climate', c, 'humidity_range'), lampHumidityColours(c.humidity_colors));
   }
 
   // The row of the room's own valves: one stepper sets them all, and so do the modes that its name opens. With more than one

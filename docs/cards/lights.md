@@ -82,9 +82,9 @@ scenes:
 | `members` | list of light entities | the group's members | The bulbs in a light group, from top to bottom. The row counts them and shows their colors in this order (see Tips) |
 | `side_bar` | list of light entities | `members` | The bulbs whose colors show in the left bar, top to bottom |
 | `side_bar_opacity` | list of two numbers, 0 to 1: `[off, on]`, or `false` | `[0.14, 0.85]` | How strong the left bar is when the bulb is off and when it's on. Two strengths from 0 to 1, or `false` to hide the bar |
-| `side_bar_default_color` | color as numbers | grey, `120,120,130` | The color of the left bar for a bulb that doesn't report one. Written as red, green and blue numbers |
+| `side_bar_default_color` | color | grey, `120,120,130` | The color of the left bar for a bulb that doesn't report one |
 | `toggle_color` | color | warm white, `255,190,120` | The color of the round toggle for a light that doesn't report one |
-| `toggle_icon_color_on` | hex color | warm white, `#ffe4c0` | The color of the icon inside the toggle while the light is on. Palette names don't work here |
+| `toggle_icon_color_on` | color | warm white, `#ffe4c0` | The color of the icon inside the toggle while the light is on |
 | `icon_on`, `icon_off` | icon | `mdi:lightbulb-on`, `mdi:lightbulb-outline` | The icon inside the toggle while the light is on and while it's off |
 | `slider` | card | none | The config of a slider card, which goes below the name. See [Companion cards](../companions.md#bubble-card-the-brightness-slider) for an example |
 | `scenes` | card | none | The config of a card for the bottom of the row, usually [`lamplight-scenes`](#lamplight-scenes) |

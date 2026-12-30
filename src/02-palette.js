@@ -178,6 +178,18 @@ function lampColour(v, tone) {
   return lampAccent(s);
 }
 
+// A colour as [r, g, b]. It also reads a list of three numbers, which some options have always taken.
+function lampColourTriple(v, tone) {
+  return lampColour(Array.isArray(v) ? v.join(',') : v, tone).split(',').map(Number);
+}
+
+// The three colours of the humidity number: dry, middle and damp. With no `v`, the reserved ones.
+function lampHumidityColours(v) {
+  if (v === undefined || v === null) return LAMP_MEANINGS.humidity.ramp;
+  if (!Array.isArray(v) || v.length !== 3) throw new Error('`humidity_colors` needs three colours: dry, middle and damp');
+  return v.map(function (c) { return lampColourTriple(c, 'soft'); });
+}
+
 // The reserved names that are one colour, as a config writes them.
 function lampReservedNames() {
   const out = [];
@@ -217,14 +229,14 @@ function lampIsPalette(v) {
   return !!(p && LAMP_PALETTE[p[1]]);
 }
 
-// For a key that has always taken any CSS colour (a chip's icon_color): a palette or reserved
-// name becomes "rgb(r,g,b)", and anything else is used as it is written, alpha included.
+// For a key that has always taken any CSS colour (a chip's icon_color, toggle_icon_color_on): a palette
+// or reserved name and "r,g,b" become "rgb(r,g,b)", and anything else is used as it is written, alpha included.
 // The browser ignores a colour that it cannot read, so a typing error showed no message. Now a
 // value that is not a CSS colour gives an error (28 Nov 2026). A browser without CSS.supports
 // skips the check.
 function lampCssColour(v, tone) {
   const s = String(v).trim();
-  if (lampIsPalette(s) || /^[a-z]+-[a-z]+$/.test(s)) return 'rgb(' + lampColour(s, tone) + ')';
+  if (lampIsPalette(s) || /^[a-z]+-[a-z]+$/.test(s) || /^\d+\s*,\s*\d+\s*,\s*\d+$/.test(s)) return 'rgb(' + lampColour(s, tone) + ')';
   if (typeof CSS !== 'undefined' && CSS.supports && !CSS.supports('color', s)) {
     throw new Error('"' + s + '" is not a colour. Write a CSS colour or a palette name: ' +
       Object.keys(LAMP_PALETTE).join(', '));

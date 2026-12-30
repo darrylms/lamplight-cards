@@ -139,7 +139,7 @@
 //                   'Comfortable', 'Humid', 'Dry', 'and'. A two-part word is cool + and + humid,
 //                   with the humidity word in lower case
 //   humidity_range  [45, 65]. The dry and wet ends of the humidity colour ramp
-//   humidity_colors three rgb triples: dry, middle, wet. The middle sits at 0.55 of the ramp,
+//   humidity_colors three colours: dry, middle, wet. The middle sits at 0.55 of the ramp,
 //                   the same break lamplight-rooms uses
 //   damp_range      [60, 70], as on lamplight-climate-detail. The drop glows from the second value,
 //                   and the comfort word says humid from it
@@ -154,7 +154,6 @@
 
 const LAMP_CLIMATE_COLORS = LAMP_MEANINGS.comfort;
 const LAMP_CLIMATE_WORDS = { cool: 'Cool', warm: 'Warm', comfortable: 'Comfortable', humid: 'Humid', dry: 'Dry', and: 'and' };
-const LAMP_CLIMATE_HUMIDITY_COLORS = LAMP_MEANINGS.humidity.ramp;
 // The icons: white with this part of the room accent, drawn at this opacity.
 const LAMP_CLIMATE_ICON_TINT = 0.2;
 const LAMP_CLIMATE_ICON_ALPHA = 0.56;
@@ -554,9 +553,11 @@ class LampClimate extends HTMLElement {
     this._coolRgb = lampColour(lampOpt('thermostat', config, 'cooling_color'), 'deep');
     this._humidity = lampSourceEntity(config.humidity);
     this._accent = lampClimateTriple(lampColour(config.accent || LAMP_PALETTE.cornflower.soft, 'soft'));
-    this._colors = Object.assign({}, LAMP_CLIMATE_COLORS, config.comfort_colors || {});
+    this._colors = {};
+    const own = config.comfort_colors || {};
+    Object.keys(LAMP_CLIMATE_COLORS).forEach(function (k) { self._colors[k] = lampColourTriple(own[k] || LAMP_CLIMATE_COLORS[k], 'soft'); });
     this._ramp = lampOpt('climate', config, 'humidity_range');
-    this._humColors = config.humidity_colors || LAMP_CLIMATE_HUMIDITY_COLORS;
+    this._humColors = lampHumidityColours(config.humidity_colors);
     this._feel = null;   // the comfort settings (lampComfortSettings), read at each update
     const ink = lampClimateMix([255, 255, 255], this._accent, LAMP_CLIMATE_ICON_TINT);
     this._drop = config.humid_icon_color ? lampClimateTriple(lampColour(config.humid_icon_color, 'soft')) : ink;
@@ -783,7 +784,7 @@ class LampClimate extends HTMLElement {
     const h = this._humidity ? this._number(this._humidity) : null;
     const f = this._feel || lampComfortSettings('climate', this._config, this, this._hass);
     const k = lampClimateComfort(t, h, f.range, f.damp, f.dry, f.words);
-    return { word: k.word, colour: lampClimateTriple(this._colors[k.key]) };
+    return { word: k.word, colour: this._colors[k.key] };
   }
 
   // What the row says when the room has no temperature reading. null: it has one. Two causes:

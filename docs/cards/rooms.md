@@ -88,9 +88,9 @@ rooms:
 | `rooms` | list of entries | required | The rooms, top to bottom. See the next table |
 | `heading` | group of keys | none | A small title at the top: `{ icon, label }` |
 | `humidity_range` | list of two numbers: `[low, high]` | `[45, 65]` | The humidity number changes color between these two values, from the dry color to the damp one (%) |
-| `humidity_colors` | list of three colors: `[[r, g, b], [r, g, b], [r, g, b]]` | grey to blue | The three colors of the humidity number: dry, middle and damp. Each one is red, green and blue from 0 to 255, like `[160, 176, 188]` |
+| `humidity_colors` | list of three colors: `[dry, middle, damp]` | grey to blue | The three colors of the humidity number, for example `[sand, mint, denim]` |
 | `side_bar_opacity` | list of two numbers, 0 to 1: `[dark, lit]`, or `false` | `[0.22, 0.60]` | How strong the thin bar on the left of each row is when the room is dark and when it's lit. Two strengths from 0 to 1, or `false` to hide the bar |
-| `toggle_color`, `toggle_icon_color_on` | color, hex color | warm white | The color of the round toggle and of the icon inside it while a room is lit. Write the icon's color as hex, such as `#ffd9a0` |
+| `toggle_color`, `toggle_icon_color_on` | color | warm white | The color of the round toggle and of the icon inside it while a room is lit |
 | `words` | group of keys | English | Your own words for the line about the lights: `{ none, one, both, all, some, unavailable }`. `{on}` and `{n}` are replaced by how many are lit and how many there are. For example `none: 'all off'` |
 | `entities` | list of entities | the rooms' lights | The entities that move the panel's light. Most dashboards don't need this |
 

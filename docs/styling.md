@@ -7,8 +7,7 @@ the look that can be changed.
 
 ## Colors by name
 
-Almost every color key in Lamplight takes a name. The few that need numbers or a hex color say so in the
-**Type** column of their card's options. With `accent: marigold` the card uses the right shade for
+Every color key in Lamplight takes a name. With `accent: marigold` the card uses the right shade for
 what it's drawing.
 
 <p align="center">

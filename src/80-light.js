@@ -230,9 +230,9 @@ class LampLight extends HTMLElement {
     this._rail = config.side_bar || null;
     this._railAlpha = config.side_bar_opacity === false ? false
       : lampOpt('light', config, 'side_bar_opacity');
-    this._railFallback = lampOpt('light', config, 'side_bar_default_color');
+    this._railFallback = lampColourTriple(lampOpt('light', config, 'side_bar_default_color'), 'soft').join(',');
     this._toggleAccent = lampColour(lampOpt('light', config, 'toggle_color'), 'soft');
-    this._toggleIconOn = lampOpt('light', config, 'toggle_icon_color_on');
+    this._toggleIconOn = lampCssColour(lampOpt('light', config, 'toggle_icon_color_on'), 'soft');
     this._iconOn = config.icon_on || 'mdi:lightbulb-on';
     this._iconOff = config.icon_off || 'mdi:lightbulb-outline';
     this._tap = config.tap_action || { action: 'more-info' };
@@ -245,7 +245,7 @@ class LampLight extends HTMLElement {
       const fx = {};
       Object.keys(config.effect_colors).forEach(function (k) {
         const v = config.effect_colors[k];
-        fx[k] = lampAccent(v === 'white' ? LAMP_LIGHT_EFFECT_WHITE : String(v))
+        fx[k] = lampColour(v === 'white' ? LAMP_LIGHT_EFFECT_WHITE : String(v), 'soft')
           .split(',').map(Number);
       });
       this._effectColour = fx;

@@ -34,7 +34,7 @@ function lampHouseName(hass, cfg, id, zone) {
 
 // The colour of the drop in Dry for a humidity, from a card's config.
 function lampHouseDrop(config, h) {
-  return lampClimateHumidityRgb(h, lampOpt('climate', config, 'humidity_range'), config.humidity_colors || LAMP_CLIMATE_HUMIDITY_COLORS);
+  return lampClimateHumidityRgb(h, lampOpt('climate', config, 'humidity_range'), lampHumidityColours(config.humidity_colors));
 }
 
 // On a panel the heading stands nearer to its rows, and an open surface has the same space over it and under it.
