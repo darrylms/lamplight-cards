@@ -90,6 +90,14 @@ function lampClimateRowsCss() {
     lampBoxStepCss() + lampBoxCss();
 }
 
+// THE WORDS "Heating" and "Cooling" ON A PANEL have 5% white in them. The fill of a panel is lighter than the ground of a pop-up: on the
+// open surface the red word was at 4.38:1 with the lightest accents, under the 4.5:1 of master design §13. Gives `words` for o.colours.
+const LAMP_ROW_PANEL_WHITE = 0.05;
+function lampRowPanelWords(colours) {
+  const word = function (k) { return lampClimateMix(lampClimateTriple(colours[k]), [255, 255, 255], LAMP_ROW_PANEL_WHITE).join(','); };
+  return { heating: word('heating'), cooling: word('cooling') };
+}
+
 class LampClimateRows {
   constructor(o) {
     this._o = o;

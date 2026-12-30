@@ -38,8 +38,7 @@
 
 const LAMP_TSD_CSS = '<style>' +
   '.td{font-family:var(--primary-font-family, Roboto, Noto, sans-serif);color:#fff;line-height:1.25}' +
-  '.td-zq{font-size:var(--lamplight-t-state);line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
-  lampDialCss() + lampHouseSettingsCss() + lampClimateRowsCss() + lampLookCss() +
+  lampDialCss() + lampHouseSettingsCss() + lampClimateRowsCss() + lampHouseDevicesCss() + lampLookCss() +
   '</style>';
 
 class LampHouseClimateDetail extends HTMLElement {
@@ -128,8 +127,8 @@ class LampHouseClimateDetail extends HTMLElement {
       ? new LampDial(Object.assign({ fills: this._looks.fills, reading: this._roomCfg ? '' : 'House' }, base)) : null;
     if (dial) body.appendChild(dial.el);
     // The rows, and their notes over them, so that a note is in view when the sheet opens. A room dial has none, and no settings.
-    const devices = this._devices = this._roomCfg ? null : new LampHouseDevices(Object.assign({ noun: this._houseCfg.noun, name: function (id, zone) { return self._nameOf(id, zone); },
-      drop: function (h) { return lampClimateHumidityRgb(h, lampOpt('climate', self._config, 'humidity_range'), self._config.humidity_colors || LAMP_CLIMATE_HUMIDITY_COLORS); }, space: '16px 2px 0' }, base));
+    const devices = this._devices = this._roomCfg ? null : new LampHouseDevices(Object.assign({ noun: this._houseCfg.noun, full: true, name: function (id, zone) { return lampHouseName(self._hass, self._houseCfg, id, zone); },
+      drop: function (h) { return lampHouseDrop(self._config, h); }, space: '16px 2px 0' }, base));
     // The settings: a pill beside the dial, or the heading of the rows.
     const set = this._settings = this._roomCfg ? null : new LampHouseSettings(Object.assign({ heading: dial ? '' : 'All ' + this._houseCfg.noun }, base));
     if (devices) body.append(devices.notes, devices.el);
@@ -180,13 +179,6 @@ class LampHouseClimateDetail extends HTMLElement {
     if (this._roomCfg) return;
     this._settings.paint();
     this._devices.paint();
-  }
-
-  // The name of an entity of the card. With `zone`, only of a zone in the card: else null.
-  _nameOf(id, zone) {
-    const c = (zone ? this._zoneCfg : this._zoneCfg.concat(this._houseCfg.air)).filter(function (x) { return x.entity === id; })[0];
-    if (zone && !c) return null;
-    return lampEntityName(this._hass, id, c && c.name, [{ type: 'area' }]) || lampEntityName(this._hass, id, c && c.name);
   }
 }
 

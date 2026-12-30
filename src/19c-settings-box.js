@@ -173,7 +173,9 @@ function lampBoxCss() {
     // The edge is the line at the top of an open row, and the divider of the row under any open surface (THE FOOT).
     '.sb-row[data-open]:not(.sb-info)>.td-zr>[data-step-top]{opacity:0!important;transition-duration:' + LAMP_BOX_MS + 'ms!important}' +
     ['.sb-row[data-open]:not(.sb-info)>.td-zr>', '.sb-row[data-open]:not(.sb-info)+.td-zr>', '.sb-row[data-open]:not(.sb-info)+.sb>.td-zr>', '.sb-row[data-open]:not(.sb-info)+.sb-two>.sb>.td-zr>',
-      '.sb-panel[data-open]+*>.td-zr:first-child>', '.sb-panel[data-open]+*>.sb:first-child>.td-zr>', '.sb-panel[data-open]+*>.sb-two:first-child>.sb>.td-zr>'].map(function (s) { return s + '[data-step-hair]'; }).join(',') + '{opacity:0!important}' +
+      '.sb-panel[data-open]+*>.td-zr:first-child>', '.sb-panel[data-open]+*>.sb:first-child>.td-zr>', '.sb-panel[data-open]+*>.sb-two:first-child>.sb>.td-zr>',
+      // The rows of a house straight under the settings of its dial, with no heading between them (19l-house-devices.js).
+      '.sb-panel[data-open]+.td-rows>.td-list[data-bare]:first-child>div>.sb:first-child>.td-zr>'].map(function (s) { return s + '[data-step-hair]'; }).join(',') + '{opacity:0!important}' +
     '.sb-row>.sb-s{margin:0 calc(var(--lamp-row-out,10px) * -1)}.sb-row .sb-b{padding:0 calc(var(--lamp-row-out,10px) + var(--lamp-row-start,2px)) 2px}' +
     // A row that opens a list of readings (11A): the list is straight on the panel, under the surface with the settings
     // (option N, 29 December 2026). With no settings there is no surface and no rim. The list's divider is then 6px higher

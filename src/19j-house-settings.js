@@ -48,6 +48,7 @@ function lampHouseSettingsCss() {
     // The settings of all the rooms: the heading over the rows.
     '.td-all{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;box-sizing:border-box;margin:0;padding:4px 6px 4px 2px;border:0;background:none;text-align:left;cursor:pointer;' +
       'font:400 var(--lamplight-t-body)/1.3 var(--primary-font-family, Roboto, Noto, sans-serif);color:var(--lamplight-ink-strong);-webkit-tap-highlight-color:transparent}' +
+    '[data-flat] .td-all{padding:4px calc(var(--lamp-row-end,2px) + 6px) 4px var(--lamp-row-start,2px)}' +
     '.td-all>.nm{display:inline-flex;align-items:center;gap:7px;flex:none;max-width:60%}.td-all>.un{flex:1;min-width:0;text-align:right;font-size:var(--lamplight-t-caption);color:var(--lamplight-ink-quiet)}' +
     '.td-all:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-2px;border-radius:8px}' +
     '.sb-b [data-rest]:not(:empty){padding-bottom:12px}.sb-b .td-zr.td-tank{height:58px;min-height:0;margin:14px -6px -12px 0;padding:0;grid-template-columns:1fr auto auto}' +
@@ -182,7 +183,8 @@ class LampHouseSettings {
   paint() {
     this._paintDuct();
     const self = this, list = this._choices(), t = this._t, some = this.any = list.length > 0 || !!this._duct, words = this.words = some ? this._quiet() : '';
-    this.box.show(some);
+    // The row of a thermostat that does not answer opens only what still works: the hot water.
+    this.box.show(some && !(this._o.box && !(t && t.ok) && list.every(function (c) { return c.kind === 'mode'; })));
     this._rest.toggleAttribute('data-one', list.length === 1 && !this._duct);
     if (this._duct) this._duct.box.el.toggleAttribute('data-one', !list.length);
     if (this.head && !this._o.heading) this.head.setAttribute('aria-label', this._duct ? 'Air conditioner settings' : lampThermostatCools(t) ? 'Thermostat settings' : 'Heating settings');

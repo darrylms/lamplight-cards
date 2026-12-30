@@ -86,7 +86,7 @@ function lampSlide(el, change) {
 
   // What is on the screen now.
   const was = list('[data-open],[data-held]'), run = lampSlideRun;
-  const parts = Array.from(new Set([].slice.call(scope.children).concat(list('.sb-two>*,.sb-row>.sb-s,.sb-panel>.sb-s'),
+  const parts = Array.from(new Set([].slice.call(scope.children).concat(list('.td-list>*,.td-list>div>.sb,.sb-two>*,.sb-row>.sb-s,.sb-panel>.sb-s'),
     list('.sb-r').filter(function (r) { return was.some(function (b) { return b !== r && b.contains(r); }); }), lampSlideMovers(scope, true))));
   const boxes = list('.sb-row:not(.sb-info),.sb-panel,.sb-two>.sb-s,.sb-r>.sb-s').concat(panel || []);
   const p0 = parts.map(top), part = run ? run.anims[0].effect.getComputedTiming().progress : null;

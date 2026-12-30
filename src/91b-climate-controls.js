@@ -20,8 +20,7 @@
 // of this place, so the rows add only the line under a target that heats or cools, and the open settings are one even surface in
 // the panel's colour (`flat` in 18-stepper.js and 19c-settings-box.js). In a pop-up the rows keep the light they had.
 //
-// THE WORDS "Heating" and "Cooling" have 5% white in them. The fill of a panel is lighter than the ground of a pop-up: on the open
-// surface the red word was at 4.38:1 with the lightest accents, under the 4.5:1 of master design §13.
+// THE WORDS "Heating" and "Cooling" are a little lighter than in a pop-up (lampRowPanelWords, 19g-climate-rows.js).
 //
 // Configuration: the same keys as the room's lamplight-climate-detail, with the same meaning. One of `climate`, `zone`, `air` or
 // `fan` is necessary.
@@ -31,8 +30,6 @@
 //   windows, open_window_minutes the note of an open window. Default 2
 //   heating_color, cooling_color, send_delay_ms   as in lamplight-house-climate. These and open_window_minutes can be set once for
 //                                the whole dashboard (04h-dashboard.js)
-
-const LAMP_CONTROLS_WORDS = 0.05;
 
 class LampClimateControls extends HTMLElement {
 
@@ -54,11 +51,10 @@ class LampClimateControls extends HTMLElement {
   _setup() {
     const self = this, c = this._config = this._filled();
     const colours = { heating: lampColour(lampOpt('thermostat', c, 'heating_color'), 'deep'), cooling: lampColour(lampOpt('thermostat', c, 'cooling_color'), 'deep') };
-    const word = function (k) { return lampClimateMix(lampClimateTriple(colours[k]), [255, 255, 255], LAMP_CONTROLS_WORDS).join(','); };
     this._sig = JSON.stringify(c);
     if (this._devices) this._devices.disconnect();   // a target that waits is sent
     this._devices = new LampRoomDevices(lampRoomSetup(c), { hass: function () { return self._hass; }, delay: lampOpt('thermostat', c, 'send_delay_ms'),
-      colours: colours, words: { heating: word('heating'), cooling: word('cooling') },
+      colours: colours, words: lampRowPanelWords(colours),
       minutes: lampOpt('climate-detail', c, 'open_window_minutes'), windows: true, flat: true, space: '10px 14px 6px', file: function () { self._update(); } });
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.style.display = 'block';
