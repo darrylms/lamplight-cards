@@ -103,6 +103,10 @@
 //                             (04d-two-systems.js, R4). The amber triangle says that the two work against each
 //                             other; the sheet says what to do
 //     (nothing)          every device off or unavailable
+//     ... (fan) Fan on   last on the line, while the room's fan runs (`fan:`, 30 Dec 2026, option 2 of
+//                        design-docs/climate_fan_mark_options.html). It stands 12px after the heating and the air
+//                        conditioner, in quiet ink. A name in the config replaces "Fan": "Ceiling fan on". It shows no speed:
+//                        the longest line would then wrap on the phone. A fan that is off or does not answer shows nothing
 // Valves with different targets give a range ("19–21° Heating"). The readings and the comfort word
 // do not change: the word says how the room feels, the line says what the heating does about it.
 // The row has no control; a tap opens the sheet. Without `temperature`, the numeral, the word, the wave
@@ -119,6 +123,9 @@
 //                   house thermostat: its target belongs to lamplight-house-climate
 //   air             optional. The room's air conditioner: a climate entity, or { entity, ... } with the keys
 //                   of a device rule (04c-devices.js)
+//   fan             optional. The room's fan: a fan entity, a climate entity that is a fan, or { entity, name }
+//                   (04g-fan.js). A climate entity with only Off and Fan only, in `air` or alone in `climate`, is a fan too.
+//                   Do not use it with a row for the same fan in the same panel: the two say the same
 //   heating_color   "r,g,b". The line while the room heats. Default the thermostat's ember
 //   cooling_color   "r,g,b". The line while a zone cools the room. Default the thermostat's cooling colour
 //   zone            optional (phase 14 step A4). A climate entity, or { entity, name }: the shared zone
@@ -147,7 +154,7 @@
 //   `lamplight: climate:` section at the top of its configuration (04h-dashboard.js). heating_color and cooling_color too. The card's own key wins
 //   humid_icon_color "r,g,b". The drop. Default: white with 20% of the accent. Drawn at 56% opacity
 //   show_wave       true. false draws no wave
-//   show_heating    true. false leaves out the heating line, for a panel where lamplight-climate-controls says the same
+//   show_heating    true. false leaves out the heating line, and the fan with it, for a panel where lamplight-climate-controls says the same
 //   tap_action      default { action: more-info } on `temperature`
 //   hot_icon_color, cold_icon_color   no longer read (until 1.1.5: the sun and the frost of the high and the low)
 //   graph, midnight                   no longer read (until 0.98.0-dev: the sparkline slot and its midnight mark)
@@ -538,7 +545,8 @@ class LampClimate extends HTMLElement {
     // Phase 14 step C: `air:` names the room's air conditioner (04c-devices.js).
     this._air = lampAcConfig(config.air, true)[0] || null;
     this._heated = this._climateIds.length > 0 || this._zoneIds.length > 0 || !!this._air;
-    if (!lampSourceEntity(config.temperature) && !config.area && !this._heated) throw new Error('lamplight-climate needs an `area`, `temperature`, `climate`, `air` or `zone`');
+    this._fan = lampFanEntry(config.fan);
+    if (!lampSourceEntity(config.temperature) && !config.area && !this._heated && !this._fan) throw new Error('lamplight-climate needs an `area`, `temperature`, `climate`, `air`, `fan` or `zone`');
     // A room with two systems (04d-two-systems.js, R4).
     this._two = !!this._air && (this._climateIds.length > 0 || this._zoneIds.length > 0);
     this._names = Object.assign({}, this._zoneNames, lampIdNames(config.climate));
@@ -571,6 +579,9 @@ class LampClimate extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    // A climate entity that is a fan goes to `fan:`, as in the pop-up. Only Home Assistant knows that it is one.
+    const moved = lampFanConfig(hass, this._config);
+    if (moved !== this._config) this.setConfig(moved);
     this._sensors();
     if (first) this._startDay();
     // The household's device file, when this room has an air conditioner.
@@ -674,7 +685,7 @@ class LampClimate extends HTMLElement {
     // long zone name or a longer word in another language. It is never cut.
     this._heat = null;
     this._heatKey = null;
-    if (this._heated && this._line) {
+    if ((this._heated || this._fan) && this._line) {
       this._heat = cell('position:relative;grid-area:3/1/4/3;margin:8.5px 0 -1px;font-size:var(--lamplight-t-state);line-height:1.25;align-items:flex-start');
     }
     card.appendChild(grid);
@@ -695,7 +706,7 @@ class LampClimate extends HTMLElement {
   }
 
   _tapRow() {
-    lampTap(this, this._tap, this._temperature || this._climateIds[0] || this._zoneIds[0] || (this._air && this._air.entity));
+    lampTap(this, this._tap, this._temperature || this._climateIds[0] || this._zoneIds[0] || (this._air && this._air.entity) || (this._fan && this._fan.entity));
   }
 
   // ---- the last 24 hours -----------------------------------------------------
@@ -709,11 +720,13 @@ class LampClimate extends HTMLElement {
 
   async _fetchDay() {
     if (!this._hass) return;
-    if (!this._temperature && !this._heated) return;   // `area:` alone, and the area has no sensor
+    const own = this._climateIds.length ? this._climateIds : this._zoneIds.length ? this._zoneIds : this._air ? [this._air.entity]
+      : this._fan && lampDomain(this._fan.entity) === 'climate' ? [this._fan.entity] : [];
+    if (!this._temperature && !own.length) return;   // `area:` alone, and the area has no sensor
     try {
       const now = Date.now(), from = this._temperature;
       const day = from ? await lampClimateDay(this._hass, from, now)
-        : lampClimateDayOf(lampClimateMeanSeries(await lampClimateFetchRows(this._hass, this._climateIds.length ? this._climateIds : this._zoneIds.length ? this._zoneIds : [this._air.entity], now - 24 * LAMP_CLIMATE_HOUR, now)), now);
+        : lampClimateDayOf(lampClimateMeanSeries(await lampClimateFetchRows(this._hass, own, now - 24 * LAMP_CLIMATE_HOUR, now)), now);
       if (from !== this._temperature) return;   // the sensor changed while this ran
       this._day = day;
     } catch (e) {
@@ -752,7 +765,7 @@ class LampClimate extends HTMLElement {
     const h = this._humidity ? this._hass.states[this._humidity] : null;
     const self = this;
     const units = this._units;
-    const dev = this._climateIds.concat(this._zoneIds, Object.keys(units).map(function (id) { return units[id]; }), this._air ? [this._air.entity] : []).map(function (id) {
+    const dev = this._climateIds.concat(this._zoneIds, Object.keys(units).map(function (id) { return units[id]; }), this._air ? [this._air.entity] : [], this._fan ? [this._fan.entity] : []).map(function (id) {
       const s = self._hass.states[id], a = (s && s.attributes) || {};
       return s ? [s.state, a.hvac_action, a.temperature, a.target_temp_low, a.target_temp_high, a.current_temperature, a.humidity].join(',') : '-';
     }).join(';');
@@ -769,8 +782,8 @@ class LampClimate extends HTMLElement {
     const key = [this._stateKey(), this._feel.key, heat, cool].join('|');
     if (key === this._key) return;
     this._key = key;
-    this._room = this._heated
-      ? lampClimateRoom(this._hass, { temperature: this._temperature || 'device', humidity: this._humidity || 'device', climate: this._climateIds, zone: this._zoneIds, units: this._units, air: this._air }) : null;
+    this._room = this._heated || this._fan
+      ? lampClimateRoom(this._hass, { temperature: this._temperature || 'device', humidity: this._humidity || 'device', climate: this._climateIds, zone: this._zoneIds, units: this._units, air: this._air, fan: this._fan }) : null;
     this._paintTemperature();
     this._paintComfort();
     this._paintHeat();
@@ -790,10 +803,13 @@ class LampClimate extends HTMLElement {
   // What the row says when the room has no temperature reading. null: it has one. Two causes:
   //   { word }              it stopped, or its device does not answer: "--" and "No reading"
   //   { word, say, line }   an air conditioner that never gives one (infrared control): what the unit does takes
-  //                         the place of the number, and its target goes on the heating line
+  //                         the place of the number, and its target goes on the heating line. So does a fan with no
+  //                         other device in the room: "Fan on"
   _noReading() {
     if (this._roomTemp() !== null) return null;
     const u = this._room && this._room.air, on = u && u.ok && !this._temperature && !(this._day && this._day.rows.length);
+    const f = this._heated ? null : this._fanNow();
+    if (f && !this._temperature) return { word: 'No temperature reading', say: { mark: f.on ? 'fan' : null, word: f.name + (f.on ? ' on' : ' off') }, line: '', fan: true };
     if (!on) return { word: (!this._heated && lampAreaGap(this._hass, this._config)) || 'No reading' };
     if (this._two && lampTwoOn(this._room).heat) return { word: 'No temperature reading' };   // the heating line names the two
     const s = lampAcSay(u);
@@ -853,6 +869,28 @@ class LampClimate extends HTMLElement {
     return h === null ? undefined : lampClimateHumidityRgb(h, this._ramp, this._humColors);
   }
 
+  // The room's fan: { on, name }, or null when there is none or it does not answer.
+  _fanNow() {
+    const u = this._room && this._room.fan;
+    return u && u.ok ? { on: u.mode !== 'off', name: this._fan.name || 'Fan' } : null;
+  }
+
+  // The fan as the last piece of the line. What is there keeps its colour and moves into a box of its own, so that the two
+  // wrap as wholes, as the pieces of a room with two systems do.
+  _paintFan(text) {
+    const line = this._heat, s = line.style;
+    if (s.flexWrap !== 'wrap' && line.firstChild) {
+      const box = document.createElement('span');
+      box.style.cssText = 'display:inline-flex;align-items:flex-start;min-width:0';
+      while (line.firstChild) box.appendChild(line.firstChild);
+      line.appendChild(box);
+    }
+    s.flexWrap = 'wrap';
+    s.gap = '4px 12px';
+    line.insertAdjacentHTML('beforeend', '<span data-fan style="display:inline-flex;align-items:flex-start;min-width:0">' +
+      lampHeatLine(['fan'], 16, [{ text: text, css: 'color:var(--lamplight-ink-quiet);overflow-wrap:anywhere' }], null, undefined, 4) + '</span>');
+  }
+
   // The second line: what the room's heating does now, as the devices report it (lampClimateRowLine).
   // The zone that works takes the place of the word "Heating": the flame already says it.
   _paintHeat() {
@@ -863,11 +901,19 @@ class LampClimate extends HTMLElement {
     const against = two ? this._watch.look(this._hass, this._room) : null;
     // Draw the line only when it says something new: a mark is an SVG with its own gradient.
     const drop = l && ((l.marks && l.marks[0] === 'drying') || (l.pieces && l.pieces[1].mark === 'drying')) ? this._dropRgb() : undefined;
-    const key = JSON.stringify([l, drop, against]);
+    const f = no && no.fan ? null : this._fanNow(), fan = f && f.on ? f.name + ' on' : '';
+    const key = JSON.stringify([l, drop, against, fan]);
     if (key === this._heatKey) return;
     this._heatKey = key;
-    this._heat.style.display = l ? 'flex' : 'none';
-    if (!l) { this._heat.textContent = ''; return; }
+    this._heat.style.display = l || fan ? 'flex' : 'none';
+    this._heat.textContent = '';
+    this._heat.style.flexWrap = '';
+    this._heat.style.gap = '';
+    if (l) this._paintLine(l, drop, against);
+    if (fan) this._paintFan(fan);
+  }
+
+  _paintLine(l, drop, against) {
     const tone = { heat: 'rgb(' + this._heatRgb + ')', cool: 'rgb(' + this._coolRgb + ')', strong: 'var(--lamplight-ink-strong)', quiet: 'var(--lamplight-ink-quiet)' };
     if (l.pieces) {
       this._heat.style.flexWrap = 'wrap';
@@ -880,8 +926,6 @@ class LampClimate extends HTMLElement {
       }).join('') + (against ? '<span style="white-space:nowrap">' + lampWarnMark(16, lampTwoNote(this._room, against).head) + '</span>' : '');
       return;
     }
-    this._heat.style.flexWrap = '';
-    this._heat.style.gap = '';
     if (l.icon) {
       this._heat.innerHTML = '<span style="flex:none;margin-right:4px">' + lampMarkIcon(l.icon, 16, 'color:rgba(255,255,255,.62)') + '</span><span style="min-width:0">' + lampEsc(l.text) + '</span>';
       this._heat.style.color = tone[l.tone];
