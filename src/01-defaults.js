@@ -17,16 +17,18 @@ const LAMP_DEFAULTS = {
 
   // Every panel, and every card that stands on LampShell.
   shell: {
-    light_style: 'activity',        // activity | accent | off
-    light_from: 'corner',           // corner | top-edge (accent and activity light)
+    light_style: 'activity',        // activity | accent | quiet | off
+    light_from: 'corner',           // corner | top-edge (accent and activity light). A quiet panel has top-edge
     smooth_gradient: true,          // a dithered canvas over the light hides colour banding
     // The light. activity: the wash, the edge line and where the light stands (in % of the card
     // height) follow the fraction of active rows. accent: one source above the top right corner.
     // top_edge: the source on the top edge (light_from: top-edge).
+    // quiet: the light of a house panel at rest (thermostat: idle_color, idle_fill) for any panel: `share` of the accent light.
     light: {
       activity:  { glow_strength: [0.11, 0.30], edge_strength: [0.19, 0.35], glow_position: [12, 88] },
       accent:    { glow_strength: 0.30 },
-      top_edge:  { glow_strength: 0.30, edge_strength: 0.30 }
+      top_edge:  { glow_strength: 0.30, edge_strength: 0.30 },
+      quiet:     { color: 'panel-rest', share: 0.35 }
     },
     bounce_strength: [0.048, 0.066] // the ember glow from the bottom left, on every light panel
   },
@@ -88,7 +90,8 @@ const LAMP_DEFAULTS = {
     humidity_range: [45, 65],
     damp_range: [60, 70],
     dry_below: 40,                  // the comfort word says "dry" under this humidity (%)
-    show_wave: true
+    show_wave: true,
+    show_heating: true
   },
 
   'climate-detail': {

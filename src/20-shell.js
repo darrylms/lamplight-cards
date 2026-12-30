@@ -7,10 +7,14 @@
 //
 // Configuration every card accepts:
 //   accent      "255,64,160" | "#ff40a0" | "rgb(255,64,160)" | a resolver
-//   light_style "activity" (default) | "accent" | "off". An accent panel draws a bounce
+//   light_style "activity" (default) | "accent" | "quiet" | "off". An accent panel draws a bounce
 //               at bounce_strength (f is 0 with no entities). "off" draws the
 //               ground and a quiet rim, and no light: for a panel whose
-//               children are the light (lamplight-routines). It needs no accent
+//               children are the light (lamplight-routines). It needs no accent.
+//               "quiet" is an accent panel in the soft slate of a house panel at rest, for a
+//               panel whose children have colours of their own: a dial, or the steppers of
+//               lamplight-climate-controls. It needs no accent, and its light is on the top
+//               edge. An accent that is given is then only for the children (30 December 2026)
 //   entities    the rows, in the order they appear on the card
 //   glow_strength, edge_strength, glow_position
 //               literal values that replace the ones from `entities`. glow_strength is the
@@ -261,10 +265,11 @@ class LampShell extends HTMLElement {
     if (!config) throw new Error('no configuration');
     this._config = config;
     const style = lampOpt('shell', config, 'light_style');
-    if (style !== 'activity' && style !== 'accent' && style !== 'off') {
-      throw new Error("light_style must be 'activity', 'accent' or 'off'");
+    if (['activity', 'accent', 'quiet', 'off'].indexOf(style) < 0) {
+      throw new Error("light_style must be 'activity', 'accent', 'quiet' or 'off'");
     }
-    this._lightStyle = style;
+    this._quiet = style === 'quiet';
+    this._lightStyle = this._quiet ? 'accent' : style;
     this._entities = config.entities || [];
     this._grain = lampOpt('shell', config, 'smooth_gradient') !== false;
     this._bg = null;
@@ -415,18 +420,24 @@ class LampShell extends HTMLElement {
   // (lamplight-house-climate: full while it heats, a share at rest, none when off).
   _fill(edge) {
     return this._config.glow_strength !== undefined ? this._config.glow_strength
-         : (edge ? LAMP_EDGE_FILL : LAMP_DEFAULTS.shell.light.accent.glow_strength);
+         : (edge ? LAMP_EDGE_FILL : LAMP_DEFAULTS.shell.light.accent.glow_strength) * (this._quiet ? LAMP_DEFAULTS.shell.light.quiet.share : 1);
   }
+
+  // The colour of the light. It is the accent on each panel that is not quiet.
+  _lightColour() { return this._quiet ? lampColour(LAMP_DEFAULTS.shell.light.quiet.color, 'deep') : this._accent(); }
+
+  // True when the light is on the top edge.
+  _edge() { return (this._config.light_from || (this._quiet ? 'top-edge' : LAMP_DEFAULTS.shell.light_from)) === 'top-edge'; }
 
   _background() {
     if (this._lightStyle === 'off') {
       return 'linear-gradient(' + LAMP_GROUND + ', ' + LAMP_GROUND + ') padding-box,\n    ' +
         'linear-gradient(rgba(255,255,255,0.07), rgba(255,255,255,0.07)) border-box';
     }
-    const H = this._accent();
+    const H = this._lightColour();
     if (this._lightStyle === 'accent') {
       const m = this._metrics();
-      const edge = this._config.light_from === 'top-edge';
+      const edge = this._edge();
       const fill = this._fill(edge);
       // No entities means nothing to read, so the rim holds at the fill alpha
       // (at 0.30 for the edge source, whose fill is higher).
@@ -435,7 +446,7 @@ class LampShell extends HTMLElement {
       return (edge ? lampEdgeWash : lampAccentWash)(H, fill, b, this._grain, this._bounce());
     }
     const l = this._lightNow();
-    return lampActivityWash(H, l.a, l.b, l.py, this._grain, this._config.light_from === 'top-edge', l.f);
+    return lampActivityWash(H, l.a, l.b, l.py, this._grain, this._edge(), l.f);
   }
 
   // The same wash as _background(), as layer data for lampPaintCanvas instead
@@ -445,14 +456,14 @@ class LampShell extends HTMLElement {
   _washLayers() {
     if (!this._grain) return null;     // smooth_gradient: false asks for no dither either
     if (this._lightStyle === 'off') return null;
-    const H = this._accent();
+    const H = this._lightColour();
     if (this._lightStyle === 'accent') {
-      const edge = this._config.light_from === 'top-edge';
+      const edge = this._edge();
       const fill = this._fill(edge);
       return (edge ? lampEdgeLayers : lampAccentLayers)(H, fill, this._bounce());
     }
     const l = this._lightNow();
-    return lampActivityLayers(H, l.a, l.b, l.py, this._config.light_from === 'top-edge', l.f);
+    return lampActivityLayers(H, l.a, l.b, l.py, this._edge(), l.f);
   }
 
   _paint() {

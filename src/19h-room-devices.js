@@ -5,7 +5,7 @@
 //   lampRoomSetup(config)      the devices that a room's configuration names. It does not need Home Assistant
 //   new LampRoomDevices(setup, o)
 //     o.hass()      Home Assistant now
-//     o.delay, o.colours   as in LampClimateRows
+//     o.delay, o.colours, o.words, o.flat   as in LampClimateRows
 //     o.minutes     how long a window is open, or a zone rests, before a note says so
 //     o.file()      the device file of the household came: read the room again
 //     o.dial        true: a dial sets the target, so a row is there only when its name opens something
@@ -74,7 +74,7 @@ class LampRoomDevices {
     this.room = null;
     this.unit = null;     // the room's one device, when it is an air conditioner
     this.fan = null;
-    this.rows = new LampClimateRows({ hass: o.hass, delay: o.delay, colours: o.colours, changed: again });
+    this.rows = new LampClimateRows({ hass: o.hass, delay: o.delay, colours: o.colours, words: o.words, flat: o.flat, changed: again });
     this._against = setup.two ? new LampTwoWatch(again) : null;
     this._rest = new LampRestWatch(again);
     this.el = document.createElement('div');
@@ -103,6 +103,9 @@ class LampRoomDevices {
       lampAcLoad(hass, this._o.file);
     }
   }
+
+  // The number of rows, for getCardSize.
+  size() { const s = this._set; return (s.zone.length && !s.climate.length ? s.zone.length : s.climate.length ? 1 : 0) + (s.two ? 1 : 0) + (s.fan ? 1 : 0); }
 
   // The name of a zone: the household's, else the entity's own.
   zoneName(d) { return lampEntityName(this._o.hass(), d.id, this._set.zoneNames[d.id]); }

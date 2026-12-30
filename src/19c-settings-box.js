@@ -19,6 +19,10 @@
 // Until 29 December 2026 the settings were in a box of 52px with a name, which was always in view. It was the heaviest
 // thing on the sheet, and the least used.
 //
+// ON A PANEL (30 December 2026, "Two Lights, One Corner" option 6, design-docs/controls_on_the_wash_options.html). A panel has a light
+// in its corner already. There (`flat`) the open settings are one even surface, in the panel's colour with white, 5px in from the
+// panel. Its corners are 15px, so they follow the panel's 20px. It has a quiet rim, and no light and no canvas of its own.
+//
 // THE SHADING IS A CANVAS
 // Plain CSS showed vertical stripes in the fade, because each step of it is less than one level of colour. The
 // canvas is worked out in fractions, with noise of less than one level. It is see-through, so it lies on any
@@ -141,22 +145,34 @@ function lampBoxCss() {
     // A fan speed in a stepper is a word, so it is smaller than a temperature, and it may wrap.
     '.sb-w{min-width:66px;max-width:104px;text-align:center;font-size:var(--lamplight-t-body);font-weight:400;letter-spacing:0;line-height:1.2;color:var(--lamplight-ink-strong);overflow-wrap:break-word}' +
     '.sb-w.big{font-size:var(--lamplight-t-name)}' +
+    // In a row, the two rings stand under the rings of the row's own stepper (30 December 2026: the plus was 10px and the minus 12px
+    // to the side).
+    '.sb-row .cd-step{gap:4px;margin-right:calc(var(--lamp-row-end,2px) - var(--lamp-row-start,2px) + 2px)}.sb-row .sb-w{min-width:56px;margin:0 -4px}' +
     // The surface under a button that is somewhere else: closed, it takes no space.
     '.sb-panel{margin:0 -4px;transition:margin ' + LAMP_BOX_MS + 'ms}.sb-panel[data-open]{margin:10px -4px 6px}.sb-panel .sb-b{padding-top:10px}' +
     '.sb-panel>.sb-cl,.sb-panel::after{opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}.sb-panel[data-open]>.sb-cl,.sb-panel[data-open]::after{opacity:1}' +
-    // A row that is the head of its own box (U1): closed, it is only the row. The shading fades in as it opens.
-    '.sb-row{margin:0 -10px;padding:0 10px;overflow:visible;transition:margin ' + LAMP_BOX_MS + 'ms}' +
-    '.sb-row[data-open]{margin:2px -10px 6px;overflow:hidden}' +
+    // A row that is the head of its own box (U1): closed, it is only the row. The shading fades in as it opens. It goes
+    // --lamp-row-out past the row, and what is in it starts with the row's name (19g-climate-rows.js).
+    '.sb-row{margin:0 calc(var(--lamp-row-out,10px) * -1);padding:0 var(--lamp-row-out,10px);overflow:visible;transition:margin ' + LAMP_BOX_MS + 'ms}' +
+    '.sb-row[data-open]{margin:2px calc(var(--lamp-row-out,10px) * -1) 6px;overflow:hidden}' +
     '.sb>.sb-cl{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:16px;overflow:hidden;z-index:-1;pointer-events:none}' +
     '.sb-cl>canvas{position:absolute;right:0;top:0;height:' + LAMP_BOX_WASH.h + 'px}' +
     '.sb-row>.sb-cl,.sb-row::after{opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}' +
     '.sb-row[data-open]>.sb-cl,.sb-row[data-open]::after{opacity:1}' +
-    '.sb-row>.sb-s{margin:0 -10px}.sb-row .sb-b{padding:0 10px 2px}' +   // the rings reach past the text
+    '.sb-row>.sb-s{margin:0 calc(var(--lamp-row-out,10px) * -1)}.sb-row .sb-b{padding:0 calc(var(--lamp-row-out,10px) + var(--lamp-row-start,2px) - 2px) 2px}' +   // the rings reach past the text
     // A row that opens a list of readings (11A): the list is straight on the panel, under the surface with the settings
     // (option N, 29 December 2026). With no settings there is no surface and no rim. The list's divider is then 6px higher
     // than the row's end, so that the row's foot light is on it: one line, and not two.
-    '.sb-row.sb-info[data-open]{margin:0 -10px;overflow:visible}.sb-info>.sb-cl,.sb-info::after{display:none}' +
+    '.sb-row.sb-info[data-open]{margin:0 calc(var(--lamp-row-out,10px) * -1);overflow:visible}.sb-info>.sb-cl,.sb-info::after{display:none}' +
     '.sb-two>.sb-s{transition:' + slide + ',margin ' + LAMP_BOX_MS + 'ms}.sb-two[data-open]>.sb-info+.sb-s{margin-top:-6px}' +
+    // On a panel.
+    '[data-flat] .sb-row::after{display:none}' +
+    '[data-flat] .sb-row>.sb-cl{left:5px;right:5px;border-radius:15px;background:rgba(var(--lamp-panel-tint,255,255,255),.065);box-shadow:inset 0 0 0 1px rgba(255,255,255,.075)}' +
+    '[data-flat] .sb-row[data-open]:not(.sb-info){margin-bottom:8px;clip-path:inset(0 5px round 15px)}' +   // the foot light stays on the surface
+    '[data-flat] .sb-row[data-open]:not(.sb-info)>.td-zr>[data-step-hair]{visibility:hidden}' +   // the rim is the line there
+    '[data-flat] .sb-row .sb-b{padding:0 calc(var(--lamp-row-end,2px) + 6px) 2px var(--lamp-row-start,2px)}[data-flat] .sb-row:not(.sb-info) .sb-b{padding-bottom:4px}[data-flat] .sb-b .td-lbl,[data-flat] .sb-row .sb-vent,[data-flat] .sb-row .sb-n{padding-left:0}' +
+    '[data-flat] .sb-row .cd-step{margin-right:-6px}' +
+    '[data-flat] .sb-info+.sb-s .td-ls{border-top:0;padding-top:7px;background:linear-gradient(rgba(255,255,255,.09),rgba(255,255,255,.09)) var(--lamp-row-start,2px) 0/calc(100% - var(--lamp-row-start,2px) - var(--lamp-row-end,2px) - 6px) 1px no-repeat}' +   // the list's divider is as long as the others
     // The track. A button is 44px tall to touch (Law 09.1) and draws 40px: its border is clear, at the top and the foot.
     '.sb-t{position:relative;box-sizing:border-box;border-radius:14px;padding:1px 3px;overflow:hidden;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}' +
     lampModeCss('.sb-m', '255,255,255', LAMP_MODE.white) +
@@ -261,8 +277,8 @@ function lampBoxShade(box, host) {
 // { el, body, list, can, info, show(settings), toggle(open), size() }. `body` holds the settings. show(false) leaves the row,
 // with nothing to open. Call size() when the width can have changed.
 // With `withList` the row also opens something to read: `list`, which stands under the surface and not on it. One tap opens the
-// two. With show(false) the list is then all that opens, and `info` is true: the sign has no gear.
-function lampRowBoxMake(row, onToggle, withList) {
+// two. With show(false) the list is then all that opens, and `info` is true: the sign has no gear. `flat`: see ON A PANEL.
+function lampRowBoxMake(row, onToggle, withList, flat) {
   const el = document.createElement('div');
   el.className = 'sb sb-row';
   el.innerHTML = '<div class="sb-cl"></div><div class="sb-s"><div><div class="sb-b"></div></div></div>';
@@ -293,7 +309,7 @@ function lampRowBoxMake(row, onToggle, withList) {
       const b = row.querySelector('[aria-expanded]');
       if (b) b.setAttribute('aria-expanded', String(open));
     },
-    size: function () { if (!box.info) lampBoxShade(box, el.firstChild); }
+    size: function () { if (!box.info && !flat) lampBoxShade(box, el.firstChild); }
   };
   row.addEventListener('click', function (e) {
     if (!box.can || e.target.closest('.zs')) return;

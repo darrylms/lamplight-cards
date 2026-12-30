@@ -30,6 +30,7 @@ const LAMP_DASH_FILL = {
   climate: ['heating_color', 'cooling_color'],
   'climate-detail': ['heating_color', 'cooling_color', 'send_delay_ms', 'open_window_minutes', 'control', 'outside', 'outside_line',
     'daylight', 'humidity_chart'],
+  'climate-controls': ['heating_color', 'cooling_color', 'send_delay_ms', 'open_window_minutes'],
   'house-climate': ['heating_color', 'cooling_color'],
   'house-climate-detail': ['heating_color', 'cooling_color', 'send_delay_ms']
 };

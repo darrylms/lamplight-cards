@@ -11,9 +11,12 @@
 //     o.hass()      Home Assistant now
 //     o.delay       ms after the last press, before a new target is sent
 //     o.colours     { heating, cooling } as "r,g,b"
+//     o.words       optional: the same two colours for the words, on a ground that needs lighter ones
 //     o.changed()   a control changed something: make the records again
 //     o.readings    true: a row has its reading at the right, for the zones and rooms of a house. Without it a row has what the
 //                   device does under its name, for the devices of a room
+//     o.flat        true: the ground has a light of its own, as a panel has. The rows then add only the line under a figure that
+//                   heats or cools, and the open settings are one even surface (18-stepper.js, ON A PANEL)
 //     o.host(z)     optional: the element that holds the row of a record. Without it, `el`
 //   el              the element of the rows, for the card to put in its body. lampClimateRowsCss() has the styles
 //   air(id), vent(id), heat(id, list)
@@ -40,7 +43,7 @@ function lampClimateRowsCss() {
     '.td-lbl{font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet);padding:22px 2px 10px;line-height:1}' +
     // A zone row (M2j): the name, the reading and a stepper, 58px tall. The name and the reading sit 1.7px
     // lower, on the figure's baseline (F2 Common Baseline).
-    '.td-zr{position:relative;display:grid;grid-template-columns:1fr auto auto;align-items:center;height:58px;box-sizing:border-box;padding:0 2px}' +
+    '.td-zr{position:relative;display:grid;grid-template-columns:1fr auto auto;align-items:center;height:58px;box-sizing:border-box;padding:0 var(--lamp-row-end,2px) 0 var(--lamp-row-start,2px)}' +
     '.td-zr .nm{position:relative;top:1.7px;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.td-zr .rd{position:relative;top:1.7px;margin-left:10px;font-size:var(--lamplight-t-body);font-variant-numeric:tabular-nums;color:var(--lamplight-ink-strong);white-space:nowrap}' +
     '.td-zr .rd b{font-weight:400;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);margin-left:6px}' +
@@ -52,7 +55,7 @@ function lampClimateRowsCss() {
     '.td-zv{min-width:48px;text-align:center;font-size:var(--lamplight-t-room);font-weight:300;line-height:1;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums;white-space:nowrap}' +
     '.td-zv i{font-style:normal;font-size:var(--lamplight-t-state);opacity:.8;vertical-align:top;margin-left:1px}' +
     // The rows of devices: two lines of text, and text wraps.
-    '.td-rows[data-words] .td-zr{height:auto;min-height:58px;padding:5px 2px;grid-template-columns:minmax(0,1fr) auto auto}' +
+    '.td-rows[data-words] .td-zr{height:auto;min-height:58px;padding:5px var(--lamp-row-end,2px) 5px var(--lamp-row-start,2px);grid-template-columns:minmax(0,1fr) auto auto}' +
     // An open row has room for two lines of words, so a press on a mode does not move the settings under the finger.
     '.td-rows .sb[data-open]>.td-zr{min-height:62px}' +
     // The divider of an open list is 6px higher than the row's end (19c-settings-box.js). So keep 8px free under the words: two
@@ -61,7 +64,7 @@ function lampClimateRowsCss() {
     '.sb-info[data-open]>.td-zr .nm::before,.sb-info[data-open]>.td-zr .nm::after{content:"";flex:1 1 0}.sb-info[data-open]>.td-zr .nm::after{min-height:8px}' +
     '.td-rows[data-words] .td-zr .nm{white-space:normal;overflow:visible;line-height:1.3}' +
     // An air conditioner in a house (U1): the name opens its settings. Text wraps, and the row grows.
-    '.td-zr[data-air]{height:auto;min-height:58px;padding:5px 2px;grid-template-columns:minmax(0,1fr) auto auto}' +
+    '.td-zr[data-air]{height:auto;min-height:58px;padding:5px var(--lamp-row-end,2px) 5px var(--lamp-row-start,2px);grid-template-columns:minmax(0,1fr) auto auto}' +
     '.td-zr[data-air] .nm{white-space:normal;overflow:visible;line-height:1.3}' +
     '.td-nb>span{white-space:nowrap}.td-nb .sb-sg{margin-left:7px;vertical-align:middle;position:relative;top:-1px}' +
     '.td-nb{display:inline-block;max-width:100%;margin:0;padding:0;border:0;background:none;font:inherit;line-height:1.3;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}' +
@@ -75,7 +78,7 @@ function lampClimateRowsCss() {
     // A list of readings under a row (11A): the TRVs that one stepper sets. The figures end at the ring of the plus button.
     // Under a surface with settings, the edge of the surface divides the two, so the list has no line of its own.
     '.td-ls{padding:0 0 10px}.sb-info+.sb-s .td-ls{border-top:1px solid rgba(255,255,255,.09);padding-top:6px}' +
-    '.td-li{display:flex;align-items:center;gap:12px;min-height:32px;box-sizing:border-box;padding:3px 8px 3px 2px;font-size:var(--lamplight-t-body);line-height:18px;color:var(--lamplight-ink-mid)}' +
+    '.td-li{display:flex;align-items:center;gap:12px;min-height:32px;box-sizing:border-box;padding:3px calc(var(--lamp-row-end,2px) + 6px) 3px var(--lamp-row-start,2px);font-size:var(--lamplight-t-body);line-height:18px;color:var(--lamplight-ink-mid)}' +
     '.td-li .n{flex:1;min-width:0;overflow-wrap:break-word}.td-li .f{flex:none;margin-right:-9px;line-height:18px}.td-li .r{flex:none;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}' +
     '.td-li .n>b{font-weight:400;margin-right:8px}.td-li em{display:inline-block;margin-right:8px;font-style:normal;font-size:var(--lamplight-t-caption);color:var(--lamplight-ink-quiet)}' +
     '.td-warn,.td-li .td-warn{color:rgb(' + LAMP_MEANINGS.battery.alert + ')}' +
@@ -88,7 +91,7 @@ function lampClimateRowsCss() {
     // Two targets (step B): the two figures, and a zone row with the reading under the name, 64px tall.
     lampRangeCss() +
     // A long name takes a second line, hyphenated (text may wrap, d-225): the row grows.
-    '.td-zr[data-range]{height:auto;min-height:64px;padding:5px 2px;grid-template-columns:minmax(0,1fr) auto auto}' +
+    '.td-zr[data-range]{height:auto;min-height:64px;padding:5px var(--lamp-row-end,2px) 5px var(--lamp-row-start,2px);grid-template-columns:minmax(0,1fr) auto auto}' +
     '.td-zr[data-range] .nm{top:0;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}' +
     '.td-zr[data-range] .rd{display:none}' +
     '.td-zr[data-range] .zs{gap:2px;margin-left:8px}' +
@@ -102,6 +105,7 @@ class LampClimateRows {
     this.el = document.createElement('div');
     this.el.className = 'td-rows';
     if (!o.readings) this.el.dataset.words = '';
+    if (o.flat) this.el.dataset.flat = '';
     this.controls = {};   // the controls of each row that opens, by the ID of its record
     this._list = [];      // the records
     this._rows = {};      // the parts of each row. A row is made once and kept, so that its light can fade in and out
@@ -137,7 +141,7 @@ class LampClimateRows {
       if (!open) return;
       self.controls[id].size();
       Object.keys(self.controls).forEach(function (k) { if (k !== id) self.controls[k].reset(); });   // one is open at a time
-    }, list);
+    }, list, this._o.flat);
     return this.controls[id] = new Kind({ box: box, delay: this._o.delay, send: function (c) { self._send([c]); }, changed: this._o.changed });
   }
 
@@ -278,7 +282,7 @@ class LampClimateRows {
   // The words under a name, from { mark, word, ink, rgb, more, alert } (lampRowSay). Each stays whole when it goes to the next
   // line, and its point stays at the end of the line before.
   _sayHtml(say) {
-    const ink = this._o.colours[say.ink || say.mark], parts = [{ text: say.word, css: ink ? 'color:rgb(' + ink + ')' : '' }]
+    const ink = (this._o.words || this._o.colours)[say.ink || say.mark], parts = [{ text: say.word, css: ink ? 'color:rgb(' + ink + ')' : '' }]
       .concat((say.more || []).map(function (t) { return { text: t }; }))
       .concat((say.alert || []).map(function (a) { return { text: a.text, cls: 'td-shut' + (a.warn ? ' td-warn' : '') }; }));
     return '<div class="td-zst">' + (say.mark ? '<span style="flex:none;white-space:nowrap;margin-right:5px">' + lampHeatMark(say.mark, 14, '', say.rgb) + '</span>' : '') +
@@ -323,10 +327,10 @@ class LampClimateRows {
 
   // The light of every row: drawn again when the size changes.
   lights() {
-    const rows = this._rows;
+    const rows = this._rows, flat = this._o.flat;
     Object.keys(rows).forEach(function (id) {
       const r = rows[id];
-      lampStepRow(r.row, r.fig || r.zv, r.tint || null, r.foot);
+      lampStepRow(r.row, r.fig || r.zv, r.tint || null, r.foot, flat);
       lampStepSel(r.row, r.white || null, LAMP_RANGE_FOOT);
       lampStepChange(r.row, r.chg && r.chg.fig, r.chg && r.chg.tint, LAMP_RANGE_FOOT);
     });

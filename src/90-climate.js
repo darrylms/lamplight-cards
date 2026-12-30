@@ -147,6 +147,7 @@
 //   `lamplight: climate:` section at the top of its configuration (04h-dashboard.js). heating_color and cooling_color too. The card's own key wins
 //   humid_icon_color "r,g,b". The drop. Default: white with 20% of the accent. Drawn at 56% opacity
 //   show_wave       true. false draws no wave
+//   show_heating    true. false leaves out the heating line, for a panel where lamplight-climate-controls says the same
 //   tap_action      default { action: more-info } on `temperature`
 //   hot_icon_color, cold_icon_color   no longer read (until 1.1.5: the sun and the frost of the high and the low)
 //   graph, midnight                   no longer read (until 0.98.0-dev: the sparkline slot and its midnight mark)
@@ -544,7 +545,8 @@ class LampClimate extends HTMLElement {
     this._names = Object.assign({}, this._zoneNames, lampIdNames(config.climate));
     if (this._watch) this._watch.stop();
     const self = this;
-    this._watch = this._two ? new LampTwoWatch(function () { self._key = null; self._update(); }) : null;
+    this._line = lampOpt('climate', config, 'show_heating') !== false;
+    this._watch = this._two && this._line ? new LampTwoWatch(function () { self._key = null; self._update(); }) : null;
     this._config = config;
     // The two sensors. A named one is known now; the area's needs hass (_sensors).
     this._temperature = lampSourceEntity(config.temperature);
@@ -671,7 +673,7 @@ class LampClimate extends HTMLElement {
     // long zone name or a longer word in another language. It is never cut.
     this._heat = null;
     this._heatKey = null;
-    if (this._heated) {
+    if (this._heated && this._line) {
       this._heat = cell('position:relative;grid-area:3/1/4/3;margin:8.5px 0 -1px;font-size:var(--lamplight-t-state);line-height:1.25;align-items:flex-start');
     }
     card.appendChild(grid);

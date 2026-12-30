@@ -25,6 +25,10 @@
 // luminance, a 40px fade in and a 30px fade out. The opacity is worked out from the tint's own
 // luminance, so that the change of colour does not show as a dip.
 //
+// ON A PANEL (30 Dec 2026, "Two Lights, One Corner" option 6, design-docs/controls_on_the_wash_options.html). The light of a row was
+// made for the flat charcoal of a pop-up. A panel has a light of its own in the same corner, and the two clashed. A row on a panel
+// (`flat`) has only the foot line. Its divider is even, from the name to the last ring, and it is there in each state.
+//
 // THE LIGHT UNDER THE TOP LINE (26 Dec 2026, "a very slight hairline shadow under it" on the phone). No
 // pixel was dark there. The line stopped at a hard edge on the flat wash (138 to 36 at density 3), and the eye
 // sees a dark band about 1px wide beside such an edge (a Mach band). Now the line's own light falls into the
@@ -211,6 +215,13 @@ function lampStepHairEl(W) {
   return lampStepLayer('left:0;width:' + W + 'px;top:0;height:1px', 'linear-gradient(90deg, ' + s.join(', ') + ')', 0);
 }
 
+// The divider of a row on a panel: white 10%, a little less at its ends. It stands between the text and the last ring.
+function lampStepEvenEl() {
+  const a = 'rgba(255,255,255,.05)', b = 'rgba(255,255,255,.10)';
+  return lampStepLayer('left:var(--lamp-row-start,2px);right:calc(var(--lamp-row-end,2px) + 6px);top:0;height:1px',
+    'linear-gradient(90deg,' + a + ',' + b + ' 24px,' + b + ' calc(100% - 24px),' + a + ')', 0);
+}
+
 // Show the layers of `wrap` for a tint, with the fade. `build` makes the elements; it runs again when
 // the size or the tint changes. A null tint fades the light out and leaves it in place.
 function lampStepShow(wrap, tint, geom, build) {
@@ -292,15 +303,15 @@ function lampStepChange(host, fig, tint, foot, k) {
 
 // A zone row: the hairline, and for a heating or cooling row the top line, the wash and the foot
 // line. `fig` is the element that holds the target. tint is 'heat', 'cool' or null. `foot` is the foot
-// line's distance under the baseline, LAMP_STEP_ROW_FOOT when it is not given.
-function lampStepRow(row, fig, tint, foot) {
+// line's distance under the baseline, LAMP_STEP_ROW_FOOT when it is not given. `flat`: the row is on a panel, see ON A PANEL.
+function lampStepRow(row, fig, tint, foot, flat) {
   const hair = lampStepWrap(row, 'Hair'), act = lampStepWrap(row, 'Act'), g = lampStepFigure(row, fig);
   const c = lampStepColours(tint);
   if (!c) lampStepShow(act, null);   // also with no figure: see lampStepFoot
   if (g) {
-    lampStepShow(hair, tint ? null : 'quiet', [Math.round(g.w)], function () { return [lampStepHairEl(g.w)]; });
+    lampStepShow(hair, tint && !flat ? null : 'quiet', [Math.round(g.w)], function () { return [flat ? lampStepEvenEl() : lampStepHairEl(g.w)]; });
     if (c) lampStepShow(act, tint, [Math.round(g.w), Math.round(g.h), Math.round(g.fx)], function () {
-      return lampStepTopEls(c.p, g.w, g.h, g.fx).concat(lampStepFootEls(c.p, c.q, g.fx, g.base + (foot === undefined ? LAMP_STEP_ROW_FOOT : foot)));
+      return (flat ? [] : lampStepTopEls(c.p, g.w, g.h, g.fx)).concat(lampStepFootEls(c.p, c.q, g.fx, g.base + (foot === undefined ? LAMP_STEP_ROW_FOOT : foot)));
     });
   }
 }
