@@ -7503,6 +7503,129 @@ function lampSlide(el, change) {
   anims[0].finished.then(function () { if (lampSlideRun === mine) lampSlideStop(true); }, function () { /* a newer slide */ });
 }
 
+/* ---- src/19l-house-devices.js ---- */
+// THE DEVICES OF A HOUSE
+// The zones or rooms of a house and its air conditioners, as rows (19g-climate-rows.js) with their notes. 19h-room-devices.js does the
+// same for one room. The #heating sheet uses it.
+//
+// WHAT IT KNOWS
+// It gets the house, functions and words from the card that owns it. It reads no card configuration, and it does not know if a pop-up
+// or a panel holds it.
+//
+//   new LampHouseDevices(o)
+//     o.hass(), o.delay, o.colours   as in LampClimateRows
+//     o.noun         'zones' or 'rooms'
+//     o.name(id, zone)   the name of an entity. With `zone`, only of a zone in the card: else null
+//     o.drop(h)      the colour of the drop in Dry, for a humidity
+//     o.space        the margin of a note, in CSS
+//     o.changed()    a control changed something, or a note can be new: read the house again
+//   el               the rows, for the card to put in its body. lampClimateRowsCss() and lampLookCss() have the styles
+//   notes            the element of the notes: the card gives it its place
+//   settings(s)      a LampHouseSettings with a heading, "All rooms": it takes the place of the heading of the zones or rooms
+//   take(house)      the house (lampHeatingHouse). It gives a text that changes with the rows
+//   paint()          draws them. The notes are drawn by take(), because they change with the clock too
+//   connect(), disconnect(), flush()   as the rows
+
+class LampHouseDevices {
+  constructor(o) {
+    const self = this;
+    this._o = o;
+    this._lists = {};
+    this._set = null;
+    this._noteKey = '';
+    this.notes = document.createElement('div');
+    this._watch = new LampAirWatch(o.changed);
+    this.rows = new LampClimateRows({ hass: o.hass, delay: o.delay, colours: o.colours, changed: o.changed, readings: true,
+      host: function (z) { return self._list(z.list).rows; } });
+    this.el = this.rows.el;
+    this._list('zones').label.textContent = o.noun === 'rooms' ? 'Rooms' : 'Zones';
+  }
+
+  settings(s) {
+    this._set = s;
+    this._list('zones').label.after(s.head, s.el);
+  }
+
+  // ---- the page -----------------------------------------------------------------
+
+  connect() { this.rows.connect(); }
+
+  // A target that waits is sent. The watch starts again from the history at the next take().
+  disconnect() {
+    this.rows.disconnect();
+    this._watch.stop();
+  }
+
+  flush() { this.rows.flush(); }
+
+  // ---- the state ----------------------------------------------------------------
+
+  take(house) {
+    this._house = house;
+    const key = this.rows.take(this._records(house));
+    this._paintNotes(house);
+    return key;
+  }
+
+  // The rows follow the config: the zones or the rooms, then the air conditioners of `air:`. Each list has its heading.
+  paint() {
+    const house = this._house, zones = this._list('zones'), quiet = zones.quiet;
+    zones.el.style.display = house.zones.length ? '' : 'none';
+    this._list('air').el.style.display = house.air.length ? '' : 'none';
+    // The heading of the rows is the button, when there is something to set.
+    zones.label.style.display = this._set && this._set.any ? 'none' : '';
+    // The quiet line says how a zone works under a house thermostat (kind 1).
+    quiet.style.display = house.thermostat ? '' : 'none';
+    quiet.textContent = lampDuctHouse(house) ? 'Each zone follows the air conditioner.' : 'Each zone heats when the house thermostat calls.';
+    this.rows.paint();
+  }
+
+  // One list of rows: { el, label, rows, quiet }.
+  _list(name) {
+    if (this._lists[name]) return this._lists[name];
+    const l = this._lists[name] = { el: document.createElement('div'), label: document.createElement('div'), rows: document.createElement('div'), quiet: document.createElement('div') };
+    l.label.className = 'td-lbl';
+    l.label.textContent = 'Air conditioning';
+    l.quiet.className = 'td-zq';
+    l.el.append(l.label, l.rows);
+    if (name === 'zones') l.el.appendChild(l.quiet);
+    this.el.appendChild(l.el);
+    return l;
+  }
+
+  // The records of the rows. A room that is an air conditioner, and each unit of `air:`, has the record of lampTwoAirRow: its
+  // controls get the state first, because a fan speed that waits is theirs. Under its name stands what the light does not say:
+  // a mode with no report, Dry and Fan only. In a clash each row of the outdoor unit says it.
+  _records(house) {
+    const self = this, o = this._o;
+    const air = function (r, list) {
+      const u = r.unit, ac = self.rows.air(r.id);
+      ac.paint(u);
+      const z = Object.assign(lampTwoAirRow(u, o.name(r.id), { drop: isNaN(u.humidity) ? undefined : o.drop(u.humidity), fan: ac.fanRow(), turn: function (on) { ac.turn(on); } }), { list: list, air: true });
+      const st = lampZoneState(z), lit = st === 'heating' || st === 'cooling';
+      if (!z.power && (z.mode === 'off' || (z.ok && lit && !lampAirClashes(house.clash, r.id)))) z.say = null;
+      return z;
+    };
+    return house.zones.map(function (z) {
+      const r = house.room_air.filter(function (x) { return x.id === z.id; })[0], own = { list: 'zones', name: o.name(z.id), say: null };
+      if (r) return air(r, 'zones');
+      if (!z.unit) return Object.assign({}, z, own);
+      self.rows.vent(z.id).paint(z, lampDuctLast(house.zones, z.unit.id) === z.id);
+      return Object.assign({}, z, own, { duct: true });
+    }).concat(house.air.map(function (r) { return air(r, 'air'); }));
+  }
+
+  // The notes: a clash of one outdoor unit, and a unit that works against the heating for 10 minutes (V1).
+  _paintNotes(house) {
+    const units = house.air.concat(house.room_air), space = this._o.space;
+    const notes = lampAirNotes(units, house.clash, this._watch.look(this._o.hass(), units), this._o.name);
+    const key = JSON.stringify(notes);
+    if (key === this._noteKey) return;
+    this._noteKey = key;
+    this.notes.innerHTML = notes.map(function (n) { return lampLookHtml(n, space); }).join('');
+  }
+}
+
 /* ---- src/20-shell.js ---- */
 // LampShell. What every Lamplight card stands on.
 //
@@ -26768,7 +26891,7 @@ window.customCards.push({
 // The dial sets every active valve to one target (lampClimateRoomSetCalls). The middle has no house
 // or room line, because the sheet's Now already gives the reading, and there are no mode buttons.
 //
-// THE ROWS are drawn by 19g-climate-rows.js, as in a room's sheet. Here they have the reading at the right.
+// THE ROWS and their notes come from 19l-house-devices.js. Here a row has the reading at the right.
 //
 // Configuration: the same `system`, `thermostat`, `hot_water`, `zones`, `rooms`, `modes`, `air` and `outdoor` as
 // lamplight-house-climate (05-heating.js), and
@@ -26811,9 +26934,6 @@ class LampHouseClimateDetail extends HTMLElement {
       air: heating ? heating.air : [],
       outdoor: heating ? heating.outdoor : []
     };
-    const self = this;
-    if (this._watch) this._watch.stop();
-    this._watch = new LampAirWatch(function () { self._key = null; self._update(); });
     this._looks = lampDialColours(config);
     this._delay = lampOpt('thermostat', config, 'send_delay_ms');
     this._key = null;
@@ -26833,12 +26953,11 @@ class LampHouseClimateDetail extends HTMLElement {
   getCardSize() { return 8; }
 
   // The parts that listen to the page and keep a target that waits.
-  _parts() { return [this._dial, this._settings, this._rows].filter(Boolean); }
+  _parts() { return [this._dial, this._settings, this._devices].filter(Boolean); }
 
   disconnectedCallback() {
     // A target that waits is sent now: closing the sheet must not lose it.
     this._parts().forEach(function (p) { p.disconnect(); });
-    this._watch.stop();
   }
 
   // Send each target that waits.
@@ -26846,7 +26965,7 @@ class LampHouseClimateDetail extends HTMLElement {
 
   connectedCallback() {
     if (this._hass && this._share()) return;   // the new setup comes back here
-    if (!this._rows) return;
+    if (!this._parts().length) return;
     this._parts().forEach(function (p) { p.connect(); });
     if (this._hass) { this._key = null; this._update(); }   // the watch starts again
   }
@@ -26868,23 +26987,20 @@ class LampHouseClimateDetail extends HTMLElement {
     card.style.textAlign = 'left';
     const body = document.createElement('div');
     body.className = 'td';
-    const notes = this._noteEl = document.createElement('div');
-    this._noteKey = '';
-    this._lists = null;
     // No dial without a house thermostat (A4: a home of zones has a stepper for each zone, not a house target).
     const dial = this._dial = this._roomCfg || this._houseCfg.thermostat
       ? new LampDial(Object.assign({ fills: this._looks.fills, reading: this._roomCfg ? '' : 'House' }, base)) : null;
     if (dial) body.appendChild(dial.el);
-    body.appendChild(notes);
-    // The lists of the zones or rooms, and of `air:` (_list).
-    this._rows = new LampClimateRows(Object.assign({ readings: true, host: function (z) { return self._list(z.list).rows; } }, base));
-    body.appendChild(this._rows.el);
-    // The settings: a pill beside the dial, or the heading of the rows. A room dial has none.
+    // The rows, and their notes over them, so that a note is in view when the sheet opens. A room dial has none, and no settings.
+    const devices = this._devices = this._roomCfg ? null : new LampHouseDevices(Object.assign({ noun: this._houseCfg.noun, name: function (id, zone) { return self._nameOf(id, zone); },
+      drop: function (h) { return lampClimateHumidityRgb(h, lampOpt('climate', self._config, 'humidity_range'), self._config.humidity_colors || LAMP_CLIMATE_HUMIDITY_COLORS); }, space: '16px 2px 0' }, base));
+    // The settings: a pill beside the dial, or the heading of the rows.
     const set = this._settings = this._roomCfg ? null : new LampHouseSettings(Object.assign({ heading: dial ? '' : 'All ' + this._houseCfg.noun }, base));
+    if (devices) body.append(devices.notes, devices.el);
     if (set && dial) {
       dial.el.append(set.un, set.head);
       dial.el.after(set.el);
-    } else if (set) this._list('zones').label.after(set.head, set.el);
+    } else if (set) devices.settings(set);
     card.appendChild(body);
     this.shadowRoot.innerHTML = LAMP_TSD_CSS;
     this.shadowRoot.appendChild(card);
@@ -26894,7 +27010,7 @@ class LampHouseClimateDetail extends HTMLElement {
   // ---- the state -------------------------------------------------------------
 
   _update() {
-    if (!this._hass || !this._rows) return;
+    if (!this._hass || !this._parts().length) return;
     // The household's device file, when a unit is in the config: in `air:`, in a duct, or as one of the `rooms`.
     if (!this._acFile && (this._houseCfg.air.length || Object.keys(lampDuctUnits(this._zoneCfg)).length ||
       (this._houseCfg.noun === 'rooms' && lampAcAny(this._hass, this._houseCfg.zones)))) {
@@ -26919,8 +27035,7 @@ class LampHouseClimateDetail extends HTMLElement {
     } else {
       house = lampHeatingHouse(this._hass, this._houseCfg);
       keys = [this._dial && this._dial.take(house.thermostat, lampHouseState(house)),
-        this._settings.take(house, this._modesId ? lampModeSource(this._hass, this._modesId) : null), this._rows.take(this._records(house))];
-      this._paintNotes(house);
+        this._settings.take(house, this._modesId ? lampModeSource(this._hass, this._modesId) : null), this._devices.take(house)];
     }
     const key = JSON.stringify(keys);
     if (key === this._key) return;
@@ -26928,84 +27043,14 @@ class LampHouseClimateDetail extends HTMLElement {
     if (this._dial) this._dial.paint();
     if (this._roomCfg) return;
     this._settings.paint();
-    this._paintLists(house);
-    this._rows.paint();
+    this._devices.paint();
   }
-
-  // ---- the rows: a stepper for each zone (A4) ----------------------------------
-
-  // The rows follow the config: the zones or the rooms, then the air conditioners of `air:`. Each list has its heading.
-  _paintLists(house) {
-    const zones = this._list('zones'), quiet = zones.quiet;
-    zones.el.style.display = house.zones.length ? '' : 'none';
-    this._list('air').el.style.display = house.air.length ? '' : 'none';
-    zones.label.textContent = this._houseCfg.noun === 'rooms' ? 'Rooms' : 'Zones';
-    // The heading of the rows is the button, when there is something to set.
-    zones.label.style.display = !this._dial && this._settings.any ? 'none' : '';
-    // The quiet line says how a zone works under a house thermostat (kind 1).
-    quiet.style.display = house.thermostat ? '' : 'none';
-    quiet.textContent = lampDuctHouse(house) ? 'Each zone follows the air conditioner.' : 'Each zone heats when the house thermostat calls.';
-  }
-
-  // One list of rows: { el, label, rows, quiet }.
-  _list(name) {
-    if (!this._lists) this._lists = {};
-    if (this._lists[name]) return this._lists[name];
-    const l = this._lists[name] = { el: document.createElement('div'), label: document.createElement('div'), rows: document.createElement('div'), quiet: document.createElement('div') };
-    l.label.className = 'td-lbl';
-    l.label.textContent = 'Air conditioning';
-    l.quiet.className = 'td-zq';
-    l.el.appendChild(l.label); l.el.appendChild(l.rows);
-    if (name === 'zones') l.el.appendChild(l.quiet);
-    this._rows.el.appendChild(l.el);
-    return l;
-  }
-
-  // ---- the air conditioners (U1) ------------------------------------------------
 
   // The name of an entity of the card. With `zone`, only of a zone in the card: else null.
   _nameOf(id, zone) {
     const c = (zone ? this._zoneCfg : this._zoneCfg.concat(this._houseCfg.air)).filter(function (x) { return x.entity === id; })[0];
     if (zone && !c) return null;
     return lampEntityName(this._hass, id, c && c.name, [{ type: 'area' }]) || lampEntityName(this._hass, id, c && c.name);
-  }
-
-  // The records of the rows. A room that is an air conditioner, and each unit of `air:`, has the record of lampTwoAirRow: its
-  // controls get the state first, because a fan speed that waits is theirs. Under its name stands what the light does not say:
-  // a mode with no report, Dry and Fan only. In a clash each row of the outdoor unit says it.
-  _records(house) {
-    const self = this;
-    const air = function (r, list) {
-      const u = r.unit, ac = self._rows.air(r.id);
-      ac.paint(u);
-      const h = u.humidity, o = self._config;
-      const drop = isNaN(h) ? undefined : lampClimateHumidityRgb(h, lampOpt('climate', o, 'humidity_range'), o.humidity_colors || LAMP_CLIMATE_HUMIDITY_COLORS);
-      const z = Object.assign(lampTwoAirRow(u, self._nameOf(r.id), { drop: drop, fan: ac.fanRow(), turn: function (on) { ac.turn(on); } }), { list: list, air: true });
-      const st = lampZoneState(z), lit = st === 'heating' || st === 'cooling';
-      if (!z.power && (z.mode === 'off' || (z.ok && lit && !lampAirClashes(house.clash, r.id)))) z.say = null;
-      return z;
-    };
-    return house.zones.map(function (z) {
-      const r = house.room_air.filter(function (x) { return x.id === z.id; })[0], own = { list: 'zones', name: self._nameOf(z.id), say: null };
-      if (r) return air(r, 'zones');
-      if (!z.unit) return Object.assign({}, z, own);
-      self._rows.vent(z.id).paint(z, lampDuctLast(house.zones, z.unit.id) === z.id);
-      return Object.assign({}, z, own, { duct: true });
-    }).concat(house.air.map(function (r) { return air(r, 'air'); }));
-  }
-
-  // The notes: a clash of one outdoor unit, and a unit that works against the heating (V1). They stand above the
-  // lists, so that they are in view when the sheet opens.
-  _paintNotes(house) {
-    const units = house.air.concat(house.room_air), self = this;
-    const kinds = this._watch.look(this._hass, units);
-    const notes = lampAirNotes(units, house.clash, kinds, function (id, zone) { return self._nameOf(id, zone); });
-    const key = JSON.stringify(notes);
-    if (key === this._noteKey) return;
-    this._noteKey = key;
-    this._noteEl.innerHTML = notes.map(function (n) {
-      return lampLookHtml(n, '16px 2px 0');
-    }).join('');
   }
 }
 
