@@ -173,6 +173,12 @@ class LampWindowStrip extends LampFootPanel {
 
   _defaultTap() { return { action: 'navigate', navigation_path: '#windows' }; }
 
+  // The first window that is open, else the first one.
+  _tapEntity() {
+    const h = this._hass, ids = this._rooms.reduce(function (a, r) { return a.concat(r.windows.map(function (w) { return w.entity; })); }, []);
+    return ids.filter(function (id) { return h && h.states[id] && h.states[id].state === 'on'; })[0] || ids[0] || null;
+  }
+
   _setup(config) {
     this._rooms = (config.rooms || []).map(function (r) {
       return {

@@ -407,15 +407,7 @@ class LampHouseClimate extends LampShell {
     if (this._hass) this._onHass(this._hass);
   }
 
-  _tap(a) {
-    if (a.action === 'navigate' && a.navigation_path) {
-      history.pushState(null, '', a.navigation_path);
-      this.dispatchEvent(new Event('location-changed', { bubbles: true, composed: true }));
-      return;
-    }
-    const h = this._houseCfg;
-    this._moreInfo(a.entity || h.thermostat || h.zones[0]);
-  }
+  _tap(a) { lampTap(this, a, this._houseCfg.thermostat || this._houseCfg.zones[0]); }
 
   _fmt(v) {
     return isNaN(v) ? '—' : (Math.round(v * 10) / 10).toFixed(1);

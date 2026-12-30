@@ -694,24 +694,7 @@ class LampClimate extends HTMLElement {
   }
 
   _tapRow() {
-    const a = this._tap;
-    if (a.action === 'none') return;
-    if (a.action === 'navigate' && a.navigation_path) {
-      history.pushState(null, '', a.navigation_path);
-      this.dispatchEvent(new Event('location-changed', { bubbles: true, composed: true }));
-      return;
-    }
-    if (a.action === 'call-service' || a.action === 'perform-action') {
-      const bits = (a.perform_action || a.service || '').split('.');
-      if (bits.length === 2 && this._hass) {
-        this._hass.callService(bits[0], bits[1], a.data || {}, a.target || {});
-      }
-      return;
-    }
-    const ev = new Event('hass-more-info', { bubbles: true, composed: true });
-    ev.detail = { entityId: a.entity || this._temperature || this._climateIds[0] || this._zoneIds[0] || (this._air && this._air.entity) };
-    if (!ev.detail.entityId) return;   // `area:` alone, and the area has no sensor
-    this.dispatchEvent(ev);
+    lampTap(this, this._tap, this._temperature || this._climateIds[0] || this._zoneIds[0] || (this._air && this._air.entity));
   }
 
   // ---- the last 24 hours -----------------------------------------------------

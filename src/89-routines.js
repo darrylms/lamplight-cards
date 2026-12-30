@@ -728,10 +728,7 @@ class LampRoutines extends HTMLElement {
         ev.stopPropagation();
         const tap = r.tap_action || { action: 'perform-action', perform_action: 'script.turn_on',
                                        target: { entity_id: r.entity } };
-        self.dispatchEvent(new CustomEvent('hass-action', {
-          bubbles: true, composed: true,
-          detail: { config: { entity: r.entity, tap_action: tap }, action: 'tap' }
-        }));
+        lampTap(self, tap, r.entity);
       };
       col.addEventListener('click', run);
       col.addEventListener('keydown', function (ev) {

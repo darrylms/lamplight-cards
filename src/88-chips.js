@@ -232,10 +232,7 @@ class LampChips extends HTMLElement {
 
     const act = function () {
       const tap = c.tap_action || self._defaultTap(c.entity);
-      self.dispatchEvent(new CustomEvent('hass-action', {
-        bubbles: true, composed: true,
-        detail: { config: { entity: c.entity, tap_action: tap }, action: 'tap' }
-      }));
+      lampTap(self, tap, c.entity);
     };
     // A chip with `confirm` opens the dialog. Only its confirm button runs the action.
     let asking = false;

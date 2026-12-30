@@ -740,11 +740,4 @@ class LampShell extends HTMLElement {
     if (c) this._body.style.setProperty('--lamp-panel-tint', lampAccent(c).split(',').map(function (v) { return Math.round(255 + (v - 255) * LAMP_PANEL_TINT); }).join(','));
     else this._body.style.removeProperty('--lamp-panel-tint');
   }
-
-  // Ask Home Assistant to open the more-info dialog for an entity.
-  _moreInfo(entityId) {
-    const ev = new Event('hass-more-info', { bubbles: true, composed: true });
-    ev.detail = { entityId: entityId };
-    this.dispatchEvent(ev);
-  }
 }

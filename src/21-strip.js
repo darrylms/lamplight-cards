@@ -108,6 +108,9 @@ class LampFootPanel extends LampShell {
   // Override in a subclass whose default tap_action is not "none".
   _defaultTap() { return { action: 'none' }; }
 
+  // Override to return the entity that `more-info` opens when the action names none.
+  _tapEntity() { return null; }
+
   // Override to return { rgb, s }: the accent of the light and the edge, and the strength 0 to 1.
   _light() { return { rgb: LAMP_FOOT_REST, s: 0 }; }
 
@@ -289,19 +292,5 @@ class LampFootPanel extends LampShell {
     this._fig.style.color = colour || 'var(--lamplight-ink-strong)';
   }
 
-  _tapRow() {
-    const a = this._tap;
-    if (!a || a.action === 'none') return;
-    if (a.action === 'navigate' && a.navigation_path) {
-      history.pushState(null, '', a.navigation_path);
-      this.dispatchEvent(new Event('location-changed', { bubbles: true, composed: true }));
-      return;
-    }
-    if (a.action === 'call-service' || a.action === 'perform-action') {
-      const bits = (a.perform_action || a.service || '').split('.');
-      if (bits.length === 2 && this._hass) {
-        this._hass.callService(bits[0], bits[1], a.data || {}, a.target || {});
-      }
-    }
-  }
+  _tapRow() { lampTap(this, this._tap, this._tapEntity()); }
 }

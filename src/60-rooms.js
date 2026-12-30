@@ -495,7 +495,7 @@ class LampRooms extends LampShell {
     // The row goes to the room. The toggle switches the lights and stops
     // there, so one thumb does not do both.
     const self = this;
-    if (room.tap) {
+    if (room.tap && room.tap.action !== 'none') {
       row.style.cursor = 'pointer';
       row.addEventListener('click', function () { self._tap(room); });
     }
@@ -515,26 +515,7 @@ class LampRooms extends LampShell {
              toggleIcon: toggleIcon };
   }
 
-  _tap(room) {
-    const a = room.tap;
-    if (a.action === 'navigate' && a.navigation_path) {
-      history.pushState(null, '', a.navigation_path);
-      this.dispatchEvent(new Event('location-changed',
-        { bubbles: true, composed: true }));
-      return;
-    }
-    if (a.action === 'more-info') {
-      this._moreInfo(a.entity || room.light);
-      return;
-    }
-    if (a.action === 'call-service' || a.action === 'perform-action') {
-      const call = a.perform_action || a.service || '';
-      const bits = call.split('.');
-      if (bits.length === 2) {
-        this._hass.callService(bits[0], bits[1], a.data || {}, a.target || {});
-      }
-    }
-  }
+  _tap(room) { lampTap(this, room.tap, room.light); }
 
   // ---- the state ---------------------------------------------------------
 

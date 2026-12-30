@@ -596,25 +596,7 @@ class LampLight extends HTMLElement {
     });
   }
 
-  _tapRow() {
-    const a = this._tap || {};
-    if (a.action === 'none') return;
-    if (a.action === 'navigate' && a.navigation_path) {
-      history.pushState(null, '', a.navigation_path);
-      this.dispatchEvent(new Event('location-changed', { bubbles: true, composed: true }));
-      return;
-    }
-    if (a.action === 'call-service' || a.action === 'perform-action') {
-      const bits = (a.perform_action || a.service || '').split('.');
-      if (bits.length === 2 && this._hass) {
-        this._hass.callService(bits[0], bits[1], a.data || {}, a.target || {});
-      }
-      return;
-    }
-    const ev = new Event('hass-more-info', { bubbles: true, composed: true });
-    ev.detail = { entityId: a.entity || this._light };
-    this.dispatchEvent(ev);
-  }
+  _tapRow() { lampTap(this, this._tap, this._light); }
 
   // ---- the state ---------------------------------------------------------
 

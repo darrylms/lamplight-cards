@@ -155,6 +155,9 @@ class LampBatteryStrip extends LampFootPanel {
 
   _defaultTap() { return { action: 'navigate', navigation_path: '#batteries' }; }
 
+  // The lowest battery: the one that the panel names.
+  _tapEntity() { const low = this._hass && lampBatteryList(this._hass, this._exclude, this._names)[0]; return low ? low.id : null; }
+
   _setup(config) {
     this._exclude = config.exclude || [];
     this._names = config.names || {};

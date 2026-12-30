@@ -100,7 +100,7 @@ The tables only show the names of the keys, like `{ icon, label }`. Each key sti
 
 ## Actions
 
-An action says what a tap does. It's written the same way as on Home Assistant's own cards:
+An action says what a tap does. It's written the same way as on Home Assistant's own cards and every card accepts all of Home Assistant's actions. These are the most common ones:
 
 ```yaml
 tap_action:
@@ -126,15 +126,26 @@ tap_action:
   action: none                        # do nothing
 ```
 
-Some cards only accept some of these:
+With `more-info` a card opens the details of its own entity. The `entity` key opens a different one. Some cards show more than one
+entity and these are the ones they open:
 
-| Card | Actions |
+| Card | Opens the details of |
 |---|---|
-| Chips, house scenes | Every Home Assistant action |
-| Light rows, device rows, room climate, rooms | `navigate`, `more-info`, `perform-action`, `none` |
-| Batteries, windows | `navigate`, `perform-action`, `none` |
-| Weather, house climate | `navigate`, `more-info`, `none` |
-| Waste | `more-info`, `none` |
+| Batteries | The lowest battery |
+| Windows | The first open window, or the first window in the list if they're all closed |
+| Waste | The next bin |
+| Rooms | The room's light |
+
+With the `confirmation` key Home Assistant asks for confirmation before it runs the action:
+
+```yaml
+tap_action:
+  action: perform-action
+  perform_action: light.turn_off
+  target:
+    entity_id: light.living_room
+  confirmation: true
+```
 
 ## Cards
 

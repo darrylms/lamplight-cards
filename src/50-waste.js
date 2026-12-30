@@ -178,12 +178,12 @@ class LampWaste extends LampShell {
     this._content.style.paddingTop = '1px';
     const self = this;
     const tap = this._config.tap_action || { action: 'more-info' };
-    if (tap.action === 'more-info') {
+    if (tap.action !== 'none') {
       this._content.style.cursor = 'pointer';
       this._content.addEventListener('click', function () {
         const c = self._collections();
         const bin = c.dates.length ? c.byDate[c.dates[0]][0] : self._bins[0];
-        self._moreInfo(bin.entity);
+        lampTap(self, tap, bin.entity);
       });
     }
     this._body.appendChild(this._content);

@@ -1166,18 +1166,7 @@ class LampWeather extends LampShell {
 
   // The card this replaced handed the tap to the stock child. It is ours now.
   // The household's configuration navigates to #today, the Day Card pop-up.
-  _onTap() {
-    const a = this._tap || {};
-    if (a.action === 'none') return;
-    if (a.action === 'navigate' && a.navigation_path) {
-      history.pushState(null, '', a.navigation_path);
-      const ev = new Event('location-changed', { bubbles: true, composed: true });
-      ev.detail = { replace: false };
-      this.dispatchEvent(ev);
-      return;
-    }
-    this._moreInfo(a.entity || this._entity);
-  }
+  _onTap() { lampTap(this, this._tap, this._entity); }
 
   // The current row and the four tiles. Written only when something in them
   // moved: the card is repainted on every state object Home Assistant sends,
