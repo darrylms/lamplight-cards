@@ -12,6 +12,9 @@
 // The order, for each key: the card's own config, then this block, then LAMP_DEFAULTS. The comfort words are put
 // together one by one, so a card can change one word and keep the others of the dashboard.
 //
+// `control` is only on the cards (the user, 30 December 2026): it always sets the control of the card that it is on. It was in this block in
+// 1.2.0-beta.5, for the room pop-ups alone, which was not clear beside `control` on lamplight-house-climate.
+//
 // TWO WAYS TO READ THE BLOCK
 //   lampComfortSettings   the four comfort keys, at each update
 //   lampDashFill          the other keys (LAMP_DASH_FILL): the card's config with the values that it does not have.
@@ -24,11 +27,11 @@
 // gives a warning in the browser's console, once, and is not used. `devices` in the same section is in 04c-devices.js.
 
 const LAMP_DASH_KEYS = ['devices', 'comfort_range', 'damp_range', 'dry_below', 'comfort_words', 'heating_color', 'cooling_color',
-  'send_delay_ms', 'open_window_minutes', 'control', 'outside', 'outside_line', 'daylight', 'humidity_chart'];
+  'send_delay_ms', 'open_window_minutes', 'outside', 'outside_line', 'daylight', 'humidity_chart'];
 // The keys that each card takes with lampDashFill.
 const LAMP_DASH_FILL = {
   climate: ['heating_color', 'cooling_color'],
-  'climate-detail': ['heating_color', 'cooling_color', 'send_delay_ms', 'open_window_minutes', 'control', 'outside', 'outside_line',
+  'climate-detail': ['heating_color', 'cooling_color', 'send_delay_ms', 'open_window_minutes', 'outside', 'outside_line',
     'daylight', 'humidity_chart'],
   'climate-controls': ['heating_color', 'cooling_color', 'send_delay_ms', 'open_window_minutes'],
   'house-climate': ['heating_color', 'cooling_color', 'send_delay_ms'],
@@ -71,15 +74,14 @@ function lampDashSettings(block) {
   if (!obj(climate)) { warn('`climate` needs keys, for example comfort_range: [18, 25]'); return out; }
   Object.keys(climate).forEach(function (k) {
     const v = climate[k];
-    if (LAMP_DASH_KEYS.indexOf(k) < 0) warn('`' + k + '` is not a key of `climate`. Keys: ' + LAMP_DASH_KEYS.join(', '));
+    if (k === 'control') warn('`control` is not a key of `climate`. Set it on each card that needs it');
+    else if (LAMP_DASH_KEYS.indexOf(k) < 0) warn('`' + k + '` is not a key of `climate`. Keys: ' + LAMP_DASH_KEYS.join(', '));
     else if (k === 'comfort_range' || k === 'damp_range') {
       if (pair(v)) out[k] = v; else warn('`' + k + '` needs two numbers, the lower one first');
     } else if (k === 'dry_below') {
       if (num(v)) out[k] = v; else warn('`dry_below` needs a number');
     } else if (k === 'send_delay_ms' || k === 'open_window_minutes') {
       if (num(v) && v >= 0) out[k] = v; else warn('`' + k + '` needs a number, 0 or more');
-    } else if (k === 'control') {
-      if (v === 'stepper' || v === 'dial') out[k] = v; else warn('`control` is stepper or dial');
     } else if (k === 'outside_line' || k === 'daylight') {
       if (typeof v === 'boolean') out[k] = v; else warn('`' + k + '` is true or false');
     } else if (k === 'humidity_chart') {

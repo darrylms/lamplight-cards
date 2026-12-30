@@ -358,7 +358,7 @@ These keys can be set under `climate:`
 | `comfort_range`, `damp_range`, `dry_below`, `comfort_words` | `lamplight-climate`, `lamplight-climate-detail` |
 | `heating_color`, `cooling_color` | The same two cards, `lamplight-house-climate` and `lamplight-house-climate-detail` |
 | `send_delay_ms` | `lamplight-climate-detail`, `lamplight-house-climate-detail` |
-| `open_window_minutes`, `control`, `outside`, `outside_line`, `daylight`, `humidity_chart` | `lamplight-climate-detail` |
+| `open_window_minutes`, `outside`, `outside_line`, `daylight`, `humidity_chart` | `lamplight-climate-detail` |
 | `devices` | Every card that shows an air conditioner or a room's heat pump. This is the path to a [device file](../climate/device-file.md) and can only be set here |
 
 If a room needs a different value, such as a warmer comfort range for a nursery, set the key on that room's cards. A key on a card

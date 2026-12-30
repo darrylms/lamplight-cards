@@ -34,8 +34,7 @@
 //             of the lines of the two systems. design-docs/house_devices_options.html, option 1 "Under the Dial"
 //   the notes under the rows, so that no row moves when one comes: a clash of an outdoor unit, and two devices that work against each other.
 //             They say what to do, so the short warning line goes
-// The heading and the temperature open `tap_action`. The controls do not, because people touch them to set something. `control` in the
-// `lamplight:` block of a dashboard is for the pop-ups only: it never adds a control to this card.
+// The heading and the temperature open `tap_action`. The controls do not, because people touch them to set something.
 //
 // THE LIGHT. The accent family, as lamplight-waste: the fill in the state colour, at the full fill
 // while the device heats or cools, at `idle_fill` of it while it rests, and none when it is off. While the house

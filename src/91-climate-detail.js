@@ -118,7 +118,7 @@
 //                  is no longer read). The word follows the same rule (lampClimateComfort): "Cool and humid"
 //                  from damp_range[1], "Humid" alone when the temperature is in range.
 //                  These three and damp_range can also be set once for the whole dashboard (04h-dashboard.js),
-//                  and so can heating_color, cooling_color, send_delay_ms, open_window_minutes, control, outside,
+//                  and so can heating_color, cooling_color, send_delay_ms, open_window_minutes, outside,
 //                  outside_line, daylight and humidity_chart
 
 const LAMP_CLIMATE_DETAIL_STATS_MS = 5 * 60 * 1000;
