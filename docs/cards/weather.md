@@ -92,6 +92,7 @@ The `lamp-arc` icon draws the path of the sun across the day at the top of the p
 | `forecast_slots` | number | `4` | How many hours the row at the bottom shows |
 | `forecast_type` | choice | `hourly` | Which of the weather entity's forecasts to read. The card is made for the hourly one so leave this at `hourly` |
 | `show_current` | true / false | `true` | `false` hides the current weather, with the temperature and the summary line. The card then only has the hours ahead, the rain chart and the warning strip |
+| `show_forecast` | true / false | `true` | `false` hides the hours ahead and the rain chart. The current weather and the warning strip stay. `show_current` and `show_forecast` can't both be `false` |
 | `sky_style` | choice | `plates` | `plates` (painted pictures), `painted` (drawn by the card) or `classic` (a plain gradient) |
 | `plate_folder`, `mask_folder` | folder path | in `lamplight-sky/` | The folders with the sky pictures. Only needed if you move them |
 | `hide_ha_title` | true / false | `false` | `true` hides Home Assistant's own view title |
