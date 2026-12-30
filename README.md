@@ -6,6 +6,15 @@
   </picture>
 </h1>
 
+<p align="center">
+  <a href="#what-you-need">What you need</a> ·
+  <a href="#quick-start">Install</a> ·
+  <a href="#the-cards">The cards</a> ·
+  <a href="#climate-cards">Climate</a> ·
+  <a href="#full-example-dashboard">Example dashboard</a> ·
+  <a href="#learn-more">All the guides</a>
+</p>
+
 This project grew out of a desire to build one card to represent the lights, temperature and humidity in a room. 
 It became the rooms card which had a distinct aesthetic. I wanted to build out more of it to 
 see where it would go.
@@ -149,61 +158,43 @@ expected then the popup says so.
 
 ### Climate systems
 
-Home Assistant has a `climate` entity for each thermostat, TRV and air conditioner. The climate cards
-show and control them for the whole house and for each room. They work with one thermostat, heat pumps,
-heating zones, TRVs in every room, split air conditioners and ducted systems.
-
-The house panel shows the temperature, what the heating is doing and the target. A flame appears in the
-house icon while the heating is on. The popup has a dial for the target and the hot water modes.
-
-<p align="center">
-  <img src="docs/images/setup-thermostat.png" alt="A Heating panel at 19.4 degrees set to 20.5, and its popup with a dial and a gear button for the settings" width="640">
-</p>
-
-#### Controls on the dashboard or in a popup
-
-The temperature, the modes and the fan speed can be changed in a popup, on the dashboard itself or in both. The house panel can
-have the dial or a row with − and + for each room. A room's panel can have the controls of its heating, air
-conditioner and fan. [Where the controls go](docs/climate/controls.md) has a config to copy for each.
+The house panel shows the temperature and what the heating or air conditioning is doing. It also shows the target if
+one thermostat controls the whole house. A flame appears in the house icon while the heating is on. Each room can have
+its own card. The target, the modes and the fan speed can be changed in a popup, on the dashboard itself or in both.
 
 <p align="center">
   <img src="docs/images/controls-overview.png" alt="A Heating panel with a dial set to 20.5 degrees, and a lounge panel with a radiator and an air conditioner to control below the temperature" width="720">
 </p>
 
-#### One panel or two
+#### A climate card for each room
 
-Many homes have more than one type of climate device. There may be a boiler, a heat pump or underfloor
-heating for the house and split or ducted air conditioning as well. Each type of device can have its own
-panel and popup. Heating devices and split air conditioners can also share a combined panel, which has a
-line for each type with its own target.
+The card shows the room's temperature and humidity and says whether it's comfortable, cool, warm, humid or dry.
+The wave along the bottom is the temperature over the last 24 hours.
 
-Here is the same home both ways, with two panels on the left and one on the right:
+If the room has TRVs, heating zones or an air conditioner then the card also shows the target and whether the
+room is being heated or cooled. The popup has buttons to change the target and a chart of the last 24 hours.
+
+<p align="center">
+  <img src="docs/images/setup-rooms-room.png" alt="The dining room's climate card with a flame and 20° Heating, and its popup with the room's own target" width="640">
+</p>
+
+#### Heating and cooling together
+
+Some homes have heating for the whole house and a split air conditioner in some of the rooms. The heating and the air
+conditioners can have a panel each or share one. Here is the same home both ways, with two panels on the left and one
+on the right:
 
 <p align="center">
   <img src="docs/images/separate-or-combined.png" alt="The same home shown two ways. On the left a Heating panel that is idle and an Air conditioning panel below it with 2 rooms cooling. On the right one Heating and cooling panel with a line for each system and a chip for each room" width="640">
 </p>
 
-#### A dial with two targets
+Some thermostats and heat pumps have two targets, one for heating and one for cooling. Both are then on
+[the same dial](docs/climate/quick-start.md#a-heat-pump).
 
-Some thermostats and heat pumps regulate the temperature within a specified range. The dial then has a handle
-for each end of the range. The home is heated when it's below the range and cooled when it's above it.
+#### Which systems do they work with?
 
-<p align="center">
-  <img src="docs/images/thermostat-range.png" alt="A Heating and cooling panel set to 20–25 degrees with a chip for each zone, and its popup with a dial that has two handles: heat to 20 and cool to 25" width="640">
-</p>
-
-#### A climate row for each room
-
-Each room has a climate row with the temperature, a comfort word, the humidity and the temperature over the last 24 hours. A
-line below the comfort word shows what the room's own heating or cooling system is doing. The target
-can be changed in the room's popup or with controls below the row.
-
-<p align="center">
-  <img src="docs/images/setup-rooms-room.png" alt="The dining room's climate row with a flame and 20° Heating, and its popup with the room's own target" width="640">
-</p>
-
-[Climate systems](docs/climate/README.md) has a table of the different kinds of home with a
-quick start for each one.
+The cards work with one thermostat, heat pumps, heating zones, TRVs in every room, split air conditioners and ducted
+systems. [Climate cards](#climate-cards) explains what you need and where to start.
 
 ### See the important things only when needed
 
@@ -232,7 +223,7 @@ The climate cards show a warning when something wastes energy or stops a room fr
   while heating".
 - If air conditioners [share one outdoor unit](docs/climate/how-it-fits-together.md#units-that-share-an-outdoor-unit) and one is set to heat while another is set to cool then the
   house panel says "Heating and cooling clash".
-- If a room is cold but isn't heating then its controls can show [the reason](docs/climate/device-rows.md#why-the-room-isnt-heating), like "Upstairs is set to 19°, so it isn't
+- If a room is cold but isn't heating then its controls can show [the reason](docs/climate/device-rows.md#reasons-for-no-heat), like "Upstairs is set to 19°, so it isn't
   heating".
 
 <p align="center">
@@ -245,7 +236,7 @@ There are some smaller notes too:
 
 - If a window is open and rain, snow, cold or a weather warning is expected then the windows popup says so.
   The small windows panel shows a mark as well. An open window appears on
-  [five cards at once](docs/cards/windows.md#where-an-open-window-is-shown).
+  [five cards at once](docs/cards/windows.md#open-window-indicators).
 - The batteries panel turns orange when a battery is low and identifies which one to replace. The
   batteries popup lists it under Replace soon.
 - The climate popup adds a "Worth a look" note when a room has been humid for most of the week or is
@@ -261,17 +252,35 @@ The popup sorts them into "replace soon", "worth noticing" and "fine".
   <img src="docs/images/batteries-popup.png" alt="The batteries popup listing all 18 batteries: one worth noticing, nine fine and eight at full" width="300">
 </p>
 
-### No other dashboard plugins needed but they do enhance some features
+### No other dashboard plugins needed
 
 Lamplight works without any other plugins. If you already use
-[Bubble Card](https://github.com/Clooos/Bubble-Card) or
-[mini-graph-card](https://github.com/kalkih/mini-graph-card) then it can make use of them. Bubble Card gives
-each light a brightness slider and mini-graph-card adds graphs to the popups.
+[Bubble Card](https://github.com/Clooos/Bubble-Card) then it can add a brightness slider to each light.
 
 ## The cards
 
 There are 25 cards in 16 groups and each group has its own page. Select a picture to open it.
-The groups are sorted by where the cards usually go on a dashboard.
+The panel and the popup come first because most of the others use them. The rest are sorted by where they usually go on a
+dashboard, except for heating and cooling. Those are together under [Climate cards](#climate-cards).
+
+### The basics
+
+Most of the other cards go inside a panel or open a popup.
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <a href="docs/cards/panel.md"><img src="docs/images/tiles/panel.webp" alt="A lights panel with its lamps on" width="360"></a><br>
+      <b><a href="docs/cards/panel.md">The panel</a></b><br>
+      <sub>The glowing panel that holds your other cards, a card that puts two side by side and a spacer</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <a href="docs/cards/popups.md"><img src="docs/images/tiles/popups.webp" alt="Two popups side by side: a network plug and a room climate" width="360"></a><br>
+      <b><a href="docs/cards/popups.md">Popups</a></b><br>
+      <sub>Opens from the bottom of the screen with the details. Also the content for an air purifier's popup</sub>
+    </td>
+  </tr>
+</table>
 
 ### On the home page
 
@@ -290,35 +299,27 @@ The groups are sorted by where the cards usually go on a dashboard.
   </tr>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="docs/cards/house-climate.md"><img src="docs/images/tiles/heating.webp" alt="The Heating and cooling panel, with two of its popups behind it: one heating to 20.5 degrees in red, one cooling to 22 degrees in blue" width="360"></a><br>
-      <b><a href="docs/cards/house-climate.md">House climate</a></b><br>
-      <sub>Your thermostat, hot water and air conditioners. <a href="docs/climate/README.md">Find your setup</a></sub>
-    </td>
-    <td align="center" valign="top" width="50%">
       <a href="docs/cards/house-scenes.md"><img src="docs/images/tiles/scenes.webp" alt="The house scenes panel, with Morning lit" width="360"></a><br>
       <b><a href="docs/cards/house-scenes.md">House scenes</a></b><br>
       <sub>Your scenes and routines as a row of lamps</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/waste.md"><img src="docs/images/tiles/waste.webp" alt="The waste card the day before a collection" width="360"></a><br>
       <b><a href="docs/cards/waste.md">Waste</a></b><br>
       <sub>Which bin goes out next, and when</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/batteries.md"><img src="docs/images/tiles/batteries.webp" alt="The batteries panel at 32%, with the batteries popup behind it" width="360"></a><br>
       <b><a href="docs/cards/batteries.md">Batteries</a></b><br>
       <sub>A small panel and a popup that lists every battery</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/windows.md"><img src="docs/images/tiles/windows.webp" alt="The bedroom windows panel, with its popup behind it showing the night sky in the window" width="360"></a><br>
       <b><a href="docs/cards/windows.md">Windows</a></b><br>
       <sub>A small panel, and popups with the weather outside</sub>
     </td>
-    <td width="50%"></td>
   </tr>
 </table>
 
@@ -332,33 +333,21 @@ The groups are sorted by where the cards usually go on a dashboard.
       <sub>The top of a room's page, with a glow when a lamp is on</sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <a href="docs/cards/panel.md"><img src="docs/images/tiles/panel.webp" alt="A lights panel with its lamps on" width="360"></a><br>
-      <b><a href="docs/cards/panel.md">The panel</a></b><br>
-      <sub>The glowing panel that holds your other cards</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="50%">
       <a href="docs/cards/lights.md"><img src="docs/images/tiles/lights.webp" alt="A light row, on in warm white, with its brightness slider" width="360"></a><br>
       <b><a href="docs/cards/lights.md">Lights</a></b><br>
       <sub>A light with its brightness and color, and a list of scenes</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top" width="50%">
       <a href="docs/cards/rows.md"><img src="docs/images/tiles/rows.webp" alt="Rows for a modem, an air purifier and a script" width="360"></a><br>
       <b><a href="docs/cards/rows.md">Rows</a></b><br>
       <sub>A simple row for a plug, a fan, a script or a window sensor</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top" width="50%">
-      <a href="docs/cards/climate.md"><img src="docs/images/tiles/climate.webp" alt="The climate panel, with the climate popup behind it" width="360"></a><br>
-      <b><a href="docs/cards/climate.md">Room climate</a></b><br>
-      <sub>Temperature, humidity and comfort, with a popup that explains them</sub>
-    </td>
-    <td align="center" valign="top" width="50%">
-      <a href="docs/cards/climate-controls.md"><img src="docs/images/tiles/climate-controls.webp" alt="A lounge panel with a radiator and an air conditioner to control below the temperature" width="360"></a><br>
-      <b><a href="docs/cards/climate-controls.md">Climate controls</a></b><br>
-      <sub>A room's heating, air conditioner and fan with − and + on the dashboard</sub>
+      <a href="docs/cards/smart-plugs.md"><img src="docs/images/tiles/plugs.webp" alt="A smart plug popup for the modem, with its energy record" width="360"></a><br>
+      <b><a href="docs/cards/smart-plugs.md">Smart plugs</a></b><br>
+      <sub>The power now, whether that's usual, and the energy record</sub>
     </td>
   </tr>
   <tr>
@@ -371,22 +360,65 @@ The groups are sorted by where the cards usually go on a dashboard.
   </tr>
 </table>
 
-### In a popup
+### Climate cards
+
+These cards show and control the heating and cooling of the whole home and of each room. Which ones you can use
+depends on what you have in Home Assistant:
+
+| You have | Cards you can use |
+|---|---|
+| A temperature sensor in a room | Room climate |
+| A thermostat, TRV, heating zone or air conditioner (a `climate` entity) | House climate, Room climate and Climate controls |
+| A fan (a `fan` entity) | Climate controls and the Room climate popup |
+
+A humidity sensor is optional.
+
+**Where to start:**
+
+1. If a room has a temperature sensor then set it in [the Area's settings](docs/climate/how-it-fits-together.md#room-temperature-source)
+   in Home Assistant.
+2. [Identify your system](docs/climate/README.md#1-identify-your-system) in the table of heating and cooling systems. Each row has a link
+   to a config that you can copy.
+3. Decide [where the controls go](docs/climate/controls.md): in a popup, on the dashboard or in both.
+
+If you only have temperature sensors then skip steps 2 and 3. The [Room climate](docs/cards/climate.md#putting-it-together) page has
+a config to copy.
 
 <table>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="docs/cards/popups.md"><img src="docs/images/tiles/popups.webp" alt="Two popups side by side: a network plug and a room climate" width="360"></a><br>
-      <b><a href="docs/cards/popups.md">Popups</a></b><br>
-            <sub>The popup itself and the content for air purifiers</sub>
+      <a href="docs/cards/house-climate.md"><img src="docs/images/tiles/heating.webp" alt="The Heating and cooling panel, with two of its popups behind it: one heating to 20.5 degrees in red, one cooling to 22 degrees in blue" width="360"></a><br>
+      <b><a href="docs/cards/house-climate.md">House climate</a></b><br>
+      <sub>The whole home on one panel: your thermostat, hot water and air conditioners</sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <a href="docs/cards/smart-plugs.md"><img src="docs/images/tiles/plugs.webp" alt="A smart plug popup for the modem, with its energy record" width="360"></a><br>
-      <b><a href="docs/cards/smart-plugs.md">Smart plugs</a></b><br>
-      <sub>The power now, whether that's usual, and the energy record</sub>
+      <a href="docs/cards/climate.md"><img src="docs/images/tiles/climate.webp" alt="The climate panel, with the climate popup behind it" width="360"></a><br>
+      <b><a href="docs/cards/climate.md">Room climate</a></b><br>
+      <sub>Temperature, humidity and comfort, with a popup that explains them</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <a href="docs/cards/climate-controls.md"><img src="docs/images/tiles/climate-controls.webp" alt="A lounge panel with a radiator and an air conditioner to control below the temperature" width="360"></a><br>
+      <b><a href="docs/cards/climate-controls.md">Climate controls</a></b><br>
+      <sub>A room's heating, air conditioner and fan with − and + on the dashboard</sub>
+    </td>
+    <td width="50%"></td>
+  </tr>
 </table>
+
+## What you need
+
+You need Home Assistant 2026.9 or later. The cards are designed for a phone first and everything is
+checked at 375 pixels wide. They also work in a desktop browser. Bubble Card is optional.
+See [Companion cards](docs/companions.md) for more about it.
+
+Two of the cards were built around a particular integration. The weather warnings use the format of the
+UK Met Office and the waste card reads
+[Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule). If you use
+something else then the card's own page explains what it needs and what the alternatives are.
+
+What the climate cards need is listed under [Climate cards](#climate-cards).
 
 ## Quick start
 
@@ -430,17 +462,6 @@ pictures one card at a time. It starts with a new, empty dashboard and the dark 
 home page and then a page for each room. Every step has a block to copy and most have a picture of the
 result. You don't need to know YAML.
 
-## What you need
-
-You need Home Assistant 2026.9 or later. The cards are designed for a phone first and everything is
-checked at 375 pixels wide. They also work in a desktop browser. Bubble Card and mini-graph-card are
-optional. See [Companion cards](docs/companions.md) for more about them.
-
-Two of the cards were built around a particular integration. The weather warnings use the format of the
-UK Met Office and the waste card reads
-[Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule). If you use
-something else then the card's own page explains what it needs and what the alternatives are.
-
 ## Learn more
 
 - [Getting started](docs/getting-started.md) covers installing, the picture folders and your first
@@ -449,12 +470,15 @@ something else then the card's own page explains what it needs and what the alte
   dashboard step by step.
 - [Climate systems](docs/climate/README.md) helps you find the setup that matches your
   home and has a quick start for each one.
-- [Where the controls go](docs/climate/controls.md) shows how to control the heating from the dashboard, a popup or both.
+- [Layouts for the climate controls](docs/climate/controls.md) shows how to control the heating from the dashboard, a popup or both.
 - [How it works](docs/how-it-works.md) explains panels, light, accent colors and popups.
 - [Styling](docs/styling.md) has the color palette and shows you how to change the look.
+- [Option types](docs/option-types.md) explains the type of value each option takes, with an example of each.
+- [Settings for the whole dashboard](docs/shared-settings.md) lists the settings that can be set once for every card. They are
+  all for the climate cards at the moment.
 - [Weather sensors](docs/weather-sensors.md) is about what the weather cards read. It includes a full
   Met Office example.
-- [Companion cards](docs/companions.md) explains how to use Bubble Card and mini-graph-card with Lamplight.
+- [Companion cards](docs/companions.md) explains how to use Bubble Card with Lamplight.
 
 ## About the pictures
 

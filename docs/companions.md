@@ -10,7 +10,6 @@ each one goes and what Lamplight shows without it.
 | Card | Where it's used | Without it |
 |---|---|---|
 | [Bubble Card](https://github.com/Clooos/Bubble-Card) | The brightness slider on a light row | The light row has no slider. Everything else works, including the on/off toggle. |
-| [mini-graph-card](https://github.com/kalkih/mini-graph-card) | The graph at the bottom of the climate and plug popups | The climate popup still draws its own 24-hour chart. The plug popup shows its readings in words. |
 | [layout-card](https://github.com/thomasloven/lovelace-layout-card) | The view, as a single column | Any single-column view works. |
 
 > [!NOTE]
@@ -59,6 +58,21 @@ you tap it or slide it to the left. It closes again after a few seconds.
   <img src="images/slider-lock.png" alt="The same light row twice: with the slider lock on the left, without it on the right" width="640">
 </p>
 
+The cover can also be set up with its own keys:
+
+```yaml
+slider_lock:
+  relock: 20
+  slide: false
+  hint: Tap to change
+```
+
+| Key | [Type](option-types.md) | Default | What it does |
+|---|---|---|---|
+| `relock` | number | `10` | How many seconds after the last touch the cover closes. `0` leaves it open until you close it |
+| `slide` | true / false | `true` | `false` opens the cover with a tap only |
+| `hint` | text or `false` | Slide to unlock | The words on the cover, or `false` for none |
+
 This is the "Slide to unlock" cover in some of the pictures in these docs. It's off by default so a new
 slider looks like the one on the right.
 
@@ -67,42 +81,6 @@ slider looks like the one on the right.
 Leave out the `slider` key. The row is slightly shorter and keeps everything else: the name, how
 many bulbs are lit, the brightness, the color and the toggle. Tapping the icon opens Home
 Assistant's own light controls.
-
-## mini-graph-card: graphs in the popups
-
-Two of the popup cards have a slot for a graph at the bottom. Any card can go there. The examples use
-mini-graph-card.
-
-In the climate popup (`lamplight-climate-detail`) it goes in the `graph` key:
-
-```yaml
-type: custom:lamplight-climate-detail
-area: living_room
-graph:
-  type: custom:mini-graph-card
-  entities:
-    - sensor.living_room_temperature
-  hours_to_show: 24
-```
-
-The [plug popup](cards/smart-plugs.md) (`lamplight-plug-detail`) has two slots, `power_graph` and `usage_graph`:
-
-```yaml
-type: custom:lamplight-plug-detail
-entity: switch.coffee_machine
-power_sensor: sensor.coffee_machine_power
-power_graph:
-  type: custom:mini-graph-card
-  entities:
-    - sensor.coffee_machine_power
-  hours_to_show: 24
-```
-
-### Without mini-graph-card
-
-If these keys are left out there is no gap. The climate popup still draws its own chart of the last 24
-hours and says how warm it is outside if the `outside` key has a sensor. The plug popup still shows
-the power now, today's use, the last seven days and the total since the plug was fitted.
 
 ## layout-card
 

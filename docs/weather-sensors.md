@@ -263,7 +263,7 @@ open its sensor in **Developer tools > States** and look in its attributes for t
 type and the times. Then change the template to match. This example hasn't been tested on a live
 system.
 
-## If something is wrong
+## Troubleshooting
 
 | What you see | What to do |
 |---|---|

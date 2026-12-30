@@ -166,7 +166,14 @@ tap_action:
 
 The [Popups](cards/popups.md) page has more details.
 
-## If something is wrong
+## Next steps
+
+- [Build a dashboard from scratch](build-a-dashboard.md) goes through a whole dashboard one card at a time, with a block to copy
+  at each step.
+- [Climate systems](climate/README.md) helps you find the setup that matches your heating and cooling.
+- [The cards](../README.md#the-cards) are listed with a picture of each one if you only want a few of them.
+
+## Troubleshooting
 
 | What you see | What to do |
 |---|---|

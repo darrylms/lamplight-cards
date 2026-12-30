@@ -20,7 +20,7 @@ You don't need to know YAML. Every step has a block to copy and says what to cha
   **Settings > Devices & services > Entities** and search.
 - **Choose the sensors of each Area.** Home Assistant allows an Area to have its own temperature and
   humidity sensors. [Which temperature a room
-  shows](climate/how-it-fits-together.md#which-temperature-a-room-shows) has the steps. The cards with
+  shows](climate/how-it-fits-together.md#room-temperature-source) has the steps. The cards with
   `area: bedroom` then use the sensors of that Area.
 - **Skip what you don't have.** Leave out the bins if you have no bin sensors and the windows if you
   have no window sensors. Every card works on its own.
@@ -272,7 +272,7 @@ If the hot water isn't in Home Assistant then leave out both `hot_water` lines.
 </p>
 
 The dial can also be on the home page itself. Add `control: dial` to the panel for this. The popup is then optional.
-[Where the controls go](climate/controls.md#a-dial-for-the-house) has more about this.
+[Layouts for the climate controls](climate/controls.md#house-dial) has more about this.
 
 <p align="center">
   <img src="images/controls-dial.png" alt="A Heating panel with a dial set to 20.5 degrees, the house at 19.4, and a − button, a + button and a gear button below it" width="300">
@@ -513,7 +513,7 @@ lamplight:
 ```
 
 It's then used in every room's climate popup. Some
-[other climate settings](cards/climate.md#settings-for-the-whole-dashboard) can be set there too.
+[other climate settings](shared-settings.md) can be set there too.
 
 <p align="center">
   <img src="images/guide-climate.png" alt="The bedroom climate panel: 17.2 degrees, Cool, with the humidity and the range of the last 24 hours" width="300">
@@ -530,7 +530,7 @@ It can also be controlled from the dashboard. Add this card to the climate panel
     climate: climate.bedroom_radiator
 ```
 
-It has a − and a + button for the target. [Where the controls go](climate/controls.md) has the config for other rooms and for a room
+It has a − and a + button for the target. [Layouts for the climate controls](climate/controls.md) has the config for other rooms and for a room
 without a popup.
 
 <p align="center">
@@ -687,7 +687,7 @@ These are four of the example room pages with the lights on:
   </tr>
 </table>
 
-## If something goes wrong
+## Troubleshooting
 
 | What you see | What to do |
 |---|---|
