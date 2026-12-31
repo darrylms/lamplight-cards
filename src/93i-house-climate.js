@@ -216,6 +216,10 @@ class LampHouseClimate extends LampShell {
     return this._look.state === 'both';
   }
 
+  // That light is only at the top of the card, and the panel behind the settings has neither of its colours. So the settings have none. With
+  // the colour of the heating, an open row that cools was red (31 December 2026).
+  _tintColour() { return this._both() ? null : super._tintColour(); }
+
   _background() {
     if (!this._both()) return super._background();
     const edge = this._edge(), fill = this._fill(edge), own = this._config.edge_strength;

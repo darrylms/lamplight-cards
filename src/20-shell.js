@@ -741,12 +741,15 @@ class LampShell extends HTMLElement {
     this._build();
   }
 
+  // The colour that the settings take from the light, or null.
+  _tintColour() { return this._lightStyle === 'off' ? null : this._lightColour(); }
+
   // THE TINT FOR THE SETTINGS. A card that holds climate controls gives them three CSS variables, made from the colour of its light:
   // --lamp-panel-surface, --lamp-panel-edge and --lamp-panel-pill. The open settings have them (19c-settings-box.js), so that they are a
   // part of this panel. A panel with no light has none of them, and the settings then have a plain white.
   _writeTint() {
     let c = null;
-    try { c = this._lightStyle === 'off' ? null : this._lightColour(); } catch (e) { /* no accent yet */ }
+    try { c = this._tintColour(); } catch (e) { /* no accent yet */ }
     if (!this._body || c === this._tint) return;
     this._tint = c;
     for (const key of Object.keys(LAMP_PANEL_TINT)) {
