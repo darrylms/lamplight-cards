@@ -95,7 +95,8 @@ blue. When nothing is running the line says "Set to 20.5°" in grey. It's hidden
   temperature upstairs.
 - A room in two zones shows the name of the one that's heating. If both are heating it says "Both zones". When nothing is heating it
   shows the target of the first zone in the list.
-- A TRV can be open while its zone rests. No heat reaches the room then so there's no flame.
+- A TRV can be open while its zone rests. No heat reaches the room then so there's no flame. In a room with two zones the
+  card doesn't know which zone each TRV is on so an open TRV shows a flame if either zone is heating.
 - In a room with heating and an air conditioner the line shows both. An amber triangle appears if one has heated while the other cooled for
   [10 minutes](../climate/how-it-fits-together.md#heating-and-cooling-at-the-same-time).
 
