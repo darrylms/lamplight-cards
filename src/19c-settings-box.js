@@ -89,22 +89,10 @@ function lampBoxLight(host, tint) {
   });
 }
 
-// The light of a selected word, as CSS. The pearl silver is chroma .0148 at hue 320; the body of the piece has
-// half of that at hue 300.
-const LAMP_TRACK_LIGHT = (function () {
-  const C = 0.0148, body = function (l, a) { return 'oklch(' + l + ' ' + (C / 2).toFixed(4) + ' 300 / ' + a + ')'; };
-  const rise = function (size, at, l, k, a) {
-    return 'radial-gradient(' + size + ' at ' + at + ',' + [[1, 0], [0.72, 25], [0.38, 50], [0.13, 75], [0, 100]].map(function (s) {
-      return 'oklch(' + l + ' ' + (C * k).toFixed(4) + ' 320 / ' + (a * s[0]).toFixed(4) + ') ' + s[1] + '%';
-    }).join(',') + ')';
-  };
-  return {
-    fill: [rise('38% 22%', '50% 104%', 0.95, 0.9, 0.5), rise('52% 52%', '50% 104%', 0.89, 1, 0.27), rise('80% 105%', '50% 104%', 0.85, 1, 0.17),
-      'linear-gradient(180deg,' + body(0.86, 0.125) + ',' + body(0.86, 0.09) + ')'].join(','),
-    edge: rise('52% 60%', '50% 100%', 0.95, 1, 0.3) + ',radial-gradient(170% 85% at 88% 0,' + body(0.95, 0.24) + ',' + body(0.95, 0.12) + ' 52%,' + body(0.95, 0.041) + ')',
-    glow: '0 5px 7px -5px oklch(.82 ' + (C * 1.2).toFixed(4) + ' 320 / .55)'
-  };
-})();
+// The selected word (option 4K of design-docs/settings_choice_options.html, 31 December 2026). It fills its part of the track, from edge
+// to edge, and has the corners of the track. `fill` is the satin: white, at the top and at the foot. `edge` is one faint white
+// on top of it, so the edge gets darker with the satin. The track has no line, so this edge is the only line of the group.
+const LAMP_TRACK = { ground: 0.055, fill: [0.19, 0.055], edge: 0.055, radius: 14, high: 46 };
 
 // A ring 1px wide: the content box is cut out of the whole box (17-edge.js).
 const LAMP_BOX_RING = 'content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding:1px;pointer-events:none;' +
@@ -119,7 +107,7 @@ function lampSignCss() {
 }
 
 function lampBoxCss() {
-  const L = LAMP_TRACK_LIGHT, slide = 'grid-template-rows ' + LAMP_BOX_MS + 'ms cubic-bezier(.3,0,.2,1),visibility ' + LAMP_BOX_MS + 'ms';
+  const T = LAMP_TRACK, slide = 'grid-template-rows ' + LAMP_BOX_MS + 'ms cubic-bezier(.3,0,.2,1),visibility ' + LAMP_BOX_MS + 'ms';
   return '.sb{position:relative;isolation:isolate;border-radius:16px;overflow:hidden}' +
     '.sb::after{' + LAMP_BOX_RING + 'border-radius:16px;background:rgba(' + LAMP_BOX_TINT + ',.115)}' +
     lampSignCss() +
@@ -204,16 +192,17 @@ function lampBoxCss() {
     '[data-flat] .sb-panel>.sb-cl{border-radius:15px;background:rgba(var(--lamp-panel-tint,255,255,255),.065);box-shadow:inset 0 0 0 1px rgba(255,255,255,.075)}' +
     '[data-flat] .sb-panel .sb-b{--lamp-row-start:0px;--lamp-row-end:0px;padding:10px 11px 2px}' +
     '[data-flat] .sb-info+.sb-s .td-ls{border-top:0;padding-top:7px;background:linear-gradient(rgba(255,255,255,.09),rgba(255,255,255,.09)) var(--lamp-row-start,2px) 0/calc(100% - var(--lamp-row-start,2px) - var(--lamp-row-end,2px) - 6px) 1px no-repeat}' +   // the list's divider is as long as the others
-    // The track. A button is 44px tall to touch (Law 09.1) and draws 40px: its border is clear, at the top and the foot.
-    '.sb-t{position:relative;box-sizing:border-box;border-radius:14px;padding:1px 3px;overflow:hidden;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}' +
+    // The track, and its words from edge to edge.
+    '.sb-t{position:relative;box-sizing:border-box;border-radius:' + T.radius + 'px;overflow:hidden;background:rgba(255,255,255,' + T.ground + ')}' +
     lampModeCss('.sb-m', '255,255,255', LAMP_MODE.white) +
     lampModeFlowCss('.sb-t', '.sb-m') +
     '.sb-t,.sb-t .md-row{gap:0}' +
-    '.sb-t .sb-m{isolation:isolate;height:44px;border:solid transparent;border-width:2px 0;border-radius:11px/13px;padding:1px 8px;background:none padding-box;transition:color .2s}' +
-    '.sb-t .sb-m::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:11px;z-index:-1;opacity:0;transition:opacity .2s;background:' + L.fill + ';box-shadow:' + L.glow + '}' +
-    '.sb-t .sb-m::after{border-radius:11px;opacity:0;transition:opacity .2s;background:' + L.edge + '}' +
+    '.sb-t .sb-m{isolation:isolate;height:' + T.high + 'px;border-radius:' + T.radius + 'px;padding:0 8px;background:none;transition:color .2s}' +
+    '.sb-t .sb-m::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:' + T.radius + 'px;z-index:-1;opacity:0;transition:opacity .2s;' +
+      'background:linear-gradient(180deg,rgba(255,255,255,' + T.fill[0] + '),rgba(255,255,255,' + T.fill[1] + '))}' +
+    '.sb-t .sb-m::after{border-radius:' + T.radius + 'px;opacity:0;transition:opacity .2s;background:rgba(255,255,255,' + T.edge + ')}' +
     '.sb-t .sb-m[aria-pressed=true]::before,.sb-t .sb-m[aria-pressed=true]::after{opacity:1}' +
-    '.sb-t .sb-m[data-down]{background:rgba(255,255,255,.05) padding-box}' +
+    '.sb-t .sb-m[data-down]{background:rgba(255,255,255,.05)}' +
     '.sb-t .sb-m[aria-pressed=true][data-down]{background:none}.sb-t .sb-m[aria-pressed=true][data-down]::before{opacity:.7}' +
     '.sb-t .sb-m:focus-visible{outline-offset:-3px}' +
     '@media (prefers-reduced-motion:reduce){.sb-row,.sb-panel,.sb-two>.sb-s,.sb-pill::before,.sb-pill::after,.sb-pill i,.sb>.sb-cl,.sb-row>.sb-lt,.sb::after,.sb-s,.sb-cv,.sb-t .sb-m::before,.sb-t .sb-m::after{transition:none}}';
