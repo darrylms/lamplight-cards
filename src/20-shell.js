@@ -117,8 +117,19 @@ const LAMP_MOVE = { rate: 12, ms: 700, frame: 14, scale: 4, quiet: 1000 };
 // The place of the canvas in its card (LampShell._paintCanvas).
 const LAMP_CANVAS_CSS = 'position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;border-radius:inherit';
 
-// The part of the panel's colour in the tint for the settings; the rest is white (_writeTint).
-const LAMP_PANEL_TINT = 0.35;
+// The colours of the open settings on a panel with a light (_writeTint; 31 December 2026). Each is [the part of the panel's colour, the
+// strength]; the rest of the colour is white. The surface is dark, and has much of the colour, so that the light goes on behind the settings.
+// The edge has less colour: with as much as the surface, it was a pink line on rose and almost nothing on denim. The pill is the open button.
+const LAMP_PANEL_TINT = { surface: [0.8, 0.05], edge: [0.35, 0.08], pill: [0.8, 0.0625] };
+// A dark orange is brown. So near the hue 70 (OKLCH, in degrees) the surface has less of the colour: `less` at the hue itself, and nothing at
+// `reach` from it. In the palette this is for marigold and honey, less for sand and mustard, and almost nothing for clay and citron.
+const LAMP_PANEL_BROWN = { hue: 70, reach: 35, less: 0.3 };
+function lampPanelTint(rgb, key) {
+  const T = LAMP_PANEL_TINT[key], B = LAMP_PANEL_BROWN, lab = lampToOklab(rgb);
+  const far = Math.abs(Math.atan2(lab[2], lab[1]) * 180 / Math.PI - B.hue);
+  const part = T[0] - (key === 'edge' || far >= B.reach ? 0 : B.less * (0.5 + 0.5 * Math.cos(Math.PI * far / B.reach)));
+  return 'rgba(' + rgb.split(',').map(function (v) { return Math.round(255 + (v - 255) * part); }).join(',') + ',' + T[1] + ')';
+}
 
 // Composite the padding-box layers of a wash on a canvas: decimals, one
 // triangular dither (the same draw for R, G and B, so no colour speckle),
@@ -730,14 +741,17 @@ class LampShell extends HTMLElement {
     this._build();
   }
 
-  // THE TINT FOR THE SETTINGS. A card that holds climate controls gives them one CSS variable, --lamp-panel-tint: the colour of its light
-  // with white in it, as r,g,b. The open settings have it (19c-settings-box.js), so that they are a lighter part of this panel.
+  // THE TINT FOR THE SETTINGS. A card that holds climate controls gives them three CSS variables, made from the colour of its light:
+  // --lamp-panel-surface, --lamp-panel-edge and --lamp-panel-pill. The open settings have them (19c-settings-box.js), so that they are a
+  // part of this panel. A panel with no light has none of them, and the settings then have a plain white.
   _writeTint() {
     let c = null;
     try { c = this._lightStyle === 'off' ? null : this._lightColour(); } catch (e) { /* no accent yet */ }
     if (!this._body || c === this._tint) return;
     this._tint = c;
-    if (c) this._body.style.setProperty('--lamp-panel-tint', lampAccent(c).split(',').map(function (v) { return Math.round(255 + (v - 255) * LAMP_PANEL_TINT); }).join(','));
-    else this._body.style.removeProperty('--lamp-panel-tint');
+    for (const key of Object.keys(LAMP_PANEL_TINT)) {
+      if (c) this._body.style.setProperty('--lamp-panel-' + key, lampPanelTint(lampAccent(c), key));
+      else this._body.style.removeProperty('--lamp-panel-' + key);
+    }
   }
 }

@@ -38,6 +38,10 @@
 // own, and there is the same space over the surface and under it. In a pop-up a row that heats or cools keeps its line: it is a light.
 
 const LAMP_BOX_TINT = '190,203,238';   // the hue of the sheet, rgb(16,18,25)
+// How strong the surface, its edge and the open pill are, in a pop-up (`sheet`, in the tint above) and on a panel with no light (`plain`, in
+// white). There is no light behind them, so the surface is only a shade of grey, and a little is enough (31 December 2026; until then .068
+// and .065). On a panel with a light, the panel gives the three colours: LAMP_PANEL_TINT in 20-shell.js.
+const LAMP_BOX_SHADE = { sheet: { surface: 0.034, edge: 0.09, pill: 0.0425 }, plain: { surface: 0.033, edge: 0.065 } };
 // [the colour of the edge, the colour of the corner]
 const LAMP_BOX_LIT = { heat: ['218,157,144', '226,142,120'], cool: ['145,180,227', '122,170,240'] };
 // Each light has its centre `x` px from the right, at the top. rx and ry are its size, a its strength.
@@ -91,8 +95,9 @@ function lampBoxLight(host, tint) {
 
 // The selected word (option 4K of design-docs/settings_choice_options.html, 31 December 2026). It fills its part of the track, from edge
 // to edge, and has the corners of the track. `fill` is the satin: white, at the top and at the foot. `edge` is one faint white
-// on top of it, so the edge gets darker with the satin. The track has no line, so this edge is the only line of the group.
-const LAMP_TRACK = { ground: 0.055, fill: [0.19, 0.055], edge: 0.055, radius: 14, high: 46 };
+// on top of it, so the edge gets darker with the satin. The track has no line, so this edge is the only line of the group. The three are a
+// little lower than in 4K (.19, .055 and .055), because the surface behind them is darker and the word came forward.
+const LAMP_TRACK = { ground: 0.055, fill: [0.165, 0.045], edge: 0.05, radius: 14, high: 46 };
 
 // A ring 1px wide: the content box is cut out of the whole box (17-edge.js).
 const LAMP_BOX_RING = 'content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding:1px;pointer-events:none;' +
@@ -107,16 +112,18 @@ function lampSignCss() {
 }
 
 function lampBoxCss() {
-  const T = LAMP_TRACK, slide = 'grid-template-rows ' + LAMP_BOX_MS + 'ms cubic-bezier(.3,0,.2,1),visibility ' + LAMP_BOX_MS + 'ms';
+  const T = LAMP_TRACK, S = LAMP_BOX_SHADE.sheet, P = LAMP_BOX_SHADE.plain;
+  const flat = 'background:var(--lamp-panel-surface,rgba(255,255,255,' + P.surface + '));box-shadow:inset 0 0 0 1px var(--lamp-panel-edge,rgba(255,255,255,' + P.edge + '))';
+  const slide = 'grid-template-rows ' + LAMP_BOX_MS + 'ms cubic-bezier(.3,0,.2,1),visibility ' + LAMP_BOX_MS + 'ms';
   return '.sb{position:relative;isolation:isolate;border-radius:16px;overflow:hidden}' +
-    '.sb::after{' + LAMP_BOX_RING + 'border-radius:16px;background:rgba(' + LAMP_BOX_TINT + ',.115)}' +
+    '.sb::after{' + LAMP_BOX_RING + 'border-radius:16px;background:rgba(' + LAMP_BOX_TINT + ',' + S.edge + ')}' +
     lampSignCss() +
     // The pill: 52 x 32px, with a tap area 44px high. Its right edge is under the right edge of the rows' plus rings.
     '.sb-pill{position:relative;isolation:isolate;flex:none;width:64px;height:44px;margin:0;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
     '.sb-pill::before{content:"";position:absolute;left:6px;top:6px;width:52px;height:32px;box-sizing:border-box;border-radius:16px;border:1px solid rgba(255,255,255,.22);pointer-events:none}' +
     // Open, the pill has the shading of the surface it opened, so the two are one thing (option A, 29 December 2026).
     '.sb-pill::after{content:"";position:absolute;left:6px;top:6px;width:52px;height:32px;border-radius:16px;z-index:-1;pointer-events:none;opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms;' +
-      'background:rgba(var(--lamp-panel-tint,' + LAMP_BOX_TINT + '),.085)}' +
+      'background:var(--lamp-panel-pill,rgba(' + LAMP_BOX_TINT + ',' + S.pill + '))}' +
     // Its border is then the lit edge of an icon tile that is on (17-edge.js): brighter at the top right. Closed, there is no plate
     // to light, so the border is the flat ring of the minus and the plus beside it.
     '.sb-pill i{position:absolute;left:6px;top:6px;width:52px;height:32px;opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}' +
@@ -157,7 +164,7 @@ function lampBoxCss() {
     // --lamp-row-out past the row, and what is in it starts with the row's name (19g-climate-rows.js).
     '.sb-row{margin:0 calc(var(--lamp-row-out,10px) * -1);padding:0 var(--lamp-row-out,10px);overflow:visible;transition:margin ' + LAMP_BOX_MS + 'ms}' +
     '.sb-row[data-open]{margin:8px calc(var(--lamp-row-out,10px) * -1);overflow:hidden}' +
-    '.sb>.sb-cl{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:16px;overflow:hidden;z-index:-1;pointer-events:none;background:rgba(' + LAMP_BOX_TINT + ',.068)}' +
+    '.sb>.sb-cl{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:16px;overflow:hidden;z-index:-1;pointer-events:none;background:rgba(' + LAMP_BOX_TINT + ',' + S.surface + ')}' +
     '.sb-lt{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:16px;z-index:-1;pointer-events:none}.sb-lt canvas{position:absolute;right:0;top:0;height:' + LAMP_BOX_CORNER.ry + 'px;border-top-right-radius:16px}' +
     '.sb-lt i{' + LAMP_BOX_RING.replace('content:"";', '') + 'border-radius:16px}' +
     '.sb-row>.sb-cl,.sb-row>.sb-lt,.sb-row::after{opacity:0;transition:opacity ' + LAMP_BOX_MS + 'ms}' +
@@ -181,7 +188,7 @@ function lampBoxCss() {
     '[data-held]>.sb-s{grid-template-rows:1fr;visibility:visible}.td-rows .sb[data-held]>.td-zr{margin-bottom:4px}' +   // an open row is 4px higher
     '[data-flat] .sb-row[data-held]{margin:8px calc(var(--lamp-row-out,10px) * -1);overflow:hidden}[data-flat] .sb-row.sb-info[data-held]{margin:0 calc(var(--lamp-row-out,10px) * -1);overflow:visible}' +
     '[data-flat] .sb-row[data-held]:not(.sb-info){clip-path:inset(0 5px round 15px)}.sb-two[data-held]>.sb-info+.sb-s{margin-top:-6px}' +
-    '[data-flat] .sb-row>.sb-cl{left:5px;right:5px;border-radius:15px;background:rgba(var(--lamp-panel-tint,255,255,255),.065);box-shadow:inset 0 0 0 1px rgba(255,255,255,.075)}' +
+    '[data-flat] .sb-row>.sb-cl{left:5px;right:5px;border-radius:15px;' + flat + '}' +
     '[data-flat] .sb-row[data-open]:not(.sb-info){clip-path:inset(0 5px round 15px)}' +   // the foot light stays on the surface
     '[data-flat] .sb-row[data-open]:not(.sb-info)>.td-zr>[data-step-hair]{visibility:hidden}' +   // the rim is the line there
     '[data-flat] .sb-row .sb-b{padding:0 calc(var(--lamp-row-end,2px) + 6px) 2px var(--lamp-row-start,2px)}[data-flat] .sb-row:not(.sb-info) .sb-b{padding-bottom:4px}' +
@@ -189,7 +196,7 @@ function lampBoxCss() {
     // The surface of lampPanelMake there: 5px in from the panel at the sides, and what is on it starts with the text of the panel.
     // --lamp-surface-foot is the space under it: with nothing below, the card pulls its own foot in, so that this is 5px too.
     '[data-flat] .sb-panel{margin:0 5px;border-radius:15px}[data-flat] .sb-panel::after{display:none}[data-flat] .sb-panel:is([data-open],[data-held]){margin:8px 5px var(--lamp-surface-foot,0px)}' +
-    '[data-flat] .sb-panel>.sb-cl{border-radius:15px;background:rgba(var(--lamp-panel-tint,255,255,255),.065);box-shadow:inset 0 0 0 1px rgba(255,255,255,.075)}' +
+    '[data-flat] .sb-panel>.sb-cl{border-radius:15px;' + flat + '}' +
     '[data-flat] .sb-panel .sb-b{--lamp-row-start:0px;--lamp-row-end:0px;padding:10px 11px 2px}' +
     '[data-flat] .sb-info+.sb-s .td-ls{border-top:0;padding-top:7px;background:linear-gradient(rgba(255,255,255,.09),rgba(255,255,255,.09)) var(--lamp-row-start,2px) 0/calc(100% - var(--lamp-row-start,2px) - var(--lamp-row-end,2px) - 6px) 1px no-repeat}' +   // the list's divider is as long as the others
     // The track, and its words from edge to edge.
