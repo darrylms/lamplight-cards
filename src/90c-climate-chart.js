@@ -9,8 +9,8 @@
 //   3  the weather, in a sentence
 //   4  a day that is not usual for the room, in a sentence
 //   5  the humidity, on a small chart of its own, when it moved
-// The set temperatures are not in this list: the household asks for them, one device at a time, with the tabs over the
-// chart (lampClimateChartSets, 28 Dec 2026). A chart with the settings of every device was not clear: two heating zones
+// The set temperatures are lines of their own, for one device at a time (lampClimateChartSets, 28 Dec 2026). The legend under
+// the chart turns them on and off (31 Dec 2026, in 91-climate-detail.js). A chart with the settings of every device was not clear: two heating zones
 // at one temperature hide each other, and a radiator beside a heat pump with a range has three lines.
 // Until this date (option 2 "Three Answers", 15 Nov 2026) the weather shared the room's scale, so a room's day had 12
 // to 17px of the chart's 84px; the band between the two was blue in every room; and the night was a box with a moon.
@@ -660,29 +660,11 @@ function lampClimateChartHeld(p, t) {
   return v;
 }
 
-// The legend, for a chart with tabs: the names of the lines, [colour, words]. The first tab is an icon, so this is where its
-// line gets a name (household, 28 Dec 2026). A chosen tab names its device already, so the setting's line does not. A device
-// that had two kinds of target in the day has two lines, as a range does.
-function lampClimateChartKey(o) {
-  const kinds = ['heat', 'cool'].filter(function (k) { return (o.sets || []).some(function (e) { return e.kind === k; }); });
-  return [['rgb(' + o.line + ')', 'Room temperature']].concat(kinds.map(function (k) {
-    return [lampClimateChartInk(o, k), kinds.length === 1 ? 'Set temperature' : k === 'heat' ? 'Heats to' : 'Cools to'];
-  }));
-}
-
-// The icon of the first tab: a room from above, with a window and a door (household, 28 Dec 2026). "Room" looked like one more
-// device, and a house with a thermometer is not a room. Lines alone can be a room from above or a closed cube. The three
-// tones, the front with no line and the floor that is dark at the back show which one it is. One colour, currentColor: the
-// tones are a mask, so that lines that meet do not get brighter.
-let lampRoomIconId = 0;
-function lampRoomIcon(size) {
-  const id = 'lampRoom' + (++lampRoomIconId);
-  return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true"><linearGradient id="' + id + 'f" gradientUnits="userSpaceOnUse" x1="12" y1="13" x2="12" y2="22.2">' +
-    '<stop offset="0" stop-color="#383838"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">' +
-    '<path d="M3.4 7 12 2V12L3.4 17Z" fill="#666"/><path d="M12 2 20.6 7V17L12 12Z" fill="#333"/><path d="M12 13 20 17.6 12 22.2 4 17.6Z" fill="url(#' + id + 'f)"/>' +
-    '<path d="M3.4 16.4V7L12 2 20.6 7V16.4M12 2V11.6" fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>' +
-    '<path d="M5.12 12.7 7.3 11.43 7.3 9.48 5.12 10.75ZM8.1 10.97 10.28 9.7 10.28 7.75 8.1 9.02ZM5.12 9.95 7.3 8.68 7.3 6.73 5.12 8ZM8.1 8.22 10.28 6.95 10.28 5 8.1 6.27ZM14.75 12.9 18.36 15 18.36 8.9 14.75 6.8Z" fill="#fff"/>' +
-    '</mask><rect width="24" height="24" fill="currentColor" mask="url(#' + id + ')"/></svg>';
+// The samples of a device's lines, for its button in the legend: one color for one target, and two for a range or for a day with
+// two kinds of target. The one that cools is first, because it is the higher line on the chart. `cools` is for a day with no line.
+function lampClimateChartSamples(o, sets, cools) {
+  const kinds = ['cool', 'heat'].filter(function (k) { return sets.some(function (e) { return e.kind === k; }); });
+  return (kinds.length ? kinds : [cools ? 'cool' : 'heat']).map(function (k) { return lampClimateChartInk(o, k); });
 }
 
 // What the chosen device was set to at time t: "20.5", "18–26" or ''.

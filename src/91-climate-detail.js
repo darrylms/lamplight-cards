@@ -73,11 +73,13 @@
 //   Worth a look   "Window open while heating" (ember) when one of `windows` has been open
 //                  `open_window_minutes` (2) while a device heats
 // LAST 24 HOURS IS CLOSED AT FIRST (5D "What the Day Did", 29 December 2026). The row has the name, what happened in words
-// ("16.1–20.9° · heating 6½ h · cooling 1 h") and a small line of the day. The name opens the chart with its tabs, its
+// ("16.1–20.9° · heating 6½ h · cooling 1 h") and a small line of the day. The name opens the chart with its legend, its
 // sentences and the nights. The phone remembers it, in localStorage, for all the rooms: people who want the graph keep it.
 // Settings start closed every time. A room with no device has the chart in view always, because there is little else.
-// The tabs over the chart (28 Dec 2026): a room icon shows the room alone, and each device or zone adds what it was set to. A
-// legend under the chart names the lines.
+// The legend under the chart (31 Dec 2026, design-docs/chart_tabs_options.html, option 2 with the buttons of 2E). The set temperature is
+// on the chart when the sheet opens, and its name in the legend is a button that turns it off and on. With two devices each has a
+// button, one line at a time, and the chart starts with the one that works or that worked last. Until then the choice was in tabs over the
+// chart, which started with the room alone, and a user thought that the set temperatures were missing.
 // Without `temperature`, the reading, the chart and the week come from the mean of the devices'
 // current_temperature, and Now says "measured at the radiators": a valve reads high while it heats.
 // With no valve reading, the zone gives the number and Now says "measured at the Upstairs thermostat".
@@ -360,16 +362,25 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   // A light or the chart may go past the sides, so only the height is cut. The margins stay inside, so the height is the full height.
   '.cd-fold{position:relative;display:flow-root}.cd-rest{display:flow-root}.cd-fold[data-slide],.cd-rest[data-slide]{overflow-x:visible;overflow-y:clip}' +
   '.cd-gone{position:absolute;left:0;right:0;top:0;pointer-events:none}.cd-gone .cd-nm{visibility:hidden}' +
-  // The tabs over the chart. With no room beside "Last 24 hours" they take a line of their own. Each is 44px high.
-  '.cd-top{position:relative;flex-wrap:wrap;gap:16px}.cd-top:has(.cd-tabs){align-items:center;padding-bottom:8px}' +
-  '.cd-tabs{display:flex;flex-wrap:wrap;gap:16px}' +
-  '.cd-tabs button{all:unset;box-sizing:border-box;position:relative;z-index:1;margin:-16px -8px;padding:16px 8px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
-  '.cd-eb .cd-tabs span{display:block;padding-bottom:5px;margin-bottom:-5px;font-size:var(--lamplight-t-body);font-weight:500;line-height:1}' +
-  '.cd-eb .cd-tabs .cd-room{padding-bottom:1px;margin:-6px 0 -5px}.cd-room svg{display:block}' +
-  '.cd-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:14px 2px 2px;font-size:var(--lamplight-t-state);line-height:16px;color:var(--lamplight-ink-soft)}.cd-key:empty{display:none}' +
-  '.cd-key span{display:flex;align-items:center;gap:7px}.cd-key i{flex:none;width:16px;height:2px;border-radius:1px}' +
-  '.cd-tabs [aria-pressed=true] span{color:var(--lamplight-ink-strong);box-shadow:0 1.5px 0 rgb(var(--cd-line))}' +
-  '.cd-tabs button:focus-visible span{outline:2px solid var(--lamplight-ink-soft);outline-offset:4px;border-radius:2px}' +
+  '.cd-top{position:relative}' +
+  // The legend. A button is 32px high, as the pill of the settings, and 44px to tap. Off, it has the flat ring of the minus and the plus;
+  // on, the satin of the selected word in the settings (LAMP_TRACK). A sample that is off keeps its color, so that the line it brings is known.
+  '.cd-key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 0 0 2px;font-size:var(--lamplight-t-state);line-height:16px;color:var(--lamplight-ink-soft)}.cd-key:empty{display:none}' +
+  '.cd-key>span{display:flex;align-items:center;min-height:44px;margin-right:8px}.cd-key[data-many]>span{flex-basis:100%;min-height:24px;margin:4px 0 0}' +
+  '.cd-smp{flex:none;display:flex;flex-direction:column;gap:3px;width:16px;margin-right:7px;transition:opacity .2s}.cd-smp i{height:2px;border-radius:1px}' +
+  // Two or more devices: the words stand in a column of their own, so that a button on a second line stays beside them, under the first one.
+  '.cd-key>div{display:contents}.cd-key[data-many]>div{flex:1 1 100%;min-width:0;display:grid;grid-template-columns:fit-content(40%) minmax(0,1fr);align-items:start;column-gap:12px}' +
+  '.cd-set{display:flex;align-items:center;min-height:44px}.cd-set+div{display:flex;flex-wrap:wrap;gap:0 8px;min-width:0}' +
+  '.cd-key button{all:unset;box-sizing:border-box;position:relative;isolation:isolate;display:flex;align-items:center;min-height:44px;max-width:100%;padding:12px;font-weight:500;color:var(--lamplight-ink-soft);cursor:pointer;transition:color .2s;-webkit-tap-highlight-color:transparent}' +
+  '.cd-key button::before,.cd-key button::after{content:"";position:absolute;left:0;right:0;top:6px;bottom:6px;box-sizing:border-box;border-radius:16px;z-index:-1;pointer-events:none;transition:opacity .2s,background-color .2s}' +
+  '.cd-key button::before{border:1px solid rgba(255,255,255,.22)}' +
+  '.cd-key button::after{opacity:0;background:linear-gradient(180deg,rgba(255,255,255,' + LAMP_TRACK.fill[0] + '),rgba(255,255,255,' + LAMP_TRACK.fill[1] + '));box-shadow:inset 0 0 0 1px rgba(255,255,255,' + LAMP_TRACK.edge + ')}' +
+  '.cd-key button .cd-smp{opacity:.45}' +
+  '.cd-key [aria-pressed=true]{color:var(--lamplight-ink-strong)}.cd-key [aria-pressed=true]::before{opacity:0}.cd-key [aria-pressed=true]::after,.cd-key [aria-pressed=true] .cd-smp{opacity:1}' +
+  '.cd-key button:active::before{background:rgba(255,255,255,.12)}.cd-key [aria-pressed=true]:active::after{opacity:.7}' +
+  '.cd-key button:focus-visible::before{opacity:1;outline:2px solid var(--lamplight-ink-soft);outline-offset:2px}' +
+  '.cd-was{position:absolute;left:0;top:0;pointer-events:none}' +
+  '@media (prefers-reduced-motion:reduce){.cd-key button,.cd-key button::before,.cd-key button::after,.cd-smp{transition:none}}' +
   '.cd-live{position:absolute;left:2px;right:2px;top:24px;display:flex;justify-content:space-between;align-items:baseline}' +
   '.cd-top.on>:not(.cd-live){visibility:hidden}' +
   '.cd-eb .cd-read{margin:-1px 0;white-space:nowrap;color:var(--lamplight-ink-soft);font-variant-numeric:tabular-nums}.cd-read b{font-weight:500;color:var(--lamplight-ink-strong)}' +
@@ -425,7 +436,7 @@ class LampClimateDetail extends HTMLElement {
     this._humidChart = lampOpt('climate-detail', config, 'humidity_chart');
     this._usual = null;
     this._touch = false;
-    this._tab = '';
+    this._tab = null;   // the device whose line is on the chart: its key, '' for none, null before the chart selects one
     this._line = lampColour(config.line_color || '255,255,255', 'soft');
     this._daySeries = null;
     this._sleep = config.bedroom === true;
@@ -502,7 +513,7 @@ class LampClimateDetail extends HTMLElement {
     this._body = sheet;
 
     // A second setConfig makes new, empty parts, so forget what the old parts showed.
-    this._heroHtml = this._looksHtml = this._ioKey = this._topKey = null;
+    this._heroHtml = this._looksHtml = this._ioKey = this._keyOf = null;
     this._heroEl = document.createElement('div');
     sheet.appendChild(this._heroEl);
     // ---- the devices of the room, between Now and Last 24 hours
@@ -535,7 +546,7 @@ class LampClimateDetail extends HTMLElement {
     this._ro = new ResizeObserver(() => {
       const w = Math.round(this._ioEl.clientWidth);
       if (w > 0 && w !== this._ioW) { this._ioW = w; this._paintIO(); }
-      if (w === 0) this._tab = '';   // the next time the chart starts with the room
+      if (w === 0) this._tab = null;   // the next time the line is on again
     });
     this._ro.observe(this._ioEl);
     // The nights line, then Worth a look.
@@ -681,7 +692,7 @@ class LampClimateDetail extends HTMLElement {
         // A fan has no target and gives no heat.
         const work = {};
         ctl.concat(cooler).forEach(function (id) { if (all[id]) work[id] = all[id]; });
-        // The devices of the tabs, each with its own rows.
+        // The devices of the legend, each with its own rows.
         const own = {}, air = this._room && this._room.air;
         ctl.concat(cooler).forEach(function (id) { if (all[id]) own[id] = air && air.id === id ? lampAcHistory(self._hass, id, self._air, all[id]) : all[id]; });
         dev = { own: this._set.heated ? own : {}, spells: this._set.heated ? lampClimateWorkSpells(work, now) : [], mean: mean.length ? mean : null };
@@ -808,9 +819,9 @@ class LampClimateDetail extends HTMLElement {
     if (html !== this._heroHtml) { this._heroHtml = html; this._heroEl.innerHTML = html; }
   }
 
-  // The tabs over the chart: the room (an icon), then one for each thing that the household sets on its own (28 Dec 2026). TRVs that the
-  // stepper sets together are one tab; each heating zone has one, and so has the air conditioner of a room with two systems.
-  // [{ key, name, ids }], or [] when nothing in the room takes a temperature. There is no tab for all of them: see
+  // The lines that the legend can show: one for each thing that the household sets on its own (28 Dec 2026). TRVs that the
+  // stepper sets together are one; each heating zone has one, and so has the air conditioner of a room with two systems.
+  // [{ key, name, ids }], or [] when nothing in the room takes a temperature. There is nothing for all of them at once: see
   // 90c-climate-chart.js.
   _tabList() {
     const room = this._room, hass = this._hass, own = this._daySeries && this._daySeries.dev && this._daySeries.dev.own;
@@ -833,7 +844,7 @@ class LampClimateDetail extends HTMLElement {
     });
   }
 
-  // The settings and the spells of one tab, for the chart: { of, why, sets, own }. The devices as they are now end the record,
+  // The settings and the spells of one of them, for the chart: { of, why, sets, own, cools }. The devices as they are now end the record,
   // which can be five minutes behind.
   _tabData(tab, now) {
     const hass = this._hass, ds = this._daySeries, air = this._room.air, known = this._room.devices.concat(this._room.zones), rows = {}, past = {};
@@ -854,10 +865,20 @@ class LampClimateDetail extends HTMLElement {
     // Why there is no setting now, for the sentence of a day with none.
     const recs = tab.ids.map(function (id) { return known.find(function (x) { return x.id === id; }) || lampClimateDevice(hass, id); }), d0 = recs[0];
     const why = d0 && d0.closed ? 'Vent closed' : d0 && d0.unit && d0.unit.mode === 'off' ? 'Unit off' : recs.every(function (d) { return d && d.ok && d.mode === 'off'; }) ? tab.name + ' off' : null;
-    return { of: tab.name, why: why, own: own, sets: lampClimateChartSets(rows, !heat || (kinds.indexOf('cool') >= 0 && kinds.indexOf('heat') < 0)) };
+    const cold = !heat || (kinds.indexOf('cool') >= 0 && kinds.indexOf('heat') < 0);
+    return { of: tab.name, why: why, own: own, cools: cold, sets: lampClimateChartSets(rows, cold) };
   }
 
-  // Last 24 hours, closed: what happened in words, and a small line. Open: the heading with its tabs, the chart and its sentences.
+  // The line at the start: the device that works now, else the one that worked last, else the first. Two that work now: the one that
+  // started last. A device with no setting in the whole day comes after the others.
+  _startTab(tabs, data) {
+    let best = 0;
+    const rank = data.map(function (d) { const p = d.own.slice().sort(function (x, y) { return y.b - x.b || y.a - x.a; })[0]; return [d.sets.length ? 1 : 0, p ? p.b : 0, p ? p.a : 0]; });
+    rank.forEach(function (r, i) { const z = rank[best], n = [0, 1, 2].find(function (k) { return r[k] !== z[k]; }); if (n !== undefined && r[n] > z[n]) best = i; });
+    return tabs[best].key;
+  }
+
+  // Last 24 hours, closed: what happened in words, and a small line. Open: the heading, the chart, its legend and its sentences.
   _paintIO() {
     const ds = this._daySeries, W = this._ioW;
     const fold = this._set.heated || !!this._set.fan, open = !fold || lampClimateDayOpen();
@@ -866,7 +887,10 @@ class LampClimateDetail extends HTMLElement {
     if (this._touch) return;   // a finger is on the chart: draw when it goes
     const tr = this._roomTempRaw(), tin = isNaN(tr) ? null : tr, tout = this._outside ? this._temp(this._outside) : null;
     const hum = this._humidity ? this._number(this._humidity) : null, now = Date.now(), room = this._room, hass = this._hass;
-    const tabs = this._tabList(), tab = tabs.find((t) => t.key === this._tab) || null;
+    const tabs = open ? this._tabList() : [], data = tabs.map((t) => this._tabData(t, now));
+    // The start is selected once. A device that starts to work while the sheet is open does not change the chart.
+    if (tabs.length && this._tab !== '' && !tabs.some((t) => t.key === this._tab)) this._tab = this._startTab(tabs, data);
+    const at = tabs.findIndex((t) => t.key === this._tab), tab = tabs[at] || null;
     // hass is set on every state change in the house; draw again only when this chart would change.
     const k = [open, tin, tout, hum, ds.now, W, Math.floor(now / 60000), tabs.map(function (t) { return t.key + t.name; }), tab && tab.key,
       (tab ? tab.ids : []).map(function (id) { const d = lampClimateDevice(hass, id); return d ? [d.mode, d.action, d.target, d.low, d.high].join() : ''; })].join('|');
@@ -881,7 +905,6 @@ class LampClimateDetail extends HTMLElement {
       const d = lampClimateChartDay({ now: now, hass: hass, pin: end(ds.pin, tin), line: this._line, spells: spells, unit: lampSysTempUnit(hass) === '°F' ? 1.8 : 1 });
       let row = this._ioEl.querySelector('.cd-day');
       if (!row) {
-        this._topKey = null;
         this._ioEl.innerHTML = '<button type="button" class="cd-day" aria-expanded="false"><span class="tx"><span class="cd-nm">Last 24 hours' + lampSign(false) + '</span><span class="cd-did"></span></span><span class="sp"></span></button>';
         row = this._ioEl.firstChild;
         row.addEventListener('click', () => this._foldDay(true));
@@ -893,18 +916,20 @@ class LampClimateDetail extends HTMLElement {
     const sun = this._sun ? lampClimateChartSun(hass.states[this._sun], ds.sun, ds.now, now) : null;
     const looks = this._stats ? this._stats.looks.map(function (l) { return l.kind; }) : [];
 
-    this._paintTop(tabs, tab, fold);
+    this._paintTop(fold);
     const box = this._ioEl.querySelector('.cd-io-chart'), full = box.clientWidth || W, edge = full > W;
     // Edge to edge, "now" stands 22px in, as the words of the sheet do. In a card of its own it needs room for its dot only.
     const o = Object.assign({ W: full, L: edge ? 22 : 2, R: edge ? 22 : 8, now: now, hass: hass, pin: end(ds.pin, tin), pout: tout === null ? null : end(ds.pout, tout), line: this._line,
       spells: spells, heat: this._config.heating_color === undefined ? LAMP_CHART_HEAT : lampClimateChartTone(this._heatRgb), cool: lampClimateChartTone(this._coolRgb),
       sun: sun, outside_line: this._outLine, humid: end(ds.humid, hum), humidity: this._humidChart, usual: this._usual, unit: lampSysTempUnit(hass) === '°F' ? 1.8 : 1,
-      noted: { colder: looks.indexOf('colder') >= 0, warmer: looks.indexOf('warmer') >= 0 } }, tab ? this._tabData(tab, now) : {});
-    const c = lampClimateChart(o);
+      noted: { colder: looks.indexOf('colder') >= 0, warmer: looks.indexOf('warmer') >= 0 } }, tab ? data[at] : {});
+    const c = lampClimateChart(o), was = this._fade ? this._oldChart(box) : null;
+    this._fade = false;
     this._io = { o: o, g: c.g };
     box.innerHTML = c.html;
+    if (was) was(box);
     lampClimateChartPaint(box.querySelector('canvas'), o, c.g);
-    this._ioEl.querySelector('.cd-key').innerHTML = tabs.length ? lampClimateChartKey(o).map(function (k) { return '<span><i style="background:' + k[0] + '"></i>' + k[1] + '</span>'; }).join('') : '';
+    this._paintKey(tabs, tab, data.map(function (d) { return lampClimateChartSamples(o, d.sets, d.cools); }));
     this._ioEl.querySelector('.cd-says').innerHTML = lampClimateChartSay(o, c.g).map(function (x) { return '<div>' + x + '</div>'; }).join('');
   }
 
@@ -975,25 +1000,51 @@ class LampClimateDetail extends HTMLElement {
     };
   }
 
-  // The heading and its tabs. They stay when the chart is drawn again, so that a tab keeps the keyboard's focus.
-  _paintTop(tabs, tab, fold) {
-    const self = this, key = tabs.map(function (t) { return t.key + '=' + t.name; }).join('|');
+  // The heading, and the places of the chart, its legend and its sentences. They stay when the chart is drawn again.
+  _paintTop(fold) {
     let top = this._ioEl.querySelector('.cd-top');
-    if (!top || this._topKey !== key) {
-      this._topKey = key;
-      this._ioEl.innerHTML = '<div class="cd-eb cd-top">' + (fold ? '<button type="button" class="cd-nm" aria-expanded="true">Last 24 hours' + lampSign(false) + '</button>' : '<b class="cd-nm">Last 24 hours</b>') + (tabs.length ? '<div class="cd-tabs" role="group" aria-label="Set temperatures on the chart">' +
-        '<button type="button" aria-label="Room temperature" title="Room temperature"><span class="cd-room">' + lampRoomIcon(24) + '</span></button>' +
-        tabs.map(function (t) { return '<button type="button"><span>' + lampEsc(t.name) + '</span></button>'; }).join('') + '</div>' : '') +
-        '<div class="cd-live"></div></div><div class="cd-io-chart"></div><div class="cd-key"></div><div class="cd-says"></div>';
-      top = this._ioEl.querySelector('.cd-top');
-      top.style.setProperty('--cd-line', this._line);
-      const keys = [''].concat(tabs.map(function (t) { return t.key; }));
-      if (fold) top.firstChild.addEventListener('click', function () { self._foldDay(false); });
-      top.querySelectorAll('.cd-tabs button').forEach(function (b, i) { b.addEventListener('click', function () { self._tab = keys[i]; self._paintIO(); }); });
-      this._wireChart(this._ioEl.querySelector('.cd-io-chart'), top);
+    if (top) return;
+    this._ioEl.innerHTML = '<div class="cd-eb cd-top">' + (fold ? '<button type="button" class="cd-nm" aria-expanded="true">Last 24 hours' + lampSign(false) + '</button>' : '<b class="cd-nm">Last 24 hours</b>') +
+      '<div class="cd-live"></div></div><div class="cd-io-chart"></div><div class="cd-key"></div><div class="cd-says"></div>';
+    top = this._ioEl.querySelector('.cd-top');
+    this._keyOf = null;
+    if (fold) top.firstChild.addEventListener('click', () => this._foldDay(false));
+    this._wireChart(this._ioEl.querySelector('.cd-io-chart'), top);
+  }
+
+  // The legend: the room's line, and a button for each device. With one device the button says "Set temperature"; with more, those words
+  // stand beside the names. `inks` has the colors of the samples. The buttons stay when the chart is drawn again, so that they keep the
+  // keyboard's focus and their colors change smoothly.
+  _paintKey(tabs, tab, inks) {
+    const box = this._ioEl.querySelector('.cd-key'), key = [this._line].concat(tabs.map(function (t, i) { return [t.key, t.name, inks[i]].join('='); })).join('|');
+    const smp = function (l) { return '<span class="cd-smp">' + l.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span>'; };
+    if (this._keyOf !== key) {
+      const old = this.shadowRoot.activeElement, had = old && box.contains(old) ? [].indexOf.call(box.querySelectorAll('button'), old) : -1, many = tabs.length > 1;
+      this._keyOf = key;
+      box.toggleAttribute('data-many', many);
+      box.innerHTML = tabs.length ? '<span>' + smp(['rgb(' + this._line + ')']) + 'Room temperature</span>' + (many ? '<div><span class="cd-set" aria-hidden="true">Set temperature</span>' : '') +
+        '<div role="group" aria-label="Lines on the chart">' + tabs.map(function (t, i) { return '<button type="button"' + (many ? ' aria-label="' + lampEsc(t.name) + ', set temperature"' : '') + '>' + smp(inks[i]) + (many ? lampEsc(t.name) : 'Set temperature') + '</button>'; }).join('') + '</div>' + (many ? '</div>' : '') : '';
+      box.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { this._tab = this._tab === tabs[i].key ? '' : tabs[i].key; this._fade = true; this._paintIO(); }));
+      if (had >= 0 && box.querySelectorAll('button')[had]) box.querySelectorAll('button')[had].focus({ preventScroll: true });
     }
-    const at = tab ? tabs.indexOf(tab) + 1 : 0;
-    top.querySelectorAll('.cd-tabs button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === at)); });
+    box.querySelectorAll('button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(tabs[i] === tab)); });
+  }
+
+  // The chart as it is now, to fade out over the new one, in the time that the legend's button takes. Call it before the change, and
+  // call what it returns after it. Null when nothing moves.
+  _oldChart(box) {
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || document.visibilityState !== 'visible' || typeof box.animate !== 'function') return null;
+    const was = document.createElement('div');
+    was.className = 'cd-was';
+    was.setAttribute('aria-hidden', 'true');
+    [].slice.call(box.children).forEach(function (e) { if (e.matches('.cd-was')) e.remove(); else was.appendChild(e); });
+    return function () {
+      [].forEach.call(box.children, function (e) { e.animate([{ opacity: 0 }, { opacity: 1 }], 200); });
+      box.appendChild(was);
+      was.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+      setTimeout(function () { was.remove(); }, 200);   // not the end of the animation: a page that goes to the back stops it
+    };
   }
 
   // A finger or a mouse on the chart reads that moment, in the heading. A sideways finger reads; the sheet keeps a
