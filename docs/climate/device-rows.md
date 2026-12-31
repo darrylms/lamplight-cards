@@ -52,10 +52,10 @@ device last reported. This means that the device didn't get the command or refus
 ### The modes of the heating
 
 A TRV or a thermostat usually has more than one mode: "Schedule", "On" and "Off", or "Heat", "Cool" and "Off" for a device that can
-also cool. Only the modes that the device supports are shown and the current one is lit.
+also cool. Only the modes that the device supports are shown and the current one is highlighted.
 
 In a room with several TRVs, only the modes that all of them support are shown and a tap changes every TRV. If they're in
-different modes then none of the modes is lit.
+different modes then none of the modes is highlighted.
 
 A shared heating zone has no modes in a room because they would affect the other rooms too. They're on the house cards.
 
