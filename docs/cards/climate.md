@@ -253,27 +253,24 @@ its own heating or an air conditioner but not with both and not with a `zone`. I
 
 ### The heating on the chart
 
-When the room has heating or an air conditioner, the chart has tabs next to "Last 24 hours". The first tab is an icon of a
-room. It only shows the room's temperature and when each device was on. The popup always opens on this tab.
-
-Every other tab is a device or a heating zone. It adds the temperatures that the device was set to during the day:
+When the room has heating or an air conditioner, the chart also shows the temperatures that the device was set to during the
+day. The line is there each time the popup opens. "Set temperature" under the chart is a button that hides the line and brings it
+back.
 
 - A device with one target has one line. It's orange for heating and blue for cooling.
 - A device with a range has two lines. The orange line is the temperature it heats to and the blue line is the temperature it
-  cools to.
+  cools to. One button controls both lines.
 - The line changes level at the time of a new setting and each level has its temperature written on it. There's a gap in the
   line while the device was off.
-- The bars of the other devices are dimmed.
 
-A legend under the chart names the lines: Room temperature, Set temperature or, for a range, Heats to and Cools to.
+A room with two devices or two heating zones has a button for each one. The chart shows one of them at a time and the bars of the
+other devices are dimmed. When the popup opens it shows the device that is heating or cooling now. If none of them is on then it
+shows the one that was on last.
 
-TRVs that are set together share one tab. If they're set to different temperatures then the line shows their average. The tabs use
-the names from the `climate` and `air` keys. A device without a name is shown as Heating, Radiator, Thermostat or Air con.
+The buttons use the names from the `climate`, `zone` and `air` keys. A device without a name is shown as Heating, Radiator or
+Air con. TRVs that are set together share one button. If they're set to different temperatures then the line shows their average.
 
-A room with two heating zones uses the zone names on its tabs. With only one zone the tab is Heating, Thermostat or, for a
-ducted system, Air con.
-
-A device that has no target temperature doesn't have a tab. [The chart](#the-chart) explains how the bars show when a device was on.
+A device that has no target temperature doesn't have a button. [The chart](#the-chart) explains how the bars show when a device was on.
 
 ### A window open while heating
 
