@@ -355,7 +355,11 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
     'font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}' +
   '.cd-day .tx{flex:1;min-width:0}.cd-day svg.dl{flex:none;display:block;overflow:visible}' +
   '.cd-nm{display:inline-flex;align-items:center;gap:7px;margin:0;padding:0;border:0;background:none;text-align:left;font:500 var(--lamplight-t-body)/1.3 var(--primary-font-family, Roboto, Noto, sans-serif);letter-spacing:0;text-transform:none;color:var(--lamplight-ink-strong)}' +
-  'button.cd-nm{position:relative;z-index:1;margin:-13px 0;padding:13px 8px 13px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+  // Open, the heading keeps the line and the full width of the closed row, so all of it closes the chart. Until 31 December 2026 only the
+  // words did (113px of 327px), with no line, and they looked like a caption of the chart. The words stand where they do in the closed row,
+  // and most of the target is under them, down to the chart. The chart itself stays free, because a touch there reads the temperature.
+  '.cd-top[data-fold]{display:block;margin:20px 0 0;padding:0;border-top:1px solid rgba(255,255,255,.07)}' +
+  'button.cd-nm{position:relative;z-index:1;display:flex;width:100%;box-sizing:border-box;padding:10.8px 6px 24px 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
   '.cd-day:focus-visible,button.cd-nm:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:-2px;border-radius:8px}' +
   '.cd-did{display:block;margin-top:1px;font-size:var(--lamplight-t-state);line-height:1.35;color:var(--lamplight-ink-quiet)}.cd-did span{white-space:nowrap}' +
   // The box that slides when the day opens or closes (_slideDay). While it slides, what goes away (.cd-gone) lies over the new content.
@@ -382,6 +386,7 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-was{position:absolute;left:0;top:0;pointer-events:none}' +
   '@media (prefers-reduced-motion:reduce){.cd-key button,.cd-key button::before,.cd-key button::after,.cd-smp{transition:none}}' +
   '.cd-live{position:absolute;left:2px;right:2px;top:24px;display:flex;justify-content:space-between;align-items:baseline}' +
+  '[data-fold]>.cd-live{top:11px}' +
   '.cd-top.on>:not(.cd-live){visibility:hidden}' +
   '.cd-eb .cd-read{margin:-1px 0;white-space:nowrap;color:var(--lamplight-ink-soft);font-variant-numeric:tabular-nums}.cd-read b{font-weight:500;color:var(--lamplight-ink-strong)}' +
   '.cd-sleep{display:flex;gap:9px;align-items:center;font-size:var(--lamplight-t-body);line-height:1.35;color:var(--lamplight-ink-soft);margin:12px 2px 0}' +
@@ -976,7 +981,7 @@ class LampClimateDetail extends HTMLElement {
     return () => {
       const cv = sign();
       if (!cv) { body.style.minHeight = ''; return; }
-      const h1 = tall(box), h2 = tall(rest), dy = y0 - at(cv), anims = [], row = io.querySelector('.cd-day');
+      const h1 = tall(box), h2 = tall(rest), dy = y0 - at(cv), anims = [], row = io.querySelector('.cd-day,.cd-top');
       const go = function (e, frames, easing) { anims.push(e.animate(frames, { duration: LAMP_BOX_MS, easing: easing || 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' })); };
       box.appendChild(gone);
       box.setAttribute('data-slide', '');
@@ -1004,7 +1009,7 @@ class LampClimateDetail extends HTMLElement {
   _paintTop(fold) {
     let top = this._ioEl.querySelector('.cd-top');
     if (top) return;
-    this._ioEl.innerHTML = '<div class="cd-eb cd-top">' + (fold ? '<button type="button" class="cd-nm" aria-expanded="true">Last 24 hours' + lampSign(false) + '</button>' : '<b class="cd-nm">Last 24 hours</b>') +
+    this._ioEl.innerHTML = '<div class="cd-eb cd-top"' + (fold ? ' data-fold' : '') + '>' + (fold ? '<button type="button" class="cd-nm" aria-expanded="true">Last 24 hours' + lampSign(false) + '</button>' : '<b class="cd-nm">Last 24 hours</b>') +
       '<div class="cd-live"></div></div><div class="cd-io-chart"></div><div class="cd-key"></div><div class="cd-says"></div>';
     top = this._ioEl.querySelector('.cd-top');
     this._keyOf = null;
