@@ -22,8 +22,8 @@ entity works.
 "Built in" means that the integration comes with Home Assistant. "Community" means that other users made it and that it's
 installed from the Marketplace (HACS in older versions of Home Assistant).
 
-The configs follow what each integration says it does and haven't been tested on the hardware itself. If something is different
-on yours please [open an issue](https://github.com/darrylms/lamplight-cards/issues).
+The configs follow what each integration says it does. If something is different on yours please
+[open an issue](https://github.com/darrylms/lamplight-cards/issues).
 
 ## Thermostats and TRVs
 

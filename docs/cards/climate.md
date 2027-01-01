@@ -73,7 +73,7 @@ table to identify your system and the [quick start](../climate/quick-start.md) h
 | `climate` | The room's own heating: its thermostat, its TRV or a list of TRVs |
 | `zone` | A heating zone that the room shares with other rooms, like Upstairs. For a ducted system it's the room's zone |
 | `air` | The room's air conditioner |
-| `fan` | fan or climate entity, or entry | none | The room's fan. The line shows "Fan on" while it's running. A `fan` entity, a `climate` entity that is really a fan, or `{ entity, name }` |
+| `fan` | The room's fan |
 
 Use the same keys on the row, on the room's popup and on the [climate controls](climate-controls.md). A room where one thermostat
 heats the whole house only needs the `area` key.
@@ -146,6 +146,7 @@ See [Putting it together](#putting-it-together).
 | `climate` | climate entity or entry, or a list of them | none | The room's own heating zone or TRVs: one entity or a list |
 | `air` | climate entity or entry | none | The room's air conditioner: one entity, or `{ entity, name }`. The entry can also hold [corrections for the unit](../climate/device-file.md) |
 | `zone` | climate entity or entry, or a list of them | none | The shared heating zone the room is in, such as Upstairs. One entity, `{ entity, name }` or a list with the main zone first. Its name shows while it heats. For a [ducted zone](../climate/quick-start.md#ducted-air-conditioning) add `unit` |
+| `fan` | fan or climate entity, or entry | none | The room's fan. The line shows "Fan on" while it's running. A `fan` entity, a `climate` entity that is really a fan, or `{ entity, name }` |
 | `heating_color` | color | ember, `232,88,72` | The color of the target while the room heats. The flame keeps its own colors |
 | `cooling_color` | color | `78,152,255` | The color of the target while the room cools |
 | `accent` | color | `90,150,245` | The room's color, for the wave and the glow under the number |

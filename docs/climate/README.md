@@ -62,8 +62,7 @@ The card pages list every option: [Room climate](../cards/climate.md) for the ro
 [Climate controls](../cards/climate-controls.md) for a room's controls on the dashboard,
 [House climate](../cards/house-climate.md) for the house and [Rooms](../cards/rooms.md) for the list on your home page.
 
-## Testing and support
+## Support
 
-These cards were built and tested with simulated devices. They follow what each Home Assistant integration
-says it does. A real device may behave differently. If yours shows something wrong please
+The cards show what each Home Assistant integration reports. If a card shows something wrong for your device please
 [open an issue](https://github.com/darrylms/lamplight-cards/issues) and include which integration and device you use.
