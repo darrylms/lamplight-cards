@@ -695,10 +695,33 @@ function lampPlRamp(y0, y1) {
   }
   return 'linear-gradient(180deg,' + s.join(',') + ')';
 }
+// The drawn sun or moon over a plate colour (1.2.1-dev.3). Until then the glass read the plate only, and with the sun
+// on the horizon its disc is beside the degree unit: the unit was 4.36:1 on fog and 4.46:1 on a fair sky (floor 4.5).
+// `cv` is the canvas of the sky box, W x SH; `fade(y)` is the box's own mask. Returns f(x, y, [r, g, b]): the
+// colour at that px with the brightest part of the light over it. Returns null when the canvas cannot be read.
+function lampPlateLightRead(cv, W, SH, fade) {
+  const D = cv.width / W;
+  let p;
+  try { p = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; } catch (err) { return null; }
+  return function (x, y, c) {
+    if (y < 0 || y >= SH || x < 0 || x >= W) return c;
+    const X1 = Math.min(cv.width, Math.ceil((x + 1) * D)), Y1 = Math.min(cv.height, Math.ceil((y + 1) * D));
+    const m = fade(y + 0.5) / 255;
+    let best = c, bY = lampPlY(c[0], c[1], c[2]);
+    for (let Y = Math.floor(y * D); Y < Y1; Y++) for (let X = Math.floor(x * D); X < X1; X++) {
+      const i = (Y * cv.width + X) * 4, a = p[i + 3] * m;
+      if (a < 0.004) continue;
+      const q = [0, 1, 2].map(function (j) { return c[j] * (1 - a) + p[i + j] * a; }), v = lampPlY(q[0], q[1], q[2]);
+      if (v > bY) { bY = v; best = q; }
+    }
+    return best;
+  };
+}
 // The tint at each px of the card height, 0 .. H. `roles` are the text boxes of the card:
 // [{ n: role, x, y, w, h: card px, ink: the text's white alpha, floor }]. `cols` are the tint's
-// colours at y 40, y1 and the foot, as [r, g, b]. Returns null when the plate has no pixels.
-function lampPlateGlass(A, B, t, W, H, top, roles, cols, y1) {
+// colours at y 40, y1 and the foot, as [r, g, b]. `light` is from lampPlateLightRead, or null: the sun
+// that lies over the plate. Returns null when the plate has no pixels.
+function lampPlateGlass(A, B, t, W, H, top, roles, cols, y1, light) {
   const G = LAMP_PLATE_GLASS;
   if (!A.px) return null;
   const pw = W * 1.5, x0 = (W - pw) / 2, yp = top - LAMP_PLATE_ROW * pw;
@@ -734,6 +757,7 @@ function lampPlateGlass(A, B, t, W, H, top, roles, cols, y1) {
       for (let y = Math.floor(r.y); y < r.y + r.h; y++) for (let x = Math.floor(r.x); x < r.x + r.w; x++) {
         let c = pix(A, x + 0.5, y + 0.5);
         if (useB) { const d = pix(B, x + 0.5, y + 0.5); c = [0, 1, 2].map(function (i) { return c[i] * (1 - t) + d[i] * t; }); }
+        if (light) c = light(x, y, c);
         pts.push([lampPlY(c[0], c[1], c[2]), c, y + 0.5]);
       }
     });
@@ -842,9 +866,13 @@ function lampPlatesBuild(root, pick, A, B, o, W, H) {
   // The sky box, faded from top - 40 to top + 28 on a smootherstep curve. It holds the sun or the
   // moon and the marks; they stay sharp over the frost.
   const stops = ['#000 0px'];
+  const fade = function (y) {
+    const u = Math.max(0, Math.min(1, (y - top + 40) / 68));
+    return 1 - u * u * u * (u * (u * 6 - 15) + 10);
+  };
   for (let i = 0; i <= 16; i++) {
-    const u = i / 16, s = u * u * u * (u * (u * 6 - 15) + 10);
-    stops.push('rgba(0,0,0,' + (1 - s).toFixed(4) + ') ' + lampPlPx(top - 40 + u * 68));
+    const y = top - 40 + i / 16 * 68;
+    stops.push('rgba(0,0,0,' + fade(y).toFixed(4) + ') ' + lampPlPx(y));
   }
   const mask = 'linear-gradient(180deg,' + stops.join(',') + ')';
   const box = layer(root, 'bottom:auto;height:' + SH + 'px;overflow:hidden;-webkit-mask-image:' + mask + ';mask-image:' + mask);
@@ -858,6 +886,7 @@ function lampPlatesBuild(root, pick, A, B, o, W, H) {
 
   // The sun, then the moon. A covered sky has neither. The sun's place follows the weights of
   // day, golden and twilight; the moon fades in with the night weight.
+  let light = null;
   if (!covered) {
     const g = canvas(), p = lampPlatePal(plate, 'day');
     const sunW = w.day + w.golden + w.twilight;
@@ -889,6 +918,7 @@ function lampPlatesBuild(root, pick, A, B, o, W, H) {
       const mask = { x: bx, y: 0, w: bw, h: SH, m: lampPlateCloud(plate, A, cB, cT, W, top, bx, 0, bw, SH) };
       lampPlateMoonDraw(g, W, mx, my, 10, { disc: pn.disc, glow: pn.glow }, pick.moon, mask, w.night);
     }
+    light = lampPlateLightRead(g.canvas, W, SH, fade);
   }
 
   // The marks, over the plate. The card's own marks; stronger in low light for rain and thunder.
@@ -908,7 +938,7 @@ function lampPlatesBuild(root, pick, A, B, o, W, H) {
   // The glass: the tint at each height, from lampPlateGlass. If the plate has no pixels, a safe
   // curve: 80% from y 36 to y 110.
   let prof = null;
-  try { prof = lampPlateGlass(A, B, t, W, H, top, o.roles || [], cols, y1); } catch (err) { prof = null; }
+  try { prof = lampPlateGlass(A, B, t, W, H, top, o.roles || [], cols, y1, light); } catch (err) { prof = null; }
   if (!prof) {
     prof = new Float32Array(H + 1);
     for (let y = 0; y <= H; y++) prof[y] = 0.8 * lampPlSoft((y - 36) / 74);
