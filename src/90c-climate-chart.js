@@ -232,11 +232,12 @@ function lampClimateChartGeom(o) {
   return g;
 }
 
-// The height of the line at x.
-function lampClimateChartY(g, x) {
+// The height of the line at x, and the temperature there.
+function lampClimateChartOn(g, x, a) {
   const i = Math.max(0, Math.min(LAMP_CHART_POINTS - 1.001, x / g.PW * (LAMP_CHART_POINTS - 1))), k = Math.floor(i);
-  return g.ys[k] + (g.ys[k + 1] - g.ys[k]) * (i - k);
+  return a[k] + (a[k + 1] - a[k]) * (i - k);
 }
+function lampClimateChartY(g, x) { return lampClimateChartOn(g, x, g.ys); }
 
 // The parts of the spells `all` that are not in `own`. A rest of less than a minute is the end of the same spell.
 function lampClimateChartRest(all, own) {
@@ -702,6 +703,7 @@ function lampClimateChartSetAt(o, t) {
 // The reading at x: a line, a dot on the room's line, and [the time, the words] for the heading. x null takes them away.
 // The time stands in place of "Last 24 hours", so that there is room for the word "humidity": a bare "51%" was not clear
 // (household, 28 Dec 2026).
+// The room's temperature is the line's, so that the words and the dot always agree (31 Dec 2026).
 function lampClimateChartHold(svg, o, g, x) {
   const h = svg.querySelector('[data-hold]');
   if (x === null) { h.innerHTML = ''; return null; }
@@ -713,6 +715,6 @@ function lampClimateChartHold(svg, o, g, x) {
   const set = lampClimateChartSetAt(o, t);
   // On five minutes, but never after now.
   const T = Math.min(o.now, Math.round(t / 300000) * 300000);
-  return [lampTime(o.hass, new Date(T)), '<b>' + at(o.pin, 1) + '°</b>' + (set ? ' · set to ' + set + '°' : '') + (o.humid && o.humid.length ? ' · ' + at(o.humid, 0) + '% humidity' : '') +
+  return [lampTime(o.hass, new Date(T)), '<b>' + lampDisplayNum(o.hass, lampClimateChartOn(g, x, g.q.s), 1) + '°</b>' + (set ? ' · set to ' + set + '°' : '') + (o.humid && o.humid.length ? ' · ' + at(o.humid, 0) + '% humidity' : '') +
     (o.pout && o.pout.length ? ' · outside ' + at(o.pout, 0) + '°' : '')];
 }

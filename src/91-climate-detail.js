@@ -349,7 +349,8 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-io-chart{position:relative;margin:0 calc((var(--lamplight-sheet-pad, -2px) + 2px) * -1);touch-action:pan-y;cursor:crosshair}' +
   '.cd-says{margin:10px 2px 0;font-size:var(--lamplight-t-body);line-height:1.55;color:var(--lamplight-ink-soft)}' +
   '.cd-says:empty{display:none}.cd-says b{font-weight:500;color:var(--lamplight-ink-strong)}' +
-  '.cd-at{font-weight:inherit;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums}' +
+  // The time that a finger reads stands in place of the heading, so it has the heading's type (.cd-nm).
+  '.cd-at{font:500 var(--lamplight-t-body)/1.3 var(--primary-font-family, Roboto, Noto, sans-serif);letter-spacing:0;text-transform:none;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums}' +
   // Last 24 hours: a row like those of the devices while it is closed, and the heading of the chart while it is open.
   '.cd-day{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;box-sizing:border-box;margin:20px 0 0;padding:5px 6px 5px 2px;border:0;border-top:1px solid rgba(255,255,255,.07);background:none;text-align:left;cursor:pointer;' +
     'font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}' +
