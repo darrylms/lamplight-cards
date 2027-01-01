@@ -90,7 +90,7 @@ function lampDuctWords(z) {
 function lampDuctRowLine(room) {
   const z = room.lead;
   if (z.lost || !z.ok) return null;
-  if (z.closed) return { text: 'Vent closed', tone: 'quiet', icon: 'mdi:hvac-off' };
+  if (z.closed) return { text: 'Vent closed', tone: 'quiet', marks: ['closed'] };
   if (z.mode === 'off') return null;
   const line = lampAcRowLine(z);
   if (line) return line;

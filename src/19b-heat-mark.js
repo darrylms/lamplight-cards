@@ -14,6 +14,10 @@
 // room's humidity figure, lighter at the top, with a pale curve in its foot. The fan is silver: a fan does
 // not heat or cool. Its three blades are one shape, and its centre is a hole, not a pale dot.
 //
+// A CLOSED VENT (option 1 Shut Louvres of design-docs/vent_icon, 1 January 2027): three slats in one plate with no gap. Each is
+// light at its upper edge, and in shade where the slat above lies over it. It is at rest, so it gives less light than the fan.
+// Its light is stronger at the top of each slat, so the middle of the drawing looks high: it stands 0.25px lower on the line.
+//
 // THE SEAT (option A "Middle on middle", 27 December 2026; design-docs/climate_mark_alignment)
 // The middle of the drawing is on the middle of the capitals and digits beside it. That is one rule for all the
 // marks, so two marks on one line agree with each other too.
@@ -29,7 +33,7 @@
 // How bright the mark is, 0 to 1, in all three places. The household will judge it on the phone.
 const LAMP_HEAT_MARK_LIGHT = 1;
 // The middle of each drawing, from the top of its box, as a part of the box's height. It is measured from the ink.
-const LAMP_MARK_MIDDLE = { heating: 0.503, cooling: 0.5, drying: 0.506, fan: 0.47, warning: 0.479, humidity: 0.485, 'mdi:water': 0.484 };
+const LAMP_MARK_MIDDLE = { heating: 0.503, cooling: 0.5, drying: 0.506, fan: 0.47, closed: 0.484, warning: 0.479, humidity: 0.485, 'mdi:water': 0.484 };
 const LAMP_AIR_MARK_SILVER = [176, 188, 204];
 let lampHeatMarkCount = 0;
 
@@ -51,11 +55,11 @@ function lampMarkIcon(icon, size, css) {
     (css ? css + ';' : '') + lampMarkStyle(size, LAMP_MARK_MIDDLE[icon] || 0.5) + ';display:flex"></ha-icon>', size);
 }
 
-// The mark as HTML, in its seat. `state` is 'heating', 'cooling', 'drying' or 'fan'; anything else gives ''. `size` is in
-// px. `rgb` is [r, g, b], the colour of the drop: the room's humidity colour, silver when it is not given.
+// The mark as HTML, in its seat. `state` is 'heating', 'cooling', 'drying', 'fan' or 'closed' (a vent); anything else gives ''.
+// `size` is in px. `rgb` is [r, g, b], the colour of the drop: the room's humidity colour, silver when it is not given.
 // `label` is for a screen reader, where no word beside the mark says the state.
 function lampHeatMark(state, size, label, rgb) {
-  if (['heating', 'cooling', 'drying', 'fan'].indexOf(state) < 0) return '';
+  if (['heating', 'cooling', 'drying', 'fan', 'closed'].indexOf(state) < 0) return '';
   return lampMarkSeat(lampHeatArt(state, size, label, rgb), size);
 }
 
@@ -105,6 +109,14 @@ function lampHeatArt(state, size, label, rgb) {
     'style="overflow:visible;opacity:' + LAMP_HEAT_MARK_LIGHT + ';' + lampMarkStyle(size, LAMP_MARK_MIDDLE[state]) + '"><defs>';
   const stop = lampMarkStop;
   if (state === 'cooling') { const a = lampFlakeArt(id, 2.7); return open + a.defs + '</defs>' + a.art + '</svg>'; }
+  if (state === 'closed') {
+    const slat = 20 / 3, y = [0, 1, 2].map(function (k) { return (6 + k * slat).toFixed(2); });
+    return open + y.map(function (v, k) {
+      return '<linearGradient id="' + id + k + '" gradientUnits="userSpaceOnUse" x1="0" y1="' + v + '" x2="0" y2="' + (+v + slat).toFixed(2) + '">' +
+        stop(0, '214,221,231', 0.88) + stop(1, '120,131,148', 0.36) + '</linearGradient>';
+    }).join('') + '<clipPath id="' + id + 'c"><rect x="2.6" y="6" width="26.8" height="20" rx="3.8"/></clipPath></defs><g clip-path="url(#' + id + 'c)">' +
+      y.map(function (v, k) { return '<rect x="2.6" y="' + v + '" width="26.8" height="' + slat.toFixed(2) + '" fill="url(#' + id + k + ')"/>'; }).join('') + '</g></svg>';
+  }
   if (state === 'drying' || state === 'fan') {
     const c = state === 'drying' && rgb || LAMP_AIR_MARK_SILVER;
     const mix = function (w, k) { return c.map(function (v, i) { return Math.round(v + (w[i] - v) * k); }).join(','); };
