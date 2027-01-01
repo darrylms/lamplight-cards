@@ -258,6 +258,32 @@ With `system: zones` or `system: rooms` there's no dial because there's no singl
 shows which ones are running in the same words as the panel: "Upstairs heating" or "Heating and cooling". The line is
 hidden when everything is resting.
 
+### The list of rooms
+
+With `system: rooms` and the `air` key the popup lists each room with its devices below it, like "Radiator" and "Air
+conditioner". The symbol beside a device shows what it's doing: a flame for heating, a snowflake for cooling, a drop for drying
+or a fan. A device that's resting has no symbol and one that's off has a power button.
+
+An air conditioner is listed in the room whose heating its `zone` specifies. Without a `zone` it's listed in the room with
+the same name. If there's no such room then it has a room of its own at the end of the list.
+
+If you'd rather have all the radiators together and then all the air conditioners, add `group_by: device` to the popup's card:
+
+```yaml
+type: custom:lamplight-house-climate-detail
+system: rooms
+group_by: device
+rooms:
+  - entity: climate.lounge_trv
+    name: Lounge
+air:
+  - entity: climate.lounge_ac
+    name: Lounge
+    zone: climate.lounge_trv
+```
+
+Each row then has the name of its room and the room's temperature. The `group_by` key has no effect without the `air` key.
+
 ### The dial
 
 The dial is the same in the popup and on a panel with `control: dial`.
@@ -321,6 +347,7 @@ See [Putting it together](#putting-it-together).
 |---|---|---|---|
 | `system`, `thermostat`, `zones`, `rooms`, `modes`, `air`, `outdoor` | the same as on the panel | as the panel | Use the same values as on the panel |
 | `hot_water` | water_heater entity | none | The hot water. Adds its mode buttons, and a Tank row if the tank's temperature can be set |
+| `group_by` | choice | `room` | `room` or `device`: how the popup [lists the rooms](#the-list-of-rooms). Only with `system: rooms` and `air` |
 | `heating_color`, `cooling_color`, `idle_color` | color | as the panel | The color of the word. While the house cools, the ring uses `cooling_color` too |
 | `dial_heating_colors` | list of colors: `[persimmon, honey]` | six colors, ember to amber | The ring's colors while the house heats, from the start of the ring to the handle. Two or more, as `r,g,b` or palette names |
 | `dial_idle_colors` | list of colors: `[denim, cerulean]` | six colors, sky blue | The ring's colors the rest of the time |

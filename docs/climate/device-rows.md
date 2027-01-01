@@ -10,7 +10,8 @@ popup and, if you [put the controls there](controls.md), on the dashboard.
 </p>
 
 On the left are the device's name and what it's doing: a flame and "Heating", a snowflake and "Cooling" or just "Resting". The house
-cards also show the temperature of each room there, like "Heating · 20.6°". On the right is the target between a − and a + button.
+cards also show the temperature of each room there, like "Heating · 20.6°". A house popup that [lists each room with its
+devices](../cards/house-climate.md#the-list-of-rooms) shows the symbol without the word or the temperature. On the right is the target between a − and a + button.
 It has a soft ember light under it while the device heats. The light is blue while it cools.
 
 ## Changing the target
