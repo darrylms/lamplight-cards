@@ -86,7 +86,7 @@ You can use these names for any color key. Write them with a hyphen.
 | `comfort-cool`, `comfort-comfortable`, `comfort-warm` | A room is cool, comfortable or warm | 90,150,245 · 78,200,130 · 235,120,70 |
 | `comfort-humid`, `comfort-dry` | The temperature is fine but the air is humid or dry. These are the two ends of the humidity color | 69,209,250 · 160,176,188 |
 | `felt-colder`, `felt-warmer` | It feels colder or warmer outside than the thermometer says | 172,166,250 · 240,180,120 |
-| `battery-alert`, `battery-notice`, `battery-hand`, `battery-full` | Replace soon, worth noticing, fine, full | 235,120,70 · 232,195,74 · 78,200,130 · 78,200,130 |
+| `battery-alert`, `battery-notice`, `battery-hand`, `battery-full` | Replace soon, getting low, fine, full | 235,120,70 · 232,195,74 · 78,200,130 · 78,200,130 |
 | `filter-alert`, `filter-notice`, `filter-hand` | An air filter needs changing soon, is worth noticing, is fine | 235,120,70 · 232,195,74 · 78,200,130 |
 | `attention-mark` | A count on the rooms card that needs attention | 235,120,70 |
 | `conflict` | Heating and cooling are working against each other | 242,180,72 |

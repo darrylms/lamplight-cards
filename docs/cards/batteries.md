@@ -8,7 +8,7 @@ changing next.
 [← Back to the README](../../README.md)
 
 <p align="center">
-  <img src="../images/batteries-popup.png" alt="The batteries popup, sorted into worth noticing and fine" width="375">
+  <img src="../images/batteries-popup.png" alt="The batteries popup, sorted into getting low and fine" width="375">
 </p>
 
 ## Putting it together
@@ -76,7 +76,7 @@ The same keys as [`lamplight-batteries`](#lamplight-batteries), plus:
 ### What it does
 
 This is the body of the `#batteries` popup. It finds every battery sensor in Home Assistant and
-sorts them into Replace soon, Worth noticing and Fine. Full batteries are in a collapsed list at the end to
+sorts them into Replace soon, Getting low and Fine. Full batteries are in a collapsed list at the end to
 keep the popup short. The header shows the batteries themselves, each filled to its level.
 
 ### You need
@@ -99,7 +99,7 @@ type: custom:lamplight-batteries
 | `exclude` | list of sensor entities | none | Batteries to leave out, for example a phone that reports its battery |
 | `names` | group of keys | from the sensor | Better names: `{ entity_id: { name, model, short } }`. `short` is used where space is limited |
 | `categories` | group of keys | the model | A short word for each model, used where several batteries are counted together: `{ "Hue dimmer switch": dimmer }` |
-| `thresholds` | group of keys | `{ replace_soon: 20, worth_noticing: 39, fine: 99 }` | The highest level in each group, in %. With the defaults a battery at 20% or less is under "Replace soon" and one at 21 to 39% is under "Worth noticing". Above `fine` it counts as full |
+| `thresholds` | group of keys | `{ replace_soon: 20, worth_noticing: 39, fine: 99 }` | The highest level in each group, in %. With the defaults a battery at 20% or less is under "Replace soon" and one at 21 to 39% is under "Getting low". Above `fine` it counts as full |
 
 </details>
 

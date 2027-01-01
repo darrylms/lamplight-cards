@@ -134,7 +134,7 @@ doesn't use them and draws the sky itself.
 This is the body of the Today popup. From top to bottom it shows:
 
 - The day and date with today's high and low.
-- One sentence about the day, such as "Brightening through the afternoon".
+- One sentence about the day, such as "A dry, bright day, up to 21° around 15:00".
 - Sunrise and sunset.
 - The day in parts: this morning, this afternoon, this evening and overnight, each with its weather.
 - One timeline of the hours ahead, with rain marked.

@@ -245,11 +245,11 @@ There are some smaller notes too:
 ### A batteries card and popup that can find its entities
 
 The batteries card finds every battery in your home by itself so there is no list to keep up to date.
-The popup sorts them into "replace soon", "worth noticing" and "fine".
+The popup sorts them into "replace soon", "getting low" and "fine".
 
 <p align="center">
   <img src="docs/images/battery-strip.png" alt="The batteries panel on its own, showing its lowest battery: the Lounge dimmer at 32%" width="186"><br>
-  <img src="docs/images/batteries-popup.png" alt="The batteries popup listing all 18 batteries: one worth noticing, nine fine and eight at full" width="300">
+  <img src="docs/images/batteries-popup.png" alt="The batteries popup listing all 18 batteries: one getting low, nine fine and eight full" width="300">
 </p>
 
 ### No other dashboard plugins needed

@@ -8,7 +8,7 @@ whether that's normal for it.
 [← Back to the README](../../README.md)
 
 <p align="center">
-  <img src="../images/plug-popup.png" alt="A smart plug popup for a modem: the plug glowing amber at the top, 11 W, on, about its usual, and its energy record" width="375">
+  <img src="../images/plug-popup.png" alt="A smart plug popup for a modem: the plug glowing amber at the top, 11 W, on, using the normal amount, and its energy record" width="375">
 </p>
 
 ## Putting it together
@@ -61,7 +61,7 @@ device. The sentence under the number says the same in words.
 
 | State | The plug at the top | The sentence, for example |
 |---|---|---|
-| In use | Glowing amber with a soft amber light under it | "On, about its usual. 10 – 12 W today." |
+| In use | Glowing amber with a soft amber light under it | "On, using the normal amount. 10 – 12 W today." |
 | Idle | A thin amber ring | "On, under 1 W. Usually 11 W." |
 | Off | Dark | "Off. It was on 6 of the last 7 days." |
 | No answer | Faded | "No answer. The last reading was 11 W, at 18:02." |
@@ -75,7 +75,7 @@ devices always use very little power. A Wi-Fi access point might never go above 
 counts as in use for that device.
 
 If a device is using a lot more or a lot less than it normally does then the sentence says so, for
-example: "On, above its usual. Usually 11 W."
+example: "On, using more than normal. Usually 11 W."
 
 ### The plug at the top, and the drawing beside the number
 
@@ -128,7 +128,7 @@ See [Putting it together](#putting-it-together).
 | `device_icon` | choice | `plug` | The drawing beside the number: `plug`, `access-point`, `modem` or `string-lights`. Hidden when `icon_in_header` is `true` |
 | `icon_in_header` | true / false | `false` | `true` hides the drawing beside the number. Without `header_art` the popup's `icon` at the top lights up with the device. With `header_art: live` the painted plug stays at the top. See [the two pictures](#the-plug-at-the-top-and-the-drawing-beside-the-number) |
 | `active_watts` | number | `1` | The watts at which the device counts as in use |
-| `usual_tolerance` | number, 0 to 1 | `0.2` | How far from the weekly average still counts as "about its usual" (0.2 is 20%) |
+| `usual_tolerance` | number, 0 to 1 | `0.2` | How far from the weekly average still counts as "the normal amount" (0.2 is 20%) |
 | `power_graph`, `usage_graph` | card | none | Any card for the bottom of the popup |
 
 </details>
@@ -137,7 +137,7 @@ See [Putting it together](#putting-it-together).
 
 Without the `power_sensor` key the number shows "--", the drawing follows the switch and there is no
 "usual" sentence. Without the `energy_sensor` key there is no "since fitted" total. Until Home Assistant
-has some history for the plug the sentence only says "On and drawing."
+has some history for the plug the sentence only says "On, using power."
 
 ## Ask before turning off
 
