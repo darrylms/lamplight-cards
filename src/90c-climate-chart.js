@@ -25,14 +25,13 @@
 //   spells       [{ a, b, kind: 'heat' | 'cool' }]: the room's
 //   own          null, or the spells of the chosen device. The other bars are then quieter
 //   sets, of     null, or the settings of the chosen device, from lampClimateChartSets, and its name
-//   why          null, or why the device has no setting now: "Vent closed"
 //   heat, cool   { light, bar }: the colours of a device at work, each [r, g, b]
 //   sun          lampClimateChartSun, or null: no daylight and no icons
 //   outside_line true: the weather's line, on a small chart of its own
 //   humid        [[time, %]] or null; humidity: 'auto', 'always' or 'never'
 //   usual        { hour: the room's mean at that hour in the week before } or null
 //   unit         1 for degrees C, 1.8 for degrees F: the size of a degree in the rules below
-//   noted        { colder, warmer }: true when Worth a look says it already
+//   noted        { colder, warmer }: true when a note says it already
 
 const LAMP_CHART_HOUR = 3600000;
 const LAMP_CHART_POINTS = 145;      // one each 10 minutes
@@ -497,22 +496,23 @@ function lampClimateChartLong(ms, hass) {
   return lampDisplayNum(hass, Math.floor(h), 0) + (h % 1 ? '½' : '') + (h === 1 ? ' hour' : ' hours');
 }
 
-// The sentences under the chart, in the household's order: [html].
+// The facts under the chart, in the household's order: [{ k, b, t, more }]. `k` is the quiet name, `b` the value, `t` the words after
+// it, and `more` a second line in small type. Until 1 January 2027 each was a sentence with a bold start. The bold part was a state, a
+// name or a comparison, so the eye had no column to read (design-docs/chart_words, option 3).
+// A device with no set temperature has no line here: the legend says it (_paintKey), and its row over the chart says why.
 function lampClimateChartSay(o, g) {
   const out = [], hass = o.hass, unit = o.unit || 1, n0 = function (v) { return lampDisplayNum(hass, Math.round(v), 0) + '°'; };
-  [['heat', 'Heating on'], ['cool', 'Cooling on']].forEach(function (k) {
+  [['heat', 'Heating'], ['cool', 'Cooling']].forEach(function (k) {
     const ms = (o.spells || []).reduce(function (a, p) { return p.kind === k[0] ? a + Math.max(0, Math.min(p.b, o.now) - Math.max(p.a, g.t0)) : a; }, 0);
-    if (ms >= 30000) out.push('<b>' + k[1] + '</b> for ' + lampClimateChartLong(ms, hass));
+    if (ms >= 30000) out.push({ k: k[1], b: lampClimateChartLong(ms, hass) });
   });
-  // Two sentences with the same time are one (29 December 2026).
-  if (out.length === 2 && out[0].split('</b>')[1] === out[1].split('</b>')[1]) out.splice(0, 2, '<b>Heating and cooling on</b>' + out[0].split('</b>')[1]);
-  // "Bedroom had no set temperature" did not tell the household that the vent was closed (28 Dec 2026).
-  if (o.sets && !o.sets.length) out.push(o.why ? '<b>' + lampEsc(o.why) + '</b> · no set temperature in the last 24 hours' : '<b>' + lampEsc(o.of) + '</b> had no set temperature');
+  // Two lines with the same time are one (29 December 2026).
+  if (out.length === 2 && out[0].b === out[1].b) out.splice(0, 2, { k: 'Heating and cooling', b: out[0].b });
   if (o.pout && o.pout.length) {
     const v = o.pout[o.pout.length - 1][1], d = Math.round(o.pin[o.pin.length - 1][1]) - Math.round(v);
     const tr = v - lampClimateDetailAt(o.pout, o.now - 3 * LAMP_CHART_HOUR);
-    out.push('<b>Outside ' + n0(v) + '</b>' + (Math.abs(tr) >= unit ? ' and ' + (tr > 0 ? 'rising' : 'falling') : '') + ' · ' +
-      (d ? n0(Math.abs(d)) + ' ' + (d > 0 ? 'cooler' : 'warmer') + ' than in here' : 'the same as in here'));
+    out.push({ k: 'Outside', b: n0(v) + (Math.abs(tr) >= unit ? ' and ' + (tr > 0 ? 'rising' : 'falling') : ''),
+      more: d ? n0(Math.abs(d)) + ' ' + (d > 0 ? 'cooler' : 'warmer') + ' than in here' : 'The same as in here' });
   }
   if (o.usual) {
     let sum = 0, n = 0;
@@ -521,9 +521,16 @@ function lampClimateChartSay(o, g) {
       if (u !== undefined) { sum += v - u; n++; }
     });
     const m = n ? sum / n : 0, said = o.noted && (m > 0 ? o.noted.warmer : o.noted.colder);
-    if (!said && Math.abs(m) >= LAMP_CHART_USUAL * unit) out.push('<b>' + lampDisplayNum(hass, Math.abs(m), 1) + '° ' + (m > 0 ? 'warmer' : 'cooler') + ' than usual</b> on average');
+    if (!said && Math.abs(m) >= LAMP_CHART_USUAL * unit) out.push({ k: 'On average', b: lampDisplayNum(hass, Math.abs(m), 1) + '° ' + (m > 0 ? 'warmer' : 'cooler'), t: 'than usual' });
   }
   return out;
+}
+
+// The same facts as two columns: the names, then the values.
+function lampClimateChartSayHtml(rows) {
+  return rows.length ? '<dl class="cd-says">' + rows.map(function (r) {
+    return '<dt>' + lampEsc(r.k) + '</dt><dd><b>' + lampEsc(r.b) + '</b>' + (r.t ? ' ' + lampEsc(r.t) : '') + (r.more ? '<span>' + lampEsc(r.more) + '</span>' : '') + '</dd>';
+  }).join('') + '</dl>' : '';
 }
 
 // The chart in words, for a screen reader.

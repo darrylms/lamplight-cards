@@ -10,8 +10,7 @@
 // sent `send_delay_ms` after the last one, and at once when the card leaves the page.
 //
 // THE NOTES (option K) stand under the rows, so that no row moves when one comes: two devices that work against each other
-// for 10 minutes, and a window that is open for `open_window_minutes` while the room heats. They have no "Worth a look"
-// heading: on a card the note is enough.
+// for 10 minutes, and a window that is open for `open_window_minutes` while the room heats. They have no heading.
 //
 // THE SIDES. The rows go to the edges of the panel, and the text stands 16px in, as in each other card of a panel. The ring of
 // the plus button is 6px in from its touch area, so the row ends 10px in.

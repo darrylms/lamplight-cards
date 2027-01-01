@@ -16,13 +16,14 @@
 //                  word and the humidity now
 //   Last 24 hours  the chart (90c-climate-chart.js): the room's line in `line_color`, an orange or a blue light
 //                  under it while a device worked, the daylight with sunrise and sunset, and the low and high with
-//                  their times. A finger on it reads any moment. Under it, sentences: how long the heating or the
-//                  cooling was on, the weather against the room, and a day that is not usual. The humidity has a
-//                  small chart when it moved 10 points or more. Until 28 Dec 2026 the weather was a line on the
+//                  their times. A finger on it reads any moment. Under it, two columns of names and values: how long the
+//                  heating or the cooling was on, the weather against the room, and a day that is not usual. The humidity has a
+//                  line under the room's, over the same clock, when it moved 10 points or more. Until 28 Dec 2026 the weather was a line on the
 //                  room's own scale (d-156), over a blue band and a night box with a moon.
-//                  Then one line on the nights: with `bedroom: true`, how many were cool enough for
+//                  The last of them is the nights: with `bedroom: true`, how many were cool enough for
 //                  sleep (a night's mean at or under `sleep_max_temp`); else the range of the night means.
-//   Worth a look   only when one of these is true; on a normal day the section does not exist.
+//   The notes      only when one of these is true; on a normal day there is none. Each has a title of its own, so no heading
+//                  stands over them (until 1 January 2027: "Worth a look").
 //                  Measured over a year of hourly readings (one check a day, 331 to 339 days a room):
 //     humid        the week stays humid (kind `stays`, below): 43% of days in the Bedroom, 33% in the
 //                  Bathroom, 0 to 8% elsewhere
@@ -70,11 +71,11 @@
 //   W3             valves with a zone: when the valves want heat and report heating but the zone does not call, for
 //                  `open_window_minutes` (2), the row says why, in ember ("Upstairs is set to 20°, so it isn't heating")
 //   the warning    under the rows: the heating and the air conditioner work against each other (04d-two-systems.js)
-//   Worth a look   "Window open while heating" (ember) when one of `windows` has been open
+//   a note         "Window open while heating" (ember) when one of `windows` has been open
 //                  `open_window_minutes` (2) while a device heats
 // LAST 24 HOURS IS CLOSED AT FIRST (5D "What the Day Did", 29 December 2026). The row has the name, what happened in words
 // ("16.1–20.9° · heating 6½ h · cooling 1 h") and a small line of the day. The name opens the chart with its legend, its
-// sentences and the nights. The phone remembers it, in localStorage, for all the rooms: people who want the graph keep it.
+// facts and the nights. The phone remembers it, in localStorage, for all the rooms: people who want the graph keep it.
 // Settings start closed every time. A room with no device has the chart in view always, because there is little else.
 // The legend under the chart (31 Dec 2026, design-docs/chart_tabs_options.html, option 2 with the buttons of 2E). The set temperature is
 // on the chart when the sheet opens, and its name in the legend is a button that turns it off and on. With two devices each has a
@@ -101,13 +102,13 @@
 //   control         'stepper' (default) or 'dial'
 //   heating_color, send_delay_ms   the same keys and defaults as lamplight-house-climate
 //   humidity        optional. See above
-//   bedroom         true for a bedroom: the nights line says how many nights were cool enough for sleep
+//   bedroom         true for a bedroom: the nights say how many nights were cool enough for sleep
 //   sleep_max_temp  a night whose average is above this is warm for sleep. In the system unit.
 //                   Default 20 °C (68 °F)
 //   unusual_gap     the number of degrees past the lowest or highest of the week before that makes a
 //                   day colder or warmer than usual. In the system unit. Default 2 °C (3.6 °F)
 //   damp_range      [middle, high] humidity bands, in %. Default [60, 70]
-//   night_hours     [start hour, end hour], in the profile's time zone, for the nights line. Default [23, 7]
+//   night_hours     [start hour, end hour], in the profile's time zone, for the nights. Default [23, 7]
 //   outside         optional. The outdoor temperature sensor, for the sentence under the chart
 //   outside_line    true: the weather also has a small chart of its own. Default false
 //   daylight        false: no sunrise or sunset on the chart. Default true
@@ -135,7 +136,6 @@ const LAMP_CLIMATE_DETAIL_STAYS_SHARE = 0.75;
 // before the last 24 hours. The rule needs 20 of the last 24 hours and 140 of the 168 before.
 // The colour of the mark on each note: the humidity's blue, and the spectrum at 13 and 28 degrees.
 const LAMP_CLIMATE_DETAIL_LOOK = { humid: '140,200,255', colder: 13, warmer: 28 };
-const LAMP_CLIMATE_DETAIL_MOON = 'M5.2 -5.6A6 6 0 1 0 6 3.4A4.8 4.8 0 0 1 5.2 -5.6Z';
 
 // `hass` is the last parameter of each function here that prints a time or a weekday, or that
 // reads an hour of the day. It is optional: with no hass the text is en-GB and 24-hour, and the
@@ -244,23 +244,20 @@ function lampClimateDetailStaysWord(o) {
   return o.middle + o.over === o.total ? 'humid all week' : 'humid most of the week';
 }
 
-
-// The nights line, under the chart. Bold, because it is the answer and not a note.
+// The nights, the last of the facts under the chart, in the form of lampClimateChartSay: { k, b, t }, or null.
 // `hass` is optional: it sets the number format of the printed degrees.
 function lampClimateDetailSleepSay(nights, sleep, sleepMax, hass) {
   if (!nights.length) return null;
-  const n = nights.length;
+  const n = nights.length, k = 'Nights this week';   // it covers up to seven nights, so it says so (29 December 2026)
   if (!sleep) {
     const lo = Math.min.apply(null, nights.map(function (x) { return x.mean; }));
     const hi = Math.max.apply(null, nights.map(function (x) { return x.mean; }));
-    // It covers up to seven nights, so it says so. One number when both ends are the same (29 December 2026).
+    // One number when both ends are the same.
     const a = lampDisplayNum(hass, lo, 1), b = lampDisplayNum(hass, hi, 1);
-    return 'Nights this week ' + (a === b ? a : a + '–' + b) + '°';
+    return { k: k, b: (a === b ? a : a + '–' + b) + '°' };
   }
   const good = nights.filter(function (x) { return x.mean <= sleepMax; }).length;
-  if (good === n) return 'Good for sleep, all ' + n + ' nights';
-  if (good === 0) return 'Warm for sleep, all ' + n + ' nights';
-  return good + ' of ' + n + ' nights good for sleep';
+  return { k: k, b: good === n || !good ? 'All ' + n : good + ' of ' + n, t: good ? 'good for sleep' : 'warm for sleep' };
 }
 
 // Colder or warmer than usual. `rows` are the hourly rows of the last 192 hours, oldest first.
@@ -292,7 +289,7 @@ function lampClimateDetailUsual(rows, now, hass) {
   return out;
 }
 
-// The notes of Worth a look, in the order the household asked: damp first, then the temperature.
+// The notes of the week, in the order the household asked: damp first, then the temperature.
 // Each: { kind, head, line }.
 // `hass` is optional: it sets the number format of the printed degrees.
 function lampClimateDetailLooks(damp, unusual, bands, hass) {
@@ -347,8 +344,10 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   // The chart goes to the edges of the pop-up's sheet (94-popup.js gives the padding), and past the card's own 2px.
   // Outside a pop-up it stays inside the card.
   '.cd-io-chart{position:relative;margin:0 calc((var(--lamplight-sheet-pad, -2px) + 2px) * -1);touch-action:pan-y;cursor:crosshair}' +
-  '.cd-says{margin:10px 2px 0;font-size:var(--lamplight-t-body);line-height:1.55;color:var(--lamplight-ink-soft)}' +
-  '.cd-says:empty{display:none}.cd-says b{font-weight:500;color:var(--lamplight-ink-strong)}' +
+  // The facts under the chart: the names stand in a quiet column, and the values line up beside it. Each of them can take a second line.
+  '.cd-says{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:9px 16px;margin:14px 2px 0;font-size:var(--lamplight-t-body);line-height:1.35;color:var(--lamplight-ink-soft)}' +
+  '.cd-says dt{color:var(--lamplight-ink-quiet)}.cd-says dd{margin:0;font-variant-numeric:tabular-nums}.cd-says b{font-weight:500;color:var(--lamplight-ink-strong)}' +
+  '.cd-says dd span{display:block;font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet)}' +
   // The time that a finger reads stands in place of the heading, so it has the heading's type (.cd-nm).
   '.cd-at{font:500 var(--lamplight-t-body)/1.3 var(--primary-font-family, Roboto, Noto, sans-serif);letter-spacing:0;text-transform:none;color:var(--lamplight-ink-strong);font-variant-numeric:tabular-nums}' +
   // Last 24 hours: a row like those of the devices while it is closed, and the heading of the chart while it is open.
@@ -365,7 +364,7 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-did{display:block;margin-top:1px;font-size:var(--lamplight-t-state);line-height:1.35;color:var(--lamplight-ink-quiet)}.cd-did span{white-space:nowrap}' +
   // The box that slides when the day opens or closes (_slideDay). While it slides, what goes away (.cd-gone) lies over the new content.
   // A light or the chart may go past the sides, so only the height is cut. The margins stay inside, so the height is the full height.
-  '.cd-fold{position:relative;display:flow-root}.cd-rest{display:flow-root}.cd-fold[data-slide],.cd-rest[data-slide]{overflow-x:visible;overflow-y:clip}' +
+  '.cd-fold{position:relative;display:flow-root}.cd-fold[data-slide]{overflow-x:visible;overflow-y:clip}' +
   '.cd-gone{position:absolute;left:0;right:0;top:0;pointer-events:none}.cd-gone .cd-nm{visibility:hidden}' +
   '.cd-top{position:relative}' +
   // The legend. A button is 32px high, as the pill of the settings, and 44px to tap. Off, it has the flat ring of the minus and the plus;
@@ -375,6 +374,9 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-smp{flex:none;display:flex;flex-direction:column;gap:3px;width:16px;margin-right:7px;transition:opacity .2s}.cd-smp i{height:2px;border-radius:1px}' +
   // Two or more devices: the words stand in a column of their own, so that a button on a second line stays beside them, under the first one.
   '.cd-key>div{display:contents}.cd-key[data-many]>div{flex:1 1 100%;min-width:0;display:grid;grid-template-columns:fit-content(40%) minmax(0,1fr);align-items:start;column-gap:12px}' +
+  // In place of a button: this device had no set temperature in the day, so there is no line to turn on.
+  '.cd-key .no{display:flex;align-items:center;min-height:44px;margin:0;color:var(--lamplight-ink-quiet)}.cd-set+div .no{padding:0 4px}' +
+  '.cd-notes:not(:empty){margin-top:22px}' +
   '.cd-set{display:flex;align-items:center;min-height:44px}.cd-set+div{display:flex;flex-wrap:wrap;gap:0 8px;min-width:0}' +
   '.cd-key button{all:unset;box-sizing:border-box;position:relative;isolation:isolate;display:flex;align-items:center;min-height:44px;max-width:100%;padding:12px;font-weight:500;color:var(--lamplight-ink-soft);cursor:pointer;transition:color .2s;-webkit-tap-highlight-color:transparent}' +
   '.cd-key button::before,.cd-key button::after{content:"";position:absolute;left:0;right:0;top:6px;bottom:6px;box-sizing:border-box;border-radius:16px;z-index:-1;pointer-events:none;transition:opacity .2s,background-color .2s}' +
@@ -390,9 +392,6 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '[data-fold]>.cd-live{top:11px}' +
   '.cd-top.on>:not(.cd-live){visibility:hidden}' +
   '.cd-eb .cd-read{margin:-1px 0;white-space:nowrap;color:var(--lamplight-ink-soft);font-variant-numeric:tabular-nums}.cd-read b{font-weight:500;color:var(--lamplight-ink-strong)}' +
-  '.cd-sleep{display:flex;gap:9px;align-items:center;font-size:var(--lamplight-t-body);line-height:1.35;color:var(--lamplight-ink-soft);margin:12px 2px 0}' +
-  '.cd-sleep svg{flex:none}' +
-  '.cd-sleep b{font-weight:500;color:var(--lamplight-ink-strong)}' +
   lampLookCss() + lampClimateRowsCss() +
   '.cd-dev{padding-top:20px}' +
   '.cd-graph-wrap{position:relative;margin-top:4px}' +
@@ -478,7 +477,7 @@ class LampClimateDetail extends HTMLElement {
     if (s.temperature === this._temperature && s.humidity === this._humidity) return;
     this._temperature = s.temperature;
     this._humidity = s.humidity;
-    this._daySeries = this._stats = this._devWeek = this._usual = null;
+    this._daySeries = this._stats = this._nights = this._devWeek = this._usual = null;
     this._ioKey = null;
     if (this._statsTimer) this._fetchStats();
   }
@@ -555,11 +554,11 @@ class LampClimateDetail extends HTMLElement {
       if (w === 0) this._tab = null;   // the next time the line is on again
     });
     this._ro.observe(this._ioEl);
-    // The nights line, then Worth a look.
+    // The nights, when there is no chart to have them under it, then the notes.
     this._sectionsEl = document.createElement('div');
     this._sleepEl = document.createElement('div');
-    this._sleepEl.className = 'cd-rest';
     this._looksEl = document.createElement('div');
+    this._looksEl.className = 'cd-notes';
     this._sectionsEl.appendChild(this._sleepEl);
     this._sectionsEl.appendChild(this._looksEl);
     sheet.appendChild(this._sectionsEl);
@@ -850,7 +849,7 @@ class LampClimateDetail extends HTMLElement {
     });
   }
 
-  // The settings and the spells of one of them, for the chart: { of, why, sets, own, cools }. The devices as they are now end the record,
+  // The settings and the spells of one of them, for the chart: { of, sets, own, cools }. The devices as they are now end the record,
   // which can be five minutes behind.
   _tabData(tab, now) {
     const hass = this._hass, ds = this._daySeries, air = this._room.air, known = this._room.devices.concat(this._room.zones), rows = {}, past = {};
@@ -868,11 +867,8 @@ class LampClimateDetail extends HTMLElement {
     });
     const own = lampClimateWorkSpells(past, ds.now).map(function (p) { return p.b >= ds.now && (p.kind === 'heat' ? heats : cools) ? { a: p.a, b: now, kind: p.kind } : p; });
     const kinds = own.map(function (p) { return p.kind; });
-    // Why there is no setting now, for the sentence of a day with none.
-    const recs = tab.ids.map(function (id) { return known.find(function (x) { return x.id === id; }) || lampClimateDevice(hass, id); }), d0 = recs[0];
-    const why = d0 && d0.closed ? 'Vent closed' : d0 && d0.unit && d0.unit.mode === 'off' ? 'Unit off' : recs.every(function (d) { return d && d.ok && d.mode === 'off'; }) ? tab.name + ' off' : null;
     const cold = !heat || (kinds.indexOf('cool') >= 0 && kinds.indexOf('heat') < 0);
-    return { of: tab.name, why: why, own: own, cools: cold, sets: lampClimateChartSets(rows, cold) };
+    return { of: tab.name, own: own, cools: cold, sets: lampClimateChartSets(rows, cold) };
   }
 
   // The line at the start: the device that works now, else the one that worked last, else the first. Two that work now: the one that
@@ -888,17 +884,18 @@ class LampClimateDetail extends HTMLElement {
   _paintIO() {
     const ds = this._daySeries, W = this._ioW;
     const fold = this._set.heated || !!this._set.fan, open = !fold || lampClimateDayOpen();
-    this._sleepEl.style.display = open ? '' : 'none';
-    if (!ds || !ds.pin || !W) { this._ioEl.innerHTML = ''; this._ioKey = null; this._touch = false; return; }
+    const chart = !!(ds && ds.pin && W), alone = !chart && open && this._nights ? lampClimateChartSayHtml([this._nights]) : '';
+    if (this._sleepEl.innerHTML !== alone) this._sleepEl.innerHTML = alone;
+    if (!chart) { this._ioEl.innerHTML = ''; this._ioKey = null; this._touch = false; return; }
     if (this._touch) return;   // a finger is on the chart: draw when it goes
     const tr = this._roomTempRaw(), tin = isNaN(tr) ? null : tr, tout = this._outside ? this._temp(this._outside) : null;
     const hum = this._humidity ? this._number(this._humidity) : null, now = Date.now(), room = this._room, hass = this._hass;
     const tabs = open ? this._tabList() : [], data = tabs.map((t) => this._tabData(t, now));
     // The start is selected once. A device that starts to work while the sheet is open does not change the chart.
     if (tabs.length && this._tab !== '' && !tabs.some((t) => t.key === this._tab)) this._tab = this._startTab(tabs, data);
-    const at = tabs.findIndex((t) => t.key === this._tab), tab = tabs[at] || null;
+    const at = tabs.findIndex((t, i) => t.key === this._tab && data[i].sets.length > 0), tab = tabs[at] || null;
     // hass is set on every state change in the house; draw again only when this chart would change.
-    const k = [open, tin, tout, hum, ds.now, W, Math.floor(now / 60000), tabs.map(function (t) { return t.key + t.name; }), tab && tab.key,
+    const k = [open, tin, tout, hum, ds.now, W, Math.floor(now / 60000), this._nights ? Object.values(this._nights).join() : '', tabs.map(function (t, i) { return t.key + t.name + !!data[i].sets.length; }), tab && tab.key,
       (tab ? tab.ids : []).map(function (id) { const d = lampClimateDevice(hass, id); return d ? [d.mode, d.action, d.target, d.low, d.high].join() : ''; })].join('|');
     if (k === this._ioKey) return;
     this._ioKey = k;
@@ -935,8 +932,8 @@ class LampClimateDetail extends HTMLElement {
     box.innerHTML = c.html;
     if (was) was(box);
     lampClimateChartPaint(box.querySelector('canvas'), o, c.g);
-    this._paintKey(tabs, tab, data.map(function (d) { return lampClimateChartSamples(o, d.sets, d.cools); }));
-    this._ioEl.querySelector('.cd-says').innerHTML = lampClimateChartSay(o, c.g).map(function (x) { return '<div>' + x + '</div>'; }).join('');
+    this._paintKey(tabs, tab, data.map(function (d) { return d.sets.length ? lampClimateChartSamples(o, d.sets, d.cools) : null; }));
+    this._ioEl.querySelector('.cd-facts').innerHTML = lampClimateChartSayHtml(lampClimateChartSay(o, c.g).concat(this._nights || []));
   }
 
   // Open or close the day, on this phone. With a keyboard the new button takes the focus. After a tap it must not: the browser
@@ -956,7 +953,7 @@ class LampClimateDetail extends HTMLElement {
   // while the box takes its new height and the heading goes to its new place. The sheet scrolls with the height, so it does not jump
   // at its end. A press during a slide starts from what is on the screen. Null when nothing can slide.
   _slideDay() {
-    const box = this._dayEl, io = this._ioEl, rest = this._sleepEl, run = this._dayRun;
+    const box = this._dayEl, io = this._ioEl, run = this._dayRun;
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (still || this._touch || !io.clientWidth || typeof io.animate !== 'function' || document.visibilityState !== 'visible') { if (run) run.stop(); return null; }
     const tall = function (e) { return e.getBoundingClientRect().height; };
@@ -967,7 +964,7 @@ class LampClimateDetail extends HTMLElement {
     // All but the heading fades.
     const fades = function () { return [].slice.call(io.querySelectorAll('.cd-did,.cd-day>.sp,.cd-top>:not(.cd-nm)')).concat([].filter.call(io.children, function (e) { return !e.matches('.cd-day,.cd-top'); })); };
     if (!sign()) { if (run) run.stop(); return null; }
-    const h0 = tall(box) + tall(rest), y0 = at(sign()), turn0 = turned(sign()), seen = run ? +getComputedStyle(fades()[0]).opacity : 1;
+    const h0 = tall(box), y0 = at(sign()), turn0 = turned(sign()), seen = run ? +getComputedStyle(fades()[0]).opacity : 1;
     // The new content is measured in a sheet that is as long as it was. Without this, a sheet that is scrolled to its end jumps up at once.
     const body = this._body;
     body.style.minHeight = tall(body) + 'px';
@@ -977,18 +974,15 @@ class LampClimateDetail extends HTMLElement {
     gone.inert = true;
     if (run) run.stop();
     while (io.firstChild) gone.appendChild(io.firstChild);
-    if (rest.style.display !== 'none') gone.appendChild(rest.cloneNode(true));
 
     return () => {
       const cv = sign();
       if (!cv) { body.style.minHeight = ''; return; }
-      const h1 = tall(box), h2 = tall(rest), dy = y0 - at(cv), anims = [], row = io.querySelector('.cd-day,.cd-top');
+      const h1 = tall(box), dy = y0 - at(cv), anims = [], row = io.querySelector('.cd-day,.cd-top');
       const go = function (e, frames, easing) { anims.push(e.animate(frames, { duration: LAMP_BOX_MS, easing: easing || 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' })); };
       box.appendChild(gone);
       box.setAttribute('data-slide', '');
-      rest.setAttribute('data-slide', '');
       go(box, [{ height: h0 + 'px' }, { height: h1 + 'px' }]);
-      if (h2) go(rest, [{ height: '0px', opacity: 0 }, { height: h2 + 'px', opacity: 1 }]);
       go(cv.closest('.cd-nm'), [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }]);
       go(cv, [{ transform: 'rotate(' + turn0 + 'deg)' }, { transform: 'rotate(' + turned(cv) + 'deg)' }]);
       go(gone, [{ opacity: seen }, { opacity: 0, offset: .7 }, { opacity: 0 }], 'linear');
@@ -1000,7 +994,6 @@ class LampClimateDetail extends HTMLElement {
         anims.forEach(function (a) { a.cancel(); });
         gone.remove();
         box.removeAttribute('data-slide');
-        rest.removeAttribute('data-slide');
       } };
       anims[0].finished.then(mine.stop, function () { /* a newer slide */ });
     };
@@ -1011,7 +1004,7 @@ class LampClimateDetail extends HTMLElement {
     let top = this._ioEl.querySelector('.cd-top');
     if (top) return;
     this._ioEl.innerHTML = '<div class="cd-eb cd-top"' + (fold ? ' data-fold' : '') + '>' + (fold ? '<button type="button" class="cd-nm" aria-expanded="true">Last 24 hours' + lampSign(false) + '</button>' : '<b class="cd-nm">Last 24 hours</b>') +
-      '<div class="cd-live"></div></div><div class="cd-io-chart"></div><div class="cd-key"></div><div class="cd-says"></div>';
+      '<div class="cd-live"></div></div><div class="cd-io-chart"></div><div class="cd-key"></div><div class="cd-facts"></div>';
     top = this._ioEl.querySelector('.cd-top');
     this._keyOf = null;
     if (fold) top.firstChild.addEventListener('click', () => this._foldDay(false));
@@ -1019,21 +1012,25 @@ class LampClimateDetail extends HTMLElement {
   }
 
   // The legend: the room's line, and a button for each device. With one device the button says "Set temperature"; with more, those words
-  // stand beside the names. `inks` has the colors of the samples. The buttons stay when the chart is drawn again, so that they keep the
-  // keyboard's focus and their colors change smoothly.
+  // stand beside the names. `inks` has the colors of the samples, or null for a device that had no set temperature in the day. A button
+  // would bring no line then, so quiet words take its place (1 January 2027). The buttons stay when the chart is drawn again, so that they
+  // keep the keyboard's focus and their colors change smoothly.
   _paintKey(tabs, tab, inks) {
     const box = this._ioEl.querySelector('.cd-key'), key = [this._line].concat(tabs.map(function (t, i) { return [t.key, t.name, inks[i]].join('='); })).join('|');
     const smp = function (l) { return '<span class="cd-smp">' + l.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span>'; };
+    const live = tabs.filter(function (t, i) { return inks[i]; }), many = tabs.length > 1 && live.length > 0;
     if (this._keyOf !== key) {
-      const old = this.shadowRoot.activeElement, had = old && box.contains(old) ? [].indexOf.call(box.querySelectorAll('button'), old) : -1, many = tabs.length > 1;
+      const old = this.shadowRoot.activeElement, had = old && box.contains(old) ? [].indexOf.call(box.querySelectorAll('button'), old) : -1;
       this._keyOf = key;
       box.toggleAttribute('data-many', many);
-      box.innerHTML = tabs.length ? '<span>' + smp(['rgb(' + this._line + ')']) + 'Room temperature</span>' + (many ? '<div><span class="cd-set" aria-hidden="true">Set temperature</span>' : '') +
-        '<div role="group" aria-label="Lines on the chart">' + tabs.map(function (t, i) { return '<button type="button"' + (many ? ' aria-label="' + lampEsc(t.name) + ', set temperature"' : '') + '>' + smp(inks[i]) + (many ? lampEsc(t.name) : 'Set temperature') + '</button>'; }).join('') + '</div>' + (many ? '</div>' : '') : '';
-      box.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { this._tab = this._tab === tabs[i].key ? '' : tabs[i].key; this._fade = true; this._paintIO(); }));
+      box.innerHTML = tabs.length ? '<span>' + smp(['rgb(' + this._line + ')']) + 'Room temperature</span>' + (!live.length ? '<span class="no">No set temperature</span>'
+        : (many ? '<div><span class="cd-set" aria-hidden="true">Set temperature</span>' : '') + '<div role="group" aria-label="Lines on the chart">' + tabs.map(function (t, i) {
+          return !inks[i] ? '<span class="no" role="img" aria-label="' + lampEsc(t.name) + ', no set temperature">' + lampEsc(t.name) + ': none</span>'
+            : '<button type="button"' + (many ? ' aria-label="' + lampEsc(t.name) + ', set temperature"' : '') + '>' + smp(inks[i]) + (many ? lampEsc(t.name) : 'Set temperature') + '</button>'; }).join('') + '</div>' + (many ? '</div>' : '')) : '';
+      box.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { this._tab = this._tab === live[i].key ? '' : live[i].key; this._fade = true; this._paintIO(); }));
       if (had >= 0 && box.querySelectorAll('button')[had]) box.querySelectorAll('button')[had].focus({ preventScroll: true });
     }
-    box.querySelectorAll('button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(tabs[i] === tab)); });
+    box.querySelectorAll('button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(live[i] === tab)); });
   }
 
   // The chart as it is now, to fade out over the new one, in the time that the legend's button takes. Call it before the change, and
@@ -1078,27 +1075,23 @@ class LampClimateDetail extends HTMLElement {
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { box.addEventListener(n, end); });
   }
 
-  // The nights line, and Worth a look when there is something to say.
+  // The nights, for the facts under the chart (_paintIO draws them), and the notes when there is something to say.
   _paintSections() {
-    const s = this._stats;
-    if (!s) { this._sleepEl.innerHTML = ''; this._paintLooks(); return; }
-    const sleepMax = typeof this._config.sleep_max_temp === 'number' ? this._config.sleep_max_temp
+    const s = this._stats, sleepMax = typeof this._config.sleep_max_temp === 'number' ? this._config.sleep_max_temp
       : lampOptTemp('climate-detail', {}, 'sleep_max_temp', this._hass);
-    const sleep = lampClimateDetailSleepSay(s.nights, this._sleep, sleepMax, this._hass);
-    this._sleepEl.innerHTML = sleep ? '<p class="cd-sleep"><svg viewBox="-7 -7 14 14" width="13" height="13" aria-hidden="true"><path d="' +
-      LAMP_CLIMATE_DETAIL_MOON + '" fill="rgba(255,255,255,.56)"/></svg><span><b>' + lampEsc(sleep) + '</b></span></p>' : '';
+    this._nights = s ? lampClimateDetailSleepSay(s.nights, this._sleep, sleepMax, this._hass) : null;
     this._paintLooks();
   }
 
-  // Worth a look: the notes of the week, then the window note, which can start at any minute.
+  // The notes of the week, then the window note, which can start at any minute.
   _paintLooks() {
     const looks = this._stats ? this._stats.looks.slice() : [];
     const w = this._devices && this._devices.windowNote();
     if (w) looks.push(w);
-    const html = looks.length ? '<div class="cd-eb">Worth a look</div>' + looks.map(function (l) {
+    const html = looks.map(function (l) {
       const k = LAMP_CLIMATE_DETAIL_LOOK[l.kind];
       return lampLookHtml(l.rgb ? l : { head: l.head, text: l.line, rgb: typeof k === 'number' ? lampComfortColour(k) : k });
-    }).join('') : '';
+    }).join('');
     if (html !== this._looksHtml) { this._looksHtml = html; this._looksEl.innerHTML = html; }
   }
 
@@ -1193,6 +1186,6 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: 'lamplight-climate-detail',
   name: 'Lamplight Climate Detail',
-  description: 'A climate pop-up body: the room now, its last 24 hours, and a note when something is worth a look.',
+  description: 'A climate pop-up body: the room now, its last 24 hours, and a note when something is unusual.',
   preview: false
 });
