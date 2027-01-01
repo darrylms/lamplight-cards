@@ -196,7 +196,7 @@ class LampClimateRows {
     });
     return JSON.stringify(list.map(function (z) {
       const c = controls[z.id];
-      return [z.id, z.ok, z.mode, z.action, lampRoomNow(z), z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.say, z.fan, z.pct, z.closed, z.vent,
+      return [z.id, z.ok, z.mode, z.action, lampRoomNow(z), z.target, z.low, z.high, z.min, z.max, z.kind, z.name, z.full, z.say, z.fan, z.pct, z.closed, z.vent,
         z.power, z.toggle, z.mixed, !!c && [c.box.can, c.box.info]];
     }));
   }
@@ -224,7 +224,7 @@ class LampClimateRows {
         // Two targets (step B): the two figures between − and +.
         if (!r.rc) self._rangeRow(r, z.id);
         r.rc.sync(z);
-        const sh = r.rc.shown(z), work = lampRangeWork(st), f = { lo: sh[0], hi: sh[1], sel: r.rc.end(work), work: work, edit: r.rc.edits(), fmt: fmt, name: z.name };
+        const sh = r.rc.shown(z), work = lampRangeWork(st), f = { lo: sh[0], hi: sh[1], sel: r.rc.end(work), work: work, edit: r.rc.edits(), fmt: fmt, name: z.full || z.name };
         lampRangePaint(r.lr, f);
         r.fig = r.lr._lr[work || 'lo'].v;
         r.foot = LAMP_RANGE_FOOT;
@@ -257,11 +257,13 @@ class LampClimateRows {
   // words change.
   _name(r, z) {
     const box = this.controls[z.id] ? this.controls[z.id].box : null;
-    const key = JSON.stringify([z.name, z.say, box && box.can, box && box.info]);
+    const key = JSON.stringify([z.name, z.full, z.say, box && box.can, box && box.info]);
     if (r.key === key) return;
     r.key = key;
     r.nm.innerHTML = (box && box.can ? this._nameButton(z.name, box) : lampEsc(z.name)) + (z.say ? this._sayHtml(z.say) : '');
-    r.btns.forEach(function (b) { b.setAttribute('aria-label', (b.dataset.n < 0 ? 'Lower ' : 'Raise ') + z.name); });
+    r.btns.forEach(function (b) { b.setAttribute('aria-label', (b.dataset.n < 0 ? 'Lower ' : 'Raise ') + (z.full || z.name)); });
+    const b = z.full ? r.nm.querySelector('.td-nb') : null;
+    if (b) b.setAttribute('aria-label', z.full);
   }
 
   // The name as the button that opens the row.
@@ -273,10 +275,10 @@ class LampClimateRows {
   // The words under a name, from { mark, word, ink, rgb, more, alert } (lampRowSay). Each stays whole when it goes to the next
   // line, and its point stays at the end of the line before.
   _sayHtml(say) {
-    const ink = (this._o.words || this._o.colours)[say.ink || say.mark], parts = [{ text: say.word, css: ink ? 'color:rgb(' + ink + ')' : '' }]
+    const ink = (this._o.words || this._o.colours)[say.ink || say.mark], parts = (say.word ? [{ text: say.word, css: ink ? 'color:rgb(' + ink + ')' : '' }] : [])
       .concat((say.more || []).map(function (t) { return { text: t }; }))
       .concat((say.alert || []).map(function (a) { return { text: a.text, cls: 'td-shut' + (a.warn ? ' td-warn' : '') }; }));
-    return '<div class="td-zst">' + (say.mark ? '<span style="flex:none;white-space:nowrap;margin-right:5px">' + lampHeatMark(say.mark, 14, '', say.rgb) + '</span>' : '') +
+    return '<div class="td-zst">' + (say.mark ? '<span style="flex:none;white-space:nowrap;margin-right:5px">' + lampHeatMark(say.mark, 14, say.label || '', say.rgb) + '</span>' : '') +
       '<span class="w">' + parts.map(function (p, i) {
         const next = parts[i + 1];
         return '<span' + (p.cls ? ' class="' + p.cls + '"' : '') + (p.css ? ' style="' + p.css + '"' : '') + '>' + lampEsc(p.text) + (next ? '<i' + (next.cls ? ' class="td-shut"' : '') + '> ·</i>' : '') + '</span>';

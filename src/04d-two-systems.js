@@ -210,6 +210,15 @@ function lampHouseDuctRow(z, name, now, apart) {
     say: { mark: s.mark, word: s.word, more: now.concat(apart ? (s.limit ? ['stops at ' + s.limit] : []).concat(lampDuctWords(z)) : []), alert: [] } });
 }
 
+// The record `r` of a row under the name of its room, on one line: `short` is the device ("Radiator"), and `full` is for a screen reader
+// ("Bedroom radiator"). A mark says its word, no mark says that the device rests, and the power button says that it is off. What is left
+// as words is what is not as usual.
+function lampRowShort(r, short, full) {
+  const s = r.say, plain = !s.mark && (s.word === 'Resting' || (s.word === 'Off' && !!r.power)), say = Object.assign({}, s, s.mark ? { word: '', label: s.word } : plain ? { word: '' } : {});
+  if (r.power) r.power.label = 'Turn on ' + full;
+  return Object.assign(r, { name: short, full: full, say: say.mark || say.word || say.more.length || say.alert.length ? say : null });
+}
+
 // An air conditioner. `o` is { drop, fan, now, more, turn }: the colour of the humidity; { word, down, up, nudge } for the fan speed
 // in Fan only; its reading as words, which stand straight after what it does; more words; and turn(on), which gives a unit that is off its power button. One that Home Assistant cannot
 // turn on has none: a mode in its settings starts it.

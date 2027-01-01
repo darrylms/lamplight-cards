@@ -37,6 +37,18 @@ function lampAirRecord(unit, entry, near, house) {
     heat: heat.filter(function (l) { return l.length; }), by: near && near.length ? near[0].id : null };
 }
 
+// The rooms of a house with `air:`, each with its devices: [{ key, name, ids }]. `zones` are the devices of `rooms:`, in the config's order.
+// An air conditioner is in the room that its `zone` names, else in the room with its name. One that is alone has a room of its own, last.
+function lampHouseRooms(zones, air, nameOf) {
+  const same = function (s) { return String(s || '').trim().toLowerCase(); };
+  const out = zones.map(function (z) { return { key: z.id, name: nameOf(z.id), ids: [z.id] }; });
+  air.forEach(function (r) {
+    const name = nameOf(r.id), at = out.filter(function (g) { return g.key === r.by; })[0] || (r.by ? null : out.filter(function (g) { return same(g.name) === same(name); })[0]);
+    if (at) at.ids.push(r.id); else out.push({ key: r.id, name: name, ids: [r.id] });
+  });
+  return out;
+}
+
 // The groups that clash: [{ hot, cold, word }], with the units in Heat and those in Cool or Dry.
 function lampAirClash(records, outdoor) {
   return (outdoor || []).map(function (ids) {

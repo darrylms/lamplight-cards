@@ -31,6 +31,7 @@
 //
 // Configuration: the same `system`, `thermostat`, `hot_water`, `zones`, `rooms`, `modes`, `air` and `outdoor` as
 // lamplight-house-climate (05-heating.js), and
+//   group_by        with `system: rooms` and `air`: room (each room with its devices, the default) or device (19l-house-devices.js, BY ROOM)
 //   climate         a room's zone or valves (one entity or a list), in place of `thermostat`
 //   temperature     with `climate`: the room sensor, for the dot on the track
 //   heating_color, cooling_color, idle_color, send_delay_ms,
@@ -66,6 +67,7 @@ class LampHouseClimateDetail extends HTMLElement {
       zones: this._zoneCfg.map(function (z) { return z.entity; }),
       noun: heating ? heating.noun : 'zones',
       entries: this._zoneCfg,
+      group: heating ? heating.group : 'device',
       air: heating ? heating.air : [],
       outdoor: heating ? heating.outdoor : []
     };
@@ -127,7 +129,7 @@ class LampHouseClimateDetail extends HTMLElement {
       ? new LampDial(Object.assign({ fills: this._looks.fills, reading: this._roomCfg ? '' : 'House' }, base)) : null;
     if (dial) body.appendChild(dial.el);
     // The rows, and their notes over them, so that a note is in view when the sheet opens. A room dial has none, and no settings.
-    const devices = this._devices = this._roomCfg ? null : new LampHouseDevices(Object.assign({ noun: this._houseCfg.noun, full: true, name: function (id, zone) { return lampHouseName(self._hass, self._houseCfg, id, zone); },
+    const devices = this._devices = this._roomCfg ? null : new LampHouseDevices(Object.assign({ noun: this._houseCfg.noun, full: true, rooms: this._houseCfg.group === 'room', name: function (id, zone) { return lampHouseName(self._hass, self._houseCfg, id, zone); },
       drop: function (h) { return lampHouseDrop(self._config, h); }, space: '16px 2px 0' }, base));
     // The settings: a pill beside the dial, or the heading of the rows.
     const set = this._settings = this._roomCfg ? null : new LampHouseSettings(Object.assign({ heading: dial ? '' : 'All ' + this._houseCfg.noun }, base));

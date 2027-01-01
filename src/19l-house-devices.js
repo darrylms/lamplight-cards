@@ -13,6 +13,7 @@
 //                    no dial
 //     o.full         true: each list has its heading, and a line says how a zone works under a thermostat. Without it the zones or
 //                    rooms have a heading only when air conditioners follow them
+//     o.rooms        true: BY ROOM (below)
 //     o.name(id, zone)   the name of an entity (lampHouseName). With `zone`, only of a zone in the card: else null
 //     o.drop(h)      the colour of the drop in Dry, for a humidity (lampHouseDrop)
 //     o.space        the margin of a note, in CSS
@@ -23,6 +24,12 @@
 //   take(house)      the house (lampHeatingHouse). It gives a text that changes with the rows
 //   paint()          draws them. The notes are drawn by take(), because they change with the clock too
 //   connect(), disconnect(), flush()   as the rows
+
+// BY ROOM (1 January 2027, design-docs/climate_headings/). The popup of a home with rooms and `air:` lists the rooms, each with its devices,
+// because one room stood in two lists that had the same names, and its temperature stood there twice. The name of a room is 18px, in a white with a trace of
+// warmth: a warmer one said "heating" in a house that cools. It stands over a full line, with 2.5 times more space above it than
+// under it. A device has one line of text (lampRowShort). "All rooms" has the type of the room names. `group_by: device` gives
+// the two lists, "Radiators" and "Air conditioners".
 
 // The name of a zone, a room or an air conditioner: the configured name, else the entity's name with its area. `cfg` is { entries, air }
 // (lampHeatingHouse). With `zone`, only for a zone in the config: else null.
@@ -40,14 +47,29 @@ function lampHouseDrop(config, h) {
 // On a panel the heading stands nearer to its rows, and an open surface has the same space over it and under it.
 function lampHouseDevicesCss() {
   return '.td-zq{font-size:var(--lamplight-t-state);line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
-    '[data-flat]>.td-list{--lamp-surface-foot:8px}[data-flat]>.td-list>.td-lbl{padding:18px calc(var(--lamp-row-end,2px) + 6px) 8px var(--lamp-row-start,2px)}';
+    '[data-flat]>.td-list{--lamp-surface-foot:8px}[data-flat]>.td-list>.td-lbl{padding:18px calc(var(--lamp-row-end,2px) + 6px) 8px var(--lamp-row-start,2px)}' +
+    // By room.
+    '.td-rn{padding:20px 2px 9px;font-size:var(--lamplight-t-room);font-weight:400;line-height:20px;color:' + LAMP_ROOM_NAME_INK + ';overflow-wrap:anywhere}' +
+    '.td-rows .td-rm .sb>.td-zr,.td-rows .td-rm>div>.td-zr{min-height:50px;padding-top:3px;padding-bottom:3px}' +
+    '.td-rows .td-rm .td-zr .nm{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px}.td-rm .td-zst{margin:0}' +
+    // The line of the room takes the place of the first row's own. It is 10%, as a divider on a panel: at 20% it was the brightest line of the list. When that row opens, the edge of its surface is the line, at the same height.
+    '.td-rm>div>:first-child::before{content:"";position:absolute;left:2px;right:2px;top:0;height:1px;background:rgba(255,255,255,.1);transition:opacity ' + LAMP_BOX_MS + 'ms}' +
+    '.td-rm>div>.sb-row:first-child::before{left:calc(var(--lamp-row-out,10px) + 2px);right:calc(var(--lamp-row-out,10px) + 2px)}' +
+    '.td-rm>div>.sb-row[data-open]:first-child::before{opacity:0}.td-rm>div>.sb-row[data-open]:first-child{margin-top:0}' +
+    '.td-rm>div>.td-zr:first-child>[data-step-hair],.td-rm>div>.sb:first-child>.td-zr>[data-step-hair]{opacity:0!important}' +
+    '.td-by>.td-all{margin-bottom:-6px;font-size:var(--lamplight-t-room);line-height:20px;color:' + LAMP_ROOM_NAME_INK + '}' +
+    '@media (prefers-reduced-motion:reduce){.td-rm>div>:first-child::before{transition:none}}';
 }
+
+const LAMP_ROOM_NAME_INK = 'rgb(230,226,219)';
 
 class LampHouseDevices {
   constructor(o) {
     const self = this;
     this._o = o;
     this._lists = {};
+    this._rooms = {};     // by room: { el, label, rows } of each room, by its key
+    this._groups = [];    // and what is in it (lampHouseRooms)
     this._set = null;
     this._noteKey = '';
     this.notes = document.createElement('div');
@@ -55,12 +77,18 @@ class LampHouseDevices {
     this.rows = new LampClimateRows({ hass: o.hass, delay: o.delay, colours: o.colours, words: o.words, flat: o.flat, changed: o.changed,
       host: function (z) { return self._host(z.list); } });
     this.el = this.rows.el;
+    if (o.rooms) {
+      this.el.classList.add('td-by');
+      this.el.appendChild(this._all = document.createElement('div'));
+      return;
+    }
     if (o.thermostat) this._list('house').label.style.display = 'none';
     this._list('zones').label.textContent = o.noun === 'rooms' ? 'Rooms' : 'Zones';
   }
 
   settings(s) {
     this._set = s;
+    if (this._o.rooms) { this.el.prepend(s.head, s.el); return; }
     this._list('zones').label.after(s.head, s.el);
   }
 
@@ -80,18 +108,24 @@ class LampHouseDevices {
 
   take(house) {
     this._house = house;
-    const key = this.rows.take(this._records(house));
+    const list = this._records(house), key = this.rows.take(this._o.rooms ? this._byRoom(house, list) : list);
     this._paintNotes(house);
-    return key;
+    return key + JSON.stringify(this._groups);
   }
 
   // The rows follow the config: the zones or the rooms, then the air conditioners of `air:`. Each list has its heading.
   paint() {
+    if (this._o.rooms) { this._paintRooms(); this.rows.paint(); return; }
     const house = this._house, zones = this._list('zones'), quiet = zones.quiet;
     zones.el.style.display = house.zones.length ? '' : 'none';
     this._list('air').el.style.display = house.air.length ? '' : 'none';
     // The heading of the rows is the button, when there is something to set.
     const button = !!this._set && this._set.any, title = !button && (!!this._o.full || house.air.length > 0);
+    // `group_by: device`: a heading names the devices. "Radiators" is true only when none of them cools.
+    if (this._o.full && this._o.noun === 'rooms' && house.air.length) {
+      zones.label.textContent = house.room_air.length || house.zones.some(lampThermostatCools) ? 'Rooms' : 'Radiators';
+      this._list('air').label.textContent = 'Air conditioners';
+    }
     zones.label.style.display = title ? '' : 'none';
     zones.el.toggleAttribute('data-bare', !button && !title);
     // The quiet line says how a zone works under a house thermostat (kind 1).
@@ -103,6 +137,7 @@ class LampHouseDevices {
   // The element that holds the rows of a list. With no heading between them, the thermostat and the zones are one list, so that an open
   // surface divides them as it divides other rows (19c-settings-box.js, THE FOOT).
   _host(name) {
+    if (this._o.rooms) return this._rooms[name].rows;
     const zones = this._list('zones');
     return (name === 'house' && this._house.zones.length && zones.el.hasAttribute('data-bare') ? zones : this._list(name)).rows;
   }
@@ -121,11 +156,48 @@ class LampHouseDevices {
     return l;
   }
 
+  // By room: the records in the order of the rooms, each with the name of its device. The heating is the "Radiator" of the room's own popup.
+  // Two units in one room keep their own names.
+  _byRoom(house, list) {
+    const name = this._o.name, units = house.air.concat(house.room_air), groups = this._groups = lampHouseRooms(house.zones, house.air, name);
+    const isUnit = function (id) { return units.some(function (r) { return r.id === id; }); };
+    return groups.reduce(function (out, g) {
+      const many = g.ids.filter(isUnit).length > 1;
+      return out.concat(g.ids.map(function (id) {
+        const r = list.filter(function (z) { return z.id === id; })[0];
+        const short = isUnit(id) || r.unit ? 'Air conditioner' : lampThermostatCools(r) ? 'Thermostat' : 'Radiator', own = many && isUnit(id);
+        return Object.assign(lampRowShort(r, own ? name(id) : short, own ? name(id) : g.name + ' ' + short.toLowerCase()), { list: g.key });
+      }));
+    }, []);
+  }
+
+  // By room: the place of each room, in the config's order.
+  _paintRooms() {
+    const self = this, rooms = this._rooms, groups = this._groups;
+    Object.keys(rooms).forEach(function (k) {
+      if (groups.some(function (g) { return g.key === k; })) return;
+      rooms[k].el.remove();
+      delete rooms[k];
+    });
+    groups.forEach(function (g, i) {
+      const r = rooms[g.key] = rooms[g.key] || { el: document.createElement('div'), label: document.createElement('div'), rows: document.createElement('div') };
+      if (!r.el.className) {
+        r.el.className = 'td-rm';
+        r.label.className = 'td-rn';
+        r.label.setAttribute('role', 'heading');
+        r.label.setAttribute('aria-level', '3');
+        r.el.append(r.label, r.rows);
+      }
+      if (r.label.textContent !== g.name) r.label.textContent = g.name;
+      if (self._all.children[i] !== r.el) self._all.insertBefore(r.el, self._all.children[i] || null);
+    });
+  }
+
   // The records of the rows. Under each name stands what the device does, then the reading of its room: "Heating · 20.6°". The controls
   // of a row get the state before its record is made, because a change that waits is theirs.
   _records(house) {
     const o = this._o, rows = this.rows;
-    const now = function (d) { const t = lampRoomNow(d); return d.ok && !isNaN(t) ? [lampDisplayNum(o.hass(), t, 1) + '°'] : []; };
+    const now = function (d) { if (o.rooms) return []; const t = lampRoomNow(d); return d.ok && !isNaN(t) ? [lampDisplayNum(o.hass(), t, 1) + '°'] : []; };
     const air = function (r, list) {
       const u = r.unit, c = rows.air(r.id);
       c.paint(u);
