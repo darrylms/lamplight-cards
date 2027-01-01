@@ -151,6 +151,21 @@ function lampDayNightCut(clr) {
   return cut >= 2 && clr.length - cut >= 2 ? cut : -1;
 }
 
+// LONG RAIN (1.2.1-dev.11, option B of design-docs/today_rain_events). Two rules keep a day of showers short.
+//   1. One hour without rain between two wet hours does not end a wet period. Two hours or more do: that
+//      is a useful time to go out. Until 1 January 2027 each dry hour started a new period, so one day
+//      of rain on and off gave three blocks and three "Rain likely" lines.
+//   2. A wet period of more than LAMP_DAY_LONG hours has a row for each three hours, not for each hour.
+//      The rows break at 00, 03, 06 ..., as the labels of the ribbon do.
+// "Dry" is said only of an hour below LAMP_DAY_DRY %, the line below which the card already says "Dry".
+const LAMP_DAY_LONG = 6;
+const LAMP_DAY_DRY = 15;
+
+// "08:00", "08:00 and 17:00", "08:00, 11:00 and 17:00".
+function lampDayList(a) {
+  return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+}
+
 const LAMP_DAY_WET =['rainy', 'pouring', 'lightning-rainy', 'lightning', 'snowy', 'snowy-rainy', 'hail'];
 
 // A wet group shows its most severe hour, first in this list. A group can be wet on a chance of
@@ -273,6 +288,9 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
     if (!h.day) return 'night';
     return 'day';
   });
+  // One hour without rain between two wet hours joins them (LONG RAIN, above). `gap` marks the hour.
+  labels.map(function (l, i) { return l !== 'wet' && labels[i - 1] === 'wet' && labels[i + 1] === 'wet'; })
+    .forEach(function (gap, i) { if (gap) { labels[i] = 'wet'; hrs[i].gap = true; } });
 
   const groups = [];
   let start = 0;
@@ -287,7 +305,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
       const pmax = Math.max.apply(null, seg.map(function (h) { return h.p; }));
       const gmax = Math.max.apply(null, seg.map(function (h) { return h.g; }));
       const uvmax = Math.max.apply(null, seg.map(function (h) { return h.uv; }));
-      const mmax = lampDayMaxKnown(seg.map(function (h) { return h.m; }));
+      const mmax = lampDayMaxKnown(seg.map(function (h) { return h.gap ? null : h.m; }));
       const trange = tmin === tmax ? (N(tmin) + '°') : (N(tmin) + '–' + N(tmax) + '°');
       const span = seg.length === 1 ? seg[0].tt : (seg[0].tt + ' – ' + seg[seg.length - 1].tt);
       // A dry period can hold an hour from 15% to 39%. The line names the highest one, so the
@@ -299,7 +317,13 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
         // No "Peak n%": the value on the right and the hour rows give it.
         rr = pmax + '%';
         // With no amount, the line is "Rain." The chance on the right is the fact that it has.
-        line = (mmax == null ? 'Rain.'
+        // A joined period says "on and off". Its largest amount is in the caption and in a row.
+        const word = mmax == null ? null : rainWord(mmax);
+        line = (seg.some(function (h) { return h.gap; })
+          ? (word === null ? 'Rain on and off.'
+            : word === 'moderate' || word === 'heavy' ? 'Rain on and off, ' + word + ' at times.'
+              : lampCapitalize(lampDayRainName(word)) + ' on and off.')
+          : mmax == null ? 'Rain.'
           : lampCapitalize(lampDayRainName(rainWord(mmax))) + ', ' + lampDayRainText(opts.hass, mmax) + ' ' + rainUnit + '.') +
           (lampToKmh(gmax, windUnit) >= LAMP_WIND_GUSTS ? ' Gusts to ' + gmax + ' ' + windUnit + '.' : '');
       } else if (bkt === 'bright') {
@@ -358,7 +382,36 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
       rr: g.rr, line: g.line, p: g.pmax, rows: [],
       t0: g.seg[0].ts * 1000, t1: g.seg[g.seg.length - 1].ts * 1000 + 3600000 };
     // A one-hour wet period needs no row: its line already gives the hour.
-    if (item.kind === 'wet' && g.seg.length > 1) {
+    if (item.kind === 'wet' && g.seg.length > LAMP_DAY_LONG) {
+      // Three-hour rows. The sunrise and the sunset are in the head of the card, so they have no tick
+      // here, with one exception: the sunrise of the tonight window names tomorrow, and a row ends there.
+      const kind = function (h) { return h.c === 'pouring' ? 'rainy' : h.c; };
+      const kinds = g.seg.filter(function (h) { return LAMP_DAY_WET.indexOf(h.c) >= 0; }).map(kind);
+      // The block's heading has the glyph. The rows have one only when the kind of weather changes.
+      const mixed = kinds.some(function (k) { return k !== kinds[0]; });
+      item.long = mixed ? 'mixed' : 'same';
+      const parts = [];
+      g.seg.forEach(function (h, k) {
+        const a = g.seg[k - 1];
+        const dawn = !!a && mode === 'tonight' && !a.day && h.day;
+        if (!a || dawn || Math.floor(a.tod / 180) !== Math.floor(h.tod / 180)) parts.push({ dawn: dawn ? tickText(a, h) : '', seg: [] });
+        parts[parts.length - 1].seg.push(h);
+      });
+      parts.forEach(function (q) {
+        const a = q.seg[0], b = q.seg[q.seg.length - 1];
+        const t = q.seg.map(function (h) { return h.temp; });
+        // As in an hour row, an amount counts only for an hour of 40% or more.
+        const mm = lampDayMaxKnown(q.seg.map(function (h) { return h.p >= 40 ? h.m : null; }));
+        const dry = q.seg.filter(function (h) { return h.gap && h.p < LAMP_DAY_DRY; }).map(function (h) { return h.tt; });
+        if (q.dawn) item.rows.push({ tick: q.dawn });
+        item.rows.push({ t: a === b ? a.tt : a.tt + ' – ' + b.tt, t0: a.ts * 1000, t1: b.ts * 1000 + 3600000,
+          glyph: mixed ? lampDayGroupKey('wet', q.seg) : null,
+          p: Math.max.apply(null, q.seg.map(function (h) { return h.p; })),
+          temp: Math.min.apply(null, t), temp2: Math.max.apply(null, t),
+          mm: mm == null ? '' : rainWord(mm) + ' · ' + lampDayRainText(opts.hass, mm) + ' ' + rainUnit,
+          dry: dry.length && q.seg.length > 1 ? 'dry at ' + lampDayList(dry) : '' });
+      });
+    } else if (item.kind === 'wet' && g.seg.length > 1) {
       g.seg.forEach(function (h, k) {
         if (k && g.seg[k - 1].day !== h.day) item.rows.push({ tick: tickText(g.seg[k - 1], h) });
         item.rows.push({ t: h.tt, t0: h.ts * 1000, glyph: lampGlyphKey(h.c, !h.day), p: h.p, temp: h.temp,
@@ -390,11 +443,25 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
   // The caption under the ribbon names each wet period: when, and the wettest hour's amount.
   // It takes the timeline's own wet periods, so it always agrees with the wet blocks below.
   // `wet` holds each period's first and last hour index; the ribbon marks them on its baseline.
-  const rainWet = wetGroups.map(function (g) {
-    return [hrs.indexOf(g.seg[0]), hrs.indexOf(g.seg[g.seg.length - 1])];
-  }).filter(function (r) { return r[0] >= 0 && r[1] >= 0; });
+  // The mark stops for the dry hour of a joined period, so the ribbon shows the hour.
+  const rainWet = [];
+  hrs.forEach(function (h, i) {
+    if (labels[i] !== 'wet' || h.gap) return;
+    const last = rainWet[rainWet.length - 1];
+    if (last && last[1] === i - 1) last[1] = i; else rainWet.push([i, i]);
+  });
   const rainLines = wetGroups.map(function (g) {
-    return { span: g.span, word: g.mmax == null ? null : rainWord(g.mmax), mm: g.mmax };
+    const o = { span: g.span, word: g.mmax == null ? null : rainWord(g.mmax), mm: g.mmax };
+    // A joined period also names its heaviest hour and its dry hours. Above three, it counts them.
+    if (g.seg.some(function (h) { return h.gap; })) {
+      const dry = g.seg.filter(function (h) { return h.gap && h.p < LAMP_DAY_DRY; }).map(function (h) { return h.tt; });
+      const top = g.mmax > 0 ? g.seg.filter(function (h) { return h.m === g.mmax; })[0] : null;
+      o.onoff = true;
+      o.at = top ? top.tt : '';
+      o.dry = !dry.length ? '' : dry.length > 3 ? 'Dry for ' + dry.length + ' of the ' + g.seg.length + ' hours'
+        : 'Dry at ' + lampDayList(dry);
+    }
+    return o;
   });
   const dayGroups = groups.filter(function (g) { return g.bkt === 'dull' || g.bkt === 'bright'; });
   const peakTempHour = hrs.length ? (hrs.filter(function (h) { return h.temp === high; })[0] || null) : null;
@@ -433,12 +500,31 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
     const wetMid = Math.trunc(wg.seg[0].tod / 60) * 60;
     const after = dayGroups.filter(function (g) { return g.start > wg.start; });
     const rain = wg.mmax == null ? 'rain' : lampDayRainName(rainWord(wg.mmax));
-    if (before.length) {
+    const onoff = wg.seg.some(function (h) { return h.gap; });
+    if (onoff) {
+      // "Rain on and off all day, heaviest overnight, up to 10°." The period is long, so the sentence
+      // says when it ends, not the part of the day in which it starts.
+      const first = hrs.indexOf(wg.seg[0]), end = wg.seg[wg.seg.length - 1];
+      const toEnd = end === hrs[hrs.length - 1];
+      const top = wg.seg.length > LAMP_DAY_LONG && wg.mmax > 0
+        ? wg.seg.filter(function (h) { return h.m === wg.mmax; })[0] : null;
+      brief = before.length
+        ? (before[before.length - 1].bkt === 'bright' ? 'Bright' : 'Cloudy') + ' until ' + wg.seg[0].tt + ', then rain on and off' +
+          (toEnd ? '' : ' until ' + end.tt)
+        : 'Rain on and off' + (first > 1 ? ' from ' + wg.seg[0].tt + (toEnd ? '' : ' to ' + end.tt)
+          : !toEnd ? ' until ' + end.tt : hrs.length >= 12 ? ' all day' : ' for the rest of the day');
+      brief += (top ? ', heaviest ' + lampDayBand(top.tod) : '') +
+        (wetGroups.length < 2 && !after.length ? ', up to ' + N(high) + '°' : '') + '.';
+    } else if (before.length) {
       brief = (before[before.length - 1].bkt === 'bright' ? 'Bright' : 'Cloudy') + ' until ' + wg.seg[0].tt + ', then ' + rain + ' ' + lampDayBand(wetMid) + '.';
     } else {
       brief = lampCapitalize(rain) + ' ' + lampDayBand(wetMid) + '.';
     }
-    if (after.length && after.some(function (g) { return g.bkt === 'bright'; })) {
+    // Until 1 January 2027 only the first wet period counted, and one bright hour before more rain
+    // gave "Brighter later".
+    if (wetGroups.length > 1) {
+      brief += ' More rain later, up to ' + N(high) + '°.';
+    } else if (after.length && after.some(function (g) { return g.bkt === 'bright'; })) {
       brief += ' Brighter later, up to ' + N(high) + '°.';
     } else if (after.length) {
       brief += ' Cloudy after that, up to ' + N(high) + '°.';
@@ -491,10 +577,12 @@ function lampDayTonightBrief(hrs, groups, riseTs, N, rainWord) {
   if (night.length) {
     const low = Math.min.apply(null, night.map(function (h) { return h.temp; }));
     const wet = groups.filter(function (g) { return g.bkt === 'wet' && inN(g); });
+    // Only the hours before the sunrise: a wet period can go on into tomorrow.
+    const wetH = [].concat.apply([], wet.map(function (g) { return g.seg; })).filter(function (h) { return h.ts < riseTs; });
     const ng = groups.filter(function (g) { return g.bkt === 'night' && inN(g); });
     if (wet.length) {
-      const mm = lampDayMaxKnown(wet.map(function (g) { return g.mmax; }));
-      s = (mm == null ? 'Rain' : lampCapitalize(lampDayRainName(rainWord(mm)))) + ' tonight, down to ' + N(low) + '°.';
+      const mm = lampDayMaxKnown(wetH.map(function (h) { return h.m; }));
+      s = (wetH.some(function (h) { return h.gap; }) ? 'Rain on and off' : mm == null ? 'Rain' : lampCapitalize(lampDayRainName(rainWord(mm)))) + ' tonight, down to ' + N(low) + '°.';
     } else if (ng.length === 1 && ng[0].turn) {
       const t = ng[0].turn;
       s = t.first + ' tonight, ' + t.then + ' from ' + t.at + ', down to ' + N(low) + '°.';
@@ -505,13 +593,17 @@ function lampDayTonightBrief(hrs, groups, riseTs, N, rainWord) {
   }
   if (day.length) {
     const high = Math.max.apply(null, day.map(function (h) { return h.temp; }));
-    const wet = groups.filter(function (g) { return g.bkt === 'wet' && !inN(g); });
+    // By hour, not by period: rain that started in the night and goes on is also tomorrow's rain.
+    // Until 1 January 2027 such a day was "Tomorrow dry and bright".
+    const wet = [].concat.apply([], groups.filter(function (g) { return g.bkt === 'wet'; }).map(function (g) { return g.seg; }))
+      .filter(function (h) { return h.ts >= riseTs; });
     const dull = groups.filter(function (g) { return g.bkt === 'dull' && !inN(g); }).length;
     const bright = groups.filter(function (g) { return g.bkt === 'bright' && !inN(g); }).length;
     let t;
     if (wet.length) {
       // lampDayBand speaks of today ("this morning"); tomorrow's part is "in the morning".
-      const band = lampDayBand(Math.trunc(wet[0].seg[0].tod / 60) * 60).replace(/^this /, 'in the ');
+      const band = wet.some(function (h) { return h.gap; }) ? 'on and off'
+        : lampDayBand(Math.trunc(wet[0].tod / 60) * 60).replace(/^this /, 'in the ');
       t = 'Tomorrow, rain ' + band + ', up to ' + N(high) + '°.';
     } else {
       t = 'Tomorrow dry' + (bright >= dull ? ' and bright' : ' but cloudy') + ', up to ' + N(high) + '°.';
@@ -596,6 +688,7 @@ const LAMP_DAY_CSS =
     'letter-spacing:0;color:var(--lamplight-ink-quiet);font-variant-numeric:tabular-nums}' +
   '.dc-riblab{font-size:var(--lamplight-t-state);line-height:1.35;color:#8ac8ec;padding:8px 0 0;font-variant-numeric:tabular-nums}' +
   '.dc-riblab div{white-space:nowrap}' +
+  '.dc-riblab div.w{white-space:normal}' +
   '.dc-riblab b{font-weight:500;color:rgb(170,215,242)}' +
   // THE HOUR LEDGER IS A TIMELINE (24 Sep 2026, design-docs/day_card_ledger_options.html, option C).
   // A 3px rail down the left takes the colour of each item's sky: gold by day, indigo at night, rain
@@ -639,6 +732,10 @@ const LAMP_DAY_CSS =
   '.dc-wetblk .dc-band{padding-left:12px;padding-right:12px}' +
   '.dc-wetblk .dc-row{padding-left:12px;padding-right:10px}' +
   '.dc-wetblk .dc-row::after{display:none}' +
+  // The three-hour rows: a wider time, and a glyph column only when the rows have glyphs.
+  '.dc-wetblk.long .dc-row{grid-template-columns:84px 1fr minmax(42px,max-content)}' +
+  '.dc-wetblk.long.mixed .dc-row{grid-template-columns:84px 24px 1fr minmax(42px,max-content)}' +
+  '.dc-wetblk.long .dc-pc{flex-wrap:wrap;gap:0 6px}.dc-wetblk.long .tm{white-space:nowrap}' +
   '.dc-wetblk .dc-tick{padding-left:12px}' +
   // THE WARNING RAIL (option B3, 21 Oct 2026). A second 3px rail in the warning colour, 6px left
   // of the sky rail, beside the hours the warning covers. It is a real element, not a pseudo-
@@ -725,6 +822,12 @@ function lampDayBody(d, warnState, warnCount, span, now, hass) {
     h += "<div class='dc-rib'></div>";
     const R = d.rain || { lines: [] };
     h += "<div class='dc-riblab'>" + (R.lines.length ? R.lines.map(function (l) {
+      // A joined period: the time, then the heaviest hour and the dry hours on a line that can wrap.
+      if (l.onoff) {
+        const more = (l.at ? 'Heaviest at ' + lampEsc(l.at) + ', ' + lampEsc(lampDayRainText(hass, l.mm)) + " <span class='u'>" +
+          lampEsc(lampRainWords(hass).long) + '</span>' + (l.dry ? '. ' : '') : '') + lampEsc(l.dry);
+        return "<div><b>Rain on and off " + lampEsc(l.span) + "</b></div>" + (more ? "<div class='w'>" + more + "</div>" : '');
+      }
       // With no amount, the line gives only the time.
       if (l.mm == null) return "<div><b>Rain likely " + lampEsc(l.span) + "</b></div>";
       return "<div><b>Rain likely " + lampEsc(l.span) + "</b> · " + lampEsc(l.word) + ", up to " +
@@ -763,13 +866,13 @@ function lampDayBody(d, warnState, warnCount, span, now, hass) {
         const all = on(it.t0, it.t1) && (!it.rows.length || (wf <= it.t0 && wu >= it.t1));
         const part = !all && on(it.t0, it.t1);
         h += "<div class='dc-wetwrap s-wet' data-p='" + it.p + "'" + (all || part ? " data-warn='1'" : '') + ">" +
-          (all ? WR : '') + "<div class='dc-wetblk'>";
+          (all ? WR : '') + "<div class='dc-wetblk" + (it.long ? ' long ' + it.long : '') + "'>";
         const head = part && wf <= it.t0;
         h += "<div class='dc-band" + (head ? " w-in" : '') + "'>" + band(it) +
           (head ? "<i class='dc-wr up'></i>" : '') + "</div>";
         if (all) h += wline(it.t0);
         else if (head) h += wline(it.t0).replace("class='dc-wn'", "class='dc-wn w-in'").replace('</div>', WR + '</div>');
-        const rowOn = function (r) { return !!r && r.t0 !== undefined && part && on(r.t0, r.t0 + 3600000); };
+        const rowOn = function (r) { return !!r && r.t0 !== undefined && part && on(r.t0, r.t1 || r.t0 + 3600000); };
         // The last covered row reaches down over the block's foot when the warning goes on past it.
         const lastOn = (function () {
           for (let k = it.rows.length - 1; k >= 0; k--) if (rowOn(it.rows[k])) return k;
@@ -785,11 +888,12 @@ function lampDayBody(d, warnState, warnCount, span, now, hass) {
           const note = w ? wline(r.t0) : '';
           const cap = w && k === lastOn && wu > it.t1 ? " dn" : '';
           h += "<div class='dc-row s-wet" + (w ? " w-in" : '') + "'><span class='t'>" + lampEsc(r.t) + "</span>" +
-            "<span class='g'>" + lampGlyph(r.glyph, 20) + "</span>" +
+            (r.glyph ? "<span class='g'>" + lampGlyph(r.glyph, 20) + "</span>" : '') +
             "<span><span class='dc-bar'><i style='width:" + lampEsc(r.p) + "%'></i></span>" +
             "<span class='dc-pc'>" + lampEsc(r.p) + "%" +
-            (r.mm ? " <span class='dc-mm'>" + lampEsc(r.mm) + "</span>" : "") + "</span></span>" +
-            "<span class='tm'>" + T(r.temp) + "°</span>" +
+            (r.mm ? " <span class='dc-mm'>" + lampEsc(r.mm) + "</span>" : "") + "</span>" +
+            (r.dry ? "<span class='dc-pc'>" + lampEsc(r.dry) + "</span>" : '') + "</span>" +
+            "<span class='tm'>" + T(r.temp) + (r.temp2 > r.temp ? (r.temp < 0 ? ' to ' : '–') + T(r.temp2) : '') + "°</span>" +
             (w ? "<i class='dc-wr" + (note ? '' : cap) + "'></i>" : '') + "</div>";
           // The line follows the row it begins on, and carries the rail on to the next row.
           if (note) h += note.replace("class='dc-wn'", "class='dc-wn w-in'").replace('</div>', "<i class='dc-wr" + cap + "'></i></div>");
