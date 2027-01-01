@@ -131,8 +131,14 @@ function lampClimateChartSun(st, hist, histEnd, now) {
 // The strength of each glow. The household asked if they were too strong: they are 70% of the first ones, so that the light of a
 // device stays the strongest light at the foot. The sunrise has the profile of the sun of the Today pop-up
 // (LAMP_SUN_PROFILE), which falls to nothing here: its halo had an edge.
-const LAMP_CHART_RISE_GLOW = 0.46;
-const LAMP_CHART_SET_GLOW = 0.7;
+// Less white (31 Dec 2026): the sunrise was the brightest mark on the chart, more than two times the bar of a device. The whole mark at a lower
+// opacity looked grey, so its colours go a part of the way to gold and coral, and its glow is lower. [the part, the strength of the glow]:
+// [0.45, 0.85] is level 2 of design-docs/chart_care/img/suns_gold_levels.png, and [0.7, 0.7] is level 3.
+const LAMP_CHART_SUN = [0.45, 0.85];
+const LAMP_CHART_GOLD = [232, 158, 70];
+const LAMP_CHART_CORAL = [226, 104, 74];
+const LAMP_CHART_RISE_GLOW = 0.46 * LAMP_CHART_SUN[1];
+const LAMP_CHART_SET_GLOW = 0.7 * LAMP_CHART_SUN[1];
 const LAMP_CHART_SUN_W = 19;   // half the width of a mark
 const LAMP_CHART_HORIZON = 20; // half the width of the horizon, with its faded ends
 // [px from the middle, opacity]: the horizon.
@@ -142,6 +148,9 @@ const LAMP_CHART_SET_FALL = [[0, 0.6], [6, 0.56], [8.5, 0.45], [10.2, 0.308], [1
 function lampClimateChartSunMark(up, x, hz, id) {
   const f = lampChartF, n = id + (up ? 'r' : 's') + Math.round(x), L = LAMP_CHART_HORIZON, y = up ? hz - 4.6 : hz + 0.9, R = up ? 4.4 : 8.3, G = up ? 19.5 : 23;
   const stops = function (list) { return list.map(function (z) { return '<stop offset="' + (+z[0]).toFixed(3) + '" stop-color="rgb(' + z[1] + ')" stop-opacity="' + (+z[2]).toFixed(3) + '"/>'; }).join(''); };
+  // A colour of the disc or the horizon, with less white.
+  const less = function (c) { return lampChartMix(c.split(',').map(Number), up ? LAMP_CHART_GOLD : LAMP_CHART_CORAL, LAMP_CHART_SUN[0]).map(Math.round).join(','); };
+  const dull = function (list) { return list.map(function (z) { return [z[0], less(z[1]), z[2]]; }); };
   // A round gradient, or a flat one with its own height.
   const rad = function (m, cy, rx, ry, list) {
     return '<radialGradient id="' + n + m + '" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(' + f(x) + ' ' + f(cy) + ') scale(' + rx + ' ' + ry + ')">' + stops(list) + '</radialGradient>';
@@ -151,17 +160,17 @@ function lampClimateChartSunMark(up, x, hz, id) {
   const fade = LAMP_CHART_HORIZON_FADE.map(function (q) { return [q[0] / L / 2, up ? (q[0] ? '255,200,116' : '255,246,224') : lampChartMix([255, 232, 202], [255, 140, 104], Math.min(1, q[0] / 13)).map(Math.round).join(','), q[1]]; });
   const defs = '<clipPath id="' + n + 'c"><rect x="' + f(x - 30) + '" y="' + f(hz - 30) + '" width="60" height="30"/></clipPath>' +
     rad('g', up ? y : hz, G, G, glow) +
-    (up ? rad('w', y, R * 2.1, R * 2.1, [[0, '255,255,255', 0.9 * LAMP_CHART_RISE_GLOW], [0.45, '255,240,206', 0.67 * LAMP_CHART_RISE_GLOW], [1, '255,214,140', 0]]) +
-        rad('d', y, R, R, [[0, '255,255,255', 1], [0.62, '255,252,240', 1], [1, '255,222,150', 1]])
+    (up ? rad('w', y, R * 2.1, R * 2.1, dull([[0, '255,255,255', 0.9 * LAMP_CHART_RISE_GLOW], [0.45, '255,240,206', 0.67 * LAMP_CHART_RISE_GLOW], [1, '255,214,140', 0]])) +
+        rad('d', y, R, R, dull([[0, '255,255,255', 1], [0.62, '255,252,240', 1], [1, '255,222,150', 1]]))
       : rad('u', hz, 15, 6, [[0, '255,100,85', 0.2 * LAMP_CHART_SET_GLOW], [0.5, '255,100,85', 0.09 * LAMP_CHART_SET_GLOW], [1, '255,100,85', 0]]) +
-        rad('d', hz, 15, 6.9, [[0, '255,232,204', 1], [0.13, '255,220,184', 1], [0.25, '255,198,152', 1], [0.46, '255,182,135', 1], [0.7, '254,165,124', 1], [1, '253,153,121', 1]])) +
+        rad('d', hz, 15, 6.9, dull([[0, '255,232,204', 1], [0.13, '255,220,184', 1], [0.25, '255,198,152', 1], [0.46, '255,182,135', 1], [0.7, '254,165,124', 1], [1, '253,153,121', 1]]))) +
     '<linearGradient id="' + n + 'h" gradientUnits="userSpaceOnUse" x1="' + f(x - L) + '" x2="' + f(x + L) + '" y1="0" y2="0">' +
-    stops(fade.slice().reverse().map(function (q) { return [0.5 - q[0], q[1], q[2]]; }).concat(fade.slice(1).map(function (q) { return [0.5 + q[0], q[1], q[2]]; }))) + '</linearGradient>';
+    stops(dull(fade.slice().reverse().map(function (q) { return [0.5 - q[0], q[1], q[2]]; }).concat(fade.slice(1).map(function (q) { return [0.5 + q[0], q[1], q[2]]; })))) + '</linearGradient>';
   const disc = function (m, r, cy) { return '<circle cx="' + f(x) + '" cy="' + f(cy) + '" r="' + f(r) + '" fill="url(#' + n + m + ')"/>'; };
   const rays = up ? [-76, -38, 0, 38, 76].map(function (q) {
     const t = q * Math.PI / 180, c = Math.sin(t), e = -Math.cos(t);
     return '<line x1="' + f(x + c * 6.8) + '" y1="' + f(y + e * 6.8) + '" x2="' + f(x + c * 9.4) + '" y2="' + f(y + e * 9.4) +
-      '" stroke="rgb(255,232,190)" stroke-opacity=".8" stroke-width="1.2" stroke-linecap="round"/>';
+      '" stroke="rgb(240,186,108)" stroke-opacity=".8" stroke-width="1.2" stroke-linecap="round"/>';
   }).join('') : '';
   return '<defs>' + defs + '</defs>' + (up ? '' : '<ellipse cx="' + f(x) + '" cy="' + f(hz) + '" rx="15" ry="6" fill="url(#' + n + 'u)"/>') +
     '<g clip-path="url(#' + n + 'c)">' + disc('g', G, up ? y : hz) + (up ? disc('w', R * 2.1, y) : '') + disc('d', R, y) + rays + '</g>' +
