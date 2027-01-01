@@ -264,6 +264,10 @@ With `system: rooms` and the `air` key the popup lists each room with its device
 conditioner". The symbol beside a device shows what it's doing: a flame for heating, a snowflake for cooling, a drop for drying
 or a fan. A device that's resting has no symbol and one that's off has a power button.
 
+<p align="center">
+  <img src="../images/house-by-room.png" alt="The popup of a home with a radiator and an air conditioner in the lounge, the bedroom and the study. On a winter evening the lounge radiator and the study air conditioner are heating. On a summer day the lounge air conditioner is cooling and the one in the bedroom is drying" width="720">
+</p>
+
 An air conditioner is listed in the room whose heating its `zone` specifies. Without a `zone` it's listed in the room with
 the same name. If there's no such room then it has a room of its own at the end of the list.
 
@@ -283,6 +287,10 @@ air:
 ```
 
 Each row then has the name of its room and the room's temperature. The `group_by` key has no effect without the `air` key.
+
+<p align="center">
+  <img src="../images/house-by-device.png" alt="The same home on the same winter evening with group_by set to device: a list of three radiators and below it a list of three air conditioners, each with its room's temperature" width="375">
+</p>
 
 ### The dial
 

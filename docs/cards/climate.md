@@ -110,6 +110,10 @@ conditioner doesn't measure the temperature. The row shows what the air conditio
 A fan specified with the `fan` key is at the end of the line while it's running, as in "20.5° Heating" and then "Fan on". If the fan
 has a `name` then the line uses it: "Ceiling fan on".
 
+<p align="center">
+  <img src="../images/climate-row-fan.png" alt="Two climate rows on a warm day: a bedroom with only a fan says Fan on, and a lounge with its air conditioner cooling to 22 degrees says Ceiling fan on" width="720">
+</p>
+
 A long line wraps onto a second line. With `show_heating: false` the line is hidden.
 
 ### Changing the target
