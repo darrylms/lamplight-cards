@@ -3,13 +3,16 @@
 // THE DECISION (24 Oct 2026, design-docs/air_purifier_options.html, option A without C)
 // The row in the Climate panel (lamplight-row, kind fan) turns the purifier on and off and gives
 // the mode, the air and a low filter in one line. This sheet holds the rest: the PM2.5 figure
-// as the hero, one lead sentence, the mode as four buttons, and each filter as a row with a
-// meter and the time to its next job.
+// as the hero, one lead sentence, the mode as a track of words, and each filter as a row with
+// a meter and the time to its next job.
 //
 // THE SHAPE follows every other body: a 44px hero, a 15px lead, then 15px headings over 14px
 // rows with 12.5px detail. The filter row is the battery sheet's row (name, 84px meter,
 // percentage), with the battery bands: green above 39%, yellow to 21%, orange at 20% and under.
 // The sheet adds no colour.
+//
+// THE MODES are the track of the climate settings, with Off last (1 January 2027, design-docs/purifier_modes). They were
+// separate buttons, and the selected one had the room accent, which is brown on marigold. An old `accent` does nothing.
 //
 // WHAT IT LEAVES OUT. Medium, manual speed and the off-timer: the household named no moment
 // for them. Temperature and humidity: the purifier reads its own warm inside, 24.1 against the
@@ -23,8 +26,7 @@
 //                 only. Without it, "1 µg/m³" did not say what it measures (critique F18)
 //   air_quality_limits  as for lamplight-row. Default [12, 35, 55]
 //   air_quality_labels  as for lamplight-row. Default ['clean', 'fair', 'poor', 'very poor']
-//   accent        the selected mode's colour, "r,g,b". Default 250,152,30. Pass the room accent
-//   modes         the preset buttons after Off. Default ['auto', 'sleep', 'turbo']
+//   modes         the presets, in order; Off comes after them. Default ['auto', 'sleep', 'turbo']
 //   filters       [{ entity, name, job: clean | replace }]. The sheet shows `sheet_name`
 //                 when it is given, so the row can say "filter" and the sheet "NanoProtect filter"
 //   filter_thresholds { replace_soon: 20, worth_noticing: 39 }
@@ -37,10 +39,8 @@ const LAMP_PUR_CSS = '<style>' +
   '.pu-hero small{font-size:var(--lamplight-t-name);font-weight:400;letter-spacing:0;color:var(--lamplight-ink-soft);margin-left:6px}' +
   '.pu-lead{font-size:var(--lamplight-t-name);line-height:1.5;color:var(--lamplight-ink-mid);margin-top:12px}' +
   '.pu-lead b{font-weight:500;color:var(--lamplight-ink-strong)}' +
-  '.pu-lbl{' + LAMP_HEADING + ';padding:24px 2px 8px}.pu-modes+.pu-lbl{padding-bottom:6px}' +   // 6px, not 2: a filter row with its second line has less space of its own
-  '.pu-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}' +
-  // Soft Raise: the selected mode is raised, in the sheet's accent; the others are flat (19-mode-button.js).
-  lampModeCss('.pu-mode', 'var(--pu-on)', LAMP_MODE.accent) +
+  '.pu-lbl{' + LAMP_HEADING + ';padding:24px 2px 8px}.pu-low .pu-lbl{padding-bottom:6px}' +   // 6px, not 2: a filter row with its second line has less space of its own
+  lampTrackCss() +
   '.pu-row{display:grid;grid-template-columns:1fr 84px 40px;align-items:center;gap:12px;padding:6px 2px;min-height:46px;box-sizing:border-box}' +
   '.pu-row .nm{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
   '.pu-row .dt{font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
@@ -70,7 +70,6 @@ class LampPurifierDetail extends HTMLElement {
     this._modes = lampOpt('purifier-detail', config, 'modes');
     this._filters = config.filters || [];
     this._t = lampBattLimits(config.filter_thresholds, LAMP_DEFAULTS['purifier-detail'].filter_thresholds);
-    this._accent = lampColour(config.accent || 'marigold', 'deep');
     this._key = null;
     this._render();
   }
@@ -93,26 +92,39 @@ class LampPurifierDetail extends HTMLElement {
     card.style.textAlign = 'left';
     this._body = document.createElement('div');
     this._body.className = 'pu';
-    this._body.style.setProperty('--pu-on', this._accent);   // the selected mode's colour
     card.appendChild(this._body);
     this.shadowRoot.innerHTML = LAMP_PUR_CSS;
     this.shadowRoot.appendChild(card);
 
-    // One handler for the mode buttons, which are drawn again on each change.
-    const self = this;
-    const act = function (ev) {
-      const b = ev.target.closest && ev.target.closest('.pu-mode');
-      if (!b || b.getAttribute('aria-disabled') === 'true' || !self._hass) return;
-      if (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
-      ev.preventDefault();
-      const m = b.dataset.mode;
-      if (m === 'off') self._hass.callService('fan', 'turn_off', { entity_id: self._entity });
-      else self._hass.callService('fan', 'set_preset_mode', { entity_id: self._entity, preset_mode: m });
-    };
-    this._body.addEventListener('click', act);
-    this._body.addEventListener('keydown', act);
-    lampModePress(this._body, '.pu-mode');
+    // The track stays when the words round it are written again, so that its light can fade from one word to the next.
+    const self = this, off = { value: 'off', word: 'Off' };
+    this._top = document.createElement('div');
+    this._low = document.createElement('div');
+    this._low.className = 'pu-low';
+    this._track = lampTrackMake(this._modes.map(function (m) {
+      return { value: m, word: m.charAt(0).toUpperCase() + m.slice(1) };
+    }).concat(off), 'Mode', function (v) { self._press(v); });
+    [this._top, this._track, this._low].forEach(function (e) { self._body.appendChild(e); });
+    this._watch();
   }
+
+  _press(m) {
+    if (!this._hass) return;
+    if (m === 'off') this._hass.callService('fan', 'turn_off', { entity_id: this._entity });
+    else this._hass.callService('fan', 'set_preset_mode', { entity_id: this._entity, preset_mode: m });
+  }
+
+  // The words decide the rows of the track, so it needs a width: the sheet opens hidden, with none.
+  _watch() {
+    const self = this;
+    if (this._ro) this._ro.disconnect();
+    if (!this._track || typeof ResizeObserver !== 'function') return;
+    this._ro = new ResizeObserver(function () { self._size(); });
+    this._ro.observe(this._body);
+  }
+  _size() { lampModeLayout(this._track, !!this._track._open); }
+  connectedCallback() { this._watch(); }
+  disconnectedCallback() { if (this._ro) { this._ro.disconnect(); this._ro = null; } }
 
   _update() {
     if (!this._hass || !this._body) return;
@@ -126,10 +138,10 @@ class LampPurifierDetail extends HTMLElement {
       }).join(',');
     if (key === this._key) return;
     this._key = key;
-    this._body.innerHTML = this._html(s);
+    this._paint(s);
   }
 
-  _html(s) {
+  _paint(s) {
     const gone = !s || s.state === 'unavailable' || s.state === 'unknown';
     const on = !gone && s.state === 'on';
     const v = lampAirValue(this._hass, this._airSensor);
@@ -148,14 +160,11 @@ class LampPurifierDetail extends HTMLElement {
     else lead += lampEsc(lampFanMode(s)) + ' is running.';
 
     const cur = gone ? null : (on ? (s.attributes.preset_mode || null) : 'off');
-    const btn = function (mode, label) {
-      return "<div class='pu-mode' role='button' tabindex='0' data-mode='" + lampEsc(mode) + "'" +
-        (gone ? " aria-disabled='true'" : '') + " aria-pressed='" + (cur === mode) + "'" +
-        '>' + lampEsc(label) + '</div>';
-    };
-    const modes = "<div class='pu-lbl'>Mode</div><div class='pu-modes' style='grid-template-columns:repeat(" +
-      (this._modes.length + 1) + ",1fr)'>" + btn('off', 'Off') +
-      this._modes.map(function (m) { return btn(m, m.charAt(0).toUpperCase() + m.slice(1)); }).join('') + '</div>';
+    lampTrackSet(this._track, cur);
+    (this._track._btns || [].slice.call(this._track.children)).forEach(function (b) {
+      if (gone) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+    });
+    this._size();
 
     const t = this._t;
     const list = lampFilterList(this._hass, this._filters, t.alert);
@@ -174,8 +183,8 @@ class LampPurifierDetail extends HTMLElement {
         Math.round(f.v) + '<b>%</b></span></div>';
     }).join('');
 
-    return hero + "<div class='pu-lead'>" + lead + '</div>' + modes +
-      (rows ? "<div class='pu-lbl'>Filters</div>" + rows : '');
+    this._top.innerHTML = hero + "<div class='pu-lead'>" + lead + "</div><div class='pu-lbl'>Mode</div>";
+    this._low.innerHTML = rows ? "<div class='pu-lbl'>Filters</div>" + rows : '';
   }
 }
 

@@ -2,8 +2,8 @@
 // Option 2 "Soft Raise" of design-docs/heating_buttons_options.html. The household chose it on
 // 18 December 2026. It replaces the lit edge that the mode buttons had for one build.
 //
-// One choice from a few: the heating sheet's Mode and Hot water, and the purifier's Mode. The selected
-// button looks slightly raised, and nothing else does, so the depth says which mode is on (Law 02.2).
+// One choice from a few. Now each group is a track (lampTrackCss, 19c-settings-box.js), which has a flat fill of its own.
+// Without a track, the selected button looks slightly raised, and nothing else does, so the depth says which mode is on (Law 02.2).
 //   the fill   is lighter at the top than at the foot. The other buttons are flat.
 //   the edge   is 1px of light along the top, strongest near the right corner, and gone at the foot.
 //   no shadow  a control in a panel never has one, and on this ground it measures 1.06:1.
@@ -13,7 +13,6 @@
 // down = the selected fill under a finger.
 const LAMP_MODE = {
   white:  { on: [0.17, 0.13], edge: [0.28, 0.16, 0.02], down: [0.115, 0.13] },
-  accent: { on: [0.25, 0.19], edge: [0.45, 0.24, 0.04], down: [0.17, 0.19] },
   // The buttons that are not selected, in white: the fill, the fill under a finger, the light.
   off:    { fill: 0.04, down: 0.075, edge: [0.10, 0.07, 0.025] },
   pressed: [0.10, 0.06, 0.02],   // the light of any button under a finger
@@ -21,7 +20,7 @@ const LAMP_MODE = {
 };
 
 // The CSS of one class of mode button. rgb is the selected button's colour, "r,g,b" or a var() that holds
-// it; a is LAMP_MODE.white or LAMP_MODE.accent.
+// it; a is LAMP_MODE.white.
 function lampModeCss(sel, rgb, a) {
   const on = sel + '[aria-pressed=true]', w = '255,255,255', off = LAMP_MODE.off;
   const fill = function (f) { return 'linear-gradient(180deg,rgba(' + rgb + ',' + f[0] + '),rgba(' + rgb + ',' + f[1] + '))'; };

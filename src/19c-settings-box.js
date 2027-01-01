@@ -111,8 +111,26 @@ function lampSignCss() {
     '.sb-sg>svg{display:block;flex:none}';
 }
 
+// The track, and its words from edge to edge. The purifier's pop-up (97b) uses it with no settings round it.
+function lampTrackCss() {
+  const T = LAMP_TRACK;
+  return '.sb-t{position:relative;box-sizing:border-box;border-radius:' + T.radius + 'px;overflow:hidden;background:rgba(255,255,255,' + T.ground + ')}' +
+    lampModeCss('.sb-m', '255,255,255', LAMP_MODE.white) +
+    lampModeFlowCss('.sb-t', '.sb-m') +
+    '.sb-t,.sb-t .md-row{gap:0}' +
+    '.sb-t .sb-m{isolation:isolate;height:' + T.high + 'px;border-radius:' + T.radius + 'px;padding:0 8px;background:none;transition:color .2s}' +
+    '.sb-t .sb-m::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:' + T.radius + 'px;z-index:-1;opacity:0;transition:opacity .2s;' +
+      'background:linear-gradient(180deg,rgba(255,255,255,' + T.fill[0] + '),rgba(255,255,255,' + T.fill[1] + '))}' +
+    '.sb-t .sb-m::after{border-radius:' + T.radius + 'px;opacity:0;transition:opacity .2s;background:rgba(255,255,255,' + T.edge + ')}' +
+    '.sb-t .sb-m[aria-pressed=true]::before,.sb-t .sb-m[aria-pressed=true]::after{opacity:1}' +
+    '.sb-t .sb-m[data-down]{background:rgba(255,255,255,.05)}' +
+    '.sb-t .sb-m[aria-pressed=true][data-down]{background:none}.sb-t .sb-m[aria-pressed=true][data-down]::before{opacity:.7}' +
+    '.sb-t .sb-m:focus-visible{outline-offset:-3px}' +
+    '@media (prefers-reduced-motion:reduce){.sb-t .sb-m::before,.sb-t .sb-m::after{transition:none}}';
+}
+
 function lampBoxCss() {
-  const T = LAMP_TRACK, S = LAMP_BOX_SHADE.sheet, P = LAMP_BOX_SHADE.plain;
+  const S = LAMP_BOX_SHADE.sheet, P = LAMP_BOX_SHADE.plain;
   const flat = 'background:var(--lamp-panel-surface,rgba(255,255,255,' + P.surface + '));box-shadow:inset 0 0 0 1px var(--lamp-panel-edge,rgba(255,255,255,' + P.edge + '))';
   const slide = 'grid-template-rows ' + LAMP_BOX_MS + 'ms cubic-bezier(.3,0,.2,1),visibility ' + LAMP_BOX_MS + 'ms';
   return '.sb{position:relative;isolation:isolate;border-radius:16px;overflow:hidden}' +
@@ -199,20 +217,8 @@ function lampBoxCss() {
     '[data-flat] .sb-panel>.sb-cl{border-radius:15px;' + flat + '}' +
     '[data-flat] .sb-panel .sb-b{--lamp-row-start:0px;--lamp-row-end:0px;padding:10px 11px 2px}' +
     '[data-flat] .sb-info+.sb-s .td-ls{border-top:0;padding-top:7px;background:linear-gradient(rgba(255,255,255,.09),rgba(255,255,255,.09)) var(--lamp-row-start,2px) 0/calc(100% - var(--lamp-row-start,2px) - var(--lamp-row-end,2px) - 6px) 1px no-repeat}' +   // the list's divider is as long as the others
-    // The track, and its words from edge to edge.
-    '.sb-t{position:relative;box-sizing:border-box;border-radius:' + T.radius + 'px;overflow:hidden;background:rgba(255,255,255,' + T.ground + ')}' +
-    lampModeCss('.sb-m', '255,255,255', LAMP_MODE.white) +
-    lampModeFlowCss('.sb-t', '.sb-m') +
-    '.sb-t,.sb-t .md-row{gap:0}' +
-    '.sb-t .sb-m{isolation:isolate;height:' + T.high + 'px;border-radius:' + T.radius + 'px;padding:0 8px;background:none;transition:color .2s}' +
-    '.sb-t .sb-m::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:' + T.radius + 'px;z-index:-1;opacity:0;transition:opacity .2s;' +
-      'background:linear-gradient(180deg,rgba(255,255,255,' + T.fill[0] + '),rgba(255,255,255,' + T.fill[1] + '))}' +
-    '.sb-t .sb-m::after{border-radius:' + T.radius + 'px;opacity:0;transition:opacity .2s;background:rgba(255,255,255,' + T.edge + ')}' +
-    '.sb-t .sb-m[aria-pressed=true]::before,.sb-t .sb-m[aria-pressed=true]::after{opacity:1}' +
-    '.sb-t .sb-m[data-down]{background:rgba(255,255,255,.05)}' +
-    '.sb-t .sb-m[aria-pressed=true][data-down]{background:none}.sb-t .sb-m[aria-pressed=true][data-down]::before{opacity:.7}' +
-    '.sb-t .sb-m:focus-visible{outline-offset:-3px}' +
-    '@media (prefers-reduced-motion:reduce){.sb-row,.sb-panel,.sb-two>.sb-s,.sb-pill::before,.sb-pill::after,.sb-pill i,.sb>.sb-cl,.sb-row>.sb-lt,.sb::after,.sb-s,.sb-cv,.sb-t .sb-m::before,.sb-t .sb-m::after{transition:none}}';
+    lampTrackCss() +
+    '@media (prefers-reduced-motion:reduce){.sb-row,.sb-panel,.sb-two>.sb-s,.sb-pill::before,.sb-pill::after,.sb-pill i,.sb>.sb-cl,.sb-row>.sb-lt,.sb::after,.sb-s,.sb-cv{transition:none}}';
 }
 
 // A note in a sheet: a head and a line, with a bar in the colour `--k`.
