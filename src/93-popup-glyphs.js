@@ -932,13 +932,23 @@ const LAMP_HERO_FRAME = { w: 1270, h: 423, scale: 0.3, gR: 1010, oR: 1039, oT: 4
 //   blue carries the sign, so the core is low.
 // - The light of lampHeroRoomLight gives an open window all its panes' rays, 25% stronger (`ray`). Before, an open window
 //   counted as one pane, and the shaft of the Bathroom lost 19% of its light when its window opened.
+// "The Bars Go With It" and "Bright in the Middle" (1 Jan 2027, options 2 and 5 of design-docs/windows_open_pair_options.html):
+// - The House plate (lampHeroPlate) uses this function too. Until then it had a flat blue sash with a glowing outline, drawn
+//   over the frame, and its glazing bar stayed across the opening.
+// - The sash carries its glazing bars (`mid`: the cross bar's place; `vbar`: false for no upright), one faint sheen on the
+//   glass, and the thickness of its free edge. Before, a four-pane window opened and its sash had one pane.
+// - The core is brightest in the middle of the gap and fades to both sides. An even line with two ends read as a neon tube.
+//   The blue went from 88 / 80 to 80 / 72%, and the halo from 65 / 60 to 50 / 45%.
+// - `pvc` has the House's own paint too: honey by day, peach under cloud, moon-blue by night.
 const LAMP_HERO_FRAME_OPEN = { w: [0.36, 0.45, 0.52], recede: 7, tint: 0.45, deep: '18,128,214', hot: '214,250,255', wall: [0.16, 0.3],
-  body: [0.88, 0.80], core: [0.55, 0.50], halo: [0.65, 0.60], ray: [1.25, 0.15],
-  pvc: { warm: ['250,248,244', '214,209,202'], grey: ['226,226,226', '190,189,188'], night: ['146,160,190', '118,130,158'] } };
-// v: { id, i, f, mat, right, fr (the casement's share), x, pw, gx, gy, gw, gh, foot, footH, sillH, bx, box }, in the window
+  body: [0.80, 0.72], core: [0.55, 0.50], halo: [0.50, 0.45], ray: [1.25, 0.15],
+  pvc: { warm: ['250,248,244', '214,209,202'], grey: ['226,226,226', '190,189,188'], night: ['146,160,190', '118,130,158'],
+    honey: ['250,240,186', '226,198,126'], peach: ['236,228,216', '176,163,143'], moon: ['150,164,212', '112,126,180'] } };
+// v: { id, i, f, mat, right, fr (the casement's share), x, pw, gx, gy, gw, gh, foot, footH, sillH, bx, box, mid, vbar, spill (how far the
+// blue on the foot rail may pass the window's left side) }, in the window
 // group's px. It gives { over (behind the casement), sash, front (the foot rail, the sill and the hot line) }.
 function lampHeroOpenWindow(v) {
-  const G = LAMP_HERO_FRAME_OPEN, id = v.id, f = v.f, mat = v.mat, nn = mat === 'night' ? 1 : 0, k = G.body[nn], kc = G.core[nn], kh = G.halo[nn], B = 'rgb(' + LAMP_HERO_OPEN + ')';
+  const G = LAMP_HERO_FRAME_OPEN, id = v.id, f = v.f, mat = v.mat, nn = mat === 'night' || mat === 'moon' ? 1 : 0, k = G.body[nn], kc = G.core[nn], kh = G.halo[nn], B = 'rgb(' + LAMP_HERO_OPEN + ')';
   const q = function (a) { return id + a + v.i; };
   const st = function (o, col, a) { return '<stop offset="' + o + '" stop-color="rgb(' + col + ')" stop-opacity="' + (a * k).toFixed(3) + '"/>'; };
   const el = function (cx, cy, rx, ry, c, a, blur) { return '<ellipse cx="' + f(cx) + '" cy="' + f(cy) + '" rx="' + f(rx) + '" ry="' + ry + '" fill="' + c + '" fill-opacity="' + a + '" filter="url(#' + id + blur + ')"/>'; };
@@ -952,7 +962,7 @@ function lampHeroOpenWindow(v) {
     st(0, op, 1) + st(0.35, op, 0.92) + st(0.6, dk, 0.72) + st(0.82, dk, 0.28) + st(1, dk, 0) + '</radialGradient>' +
     '<clipPath id="' + q('gc') + '">' + box(gx, gy, gw, gh, '') + '</clipPath>' +
     // This window's frame without its opening, and the sill.
-    '<clipPath id="' + q('gz') + '"><path clip-rule="evenodd" d="M' + f(v.x) + ' ' + f(gy) + 'H' + f(v.x + v.pw) + 'V' + f(v.foot) + 'H' + f(v.x) + 'ZM' + f(gx) + ' ' + f(gy) + 'V' + f(y1) + 'H' + f(gx + gw) + 'V' + f(gy) + 'Z"/>' +
+    '<clipPath id="' + q('gz') + '"><path clip-rule="evenodd" d="M' + f(v.x - (v.spill || 0)) + ' ' + f(gy) + 'H' + f(v.x + v.pw) + 'V' + f(v.foot) + 'H' + f(v.x - (v.spill || 0)) + 'ZM' + f(gx) + ' ' + f(gy) + 'V' + f(y1) + 'H' + f(gx + gw) + 'V' + f(gy) + 'Z"/>' +
     box(v.bx - 7, v.foot - 0.2, v.box + 14, v.sillH, '') + '</clipPath>';
   const jamb = function (x, w) { return box(x, gy, w, gh, ' fill="url(#' + q('gj') + ')"'); };
   const over = '<defs>' + defs + '</defs><g clip-path="url(#' + q('gc') + ')">' + box(gx, gy, gw, gh, ' fill="url(#' + q('gu') + ')"') + '</g>' +
@@ -960,13 +970,30 @@ function lampHeroOpenWindow(v) {
     box(gx, gy - 0.8, gw, 1.5, ' fill="' + B + '" fill-opacity="' + 0.7 * k + '"');
   const hx = v.right ? gx + gw : gx, ex = v.right ? hx - gw * v.fr : hx + gw * v.fr;
   const d = 'M' + f(hx) + ' ' + f(gy) + 'L' + f(ex) + ' ' + f(gy + G.recede) + 'L' + f(ex) + ' ' + f(y1 - G.recede * 0.8) + 'L' + f(hx) + ' ' + f(y1) + 'Z';
-  const line = function (c2, w) { return '<path d="' + d + '" fill="none" stroke="rgb(' + c2 + ')" stroke-width="' + w + '" stroke-linejoin="miter"/>'; };
-  const sash = '<g clip-path="url(#' + q('gc') + ')"><path d="' + d + '" fill="' + B + '" fill-opacity="' + G.tint + '"/>' + line(G.pvc[mat][0], 3.8) + line(G.pvc[mat][1], 2.2) + '</g>';
-  const front = '<g clip-path="url(#' + q('gz') + ')">' + box(v.bx - 7, y1 - 24, v.box + 14, 54, ' fill="url(#' + q('gs') + ')"') + '</g>' +
+  // A point of the sash: u from the hinge (0) to the free edge (1), t from its top (0) to its foot (1).
+  const mid = v.mid || 0.5, upright = v.vbar !== false && v.pw > 40;
+  const pt = function (u, t) { const t0 = gy + G.recede * u, t1 = y1 - G.recede * 0.8 * u; return f(hx + (ex - hx) * u) + ' ' + f(t0 + (t1 - t0) * t); };
+  const edge = G.pvc[mat][0], face = G.pvc[mat][1], side = face.split(',').map(function (c) { return Math.round(c * 0.72); }).join(',');
+  const stroke = function (path, c2, w) { return '<path d="' + path + '" fill="none" stroke="rgb(' + c2 + ')" stroke-width="' + w + '"/>'; };
+  const bar = function (p, r, w0, w1) { const path = 'M' + pt(p[0], p[1]) + 'L' + pt(r[0], r[1]); return stroke(path, edge, w0) + stroke(path, face, w1); };
+  const sheen = 'M' + [[0.7, 0], [1, 0], [1, 0.2], [0, 0.72], [0, 0.44]].map(function (p) { return pt(p[0], p[1]); }).join('L') + 'Z';
+  const sash = '<defs><linearGradient id="' + q('gt') + '" gradientUnits="userSpaceOnUse" x1="' + f(ex) + '" y1="' + f(gy) + '" x2="' + f(hx) + '" y2="' + f(y1) + '">' +
+    '<stop offset="0" stop-color="' + B + '" stop-opacity="' + f(G.tint * 1.15) + '"/><stop offset="1" stop-color="' + B + '" stop-opacity="' + f(G.tint * 0.6) + '"/></linearGradient></defs>' +
+    '<g clip-path="url(#' + q('gc') + ')">' +
+    // The thickness of the free edge, then the glass, the sheen, the bars and the frame.
+    '<path d="M' + f(ex) + ' ' + f(gy + G.recede - 1.6) + 'h' + (v.right ? -1.5 : 1.5) + 'V' + f(y1 - G.recede * 0.8 + 1.2) + 'H' + f(ex) + 'Z" fill="rgb(' + side + ')"/>' +
+    '<path d="' + d + '" fill="url(#' + q('gt') + ')"/><path d="' + sheen + '" fill="#fff" fill-opacity="' + (nn ? 0.08 : 0.17) + '"/>' +
+    (upright ? bar([0.53, 0], [0.53, 1], 2, 1.1) : '') + bar([0, mid], [1, mid], 2.9, 1.7) + stroke(d, edge, 3.8) + stroke(d, face, 2.2) + '</g>';
+  // The core's two lights: full in the middle, nothing at the ends.
+  const fade = function (n, col) {
+    return '<radialGradient id="' + q(n) + '">' + [[0, 1], [0.25, 0.82], [0.5, 0.42], [0.75, 0.12], [1, 0]].map(function (t) {
+      return '<stop offset="' + t[0] + '" stop-color="rgb(' + col + ')" stop-opacity="' + t[1] + '"/>'; }).join('') + '</radialGradient>';
+  };
+  const front = '<defs>' + fade('gh', G.hot) + fade('gw', '255,255,255') + '</defs><g clip-path="url(#' + q('gz') + ')">' + box(v.bx - 7, y1 - 24, v.box + 14, 54, ' fill="url(#' + q('gs') + ')"') + '</g>' +
     el(c, v.foot - 2, gapW * 0.56 + 5, 6, B, (0.55 * kh).toFixed(2), 'ow') +
-    el(c, v.foot + v.sillH + 2, gapW * 0.5 + 4, 3, B, (G.wall[mat === 'warm' ? 0 : 1] * kh).toFixed(3), 'ow') +
-    el(c, v.foot - 0.6, gapW * 0.46, 2, 'rgb(' + G.hot + ')', (0.95 * kc).toFixed(2), 'ob') +
-    el(c, v.foot - 0.3, gapW * 0.36, 1, '#fff', (0.95 * kc).toFixed(2), 'b0');
+    el(c, v.foot + v.sillH + 2, gapW * 0.5 + 4, 3, B, (G.wall[mat === 'warm' || mat === 'honey' ? 0 : 1] * kh).toFixed(3), 'ow') +
+    el(c, v.foot - 0.6, gapW * 0.62, 2.6, 'url(#' + q('gh') + ')', (0.95 * kc).toFixed(2), 'ob') +
+    el(c, v.foot - 0.3, gapW * 0.5, 1.5, 'url(#' + q('gw') + ')', Math.min(1, 1.25 * kc).toFixed(2), 'b0');
   return { over: over, sash: sash, front: front };
 }
 // White PVC (21 Nov 2026, A2 "Soft White" and B of design-docs/windows_room_pvc_options.html). The household's windows are
@@ -1530,7 +1557,9 @@ const LAMP_HERO_PLATE_SET = '3';
 const LAMP_HERO_PLATE = {
   scale: 127 / 724, width: 381, height: 127,
   left: 1580, right: 1729, glassTop: 130, midBar: 291, glassFoot: 472, windowX: 1565,
-  sunElev: 22, moon: 4.2, nightSky: '6,40,90', saturate: 1, sunsetSat: 0.88
+  sunElev: 22, moon: 4.2, nightSky: '6,40,90', saturate: 1, sunsetSat: 0.88,
+  // The right casement, for the open window: the frame's right side, the sill's top and left end (plate px); the rest in CSS px.
+  open: { right: 1775.3, sillTop: 496, footH: 4.2, sillL: 1338, sillW: 81, sillH: 5.6, mid: 0.49 }
 };
 // The fade's ellipse in the plate's CSS px (x from the plate's left edge): centre, axis ratios, the angle of its long
 // axis (down and to the left, along the rays of slope 1.5), the opaque core, and the clearance round the text.
@@ -1552,7 +1581,8 @@ const LAMP_HERO_FADE_EASE = [[0, 1], [0.15, 0.97], [0.3, 0.88], [0.45, 0.72], [0
 // The elevation tint follows the sun's share: none under cloud. File px: glass 818-1012 x 75-277, marks 780-1054 x 45-311.
 const LAMP_HERO_WX_SET = '7';
 const LAMP_HERO_WX = { file: [1270, 423], glass: [818, 75, 194, 202], marks: [780, 45, 274, 266], sun: { clear: 1, fair: 0.6 },
-  mark: { rain: 'rain', thunder: 'rain', snow: 'snow', fog: 'fog' }, glow: 0.3 };
+  mark: { rain: 'rain', thunder: 'rain', snow: 'snow', fog: 'fog' }, glow: 0.3,
+  bar: [165, 184] };   // bar: the glazing bar with its lit edges, in file px
 function lampHeroWxPick(base, state, elev, night) {
   const X = LAMP_HERO_WX, pick = lampPlateChoose(state, elev, base + 'glass/'), cond = pick.plate;
   const sun = night ? 0 : (X.sun[cond] || 0), lit = !!X.sun[cond];
@@ -1577,16 +1607,39 @@ function lampHeroPlate(o) {
     return '<image href="' + lampEsc(href) + '" x="' + f(wxX(r[0])) + '" y="' + f(wxY(r[1])) + '" width="' + f(r[2] * P.width / X.file[0]) + '" height="' + f(r[3] * P.height / X.file[1]) +
       '" preserveAspectRatio="none"' + (op != null ? ' opacity="' + f(op) + '"' : '') + '/>';
   };
+  let garden = '', room = '';
   if (wx) {
     // The glass under the room; the room's glass is transparent but for the frame's shade on it.
     const full = function (href, op) { return '<image href="' + lampEsc(href) + '" x="' + dx + '" y="0" width="' + P.width + '" height="' + P.height + '" preserveAspectRatio="none"' + (op != null ? ' opacity="' + f(op) + '"' : '') + '/>'; };
-    im = box(wx.glassA, X.glass) + (wx.glassB ? box(wx.glassB, X.glass, wx.t) : '') + full(wx.rooms[0]) + (wx.rooms[1] ? full(wx.rooms[1], wx.sun) : '');
+    garden = box(wx.glassA, X.glass) + (wx.glassB ? box(wx.glassB, X.glass, wx.t) : '');
+    room = full(wx.rooms[0]) + (wx.rooms[1] ? full(wx.rooms[1], wx.sun) : '');
+    im = garden + room;
   }
 
-  let top = '', extra = '';
+  let top = '', extra = '', hole = false;
+  if (o.open && wx) {
+    // The right casement is open (1 Jan 2027): the glazing bar leaves the opening and the garden fills it. The glass file is black
+    // behind the bar, so the leaves above and below it are mirrored into the strip, and so is the frame at its two ends
+    // (without the garden: its black edge would show as a hairline at the clip's sides).
+    const cut = LAMP_HERO_WX.bar, yA = wxY(cut[0]), yB = wxY(cut[1]), yM = (yA + yB) / 2, e = 2;
+    const part = function (x, y, w, h) { return '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(h) + '"/>'; };
+    const clip = function (n, shapes) { extra += '<clipPath id="' + id + n + '">' + shapes + '</clipPath>'; };
+    const ends = function (y, h) { return part(gx0 - e, y, e, h) + part(gx1, y, e, h); };
+    const put = function (n, pic, y) {
+      return '<g clip-path="url(#' + id + n + ')">' + (y == null ? pic : '<g transform="translate(0 ' + f(2 * y) + ') scale(1 -1)">' + pic + '</g>') + '</g>';
+    };
+    clip('h1', part(gx0, gy0, gx1 - gx0, yA - gy0) + part(gx0, yB, gx1 - gx0, gy2 - yB));
+    clip('h2', part(gx0, yA, gx1 - gx0, yM - yA + 0.2)); clip('h3', part(gx0, yM, gx1 - gx0, yB - yM));
+    clip('h5', ends(yA, yM - yA + 0.2)); clip('h6', ends(yM, yB - yM));
+    // Everything but the opening: drops and snow lie on glass, so none hang in it.
+    clip('h4', '<path clip-rule="evenodd" d="M0 0H' + W + 'V220H0ZM' + f(gx0) + ' ' + f(gy0) + 'V' + f(gy2) + 'H' + f(gx1) + 'V' + f(gy0) + 'Z"/>');
+    im += put('h5', room, yA) + put('h6', room, yB) + put('h1', garden) + put('h2', garden, yA) + put('h3', garden, yB);
+    hole = true;
+  }
   if (!day && (!wx || wx.lit)) {
-    // The moon: the same drawing as lampHeroSun's, in the plate's right panes. The plate holds no moon.
-    const dX = gx0 + (gx1 - gx0) * 0.55, dY = gy1 - (gy1 - gy0) * (0.3 + 0.4 * Math.sin(Math.PI * Math.max(0, Math.min(1, o.frac))));
+    // The moon: the same drawing as lampHeroSun's, in the plate's right panes. The plate holds no moon. With the window open it
+    // stands in the clear part of the opening, not behind the sash's edge.
+    const dX = gx0 + (gx1 - gx0) * (o.open ? 0.27 : 0.55), dY = gy1 - (gy1 - gy0) * (0.3 + 0.4 * Math.sin(Math.PI * Math.max(0, Math.min(1, o.frac))));
     const r = P.moon, rs = r + 0.3, phase = o.phase == null ? 1 : o.phase, ex = rs * Math.abs(1 - 2 * phase);
     const turn = o.waning ? '' : ' transform="translate(' + f(2 * dX) + ' 0) scale(-1 1)"';
     extra += '<radialGradient id="' + id + 'sn"><stop offset="0" stop-color="rgb(' + LAMP_HERO_SILVER + ')" stop-opacity=".7"/>' +
@@ -1606,11 +1659,15 @@ function lampHeroPlate(o) {
     }
   }
   if (o.open) {
-    // The open casement over the right panes: open-blue glass, and a glowing outline.
-    const l = gx0 - 3, openD = 'M' + f(l) + ' ' + f(gy0) + 'H' + f(gx1) + 'V' + f(gy2) + 'H' + f(l) + 'Z';
-    const sashD = 'M' + f(gx1) + ' ' + f(gy0) + 'L' + f(gx1 - 11) + ' ' + f(gy0 + 4) + 'L' + f(gx1 - 11) + ' ' + f(gy2 - 4) + 'L' + f(gx1) + ' ' + f(gy2) + 'Z';
-    top += '<path d="' + openD + '" fill="rgb(' + LAMP_HERO_OPEN + ')" fill-opacity=".22"/>' +
-      '<path d="' + sashD + '" fill="rgb(' + LAMP_HERO_OPEN + ')" fill-opacity=".6"/>' + k.lit(sashD, 'rgb(' + LAMP_HERO_OPEN + ')');
+    // The open casement and its light: the rooms' drawing (lampHeroOpenWindow), at the rooms' scale, in the House's paint.
+    const S = LAMP_HERO_ROOM.raise.scale, cx = 290, cy = 60, lx = function (x) { return cx + (x - cx) / S; }, ly = function (y) { return cy + (y - cy) / S; };
+    const D = P.open, paint = !day ? 'moon' : wx && !wx.lit ? 'peach' : 'honey';
+    const g2 = lampHeroOpenWindow({ id: id, i: 0, f: f, mat: paint, right: true, fr: LAMP_HERO_FRAME_OPEN.w[1], mid: D.mid, vbar: false, spill: 16,
+      x: lx(gx0 - 2.2), pw: (sx(D.right) - gx0 + 2.2) / S, gx: lx(gx0), gy: ly(gy0), gw: (gx1 - gx0) / S, gh: (gy2 - gy0) / S,
+      foot: ly(sy(D.sillTop)), footH: D.footH / S, sillH: D.sillH / S, bx: lx(sx(D.sillL)) + 7, box: D.sillW / S - 14 });
+    const soft = function (n, sd) { return '<filter id="' + id + n + '" filterUnits="userSpaceOnUse" x="0" y="-40" width="' + (W + 60) + '" height="260"><feGaussianBlur stdDeviation="' + sd + '"/></filter>'; };
+    extra += soft('b0', 0.6) + soft('ob', 1.6) + soft('ow', 4);
+    top += '<g transform="translate(' + cx + ' ' + cy + ') scale(' + S + ') translate(' + -cx + ' ' + -cy + ')">' + g2.over + g2.sash + g2.front + '</g>';
   }
 
   let tint = '';
@@ -1674,7 +1731,7 @@ function lampHeroPlate(o) {
   const satv = +(P.saturate * (1 - (1 - P.sunsetSat) * sunK)).toFixed(3);
   const calm = satv !== 1;
   if (calm) extra += '<filter id="' + id + 'ps" filterUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + P.height + '" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="' + satv + '"/></filter>';
-  const marks = wx && wx.marks ? box(wx.marks, X.marks) : '';
+  const marks = wx && wx.marks ? (hole ? '<g clip-path="url(#' + id + 'h4)">' + box(wx.marks, X.marks) + '</g>' : box(wx.marks, X.marks)) : '';
   const svg = k.svg(k.defs(extra) + '<g mask="url(#' + id + 'tf)"><g' + (calm ? ' filter="url(#' + id + 'ps)"' : '') + ' style="isolation:isolate">' + im + tint + marks + '</g></g>' + top);
   return { svg: svg, x: sx(P.windowX), y: 60, at: day ? '255,214,160' : '150,178,235' };
 }
