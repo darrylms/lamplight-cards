@@ -239,7 +239,7 @@ There are some smaller notes too:
   [five cards at once](docs/cards/windows.md#open-window-indicators).
 - The batteries panel turns orange when a battery is low and identifies which one to replace. The
   batteries popup lists it under Replace soon.
-- The climate popup adds a "Worth a look" note when a room has been humid for most of the week or is
+- The climate popup adds a note when a room has been humid for most of the week or is
   much colder or warmer than the week before.
 
 ### A batteries card and popup that can find its entities

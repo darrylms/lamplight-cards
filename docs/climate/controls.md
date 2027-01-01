@@ -178,7 +178,7 @@ the rows and the house icon still show what the heating is doing.
 
 ## Limitations
 
-- The chart of the last 24 hours is only in the room's popup. So are the outside temperature and the "Worth a look" notes about
+- The chart of the last 24 hours is only in the room's popup. So are the outside temperature and the notes about
   an unusually cold, warm or humid room.
 - A dial on the dashboard is only for the house and needs `system: thermostat`. A room can have a dial in its popup with
   `control: dial` on the [`lamplight-climate-detail`](../cards/climate.md#a-dial-instead-of-the-buttons) card.

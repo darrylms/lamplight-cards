@@ -192,7 +192,7 @@ At the top is how the room feels now. The temperature is in large type with the 
 Below that is a row for each device in the room and then the last 24 hours. A room without a device always shows
 its chart of the day.
 
-A "Worth a look" section appears at the end if the room has been humid for most of the week or is much colder or warmer
+A note appears at the end if the room has been humid for most of the week or is much colder or warmer
 than the week before.
 
 ### The chart
@@ -214,19 +214,19 @@ The text under the chart appears when there's something to say:
 
 - How long the heating or the cooling was on.
 - The outside temperature, whether it's rising or falling and how it compares with the room.
-- How warm the nights were in the last week, like "Nights this week 17.2–19°". With `bedroom: true` it says how many were good
-  for sleep instead.
 - How much warmer or cooler the room was than usual. This appears from 1°C (1.8°F) and compares each hour with the same hour
   in the 7 days before.
+- How warm the nights were in the last week, like "17.2–19°". With `bedroom: true` it says how many were good for sleep instead.
 
-If the humidity changed by 10 points or more then it has a small chart of its own.
+If the humidity changed by 10 points or more then its line appears under the temperature with its highest and lowest values marked.
+Both lines share the clock at the bottom.
 
 Three settings change what the chart shows:
 
 | Key | [Type](../option-types.md) | Default | What it does |
 |---|---|---|---|
 | `daylight` | true / false | `true` | `false` removes the sunrise and the sunset |
-| `outside_line` | true / false | `false` | `true` adds a small chart of the outside temperature. It needs the `outside` key |
+| `outside_line` | true / false | `false` | `true` adds a line for the outside temperature under the room's. It needs the `outside` key |
 | `humidity_chart` | choice | `auto` | `always` shows the humidity chart every day and `never` hides it |
 
 They can be set on one card or [once for the whole dashboard](../shared-settings.md).
@@ -263,6 +263,7 @@ back.
   cools to. One button controls both lines.
 - The line changes level at the time of a new setting and each level has its temperature written on it. There's a gap in the
   line while the device was off.
+- If the device had no set temperature all day then "No set temperature" appears in place of the button.
 
 A room with two devices or two heating zones has a button for each one. The chart shows one of them at a time and the bars of the
 other devices are dimmed. When the popup opens it shows the device that is heating or cooling now. If none of them is on then it
@@ -294,7 +295,7 @@ with it to 1° (1.8°F) below the middle of the range. With
   <img src="../images/climate-popup.png" alt="A room's climate popup, with the last 24 hours drawn as a chart" width="375">
 </p>
 
-The three rooms below each have a "Worth a look" note. The bedroom is colder than usual and the study is warmer than usual.
+The three rooms below each have a note. The bedroom is colder than usual and the study is warmer than usual.
 The bathroom has been humid for most of the week and is at 71% now. Its comfort word says "Cool and humid" and the mist has
 risen around its snowflake.
 
@@ -314,7 +315,7 @@ white in Fan only. If the room only has a fan then the picture is the fan, with 
 - The same `area` as the room's row.
 - Optional: an outside temperature sensor.
 - Optional: the room's heating zone, TRVs, air conditioner or fan, and its window sensors.
-- About 8 days of history before the "Worth a look" notes can compare the room with the week before.
+- About 8 days of history before the notes can compare the room with the week before.
 
 ### Quick start
 

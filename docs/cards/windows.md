@@ -194,7 +194,7 @@ With the `windows` key the popup shows whether a window in the room is open and 
 window moves to the top of the list. Below that, "Last 7 days" shows whether a window was open after
 dark, how long one has been open today and how long one is usually open on a day when it's used.
 
-A "Worth a look" section appears when a window was left open after dark or has been open longer than
+A note appears when a window was left open after dark or has been open longer than
 usual.
 
 <p align="center">
