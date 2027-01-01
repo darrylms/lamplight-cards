@@ -187,12 +187,15 @@ function lampPopupWeatherLine(key, F, mid) {
   }
 }
 
-// THE DAY'S ARC (#today), 27 OCTOBER 2026; "FLAT HORIZON", 2 NOVEMBER 2026
+// THE DAY'S ARC (#today), 27 OCTOBER 2026; THE CURVED HORIZON, 1 JANUARY 2027
 // Option 7, "the Gilded Arc", of design-docs/weather_hero_options.html replaced the weather line
 // drawing on #today on 27 Oct. On 2 Nov the household chose option 5g of
 // design-docs/today_scene_options.html: the same arc, "smartened up", in the live header's own size.
 //
-// A fine arc runs from a flat horizon line to the right of the title. A disc stands where the light
+// On 1 Jan 2027 the flat horizon line became the edge of the Earth (option 5, "Curve, Leaning to the Light", of
+// design-docs/today_horizon_options.html, from the household's own picture).
+//
+// A fine arc runs from the horizon to the right of the title. A disc stands where the light
 // is now: the sun on the sunrise-to-sunset arc by day, the moon at its real phase on the
 // sunset-to-sunrise arc at night. A low disc sets behind the line.
 // - The travelled part: a 1.6px line, a 5px glow and a 12px sheen, in the colour of the light at that
@@ -203,6 +206,10 @@ function lampPopupWeatherLine(key, F, mid) {
 //   it is drawn at LAMP_SUN_GLOW of that strength (they found the full glow "too intense").
 // - The moon: the lit face with five soft seas, and a thin rim of light to 1.9 r (the household
 //   preferred this gentler glow to the old 16px halo).
+// - The horizon: one circle through both feet, its crest LAMP_HORIZON_RISE above them. A thin lit line, a 4px glow, and
+//   a wide glow of air above it only. Gold by day, rose when the sun is low, blue at night with the trail's violet at
+//   the foot. Its brightest part lies LAMP_HORIZON_LEAN of the way from the crest to the disc. The sun, the moon and the
+//   night sky end on the curve.
 // - The foot: a white point with a small round glow, 12px wide, 36px as the disc comes down to it.
 // - At night, stars in the sky right of the title, faded in from the left and from the top, dimmer in twilight,
 //   and behind them a night sky round the arc whose colour follows the height (option 2, Layered Sky,
@@ -222,6 +229,10 @@ const LAMP_ARC_NIGHT = [[0, '186,150,232'], [0.5, '196,214,248'], [1, '186,150,2
 const LAMP_ARC_MIN = 110;
 // The sun's glow, as a share of the pictures' measured glow (option 5g: 50%).
 const LAMP_SUN_GLOW = 0.5;
+// The curved horizon: the crest's height above the feet on a full-size arc (px), and how far its light leans from the
+// crest toward the disc (0 = always at the crest, 1 = under the disc).
+const LAMP_HORIZON_RISE = 3.4;
+const LAMP_HORIZON_LEAN = 0.6;
 // The glow above the sheet by distance (share of five radii): offset, opacity, warmth (1 = the cream).
 const LAMP_SUN_PROFILE = [[0.2, 0.95, 1], [0.24, 0.9, 0.7], [0.28, 0.82, 0.35], [0.32, 0.74, 0], [0.4, 0.6, 0],
   [0.5, 0.43, 0], [0.6, 0.29, 0], [0.7, 0.18, 0], [0.8, 0.11, 0], [0.9, 0.055, 0], [1, 0, 0]];
@@ -265,6 +276,9 @@ function lampPopupArc(o) {
     return '<filter id="' + id + n + '" filterUnits="userSpaceOnUse" x="-20" y="0" width="' + (W + 40) + '" height="' + H + '">' +
       '<feGaussianBlur stdDeviation="' + sd + '"/></filter>';
   };
+  // The horizon is a circle of radius hR through both feet; hy(X) is its height at X.
+  const rise = LAMP_HORIZON_RISE * k, hR = (rx * rx + rise * rise) / (2 * rise);
+  const hy = function (X) { return hz - rise + hR - Math.sqrt(hR * hR - (X - cx) * (X - cx)); };
   const defs = [blur('b1', 3.2), blur('b2', 7), blur('b3', 0.5), blur('gb', 0.8), blur('tb', 5)];
 
   // The trail's gradient, and the title's shade: x from the sheet's edge to 6px past the title's ink.
@@ -273,7 +287,8 @@ function lampPopupArc(o) {
     stops.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + rgb(s[1]) + '"/>'; }).join('') + '</linearGradient>' +
     '<mask id="' + id + 'tm" maskUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="#fff"/>' +
     '<rect x="-20" y="80" width="' + f(tx + 26) + '" height="34" fill="#000" filter="url(#' + id + 'tb)"/></mask>' +
-    '<clipPath id="' + id + 'up"><rect x="0" y="-40" width="' + W + '" height="' + (hz + 40) + '"/></clipPath>');
+    // All that is above the horizon. Nothing in this header is drawn left of cx - 160.
+    '<clipPath id="' + id + 'up"><path d="M' + f(cx - 160) + ' -40H' + W + 'V' + f(hy(W)) + 'A' + f(hR) + ' ' + f(hR) + ' 0 0 0 ' + f(cx - 160) + ' ' + f(hy(cx - 160)) + 'Z"/></clipPath>');
 
   // Stars: 34 across a whole sheet, fewer in the narrower sky right of the title; faded in from the
   // left (from 70px before the foot) and from the top.
@@ -311,8 +326,9 @@ function lampPopupArc(o) {
       ' gradientTransform="translate(' + f(cx) + ' ' + hz + ') scale(1 ' + f(ey / ex) + ') translate(' + f(-cx) + ' ' + (-hz) + ')">' +
       [[0, 1], [0.5, 0.92], [0.78, 0.45], [1, 0]].map(function (s) {
         return '<stop offset="' + s[0] + '" stop-color="#fff" stop-opacity="' + s[1] + '"/>'; }).join('') + '</radialGradient>' +
-      '<mask id="' + id + 'nk" maskUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + hz + '"><rect width="' + W + '" height="' + hz + '" fill="url(#' + id + 'nm)"/></mask>');
-    stars = '<rect x="0" y="' + f(top) + '" width="' + W + '" height="' + f(ey) + '" fill="url(#' + id + 'nc)" mask="url(#' + id + 'nk)"/>' + stars;
+      '<mask id="' + id + 'nk" maskUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + (hz + 12) + '"><rect width="' + W + '" height="' + (hz + 12) + '" fill="url(#' + id + 'nm)"/></mask>');
+    // The sky goes 12px below the feet, and the curved horizon cuts it.
+    stars = '<g clip-path="url(#' + id + 'up)"><rect x="0" y="' + f(top) + '" width="' + W + '" height="' + f(ey + 12) + '" fill="url(#' + id + 'nc)" mask="url(#' + id + 'nk)"/>' + stars + '</g>';
   }
 
   const arcD = 'M' + f(left) + ' ' + hz + 'A' + f(rx) + ' ' + f(ry) + ' 0 0 1 ' + f(right) + ' ' + hz;
@@ -340,7 +356,8 @@ function lampPopupArc(o) {
     // The seas, at the moon's own places on its face, are clipped to the lit face.
     // The dark side is rgb(14,16,25): the old shadow, rgb(8,10,18) at 97% over the lit face. That is a little darker than the
     // night sky behind it, so the dark of the moon is not a grey disc lighter than the sky. Near black (4,5,10) was tried in
-    // 0.77.1-dev; on the household's phone it looked too black (8 Nov 2026).
+    // 0.77.1-dev; on the household's phone it looked too black (8 Nov 2026). A dim blue-grey side with seas, rgb(42,49,72), was
+    // tried in 1.2.1-dev.4; the household did not like it (1 Jan 2027).
     const sea = function (dx, dy, a, b, t) {
       return '<ellipse cx="' + f(x + dx) + '" cy="' + f(y + dy) + '" rx="' + a + '" ry="' + b + '" transform="rotate(' + t + ' ' + f(x + dx) + ' ' + f(y + dy) +
         ')" fill="rgb(126,138,168)" fill-opacity=".38"/>';
@@ -378,11 +395,35 @@ function lampPopupArc(o) {
     core = '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + R + '" fill="url(#' + id + 'gd)"/>';
   }
 
-  // The horizon: one fine line, faded at both ends, from 24px before the foot to the sheet's edge.
-  const l0 = left - 24;
-  defs.push('<linearGradient id="' + id + 'hz" gradientUnits="userSpaceOnUse" x1="' + f(l0) + '" x2="' + W + '" y1="0" y2="0">' +
-    '<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".2" stop-color="#fff" stop-opacity=".3"/>' +
-    '<stop offset=".9" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>');
+  // The horizon. Its line runs 108px to each side of the crest (or to the sheet's edge) and fades to nothing there.
+  const ha = cx - 108 * k, hb = Math.min(W, cx + 108 * k), up = Math.sin(Math.PI * frac);
+  const peak = cx + LAMP_HORIZON_LEAN * (x - cx);
+  const horizonD = 'M' + f(ha) + ' ' + f(hy(ha)) + 'A' + f(hR) + ' ' + f(hR) + ' 0 0 1 ' + f(hb) + ' ' + f(hy(hb));
+  const air = mixc('255,184,84', '255,138,92', 1 - up);          // by day: gold, rose when the sun is low
+  const airAt = function (X) {                                    // by night: blue, violet at the left foot
+    return night ? mixc('132,166,246', '186,150,232', Math.exp(-Math.pow((X - left) / 26, 2)) * (x > left + 4 ? 1 : 0.6)) : air;
+  };
+  // One gradient along the line. top: the opacity at the peak; narrow: how tight the peak is; white: how white it is;
+  // base: the share of `top` that stays away from the peak.
+  const along = function (n, top, narrow, white, base) {
+    let s = '';
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24, X = ha + u * (hb - ha), d = (X - peak) / (52 * k), g = Math.exp(-d * d * narrow);
+      const end = Math.pow(Math.sin(Math.PI * Math.min(u, 1 - u)), 1.5);
+      s += '<stop offset="' + u.toFixed(4) + '" stop-color="' + rgb(mixc(airAt(X), night ? '240,246,255' : '255,250,232', white * g)) +
+        '" stop-opacity="' + (end * top * (base + (1 - base) * g)).toFixed(3) + '"/>';
+    }
+    defs.push('<linearGradient id="' + id + n + '" gradientUnits="userSpaceOnUse" x1="' + f(ha) + '" x2="' + f(hb) + '" y1="0" y2="0">' + s + '</linearGradient>');
+  };
+  along('h1', 0.95, 1, 0.8, 0.5);
+  along('h2', 0.5, 1.3, 0.2, 0.2);
+  along('h3', night ? 0.3 : 0.2, 1.3, 0, 0.15);
+  along('h4', 0.8, 2.6, 1, 0);
+  defs.push(blur('hb', 1.5), blur('hc', 6));
+  const hline = function (n, w, sd) {
+    return '<path d="' + horizonD + '" fill="none" stroke="url(#' + id + n + ')" stroke-width="' + w + '"' + (sd ? ' filter="url(#' + id + sd + ')"' : '') + '/>';
+  };
+  const horizon = '<g clip-path="url(#' + id + 'up)">' + hline('h3', 22, 'hc') + '</g>' + hline('h2', 4, 'hb') + hline('h1', 0.9) + hline('h4', 1.5);
   // The foot's glow widens over the first 30% of the arc, as the disc comes down to it.
   const near = 1 - sm(0, 0.3, frac);
   defs.push('<radialGradient id="' + id + 'ft"><stop offset="0" stop-color="' + rgb(at) + '" stop-opacity="' + (night ? 0.6 : 0.8) + '"/>' +
@@ -394,7 +435,7 @@ function lampPopupArc(o) {
     '<path d="' + doneD + '" fill="none" stroke="url(#' + id + 'tr)" stroke-opacity=".6" stroke-width="5" stroke-linecap="round" filter="url(#' + id + 'b1)"/>' +
     '<path d="' + doneD + '" fill="none" stroke="url(#' + id + 'tr)" stroke-width="1.6" stroke-linecap="round"/>' +
     '<g clip-path="url(#' + id + 'up)"><g mask="url(#' + id + 'tm)">' + glow + '</g>' + core + '</g>' +
-    '<rect x="' + f(l0) + '" y="' + (hz - 0.5) + '" width="' + f(W - l0) + '" height="1" fill="url(#' + id + 'hz)"/>' +
+    horizon +
     '<ellipse cx="' + f(left) + '" cy="' + hz + '" rx="' + f(6 + 12 * near) + '" ry="' + f(4.5 + 0.5 * near) + '" fill="url(#' + id + 'ft)"/>' +
     '<circle cx="' + f(left) + '" cy="' + hz + '" r="2" fill="#fff" fill-opacity=".95"/></svg>';
   return { svg: svg, at: at, x: x, y: y };
