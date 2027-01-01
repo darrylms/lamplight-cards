@@ -147,6 +147,11 @@ spell and a clear, frosty night. The rain has its own chart and an hour-by-hour 
   <img src="../images/today-rain.png" alt="The Today popup on a wet and windy day: a rain chart, heavy rain from 11:00 to 15:00 shown hour by hour, gusts to 62 km/h, and a frosty night" width="375">
 </p>
 
+On a day of showers, a single hour without rain doesn't start a new period. The line under the chart says
+"Rain on and off" and gives the heaviest hour and the dry hours. If the rain lasts for more than six hours then the
+timeline has a row for every three hours instead of every hour. Each row shows the highest chance of rain and the
+largest amount in one hour.
+
 After dark the popup shows tomorrow. The moon replaces the sun on the arc. The timeline starts
 with the night. It shows how cold it gets and whether it stays clear. Then it continues with the next day.
 
