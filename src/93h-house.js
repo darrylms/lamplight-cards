@@ -33,10 +33,12 @@ const LAMP_HOUSE_ACTION_WORDS = {
   defrosting: 'Defrosting', drying: 'Drying', fan: 'Fan'
 };
 
-// The plate frame in the sheet header, from its right edge: 199 x 112 at y 24. The horizon is at
-// y 120, as on every pop-up hero.
-const LAMP_HOUSE_HERO = { w: 199, h: 112, top: 24 };
-// The title must end this far from the right edge of the header: the left eave is at W - 143.
+// The plate frame in the sheet header: 199 x 112 at y 24. The horizon is at y 120, as on every pop-up hero.
+// `past` is how far the frame goes past the right edge of the header (the household, 1 January 2027: the house was 17px from
+// "Heating and cooling"). The eaves are at W - 131 and W - 55, 1px before the close button. The part that is cut has no light.
+const LAMP_HOUSE_HERO = { w: 199, h: 112, top: 24, past: 12 };
+// The limit for the title, from the right edge of the header. It is 12px more than the left eave needs: with the eave as the
+// limit, a long title goes back to 24px and takes the space that `past` gives.
 const LAMP_HOUSE_ROOM = 143;
 
 // A thermostat that can also cool (phase 14 step B, question C, 20 Dec 2026): "On" does not say that it
@@ -166,15 +168,15 @@ function lampHouseColour(state, colours) {
 // The sheet header: the plate at the right, laid with plus-lighter. A change while the sheet is
 // open fades the old plate out and the new one in (the lp-in and lp-out classes of 94-popup.js).
 function lampHeroHouse(o) {
-  const P = LAMP_HOUSE_HERO, x = o.W - P.w;
+  const P = LAMP_HOUSE_HERO, x = o.W - P.w + P.past;
   const img = (plate, cls) => '<image href="' + LAMP_HOUSE_PLATES[plate] + '" x="' + x + '" y="' + P.top +
     '" width="' + P.w + '" height="' + P.h + '" style="mix-blend-mode:plus-lighter"' + (cls ? ' class="' + cls + '"' : '') + '/>';
   let g = '';
   if (o.from) g += img(o.from, 'lp-out');
   g += img(o.plate, o.from ? 'lp-in' : '');
   const lit = lampHouseLit(o.state);
-  // The glow behind the title stands on the flame: x 270 of 375, y 86. With `cold`, the house heats and cools: the warm
+  // The glow behind the title stands on the flame: x 282 of 375, y 86. With `cold`, the house heats and cools: the warm
   // glow moves left and a cold one stands at the right.
   return { svg: '<svg width="' + o.W + '" height="220" viewBox="0 0 ' + o.W + ' 220">' + g + '</svg>',
-    x: o.W - (o.cold ? 145 : 105), y: 86, at: lit ? o.acc : '0,0,0', more: o.cold ? { x: o.W - 50, y: 86, at: o.cold } : null };
+    x: o.W - (o.cold ? 145 : 105) + P.past, y: 86, at: lit ? o.acc : '0,0,0', more: o.cold ? { x: o.W - 50 + P.past, y: 86, at: o.cold } : null };
 }
