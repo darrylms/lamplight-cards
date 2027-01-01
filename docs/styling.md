@@ -131,7 +131,7 @@ The settings for these are called tokens.
 | `t-caption` | `11px` | Units and small notes |
 | `t-state` | `12px` | State lines and pills |
 | `t-body` | `14px` | Sentences |
-| `t-name` | `15px` | Row names |
+| `t-name` | `15px` | Row names, and the headings inside a popup |
 | `t-inline` | `17px` | A number in a row |
 | `t-room` | `18px` | A room name |
 | `t-title` | `24px` | A popup title |
