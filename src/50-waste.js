@@ -266,10 +266,9 @@ class LampWaste extends LampShell {
         'flex-wrap:nowrap;font-variant-numeric:tabular-nums">' +
         'Then <span style="color:var(--lamplight-ink-soft);white-space:nowrap">' +
         this._date(after, { weekday: 'short', day: 'numeric', month: 'short' }) +
-        '</span>' +
+        ':</span>' +
         '<span class="lamp-waste-break" style="display:none;flex-basis:100%;height:0"></span>' +
         '<span class="lamp-waste-what" style="white-space:nowrap">' +
-        '<span class="lamp-waste-sep">&mdash; </span>' +
         ab.map(function (b) { return lampEsc(b.label); }).join(', ') + '</span>' +
         '<span style="display:inline-flex;gap:4px;margin-left:auto;flex:none;' +
         'transform:translateY(-0.25px)">' +
@@ -309,54 +308,44 @@ class LampWaste extends LampShell {
 
   // ---- the footer ladder ---------------------------------------------------
   //
-  // "Then <date> &mdash; <bins>" fits at 375px with 45px to spare, but the
-  // household's phone draws the same text 13.6% wider, which leaves it
-  // 0.9px OVER its box. Measured on 21 September 2026 from a screenshot taken
-  // on 18 September, before this card existed: the card is 1032 physical px at
-  // device pixel ratio 3, so the viewport is 360 CSS px and the footer box is
-  // 302 CSS px. The text run is 279 CSS px there and 245.6 px on the desktop.
-  // The dots in that screenshot already sat 11 physical px outside the card's
-  // right padding. The line has never had room on that phone.
+  // "Then <date>: <bins>" is on one line when it fits. When it does not, the bins and the dots move
+  // to a second line. The household's phone draws the same text 13.6% wider in a 302px box, so the
+  // card measures its own line: the width of a font is not knowable from the configuration.
   //
-  // The width of a font is not knowable from the configuration, so the card
-  // measures its own line and gives up the least it can:
+  // Until 1 January 2027 (1.2.1-dev.7) an em dash stood between the date and the bins. With it the
+  // line was 0.9px over its box on that phone, so a level between these two took the dash away. Now
+  // a colon follows the date on every screen, and that level is gone.
   //
-  //   0  the line as designed. 375px and every desktop stay on this level, so
-  //      the figures in master_design.html do not go stale
-  //   1  the em dash goes and the two gaps close to 6px. This saves 18.9px and
-  //      puts the phone back on one line with 19.7px to spare
-  //   2  the bins and the dots move to a second line
+  //   0  one line
+  //   1  two lines
   //
   // Each group has white-space:nowrap, so a flex item can never become
   // narrower than its own text. That makes an overflow measurable, and it also
   // stops the break that caused this work: "Tue 29 / Sept" on two lines.
   //
-  // Level 2 uses a hidden flex-basis:100% element to put the break in one
+  // Level 1 uses a hidden flex-basis:100% element to put the break in one
   // place. Without it, a very narrow card breaks after "Then" and gives four
   // short lines instead of two.
   _fitFoot() {
     const foot = this._content.querySelector('.lamp-waste-foot');
     if (!foot) return;
-    const sep = foot.querySelector('.lamp-waste-sep');
     const brk = foot.querySelector('.lamp-waste-break');
     const LEVELS = [
-      { gap: '8px', row: '', sep: '', brk: 'none', wrap: 'nowrap' },
-      { gap: '6px', row: '', sep: 'none', brk: 'none', wrap: 'nowrap' },
-      { gap: '6px', row: '3px', sep: 'none', brk: 'block', wrap: 'wrap' }
+      { gap: '8px', row: '', brk: 'none', wrap: 'nowrap' },
+      { gap: '6px', row: '3px', brk: 'block', wrap: 'wrap' }
     ];
     for (let i = 0; i < LEVELS.length; i++) {
       const L = LEVELS[i];
       foot.style.flexWrap = L.wrap;
       foot.style.gap = L.gap;
       foot.style.rowGap = L.row;
-      if (sep) sep.style.display = L.sep;
       if (brk) brk.style.display = L.brk;
       this._level = i;
       if (foot.scrollWidth <= foot.clientWidth) break;
     }
   }
 
-  // A new width needs a new measurement. Height is ignored, because level 2
+  // A new width needs a new measurement. Height is ignored, because level 1
   // changes the height itself and the card would measure its own answer.
   _watch() {
     if (!window.ResizeObserver || this._observer || !this._content) return;
