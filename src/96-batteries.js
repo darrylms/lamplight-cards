@@ -1,7 +1,7 @@
 // lamplight-batteries and lamplight-battery-strip. The Batteries pop-up body, and the footer tile on
 // Overview that opens it.
 //
-// At 100% the figure is "100%" with no unit and the words are "All at full" (10 Oct 2026,
+// At 100% the figure is "100%" with no unit and the words are "All full" (10 Oct 2026,
 // design-docs/windows_panel_warning_options.html, option 18).
 //
 // THE FOOTER PANEL (1 Oct 2026, option 8 of design-docs/overview_batteries_windows_options.html)
@@ -38,11 +38,11 @@
 //   exclude       entity IDs to leave out entirely. Default []
 //   names         { entity_id: { name, model } }. Default {}
 //   categories    { model: plural-free category word, e.g. "Hue dimmer switch": "dimmer" }.
-//                 Used in the pop-up's "at full" fold and in the footer tile's text ladder.
+//                 Used in the pop-up's "Full" fold and in the footer tile's text ladder.
 //                 Default {} - falls back to the model string itself, lower-cased
 //   thresholds    { replace_soon: 20, worth_noticing: 39, fine: 99 }. A reading at or under
-//                 `replace_soon` is "Replace soon"; at or under `worth_noticing`, "Worth noticing";
-//                 at or under `fine`, "Fine"; above `fine`, folded as "at full"
+//                 `replace_soon` is "Replace soon"; at or under `worth_noticing`, "Getting low";
+//                 at or under `fine`, "Fine"; above `fine`, folded as "Full"
 //
 // lamplight-battery-strip only:
 //   tap_action    default { action: navigate, navigation_path: '#batteries' }
@@ -199,7 +199,7 @@ class LampBatteryStrip extends LampFootPanel {
     this._setFigure(Math.round(lowest.v) + '%', full ? '' : (alert ? 'replace' : 'lowest'),
       alert ? 'rgb(' + LAMP_MEANINGS.battery.alert + ')' : null, alert);
     this._words.style.color = 'var(--lamplight-ink-soft)';
-    this._registerFit(this._words, full ? ['All at full']
+    this._registerFit(this._words, full ? ['All full']
       : lampBattWords(lowest, lowCount, list.length, this._categories));
     this._state = { rgb: LAMP_BATT_TILE_RGB[band], s: LAMP_BATT_LAMP_S[band], v: lowest.v / 100 };
   }
@@ -244,7 +244,8 @@ customElements.define('lamplight-battery-strip', LampBatteryStrip);
 
 const LAMP_BATT_BAND_RGB = LAMP_MEANINGS.battery;
 // "Fine", not "On hand": "On hand" read as spare batteries (critique F17, 31 Oct 2026).
-const LAMP_BATT_WORD = { alert: 'Replace soon', notice: 'Worth noticing', hand: 'Fine', full: 'At full' };
+// "Getting low" and "Full" since 1 Jan 2027: "Worth noticing" and "At full" did not read as plain speech. The config keys did not change.
+const LAMP_BATT_WORD = { alert: 'Replace soon', notice: 'Getting low', hand: 'Fine', full: 'Full' };
 
 function lampBattBand(v, t) {
   return v <= t.alert ? 'alert' : v <= t.notice ? 'notice' : v <= t.hand ? 'hand' : 'full';
@@ -319,7 +320,7 @@ function lampBattLead(list, t) {
   const worth = list.filter(function (x) { return lampBattBand(x.v, t) === 'notice'; }).length;
   const at = lampEsc(low.n) + ', at ' + Math.round(low.v) + '%';
   if (worth) {
-    return '<b>Nothing to replace yet.</b> ' + worth + ' worth noticing; the lowest is the ' + at + '.';
+    return '<b>Nothing to replace yet.</b> ' + worth + (worth === 1 ? ' is' : ' are') + ' getting low. The lowest is the ' + at + '.';
   }
   return '<b>Nothing to replace.</b> The lowest is the ' + at + '.';
 }

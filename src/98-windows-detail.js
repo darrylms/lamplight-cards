@@ -332,7 +332,7 @@ function lampWinRoomLooks(evenings, list, todayMs, usualMs, now, accent, hass) {
   const longer = usualMs !== null && todayMs >= 1.5 * usualMs && todayMs - usualMs >= 3600000;
   if (longer) {
     looks.push({ k: accent, head: 'Open longer than usual today',
-      line: (n === 1 ? 'A day it opens' : 'A day with a window open') + ' is usually ' + lampWinAbout(usualMs) + '.' });
+      line: 'Usually ' + lampWinAbout(usualMs) + ' on days when ' + (n === 1 ? 'it' : 'a window') + ' is open.' });
   }
   list.forEach(function (w) {
     if (w.state === 'gone') looks.push({ k: '255,255,255', head: lampEsc(w.name) + ' gives no signal', line: 'Its state is not known.' });
@@ -884,7 +884,7 @@ class LampWindowsDetail extends HTMLElement {
     let facts = '';
     if (evenings && !lk.afterDark) facts += rec('Open after dark', 'no');
     if (anyOpen) facts += rec('Open today', lampWinDur(todayMs));
-    if (usualMs !== null && !lk.longer) facts += rec(n === 1 ? 'A day it opens' : 'A day with a window open', lampWinAboutShort(usualMs));
+    if (usualMs !== null && !lk.longer) facts += rec('Usual time open', lampWinAboutShort(usualMs));
     if (facts) html += "<div class='wd-eb'><span>" + (this._days === 1 ? 'Today' : 'Last ' + this._days + ' days') + '</span></div>' + facts;
     return html + '</div>';
   }

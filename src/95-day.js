@@ -122,6 +122,8 @@ function lampDayMmWord(mm, bands) {
   if (mm < b[2]) return 'moderate';
   return 'heavy';
 }
+// The rain of an amount as a noun: "light rain", "a trace of rain".
+function lampDayRainName(word) { return word + (word === 'a trace' ? ' of rain' : ' rain'); }
 function lampDayBand(minutes) {
   if (minutes < 300) return 'overnight';
   if (minutes < 660) return 'this morning';
@@ -298,7 +300,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
         rr = pmax + '%';
         // With no amount, the line is "Rain." The chance on the right is the fact that it has.
         line = (mmax == null ? 'Rain.'
-          : 'Rain, ' + rainWord(mmax) + ' — ' + lampDayRainText(opts.hass, mmax) + ' ' + rainUnit + '.') +
+          : lampCapitalize(lampDayRainName(rainWord(mmax))) + ', ' + lampDayRainText(opts.hass, mmax) + ' ' + rainUnit + '.') +
           (lampToKmh(gmax, windUnit) >= LAMP_WIND_GUSTS ? ' Gusts to ' + gmax + ' ' + windUnit + '.' : '');
       } else if (bkt === 'bright') {
         rr = N(tmax) + '°';
@@ -418,7 +420,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
       const at = hrs.filter(function (h) { return h.f === far; })[0];
       // The grey note gives the speed, so the wind is said once, with no number here.
       windSaid = dir === 'cold' && !!windText && !!lampWindText(at.w, at.g, windUnit, false);
-      feelsLine = ' Feels nearer ' + N(far) + '°' + (windSaid ? ' in the wind' : '') + '.';
+      feelsLine = ' Feels like ' + N(far) + '°' + (windSaid ? ' in the wind' : '') + '.';
     }
   }
 
@@ -428,19 +430,18 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
   } else if (wetGroups.length) {
     const wg = wetGroups[0];
     const before = dayGroups.filter(function (g) { return g.start < wg.start; });
-    const opening = before.length ? (before[before.length - 1].bkt === 'bright' ? 'Bright' : 'Cloudy') : 'A wet start';
     const wetMid = Math.trunc(wg.seg[0].tod / 60) * 60;
     const after = dayGroups.filter(function (g) { return g.start > wg.start; });
-    const how = wg.mmax == null ? '.' : ' — ' + rainWord(wg.mmax) + ' only.';
+    const rain = wg.mmax == null ? 'rain' : lampDayRainName(rainWord(wg.mmax));
     if (before.length) {
-      brief = opening + ' until ' + wg.seg[0].tt + ', then rain ' + lampDayBand(wetMid) + how;
+      brief = (before[before.length - 1].bkt === 'bright' ? 'Bright' : 'Cloudy') + ' until ' + wg.seg[0].tt + ', then ' + rain + ' ' + lampDayBand(wetMid) + '.';
     } else {
-      brief = 'Rain ' + lampDayBand(wetMid) + how;
+      brief = lampCapitalize(rain) + ' ' + lampDayBand(wetMid) + '.';
     }
     if (after.length && after.some(function (g) { return g.bkt === 'bright'; })) {
-      brief += ' Brightening through the afternoon to ' + N(high) + '°.';
+      brief += ' Brighter later, up to ' + N(high) + '°.';
     } else if (after.length) {
-      brief += ' Staying cloudy after, around ' + N(high) + '°.';
+      brief += ' Cloudy after that, up to ' + N(high) + '°.';
     }
     brief += feelsLine;
   } else {
@@ -466,7 +467,7 @@ function lampDayCompute(forecast, nextRisingIso, nextSettingIso, now, windUnit, 
     : (uvmaxAll >= 4 ? ('UV ' + uvmaxAll + ' around midday.') : '');
 
   return {
-    title: title, section: mode === 'tonight' ? 'Through the night and day' : 'Through the day',
+    title: title, section: mode === 'tonight' ? 'Tonight and tomorrow' : 'Today',
     date: dateLabel, date_short: dateShort, high: high, low: low, feels: feels, sunrise: sunrise, sunset: sunset,
     brief: brief, brief_dim: briefDim, timeline: timeline,
     ribbon_points: ribbonPoints, peak_label: peakLabel, pmax: pmaxAll,
@@ -493,7 +494,7 @@ function lampDayTonightBrief(hrs, groups, riseTs, N, rainWord) {
     const ng = groups.filter(function (g) { return g.bkt === 'night' && inN(g); });
     if (wet.length) {
       const mm = lampDayMaxKnown(wet.map(function (g) { return g.mmax; }));
-      s = 'Rain tonight' + (mm == null ? '' : ' — ' + rainWord(mm)) + ', down to ' + N(low) + '°.';
+      s = (mm == null ? 'Rain' : lampCapitalize(lampDayRainName(rainWord(mm)))) + ' tonight, down to ' + N(low) + '°.';
     } else if (ng.length === 1 && ng[0].turn) {
       const t = ng[0].turn;
       s = t.first + ' tonight, ' + t.then + ' from ' + t.at + ', down to ' + N(low) + '°.';
@@ -747,7 +748,7 @@ function lampDayBody(d, warnState, warnCount, span, now, hass) {
       const a = tl[i - 1], b = tl[i + 1];
       return !!(a && b && a.t0 !== undefined && b.t0 !== undefined && on(a.t0, a.t1) && on(b.t0, b.t1));
     };
-    h += "<div class='dc-sh'>" + lampEsc(d.section || 'Through the day') + "</div><div class='dc-ledger" + (cls && cls !== 'moderate' ? ' w-' + cls : '') + "'>";
+    h += "<div class='dc-sh'>" + lampEsc(d.section || 'Today') + "</div><div class='dc-ledger" + (cls && cls !== 'moderate' ? ' w-' + cls : '') + "'>";
     tl.forEach(function (it, i) {
       if (it.kind === 'tick') {
         h += "<div class='dc-tick' style='--from:var(--sky-" + it.from + ");--to:var(--sky-" + it.to + ")'>" +

@@ -62,7 +62,7 @@
 //   device_icon     access-point | modem | string-lights | plug. Default plug
 //   active_watts    the watts at which the glyph's parts light. Default 1
 //   icon_in_header  true: draw no glyph here, and send its state to the lamplight-popup header
-//   usual_tolerance how far from the seven-day mean still reads "about its usual", as a
+//   usual_tolerance how far from the seven-day mean still reads "using the normal amount", as a
 //                   fraction. Default 0.2
 //   power_graph     optional card configuration for a slot below the sheet
 //   usage_graph     optional card configuration for a slot below the sheet
@@ -213,25 +213,25 @@ function lampPlugPhrase(sw, w, s, c, hasPower, hass) {
     r.g = 'on';
     r.l1 = '<b>On,</b> under ' + c.active_watts + ' W';
     if (mean === null) r.l1 += '.';
-    else r.l2 = mean < c.active_watts ? ', as it was all week.' : '. Usually ' + usual + '.';
+    else r.l2 = mean < c.active_watts ? ', the same as all week.' : '. Usually ' + usual + '.';
     return r;
   }
   r.g = 'draw';
   if (mean === null || mean < c.active_watts) {
-    r.l1 = '<b>On and drawing.</b>';
+    r.l1 = '<b>On, using power.</b>';
     if (mean !== null) r.l2 = 'Usually under ' + c.active_watts + ' W.';
     return r;
   }
   const band = c.usual_tolerance * mean;
   if (Math.abs(w - mean) <= band) {
-    r.l1 = '<b>On, about its usual.</b>';
+    r.l1 = '<b>On, using the normal amount.</b>';
     const lo = Math.min(s.todayMin === null ? w : s.todayMin, w);
     const hi = Math.max(s.todayMax === null ? w : s.todayMax, w);
     if (lo === hi && s.weekFlat === lo) r.l2 = lampPlugWatts(lo, hass) + ' W all week.';
     else if (lo === hi) r.l2 = lampPlugWatts(lo, hass) + ' W all day.';
     else r.l2 = lampPlugWatts(lo, hass) + ' – ' + lampPlugWatts(hi, hass) + ' W today.';
   } else {
-    r.l1 = '<b>On, ' + (w > mean ? 'above' : 'below') + ' its usual.</b>';
+    r.l1 = '<b>On, using ' + (w > mean ? 'more' : 'less') + ' than normal.</b>';
     r.l2 = 'Usually ' + usual + '.';
   }
   return r;
@@ -539,7 +539,7 @@ class LampPlugDetail extends HTMLElement {
     this._paintGlyph(p.g);
     this._bigEl.innerHTML = p.big + '<small>W</small>';
     this._bigEl.classList.toggle('off', p.dim);
-    // One sentence. A tail that starts with its own punctuation (", as it was all week." or
+    // One sentence. A tail that starts with its own punctuation (", the same as all week." or
     // ". Usually 5 W.") joins with no space; any other tail follows a space.
     this._stEl.innerHTML = p.l1 + (p.l2 ? (/^[.,]/.test(p.l2) ? '' : ' ') + p.l2 : '');
 

@@ -468,7 +468,7 @@ class LampRow extends HTMLElement {
 
     // The battery mark shows only in an alert band (12 Nov 2026, 0.92.0-dev, household
     // decision). It uses the bands and colours of the battery sheet (96-batteries.js):
-    // yellow at 21-39% ("Worth noticing"), orange with a glow at 20% or less ("Replace
+    // yellow at 21-39% ("Getting low"), orange with a glow at 20% or less ("Replace
     // soon"). At 40% or more, the mark is hidden. Until this date it showed at every level.
     if (this._batWrap) {
       const b = this._batterySensor && this._hass.states[this._batterySensor];

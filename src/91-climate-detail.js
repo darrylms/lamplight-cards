@@ -304,12 +304,12 @@ function lampClimateDetailLooks(damp, unusual, bands, hass) {
   if (unusual && unusual.colder) {
     const c = unusual.colder;
     out.push({ kind: 'colder', head: 'Colder than usual',
-      line: 'Down to ' + lampDisplayNum(hass, c.v, 1) + '° at ' + lampClimateDetailHM(c.t, hass) + ' — ' + lampDisplayNum(hass, c.by, 1) + '° under the coldest of the week before.' });
+      line: 'Down to ' + lampDisplayNum(hass, c.v, 1) + '° at ' + lampClimateDetailHM(c.t, hass) + ', ' + lampDisplayNum(hass, c.by, 1) + '° lower than any time in the week before.' });
   }
   if (unusual && unusual.warmer) {
     const w = unusual.warmer;
     out.push({ kind: 'warmer', head: 'Warmer than usual',
-      line: 'Up to ' + lampDisplayNum(hass, w.v, 1) + '° at ' + lampClimateDetailHM(w.t, hass) + ' — ' + lampDisplayNum(hass, w.by, 1) + '° over the warmest of the week before.' });
+      line: 'Up to ' + lampDisplayNum(hass, w.v, 1) + '° at ' + lampClimateDetailHM(w.t, hass) + ', ' + lampDisplayNum(hass, w.by, 1) + '° higher than any time in the week before.' });
   }
   return out;
 }
