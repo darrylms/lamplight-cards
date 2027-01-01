@@ -52,8 +52,9 @@ const LAMP_CHART_HEAT = { light: [240, 104, 60], bar: [250, 118, 70] };
 const LAMP_CHART_LINE = 1;
 const LAMP_CHART_BAR = 1.5;         // a little thicker than the line, so that its round ends show
 // The halo of the line: the opacity of a wide blur and of a near one. The near one stays faint, so that the line is
-// crisp and does not look thicker.
-const LAMP_CHART_HALO = [0.13, 0.2];
+// crisp and does not look thicker. They were 0.13 and 0.2 until 31 Dec 2026. The halo says nothing about the room, and the light of now,
+// of a device and of the suns does, so the line has only a trace of it (level 3 of design-docs/chart_care/img/line_glow_levels.png).
+const LAMP_CHART_HALO = [0.04, 0.16];
 // The wash under the line, for depth: ONE gradient from the highest point of the line to the foot, cut off by the line (the
 // household's idea, 28 Dec 2026). A fade that starts again at each point of the line had a column of light under each low.
 // Its strength at the top, and its curve.
@@ -68,8 +69,10 @@ const LAMP_CHART_REACH = 44;        // no light is higher than this over the foo
 const LAMP_CHART_UNDER = 14;        // the light under the bars falls faster, and is gone here
 const LAMP_CHART_REST = 0.32;       // the strength of the bars of the other devices, while one device is chosen
 // The settings: the strength of their light at the line, and its length in px for one target. In a range the light goes
-// from one end to the other. The radius of a corner.
-const LAMP_CHART_SET = [0.2, 36];
+// from one end to the other. The radius of a corner. The strength was 0.2 until 31 Dec 2026: beside the crisp line of the room it was the
+// strongest glow on the plot. At 0.09 a range lost its blue, and the space between its ends did not look filled (level 2 of
+// design-docs/chart_care/img/set_light_levels.png).
+const LAMP_CHART_SET = [0.14, 36];
 const LAMP_CHART_ROUND = 7;
 // How much of the chart shows at p, 0 to 1 across the 24 hours: the oldest hours fade in from the left.
 function lampClimateChartFade(p) { return lampStepSs(-0.03, 0.17, p); }
