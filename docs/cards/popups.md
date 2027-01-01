@@ -101,9 +101,9 @@ The popup has to be on the same view as the card that opens it.
 ### What it does
 
 This is the body of an air purifier's popup. The air quality is in large type with a sentence in
-plain words beside it. The modes are a row of buttons. The active mode glows in the popup's
-accent color with a bright edge at the top right. Each filter has a meter that shows how
-long it has until it needs cleaning or replacing.
+plain words beside it. The modes sit side by side in one bar, with Off at the end, and the
+active one is lit. Each filter has a meter that shows how long it has until it needs cleaning
+or replacing.
 
 ### You need
 
@@ -124,7 +124,6 @@ cards:
   - type: custom:lamplight-purifier-detail
     entity: fan.bedroom_air_purifier
     air_sensor: sensor.bedroom_air_purifier_pm25
-    accent: rose
     filters:
       - entity: sensor.bedroom_air_purifier_filter_life
         name: Filter
@@ -143,8 +142,7 @@ cards:
 | `air_label` | text | `PM2.5` | The word after the unit. `''` shows the unit only |
 | `air_quality_limits` | list of numbers: `[12, 35, 55]` | `[12, 35, 55]` | The highest reading for each word except the last. With the defaults up to 12 is "clean", up to 35 is "fair", up to 55 is "poor" and above that is "very poor" |
 | `air_quality_labels` | list of text: `[clean, fair, poor]` | clean, fair, poor, very poor | Your own words, from the cleanest air to the worst. There has to be one more word than there are limits |
-| `accent` | color | `250,152,30` | The color of the selected mode. Use the room's color |
-| `modes` | list of text: `[auto, sleep]` | `[auto, sleep, turbo]` | The mode buttons after Off. Use your purifier's own preset mode names |
+| `modes` | list of text: `[auto, sleep]` | `[auto, sleep, turbo]` | The modes to choose from, in order. Off is always the last one. Use your purifier's own preset mode names |
 | `filters` | list of entries | none | The filters: `{ entity, name, job }` for each. `entity` is a sensor for the life that's left in %. `job` says what the filter needs at the end of it: `clean` or `replace` |
 | `filter_thresholds` | group of keys | `{ replace_soon: 20, worth_noticing: 39 }` | The highest level in each group, in %. With the defaults a filter is orange at 20% or less and yellow at 21 to 39% |
 
