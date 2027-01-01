@@ -243,8 +243,9 @@ visible and its light comes through the window onto the floor. After dark the mo
 real phase and the light turns a pale blue. Under cloud or fog there's no sun or moon and the light is
 soft and grey.
 
-An open window swings outwards in the picture and a soft blue light fills the gap. This identifies the
-open window by day or by night.
+An open window swings outwards in the picture and a soft blue light fills the gap. In a room's popup this
+identifies the open window by day or by night. The whole-home popup has one window in its picture, which
+opens when any window in the home is open.
 
 <p align="center">
   <img src="../images/window-weather-room.png" alt="The top of the bedroom windows popup three times: a clear day with the sun in the window, a cloudy day, and a clear night with the moon" width="760">

@@ -77,7 +77,7 @@ With `header_art: live` the picture at the top of the popup is made from the car
 | `lamplight-purifier-detail` | A graph of the last 24 hours of air quality |
 | `lamplight-batteries` | The batteries, each filled to its level |
 | `lamplight-windows-detail` (one room) | The sky through the window panes, with the sun or moon when it's clear. An open window has a soft blue light in the gap |
-| `lamplight-windows-detail` (whole home) | A room with a tree outside the window, and the current weather |
+| `lamplight-windows-detail` (whole home) | A room with a tree outside the window, and the current weather. The window opens when any window in the home is open |
 
 The header shows the `icon` until the data arrives.
 
