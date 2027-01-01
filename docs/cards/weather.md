@@ -20,7 +20,8 @@ whole day.
 
 The top of the card is a sky. It shows the current weather (clear, cloudy, rain, snow, fog and more) in
 the light of the time of day. Noon is bright, sunset is golden, twilight is deep blue and a clear
-night has stars. They blend smoothly into each other as the sun moves.
+night has stars. As the sun moves the clouds keep their shape and their colors change little by little.
+The card fades to a new sky when the weather changes or the next light takes over.
 
 Below the sky the card shows:
 
@@ -94,7 +95,7 @@ The `lamp-arc` icon draws the path of the sun across the day at the top of the p
 | `show_current` | true / false | `true` | `false` hides the current weather, with the temperature and the summary line. The card then only has the hours ahead, the rain chart and the warning strip |
 | `show_forecast` | true / false | `true` | `false` hides the hours ahead and the rain chart. The current weather and the warning strip stay. `show_current` and `show_forecast` can't both be `false` |
 | `sky_style` | choice | `plates` | `plates` (painted pictures), `painted` (drawn by the card) or `classic` (a plain gradient) |
-| `plate_folder`, `mask_folder` | folder path | in `lamplight-sky/` | The folders with the sky pictures. Only needed if you move them |
+| `plate_folder`, `mask_folder` | folder path | in `lamplight-sky/` | The folders with the sky pictures. Only needed if you move them. A `plate_folder` can also have just the 28 original pictures |
 | `hide_ha_title` | true / false | `false` | `true` hides Home Assistant's own view title |
 | `smooth_gradient` | true / false | `true` | A fine grain over the sky, so that it fades smoothly without visible stripes. `false` removes it |
 | `tap_action` | [action](../option-types.md#actions) | open the weather details | What a tap does |
@@ -122,7 +123,8 @@ See the [Weather sensors](../weather-sensors.md) page for the sensors and their 
 ### About the sky pictures
 
 The painted sky pictures were made with an AI image generator (ChatGPT) and then cut to size. There are
-28 of them, for seven kinds of weather in four different lights. With `sky_style: painted` the card
+28 of them, for seven kinds of weather in four different lights. Another 42 are copies in the colors of
+the light before or after, made by a script. They're used around sunrise and sunset. With `sky_style: painted` the card
 doesn't use them and draws the sky itself.
 
 ## lamplight-day
