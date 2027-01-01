@@ -647,7 +647,7 @@ class LampPopup extends HTMLElement {
       if (!wx) gilded();
       else {
         const pick = lampPlateChoose(wx.state, isFinite(e) ? Math.round(e * 2) / 2 : 90,
-          LAMP_SKY_BASE + 'lamplight-sky/' + LAMP_PLATE_SET + '/');
+          LAMP_SKY_BASE + 'lamplight-sky/' + LAMP_PLATE_SET + '/', true);   // relit plates: one set of clouds (68b-plates.js)
         const again = () => { this._heroWait = false; this._heroKey = null; if (this._open) this._paintHero(); };
         const A = lampPlateLoad(pick.urlA, this._heroWait ? null : again);
         const B = pick.urlB ? lampPlateLoad(pick.urlB, this._heroWait ? null : again) : null;

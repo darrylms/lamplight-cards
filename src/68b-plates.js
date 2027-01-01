@@ -4,13 +4,14 @@
 // The numbers are the replica's. A change to any of them is a design decision, not a port.
 //
 // The sky is a pre-rendered plate: 28 WebP files, 7 conditions x 4 lights, in
-// dist/lamplight-sky/<LAMP_PLATE_SET>/<cond>-<light>.webp. The household copies that folder to the host.
+// dist/lamplight-sky/<LAMP_PLATE_SET>/<cond>-<light>.webp, and 42 relit plates (RELIT PLATES, below).
+// lamplight-build/tools/copy_assets.py copies that folder to the host.
 // Change the folder name and LAMP_PLATE_SET together, and only when a plate changes: HACS adds its
 // cache tag only to the card file.
 //
 // The stack, from the bottom (all inside div.lamp-sky), since 0.120.0-dev (THE GLASS, below):
 //   plate   the plate over the whole card (1.5 times the card width, centred, its horizon row
-//           LAMP_PLATE_ROW on y 64), a second plate on top at the blend opacity
+//           LAMP_PLATE_ROW on y 64), its relit copy on top at the blend opacity
 //   frost   three blurred copies of the plate, faded in from y 36 to y 72 (LAMP_PLATE_GLASS.steps)
 //   sky     one box 64 px + 24 px high, faded out with a smootherstep mask. It holds the sun or
 //           the moon and the rain marks. The plate is no longer in it
@@ -36,15 +37,27 @@
 // the foot darkens the lower card. Without it the card had 5 to 9 times the colour of the other panels.
 //
 // Turning Plates: the sun's elevation gives weights to the four lights (lampLightWeights). The plate
-// with the larger weight is the base. The other plate lies on top at w2 / (w1 + w2).
+// with the larger weight is the base. Its relit copy lies on top at w2 / (w1 + w2).
 // The ground counts as sky for Law 05.2.
+//
+// RELIT PLATES (1.2.1-dev.1): option 2 "Same Clouds, New Light" of design-docs/weather_turn_options.html, chosen
+// by the household on 1 January 2027. Until then the other light's own plate lay on top. Its clouds have other
+// shapes, so for two hours at each end of the day the card showed both sets of clouds, and khaki where blue
+// met orange. <cond>-<light>-in-<other>.webp is the same plate in the other light's colours
+// (lamplight-build/tools/plates4_build.py), so only the light changes. At the midpoint the other plate
+// takes over, and the two have almost the same colours there. The card fades that change (LAMP_PLATE_FADE).
 
 // plates-3 (0.155.0-dev, 27 November 2026): new fair and clear plates (day, golden, twilight) with a deep
 // lower sky, made by the household from design-docs/weather_plates/plates3_brief.md. On the old plates
 // the sky was light under the words, so the glass was thick (0.6 to 0.76) on a partly cloudy or sunny day.
 // Now it is at or near its minimum. The other 22 files are the plates-2 files (tools/plates3_build.py).
 // The room window sheets show the same plates through their glass, by the household's choice.
-const LAMP_PLATE_SET = 'plates-3';
+// plates-4 (1.2.1-dev.1): the same 28 files and the 42 relit plates.
+// plates-5 (1.2.1-dev.2): rain by day and thunder levelled (lamplight-build/tools/plates5_build.py, fix B of
+// design-docs/weather_bump/, 1 January 2027). The paintings were paler below the dark cloud base than behind the words.
+const LAMP_PLATE_SET = 'plates-5';
+// The fade from one sky to the next, in ms, when the plate, its light or the blend changes on the screen.
+const LAMP_PLATE_FADE = 1500;
 // The horizon row, as a share of the plate's width: the 80% row of the 1536 x 512 plates-1 files.
 // It places the 1536 x 960 plates-2 and plates-3 files in the same way.
 const LAMP_PLATE_ROW = 0.8 * 512 / 1536;
@@ -345,7 +358,10 @@ function lampPlateMoon(date) {
 }
 
 // Which plates, and how much of the second. `el` is the sun's elevation (rounded by the caller).
-function lampPlateChoose(cond, el, base) {
+// `relit`: the second plate is the first one in the other light's colours. Without it, it is the other light's
+// own plate: for a folder with the 28 plates only, and for the House window's glass, whose files all have
+// the same leaves.
+function lampPlateChoose(cond, el, base, relit) {
   const plate = LAMP_PLATE_OF[cond] || 'overcast';
   const w = lampLightWeights(el);
   const on = LAMP_PLATE_ORDER.filter(function (l) { return w[l] > 0; })
@@ -357,8 +373,8 @@ function lampPlateChoose(cond, el, base) {
   const covered = !!LAMP_PLATE_COVER[plate];
   const moon = !covered && w.night > 0 ? lampPlateMoon(new Date()) : null;
   return {
-    plate: plate, w: w, a: a, b: b, t: t, urlA: url(a), urlB: b ? url(b) : null,
-    key: plate + '-' + a + (b ? '+' + b + '@' + t : '') +
+    plate: plate, w: w, a: a, b: b, t: t, urlA: url(a), urlB: b ? url(relit ? a + '-in-' + b : b) : null, relit: !!(relit && b),
+    key: plate + '-' + a + (b ? (relit ? '>' : '+') + b + '@' + t : '') +
       (moon ? '|m' + Math.round(moon.phase * 20) + (moon.waning ? 'w' : '') : ''),
     moon: moon
   };
@@ -776,6 +792,8 @@ function lampPlateGlass(A, B, t, W, H, top, roles, cols, y1) {
 function lampPlatesBuild(root, pick, A, B, o, W, H) {
   const top = LAMP_PLATE_BAND, SH = top + 24, plate = pick.plate, w = pick.w, t = pick.t;
   const covered = !!LAMP_PLATE_COVER[plate];
+  // The sun and the moon read the clouds. A relit plate has the clouds of A, so A alone gives them.
+  const cB = pick.relit ? null : B, cT = pick.relit ? 0 : t;
   const layer = function (parent, css) {
     const d = document.createElement('div');
     d.style.cssText = 'position:absolute;inset:0;' + (css || '');
@@ -858,7 +876,7 @@ function lampPlatesBuild(root, pick, A, B, o, W, H) {
         const X = sx * W, Y = sy * SH, bx = Math.max(0, Math.floor(X - LAMP_PLATE_SUN.box));
         const bw = Math.min(W, Math.ceil(X + LAMP_PLATE_SUN.box)) - bx;
         let maps = null;
-        try { if (plate !== 'fog') maps = lampPlateSunMaps(A, B, t, pick.a, pick.b, W, top, bx, bw, SH); } catch (err) { maps = null; }
+        try { if (plate !== 'fog') maps = lampPlateSunMaps(A, cB, cT, pick.a, pick.b, W, top, bx, bw, SH); } catch (err) { maps = null; }
         lampPlateSunDraw(g, W, SH, X, Y, 10, { disc: disc, glow: glow }, o.heat || 0, w.golden / wd, maps, sunW);
       }
     }
@@ -868,7 +886,7 @@ function lampPlatesBuild(root, pick, A, B, o, W, H) {
       const pn = lampPlatePal(plate, 'night');
       const mx = LAMP_PLATE_LIGHT.night.x * W, my = LAMP_PLATE_LIGHT.night.y * SH;
       const bx = Math.max(0, Math.floor(mx - 60)), bw = Math.min(W, Math.ceil(mx + 60)) - bx;
-      const mask = { x: bx, y: 0, w: bw, h: SH, m: lampPlateCloud(plate, A, B, t, W, top, bx, 0, bw, SH) };
+      const mask = { x: bx, y: 0, w: bw, h: SH, m: lampPlateCloud(plate, A, cB, cT, W, top, bx, 0, bw, SH) };
       lampPlateMoonDraw(g, W, mx, my, 10, { disc: pn.disc, glow: pn.glow }, pick.moon, mask, w.night);
     }
   }

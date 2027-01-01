@@ -77,7 +77,7 @@
 //                     THE PAINTED SKY. `painted` is the sky of 0.35.0-dev and earlier, and
 //                     the fallback when a plate does not load. `classic` keeps the
 //                     gradient sky of 0.30.0-dev and earlier exactly. It is the revert path
-//   plate_folder      the folder of the 28 plates. Default
+//   plate_folder      the folder of the 28 plates and the 42 relit ones. Default
 //                     LAMP_SKY_BASE + 'lamplight-sky/' + LAMP_PLATE_SET + '/'. Give the
 //                     whole folder, with the trailing slash
 //   mask_folder       the folder of the 17 sky masks. Default
@@ -244,6 +244,7 @@ class LampWeather extends LampShell {
     }
     this._skyMode = skyStyle;
     this._plateOk = true;        // false when a plate does not load; the painted sky takes over
+    this._plateRelit = true;     // false when a relit plate does not load: a plate_folder with 28 files
     this._plateAssets = config.plate_folder
       ? config.plate_folder.replace(/\/?$/, '/')
       : LAMP_SKY_BASE + 'lamplight-sky/' + LAMP_PLATE_SET + '/';
@@ -252,6 +253,8 @@ class LampWeather extends LampShell {
       : LAMP_SKY_BASE + 'lamplight-sky/' + LAMP_SKY_SET + '/';
     this._skyEl = null;          // div.lamp-sky, in painted mode
     this._skyKey = null;         // what the stack shows now
+    this._skyPic = null;         // its plates and its size: a change of the plates fades
+    this._skyOld = null;         // the sky that fades out, in its own layer
     this._skyRo = null;
     this._slots = lampOpt('weather', config, 'forecast_slots');
     this._tap = config.tap_action || { action: 'more-info' };
@@ -988,7 +991,7 @@ class LampWeather extends LampShell {
       this._card.style.setProperty('position', 'relative');
       this._card.style.setProperty('isolation', 'isolate');
       this._skyEl = sky;
-      this._skyKey = null;
+      this._skyKey = this._skyPic = this._skyOld = null;
     }
 
     this._row();
@@ -1084,16 +1087,21 @@ class LampWeather extends LampShell {
     // The plate sky. A plate that is still loading waits (the old picture stays); a plate that
     // fails to load ends the mode, and the painted sky takes over from the next draw.
     if (this._plates()) {
-      const pick = lampPlateChoose(cond, el, this._plateAssets);
+      const pick = lampPlateChoose(cond, el, this._plateAssets, this._plateRelit);
       const self = this;
       const again = function () { self._skyKey = null; self._paintSky(); };
       const A = lampPlateLoad(pick.urlA, again);
       const B = pick.urlB ? lampPlateLoad(pick.urlB, again) : null;
+      if (A.state !== 'fail' && B && B.state === 'fail' && pick.relit) {
+        this._plateRelit = false;      // the folder has no relit plates: blend with the other light's plate
+        this._skyKey = null;
+        return this._paintSky();
+      }
       if (A.state === 'fail' || (B && B.state === 'fail')) {
         this._plateOk = false;
         if (this._wrap) this._wrap.classList.remove('plates');
         this._skinState();
-        this._skyKey = null;
+        this._skyKey = this._skyPic = this._skyOld = null;
         return this._paintSky();
       }
       if (A.state === 'wait' || (B && B.state === 'wait')) return;
@@ -1122,7 +1130,7 @@ class LampWeather extends LampShell {
       if (sig === this._skyKey) return;
       this._skyKey = sig;
       root.setAttribute('data-sky', sig);
-      root.textContent = '';
+      this._keepSky(root, pick, W, H);
       try {
         lampPlatesBuild(root, pick, A, B, {
           cond: cond, wind: wind || [0, 0], heat: heat, roles: roles, foot: !warned,
@@ -1130,7 +1138,9 @@ class LampWeather extends LampShell {
         }, W, H);
       } catch (err) {
         root.textContent = '';
+        this._skyOld = null;
       }
+      this._fadeSky(root, [A, B]);
       return;
     }
 
@@ -1162,6 +1172,52 @@ class LampWeather extends LampShell {
     } catch (err) {
       root.textContent = '';           // a failed sky must never break the card
     }
+  }
+
+  // Empty the stack for the next sky. If the plates change on the screen, the sky that shows now goes into a layer
+  // of its own, which then fades out over the new one: the clouds change at three heights of the sun, and with the
+  // weather. A change of the size, the words or the wind is not a change of the sky, so it does not fade.
+  // The first sky, a card out of view and prefers-reduced-motion have no fade.
+  _keepSky(root, pick, W, H) {
+    const was = this._skyPic, now = { plates: pick.key.split('|')[0], size: W + 'x' + H };
+    this._skyPic = now;
+    const same = was && was.size === now.size;
+    if (!same && this._skyOld) { this._skyOld.remove(); this._skyOld = null; }
+    if (same && was.plates !== now.plates && this._skySeen()) {
+      // A fade that still runs goes with the sky under it, as one picture.
+      const old = document.createElement('div');
+      old.className = 'lamp-sky-old';
+      old.style.cssText = 'position:absolute;inset:0;overflow:hidden';
+      old.append(...root.childNodes);
+      this._skyOld = old;
+    }
+    root.textContent = '';
+  }
+
+  _skySeen() {
+    if (document.visibilityState !== 'visible') return false;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    const r = this._card.getBoundingClientRect();
+    return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+  }
+
+  // The old sky lies on the new one until the new plates are decoded. Then it fades out.
+  _fadeSky(root, plates) {
+    const old = this._skyOld, self = this;
+    if (!old) return;
+    root.appendChild(old);               // over the new layers; a fade that runs goes on
+    if (old._fades) return;
+    old._fades = true;
+    const end = function () { old.remove(); if (self._skyOld === old) self._skyOld = null; };
+    Promise.all(plates.filter(Boolean).map(function (p) {
+      const im = new Image();
+      im.src = p.src;
+      return im.decode().catch(function () {});
+    })).then(function () {
+      if (!old.isConnected) return;
+      old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LAMP_PLATE_FADE, easing: 'ease-in-out', fill: 'forwards' })
+        .finished.then(end, end);
+    });
   }
 
   // The card this replaced handed the tap to the stock child. It is ours now.
