@@ -53,7 +53,7 @@ function lampHouseDevicesCss() {
   return '.td-zq{font-size:var(--lamplight-t-state);line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
     '[data-flat]>.td-list{--lamp-surface-foot:8px}[data-flat]>.td-list>.td-lbl{padding:18px calc(var(--lamp-row-end,2px) + 6px) 8px var(--lamp-row-start,2px)}' +
     // The headings of a popup.
-    '.td-rn,' + P + '>.td-list>.td-lbl{padding:15px 2px 8px;font-size:var(--lamplight-t-name);font-weight:400;letter-spacing:.03em;text-transform:none;line-height:20px;color:' + LAMP_ROOM_NAME_INK + ';overflow-wrap:anywhere}' +
+    '.td-rn,' + P + '>.td-list>.td-lbl{padding:15px 2px 8px;' + LAMP_HEADING + '}' +
     P + ' .td-all{font-size:var(--lamplight-t-name);line-height:20px;color:var(--lamplight-ink-mid)}' + P + ' .td-all>.nm{letter-spacing:.03em}' +
     '.td-by>.td-all{margin-bottom:-6px}' + P + '>.td-list[data-bare]{padding-top:20px}' +
     // The line of a heading takes the place of the first row's own. It is 10%, as a divider on a panel: at 20% it was the brightest line of the list. When that row opens, the edge of its surface is the line, at the same height.
@@ -66,8 +66,6 @@ function lampHouseDevicesCss() {
     '.td-rows .td-rm .td-zr .nm{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px}.td-rm .td-zst{margin:0}' +
     '@media (prefers-reduced-motion:reduce){' + L + ':first-child::before{transition:none}}';
 }
-
-const LAMP_ROOM_NAME_INK = 'rgb(230,226,219)';
 
 class LampHouseDevices {
   constructor(o) {

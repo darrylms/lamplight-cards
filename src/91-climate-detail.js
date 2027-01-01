@@ -340,6 +340,7 @@ const LAMP_CLIMATE_DETAIL_CSS = '<style>' +
   '.cd-feel b{font-size:var(--lamplight-t-name);font-weight:500;color:var(--lamplight-ink-strong)}' +
   '.cd-feel span{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-soft)}' +
   '.cd-eb{display:flex;justify-content:space-between;align-items:baseline;padding:24px 2px 12px;line-height:1;font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet)}' +
+  '.cd-sh{' + LAMP_HEADING + ';padding:24px 2px 8px}' +
   '.cd-eb span{font-size:var(--lamplight-t-caption);font-weight:400;letter-spacing:0;text-transform:none;color:var(--lamplight-ink-quiet)}' +
   // The chart goes to the edges of the pop-up's sheet (94-popup.js gives the padding), and past the card's own 2px.
   // Outside a pop-up it stays inside the card.
@@ -566,7 +567,7 @@ class LampClimateDetail extends HTMLElement {
     // ---- the optional graph slot, at the foot
     if (this._graph) {
       const eb = document.createElement('div');
-      eb.className = 'cd-eb';
+      eb.className = 'cd-sh';
       eb.textContent = 'Last 7 days';
       sheet.appendChild(eb);
       this._gWrap = document.createElement('div');

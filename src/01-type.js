@@ -9,11 +9,11 @@
 // (22, 20), the dialog title of lamplight-confirm (20, as Home Assistant's own dialog), the strut
 // of lamplight-chips, and the stock-card theme values in lamplight-panel.
 const LAMP_TYPE = {
-  label: '10px',     // caps, weight 600, 0.16em: eyebrows and sheet sections
+  label: '10px',     // caps, weight 600, 0.16em: eyebrows, and the labels in open settings
   caption: '11px',   // units, ticks, sheet notes
   state: '12px',     // state lines, pills, details
   body: '14px',      // sentences and sheet rows
-  name: '15px',      // row names and the sheet lead
+  name: '15px',      // row names, the sheet lead and the headings of a popup (LAMP_HEADING)
   inline: '17px',    // a figure in a row
   room: '18px',      // the room name
   title: '24px',     // a sheet title, the Waste date, a foot figure at rest
@@ -26,6 +26,16 @@ const LAMP_INK = {
   mid: 'rgba(255,255,255,0.72)',
   strong: 'rgba(255,255,255,0.92)'
 };
+// THE HEADINGS of a popup (1 January 2027, design-docs/list_headings/ and design-docs/popup_headings_options.html, option 3). The name
+// of a room, of a group or of a section has one type: 15px at 400, with letters 0.03em wider than the rows, in a white with a trace of
+// warmth, the same in every state. Each card sets its own padding. Over rows a heading has 20px above it and 2px under it, because a
+// row has space of its own: the heading stands nearer to its rows than to the group before it, and no line is needed. After a
+// sentence or buttons it has 24px above it, and over buttons, a chart or a timeline 8px under it. Only the house climate popup draws
+// a line under a heading (19l-house-devices.js), because the light of a device at work runs along it.
+const LAMP_HEADING_INK = 'rgb(230,226,219)';
+const LAMP_HEADING = 'font-size:var(--lamplight-t-name);font-weight:400;letter-spacing:.03em;text-transform:none;line-height:20px;color:' +
+  LAMP_HEADING_INK + ';overflow-wrap:anywhere';
+
 // THE TOKENS (22 Nov 2026, 0.138.0-dev). The type sizes, the inks and the three shell values are
 // CSS custom properties, so another household can change them without a fork:
 //

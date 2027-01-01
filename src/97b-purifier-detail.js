@@ -6,7 +6,7 @@
 // as the hero, one lead sentence, the mode as four buttons, and each filter as a row with a
 // meter and the time to its next job.
 //
-// THE SHAPE follows every other body: a 44px hero, a 15px lead, then 10.5px labels over 14px
+// THE SHAPE follows every other body: a 44px hero, a 15px lead, then 15px headings over 14px
 // rows with 12.5px detail. The filter row is the battery sheet's row (name, 84px meter,
 // percentage), with the battery bands: green above 39%, yellow to 21%, orange at 20% and under.
 // The sheet adds no colour.
@@ -37,7 +37,7 @@ const LAMP_PUR_CSS = '<style>' +
   '.pu-hero small{font-size:var(--lamplight-t-name);font-weight:400;letter-spacing:0;color:var(--lamplight-ink-soft);margin-left:6px}' +
   '.pu-lead{font-size:var(--lamplight-t-name);line-height:1.5;color:var(--lamplight-ink-mid);margin-top:12px}' +
   '.pu-lead b{font-weight:500;color:var(--lamplight-ink-strong)}' +
-  '.pu-lbl{font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet);padding:26px 2px 10px;line-height:1}' +
+  '.pu-lbl{' + LAMP_HEADING + ';padding:24px 2px 8px}.pu-modes+.pu-lbl{padding-bottom:6px}' +   // 6px, not 2: a filter row with its second line has less space of its own
   '.pu-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}' +
   // Soft Raise: the selected mode is raised, in the sheet's accent; the others are flat (19-mode-button.js).
   lampModeCss('.pu-mode', 'var(--pu-on)', LAMP_MODE.accent) +

@@ -587,7 +587,7 @@ const LAMP_DAY_CSS =
   '.dc-brief{font-size:var(--lamplight-t-name);line-height:1.5;color:var(--lamplight-ink-strong);padding:0 2px 4px}' +
   '.dc-brief .d{color:var(--lamplight-ink-quiet)}' +
   '.dc-brief b{color:#8ac8ec;font-weight:500}' +
-  '.dc-sh{font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet);padding:26px 2px 10px;font-weight:600}' +
+  '.dc-sh{' + LAMP_HEADING + ';padding:24px 2px 8px}' +
   // The ribbon is drawn by lampRibbon() (src/66-ribbon.js) once the card knows its width.
   // Until 1 Nov 2026 the caption was "peak n% at hh:mm" in monospace; §06 has one family.
   '.dc-rib{position:relative;min-height:48px;margin:2px 0 0}' +

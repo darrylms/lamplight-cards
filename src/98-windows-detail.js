@@ -601,10 +601,9 @@ const LAMP_WIN_CSS = '<style>' +
   '.wd-big{font-size:var(--lamplight-t-display);font-weight:300;letter-spacing:-.02em;line-height:1;padding:0 2px;color:var(--lamplight-ink-strong)}' +
   '.wd-lead{font-size:var(--lamplight-t-name);line-height:1.5;color:var(--lamplight-ink-mid);margin-top:12px;padding:0 2px}' +
   '.wd-lead b{font-weight:500;color:var(--lamplight-ink-strong)}' +
-  '.wd-eb{display:flex;align-items:baseline;justify-content:space-between;padding:26px 2px 10px;' +
-  'line-height:1;font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;' +
-  'color:var(--lamplight-ink-quiet)}' +
-  '.wd-eb .c{font-size:var(--lamplight-t-caption);font-weight:400;text-transform:none;letter-spacing:0;color:var(--lamplight-ink-quiet);' +
+  '.wd-eb{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:20px 2px 2px;' + LAMP_HEADING + '}' +
+  '.wd-lead+.wd-eb,.wd-wx+.wd-eb{padding-top:24px}' +
+  '.wd-eb .c{flex:none;font-size:var(--lamplight-t-caption);font-weight:400;text-transform:none;letter-spacing:0;color:var(--lamplight-ink-quiet);' +
   'font-variant-numeric:tabular-nums}' +
   '.wd-rows{margin-top:18px}' +
   // The Record rows of the plug sheet (97-plug-detail.js) and the notes of the climate sheet

@@ -119,7 +119,7 @@ const LAMP_PLUG_CSS = '<style>' +
   '.ps-big.off{opacity:.45}' +
   '.ps-st{font-size:var(--lamplight-t-name);color:var(--lamplight-ink-mid);margin-top:12px;line-height:1.5}' +
   '.ps-st b{color:var(--lamplight-ink-strong);font-weight:500}' +
-  '.ps-eb{display:flex;align-items:baseline;padding:26px 2px 10px;line-height:1;font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet)}' +
+  '.ps-eb{' + LAMP_HEADING + ';padding:24px 2px 2px}' +
   '.ps-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:0 2px;min-height:44px;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);border-top:1px solid rgba(255,255,255,.06)}' +
   '.ps-eb + .ps-row{border-top:0}' +
   '.ps-row .vv{text-align:right;font-variant-numeric:tabular-nums;font-weight:500;color:var(--lamplight-ink-strong)}' +

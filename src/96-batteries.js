@@ -240,7 +240,7 @@ customElements.define('lamplight-battery-strip', LampBatteryStrip);
 // The summary is the count and one 15px sentence that says what it means: "Nothing to replace.
 // The lowest is the Lounge dimmer, at 46%." The "Lowest" row is gone, because the sentence names
 // that battery, and the battery stays in its own band. The alarm hero keeps its layout. All
-// pop-up bodies share five text sizes: 36 hero (44 until 1 Oct 2026), 15 lead, 14 row, 12.5 detail, 10.5 label.
+// pop-up bodies share their text sizes: 36 hero (44 until 1 Oct 2026), 15 lead and heading, 14 row, 12 detail (LAMP_TYPE).
 
 const LAMP_BATT_BAND_RGB = LAMP_MEANINGS.battery;
 // "Fine", not "On hand": "On hand" read as spare batteries (critique F17, 31 Oct 2026).
@@ -270,9 +270,9 @@ function lampBattHeroPick(levels, notice, max) {
 
 const LAMP_BATT_CSS = '<style>' +
   '.bs{font-family:var(--primary-font-family, Roboto, Noto, sans-serif);color:#fff;line-height:1.25}' +
-  '.bs-eb{display:flex;align-items:baseline;justify-content:space-between;padding:26px 2px 10px;line-height:1}' +
-  '.bs-eb .l{font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet);display:flex;align-items:center;gap:7px}' +
-  '.bs-eb .l i{width:6px;height:6px;border-radius:50%}' +
+  '.bs-eb{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:20px 2px 2px;line-height:20px}.bs-sum+.bs-eb{padding-top:24px}' +
+  '.bs-eb .l{' + LAMP_HEADING + ';display:flex;align-items:center;gap:8px}' +
+  '.bs-eb .l i{flex:none;width:6px;height:6px;border-radius:50%}' +
   '.bs-eb .c{font-size:var(--lamplight-t-caption);color:var(--lamplight-ink-quiet);font-variant-numeric:tabular-nums}' +
   '.bs-row{display:grid;grid-template-columns:1fr 84px 40px;align-items:center;gap:12px;padding:0 2px;min-height:46px;font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid)}' +
   '.bs-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
@@ -285,7 +285,8 @@ const LAMP_BATT_CSS = '<style>' +
   '.bs-big small{font-size:var(--lamplight-t-name);font-weight:400;letter-spacing:0;color:var(--lamplight-ink-soft);margin-left:8px}' +
   '.bs-lead{font-size:var(--lamplight-t-name);line-height:1.5;color:var(--lamplight-ink-mid);margin-top:12px}' +
   '.bs-lead b{font-weight:500;color:var(--lamplight-ink-strong)}' +
-  '.bs-alarm .hl{font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgb(' + LAMP_MEANINGS.battery.alert + ');display:block;margin-bottom:10px}' +
+  // This heading names the figure under it, not a list, so it has the figure's orange.
+  '.bs-alarm .hl{' + LAMP_HEADING + ';color:rgb(' + LAMP_MEANINGS.battery.alert + ');display:block;margin-bottom:6px}' +
   '.bs-alarm .bs-big{color:rgb(' + LAMP_MEANINGS.battery.alert + ')}' +
   '.bs-alarm .bs-big small{font-size:var(--lamplight-t-inline);margin-left:2px;color:rgba(' + LAMP_MEANINGS.battery.alert + ',.6)}' +
   '.bs-alarm .hn{font-size:var(--lamplight-t-name);font-weight:500;color:var(--lamplight-ink-strong);margin-top:10px}' +
@@ -308,9 +309,9 @@ function lampBattRow(x, t) {
     '<b>%</b></span></div>';
 }
 
-function lampBattEyebrow(band, count) {
-  return "<div class='bs-eb'><span class='l'" + (band === 'alert' ? " style='color:rgb(" + LAMP_MEANINGS.battery.alert + ")'" : '') +
-    "><i style='background:rgb(" + LAMP_BATT_BAND_RGB[band] + ")'></i>" + LAMP_BATT_WORD[band] +
+// The name of a band is white in every band: the dot, the meter and the figure have its colour (1 January 2027, LAMP_HEADING in 01-type.js).
+function lampBattHeading(band, count) {
+  return "<div class='bs-eb'><span class='l'><i style='background:rgb(" + LAMP_BATT_BAND_RGB[band] + ")'></i>" + LAMP_BATT_WORD[band] +
     "</span><span class='c'>" + count + '</span></div>';
 }
 
@@ -387,11 +388,11 @@ function lampBattBody(list, thresholds, categories) {
   if (alarm) rows.alert = rows.alert.slice(1);
   ['alert', 'notice', 'hand'].forEach(function (b) {
     if (!rows[b].length) return;
-    blocks.push(lampBattEyebrow(b, rows[b].length) +
+    blocks.push(lampBattHeading(b, rows[b].length) +
       rows[b].map(function (x) { return lampBattRow(x, thresholds); }).join(''));
   });
   if (rows.full.length) {
-    blocks.push(lampBattEyebrow('full', rows.full.length) + lampBattFold(rows.full, categories, thresholds));
+    blocks.push(lampBattHeading('full', rows.full.length) + lampBattFold(rows.full, categories, thresholds));
   }
   return LAMP_BATT_CSS + "<div class='bs'>" + blocks.join('') + '</div>';
 }
