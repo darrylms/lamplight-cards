@@ -9,10 +9,12 @@
 //   rooms        each room has its own heating     needs `rooms`, allows `modes`
 // `hot_water`, `air` (the air conditioners beside the heating, phase 14 step C) and `outdoor` (the air conditioners
 // that share an outdoor unit) are valid in all three. A
-// wrong key is an error. A near miss of a heating key is an error too. Other unknown keys pass, because Home
+// wrong key is an error. `group_by` says how the popup of a home with rooms and `air` is laid out: room (each room with its devices, the
+// default) or device (the radiators, then the air conditioners). The panel takes the key too, so that both can have one config. A near miss of a heating key is an error too. Other unknown keys pass, because Home
 // Assistant and add-ons put keys of their own on a card.
 const LAMP_HEATING_SYSTEMS = ['thermostat', 'zones', 'rooms'];
-const LAMP_HEATING_KEYS = ['system', 'thermostat', 'hot_water', 'zones', 'rooms', 'modes', 'air', 'outdoor'];
+const LAMP_HEATING_KEYS = ['system', 'thermostat', 'hot_water', 'zones', 'rooms', 'modes', 'air', 'outdoor', 'group_by'];
+const LAMP_HEATING_GROUPS = ['room', 'device'];
 const LAMP_HEATING_MODE_DOMAINS = ['climate', 'select', 'input_select'];
 
 // True when one edit turns `a` into `b`: a letter more, less or changed, or two letters swapped.
@@ -38,6 +40,7 @@ function lampHasKey(config, key) {
 //   noun    what the words call them: 'zones' or 'rooms'
 //   air     the air conditioners, as { entity, name, zone } (lampAcConfig)
 //   outdoor the units that share an outdoor unit, as [[ids]] (lampOutdoorList)
+//   group   'room' when the popup has a list for each room, else 'device'
 function lampHeatingConfig(config) {
   const c = config || {};
   const fail = function (text) { throw new Error(text); };
@@ -66,6 +69,9 @@ function lampHeatingConfig(config) {
     else no('zones', 'List the rooms under `rooms`, or use `system: zones`.');
   }
 
+  if (system !== 'rooms') no('group_by', 'It is for `system: rooms`.');
+  if (lampHasKey(c, 'group_by') && LAMP_HEATING_GROUPS.indexOf(c.group_by) < 0) fail('`group_by: ' + c.group_by + '` is not a layout. Use room or device.');
+
   const key = system === 'rooms' ? 'rooms' : 'zones';
   const list = (Array.isArray(c[key]) ? c[key] : (lampHasKey(c, key) ? [c[key]] : []))
     .map(function (z) { return typeof z === 'string' ? { entity: z } : z; })
@@ -93,7 +99,8 @@ function lampHeatingConfig(config) {
     modes: c.modes || null,
     air: air,
     outdoor: lampHasKey(c, 'outdoor') ? lampOutdoorList(outdoor) : [],
-    noun: key
+    noun: key,
+    group: system === 'rooms' && air.length && c.group_by !== 'device' ? 'room' : 'device'
   };
 }
 
