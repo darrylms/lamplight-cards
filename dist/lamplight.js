@@ -3247,7 +3247,7 @@ function lampDuctWords(z) {
 function lampDuctRowLine(room) {
   const z = room.lead;
   if (z.lost || !z.ok) return null;
-  if (z.closed) return { text: 'Vent closed', tone: 'quiet', icon: 'mdi:hvac-off' };
+  if (z.closed) return { text: 'Vent closed', tone: 'quiet', marks: ['closed'] };
   if (z.mode === 'off') return null;
   const line = lampAcRowLine(z);
   if (line) return line;
@@ -5155,6 +5155,10 @@ function lampModeLayout(seg, open, force) {
 // room's humidity figure, lighter at the top, with a pale curve in its foot. The fan is silver: a fan does
 // not heat or cool. Its three blades are one shape, and its centre is a hole, not a pale dot.
 //
+// A CLOSED VENT (option 1 Shut Louvres of design-docs/vent_icon, 1 January 2027): three slats in one plate with no gap. Each is
+// light at its upper edge, and in shade where the slat above lies over it. It is at rest, so it gives less light than the fan.
+// Its light is stronger at the top of each slat, so the middle of the drawing looks high: it stands 0.25px lower on the line.
+//
 // THE SEAT (option A "Middle on middle", 27 December 2026; design-docs/climate_mark_alignment)
 // The middle of the drawing is on the middle of the capitals and digits beside it. That is one rule for all the
 // marks, so two marks on one line agree with each other too.
@@ -5170,7 +5174,7 @@ function lampModeLayout(seg, open, force) {
 // How bright the mark is, 0 to 1, in all three places. The household will judge it on the phone.
 const LAMP_HEAT_MARK_LIGHT = 1;
 // The middle of each drawing, from the top of its box, as a part of the box's height. It is measured from the ink.
-const LAMP_MARK_MIDDLE = { heating: 0.503, cooling: 0.5, drying: 0.506, fan: 0.47, warning: 0.479, humidity: 0.485, 'mdi:water': 0.484 };
+const LAMP_MARK_MIDDLE = { heating: 0.503, cooling: 0.5, drying: 0.506, fan: 0.47, closed: 0.484, warning: 0.479, humidity: 0.485, 'mdi:water': 0.484 };
 const LAMP_AIR_MARK_SILVER = [176, 188, 204];
 let lampHeatMarkCount = 0;
 
@@ -5192,11 +5196,11 @@ function lampMarkIcon(icon, size, css) {
     (css ? css + ';' : '') + lampMarkStyle(size, LAMP_MARK_MIDDLE[icon] || 0.5) + ';display:flex"></ha-icon>', size);
 }
 
-// The mark as HTML, in its seat. `state` is 'heating', 'cooling', 'drying' or 'fan'; anything else gives ''. `size` is in
-// px. `rgb` is [r, g, b], the colour of the drop: the room's humidity colour, silver when it is not given.
+// The mark as HTML, in its seat. `state` is 'heating', 'cooling', 'drying', 'fan' or 'closed' (a vent); anything else gives ''.
+// `size` is in px. `rgb` is [r, g, b], the colour of the drop: the room's humidity colour, silver when it is not given.
 // `label` is for a screen reader, where no word beside the mark says the state.
 function lampHeatMark(state, size, label, rgb) {
-  if (['heating', 'cooling', 'drying', 'fan'].indexOf(state) < 0) return '';
+  if (['heating', 'cooling', 'drying', 'fan', 'closed'].indexOf(state) < 0) return '';
   return lampMarkSeat(lampHeatArt(state, size, label, rgb), size);
 }
 
@@ -5246,6 +5250,14 @@ function lampHeatArt(state, size, label, rgb) {
     'style="overflow:visible;opacity:' + LAMP_HEAT_MARK_LIGHT + ';' + lampMarkStyle(size, LAMP_MARK_MIDDLE[state]) + '"><defs>';
   const stop = lampMarkStop;
   if (state === 'cooling') { const a = lampFlakeArt(id, 2.7); return open + a.defs + '</defs>' + a.art + '</svg>'; }
+  if (state === 'closed') {
+    const slat = 20 / 3, y = [0, 1, 2].map(function (k) { return (6 + k * slat).toFixed(2); });
+    return open + y.map(function (v, k) {
+      return '<linearGradient id="' + id + k + '" gradientUnits="userSpaceOnUse" x1="0" y1="' + v + '" x2="0" y2="' + (+v + slat).toFixed(2) + '">' +
+        stop(0, '214,221,231', 0.88) + stop(1, '120,131,148', 0.36) + '</linearGradient>';
+    }).join('') + '<clipPath id="' + id + 'c"><rect x="2.6" y="6" width="26.8" height="20" rx="3.8"/></clipPath></defs><g clip-path="url(#' + id + 'c)">' +
+      y.map(function (v, k) { return '<rect x="2.6" y="' + v + '" width="26.8" height="' + slat.toFixed(2) + '" fill="url(#' + id + k + ')"/>'; }).join('') + '</g></svg>';
+  }
   if (state === 'drying' || state === 'fan') {
     const c = state === 'drying' && rgb || LAMP_AIR_MARK_SILVER;
     const mix = function (w, k) { return c.map(function (v, i) { return Math.round(v + (w[i] - v) * k); }).join(','); };
@@ -7715,8 +7727,7 @@ function lampSlide(el, change) {
 //     o.noun         'zones' or 'rooms'
 //     o.thermostat   true: the thermostat of the house is the first row, and its name opens the settings of the house. For a card with
 //                    no dial
-//     o.full         true: each list has its heading, and a line says how a zone works under a thermostat. Without it the zones or
-//                    rooms have a heading only when air conditioners follow them
+//     o.full         true: a line says how a zone works under a thermostat, and `group_by: device` names the devices
 //     o.rooms        true: BY ROOM (below)
 //     o.name(id, zone)   the name of an entity (lampHouseName). With `zone`, only of a zone in the card: else null
 //     o.drop(h)      the colour of the drop in Dry, for a humidity (lampHouseDrop)
@@ -7730,10 +7741,14 @@ function lampSlide(el, change) {
 //   connect(), disconnect(), flush()   as the rows
 
 // BY ROOM (1 January 2027, design-docs/climate_headings/). The popup of a home with rooms and `air:` lists the rooms, each with its devices,
-// because one room stood in two lists that had the same names, and its temperature stood there twice. The name of a room is 18px, in a white with a trace of
-// warmth: a warmer one said "heating" in a house that cools. It stands over a full line, with 2.5 times more space above it than
-// under it. A device has one line of text (lampRowShort). "All rooms" has the type of the room names. `group_by: device` gives
-// the two lists, "Radiators" and "Air conditioners".
+// because one room stood in two lists that had the same names, and its temperature stood there twice. A device has one line of text
+// (lampRowShort). `group_by: device` gives the two lists, "Radiators" and "Air conditioners".
+
+// THE HEADINGS of a popup (1 January 2027, design-docs/list_headings/, option D2a). The name of a room and the name of a list have one
+// type: 15px at 400, with letters 0.03em wider than the names of the devices, in a white with a trace of warmth. A warmer white said
+// "heating" in a house that cools. A heading stands over a full line, with twice as much space above it as under it. "All rooms" is
+// a button for the list and not a room, so it is one step quieter. The zones or rooms have a heading only when air conditioners follow
+// them: a list that is alone has 20px more space above it. On a panel a heading is a label in capitals, as the other labels there.
 
 // The name of a zone, a room or an air conditioner: the configured name, else the entity's name with its area. `cfg` is { entries, air }
 // (lampHeatingHouse). With `zone`, only for a zone in the config: else null.
@@ -7750,19 +7765,22 @@ function lampHouseDrop(config, h) {
 
 // On a panel the heading stands nearer to its rows, and an open surface has the same space over it and under it.
 function lampHouseDevicesCss() {
+  const P = '.td-rows:not([data-flat])', L = ':is(.td-rm,.td-list:not([data-bare]))>.td-ln>';   // a popup, and the rows under a heading
   return '.td-zq{font-size:var(--lamplight-t-state);line-height:1.4;color:var(--lamplight-ink-quiet);padding:8px 2px 0}' +
     '[data-flat]>.td-list{--lamp-surface-foot:8px}[data-flat]>.td-list>.td-lbl{padding:18px calc(var(--lamp-row-end,2px) + 6px) 8px var(--lamp-row-start,2px)}' +
+    // The headings of a popup.
+    '.td-rn,' + P + '>.td-list>.td-lbl{padding:15px 2px 8px;font-size:var(--lamplight-t-name);font-weight:400;letter-spacing:.03em;text-transform:none;line-height:20px;color:' + LAMP_ROOM_NAME_INK + ';overflow-wrap:anywhere}' +
+    P + ' .td-all{font-size:var(--lamplight-t-name);line-height:20px;color:var(--lamplight-ink-mid)}' + P + ' .td-all>.nm{letter-spacing:.03em}' +
+    '.td-by>.td-all{margin-bottom:-6px}' + P + '>.td-list[data-bare]{padding-top:20px}' +
+    // The line of a heading takes the place of the first row's own. It is 10%, as a divider on a panel: at 20% it was the brightest line of the list. When that row opens, the edge of its surface is the line, at the same height.
+    L + ':first-child::before{content:"";position:absolute;left:2px;right:2px;top:0;height:1px;background:rgba(255,255,255,.1);transition:opacity ' + LAMP_BOX_MS + 'ms}' +
+    L + '.sb-row:first-child::before{left:calc(var(--lamp-row-out,10px) + 2px);right:calc(var(--lamp-row-out,10px) + 2px)}' +
+    L + '.sb-row[data-open]:first-child::before,.td-list>.sb-panel[data-open]+.td-ln>:first-child::before{opacity:0}' + L + '.sb-row[data-open]:first-child{margin-top:0}' +
+    L + '.td-zr:first-child>[data-step-hair],' + L + '.sb:first-child>.td-zr>[data-step-hair]{opacity:0!important}' +
     // By room.
-    '.td-rn{padding:20px 2px 9px;font-size:var(--lamplight-t-room);font-weight:400;line-height:20px;color:' + LAMP_ROOM_NAME_INK + ';overflow-wrap:anywhere}' +
     '.td-rows .td-rm .sb>.td-zr,.td-rows .td-rm>div>.td-zr{min-height:50px;padding-top:3px;padding-bottom:3px}' +
     '.td-rows .td-rm .td-zr .nm{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px}.td-rm .td-zst{margin:0}' +
-    // The line of the room takes the place of the first row's own. It is 10%, as a divider on a panel: at 20% it was the brightest line of the list. When that row opens, the edge of its surface is the line, at the same height.
-    '.td-rm>div>:first-child::before{content:"";position:absolute;left:2px;right:2px;top:0;height:1px;background:rgba(255,255,255,.1);transition:opacity ' + LAMP_BOX_MS + 'ms}' +
-    '.td-rm>div>.sb-row:first-child::before{left:calc(var(--lamp-row-out,10px) + 2px);right:calc(var(--lamp-row-out,10px) + 2px)}' +
-    '.td-rm>div>.sb-row[data-open]:first-child::before{opacity:0}.td-rm>div>.sb-row[data-open]:first-child{margin-top:0}' +
-    '.td-rm>div>.td-zr:first-child>[data-step-hair],.td-rm>div>.sb:first-child>.td-zr>[data-step-hair]{opacity:0!important}' +
-    '.td-by>.td-all{margin-bottom:-6px;font-size:var(--lamplight-t-room);line-height:20px;color:' + LAMP_ROOM_NAME_INK + '}' +
-    '@media (prefers-reduced-motion:reduce){.td-rm>div>:first-child::before{transition:none}}';
+    '@media (prefers-reduced-motion:reduce){' + L + ':first-child::before{transition:none}}';
 }
 
 const LAMP_ROOM_NAME_INK = 'rgb(230,226,219)';
@@ -7817,14 +7835,14 @@ class LampHouseDevices {
     return key + JSON.stringify(this._groups);
   }
 
-  // The rows follow the config: the zones or the rooms, then the air conditioners of `air:`. Each list has its heading.
+  // The rows follow the config: the zones or the rooms, then the air conditioners of `air:`. A list that is alone has no heading.
   paint() {
     if (this._o.rooms) { this._paintRooms(); this.rows.paint(); return; }
     const house = this._house, zones = this._list('zones'), quiet = zones.quiet;
     zones.el.style.display = house.zones.length ? '' : 'none';
     this._list('air').el.style.display = house.air.length ? '' : 'none';
     // The heading of the rows is the button, when there is something to set.
-    const button = !!this._set && this._set.any, title = !button && (!!this._o.full || house.air.length > 0);
+    const button = !!this._set && this._set.any, title = !button && house.air.length > 0;
     // `group_by: device`: a heading names the devices. "Radiators" is true only when none of them cools.
     if (this._o.full && this._o.noun === 'rooms' && house.air.length) {
       zones.label.textContent = house.room_air.length || house.zones.some(lampThermostatCools) ? 'Rooms' : 'Radiators';
@@ -7854,6 +7872,7 @@ class LampHouseDevices {
     l.label.className = 'td-lbl';
     l.label.textContent = 'Air conditioning';
     l.quiet.className = 'td-zq';
+    if (!this._o.flat) l.rows.className = 'td-ln';
     l.el.append(l.label, l.rows);
     if (name === 'zones') l.el.appendChild(l.quiet);
     this.el.appendChild(l.el);
@@ -7888,6 +7907,7 @@ class LampHouseDevices {
       if (!r.el.className) {
         r.el.className = 'td-rm';
         r.label.className = 'td-rn';
+        r.rows.className = 'td-ln';
         r.label.setAttribute('role', 'heading');
         r.label.setAttribute('aria-level', '3');
         r.el.append(r.label, r.rows);
