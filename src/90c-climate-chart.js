@@ -89,11 +89,15 @@ function lampClimateChartTone(rgb) {
 // The colour of a setting's line.
 function lampClimateChartInk(o, kind) { return lampChartRgb(lampChartMix(o[kind].bar, [255, 255, 255], 0.2)); }
 
-// A mean over a window of 2n + 1 points.
+// A mean over a window of 2n + 1 points. The points past an end are the mirror of those before it, so that the first and the last
+// value do not change: the light at "now" stands at the reading of now.
 function lampChartMean(a, n) {
+  const e = a.length - 1;
+  const at = function (i) { return i < 0 ? 2 * a[0] - a[Math.min(e, -i)] : i > e ? 2 * a[e] - a[Math.max(0, 2 * e - i)] : a[i]; };
   return a.map(function (_, i) {
-    const w = a.slice(Math.max(0, i - n), i + n + 1);
-    return w.reduce(function (p, q) { return p + q; }, 0) / w.length;
+    let t = 0;
+    for (let k = i - n; k <= i + n; k++) t += at(k);
+    return t / (2 * n + 1);
   });
 }
 
@@ -166,26 +170,47 @@ function lampClimateChartSunMark(up, x, hz, id) {
 
 // ---- the line ----------------------------------------------------------------------
 
-// The room's line: a mean over an hour, done twice, and then pulled back to the two marks, so that it goes through the
-// high and the low that the labels say.
+// The room's temperature between its readings: a function of the time. A monotone cubic (Fritsch and Butland): it goes through each
+// reading, and not past one.
+function lampClimateChartThrough(pin) {
+  const p = pin.filter(function (q, i) { return !i || q[0] > pin[i - 1][0]; }), n = p.length, m = [];
+  for (let i = 0; i < n - 1; i++) m.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
+  const slope = p.map(function (_, i) {
+    if (!i || i === n - 1) return m[i ? n - 2 : 0] || 0;
+    return m[i - 1] * m[i] <= 0 ? 0 : 2 * m[i - 1] * m[i] / (m[i - 1] + m[i]);
+  });
+  let i = 0;
+  return function (t) {
+    if (t <= p[0][0]) return p[0][1];
+    if (t >= p[n - 1][0]) return p[n - 1][1];
+    if (p[i][0] > t) i = 0;
+    while (p[i + 1][0] < t) i++;
+    const h = p[i + 1][0] - p[i][0], u = (t - p[i][0]) / h, v = u * u, w = v * u;
+    return (2 * w - 3 * v + 1) * p[i][1] + (w - 2 * v + u) * h * slope[i] + (3 * v - 2 * w) * p[i + 1][1] + (w - v) * h * slope[i + 1];
+  };
+}
+
+// The room's line. It goes through the high and the low that the labels say, and it ends at the temperature of now.
+// Until 31 December 2026 it was a mean over an hour, done twice. In the five rooms it then ended 0.5 to 0.6 degrees below the large
+// figure of the sheet while the room became warmer, and it was up to 0.7 degrees from a reading
+// (design-docs/chart_care/img/line_now_and_true.png). Now a short mean only takes the corners off the readings.
+const LAMP_CHART_FINE = 5;    // steps in one point of the line: 2 minutes
+const LAMP_CHART_SOFT = 4;    // half the window of the mean, in those steps. It is done twice: about 15 minutes to each side
 function lampClimateChartSeries(o) {
-  const N = LAMP_CHART_POINTS, H = LAMP_CHART_HOUR, t0 = o.now - 24 * H, raw = [];
-  for (let i = 0; i < N; i++) raw.push(lampClimateDetailAt(o.pin, t0 + i * 24 * H / (N - 1)));
+  const H = LAMP_CHART_HOUR, M = (LAMP_CHART_POINTS - 1) * LAMP_CHART_FINE, t0 = o.now - 24 * H, read = lampClimateChartThrough(o.pin), raw = [];
+  for (let i = 0; i <= M; i++) raw.push(read(t0 + i * 24 * H / M));
   let hi = o.pin[0], lo = o.pin[0];
   o.pin.forEach(function (p) { if (p[1] > hi[1]) hi = p; if (p[1] < lo[1]) lo = p; });
-  let s = lampChartMean(lampChartMean(raw, 3), 3);
-  const pull = function (width) {
-    [hi, lo].forEach(function (p) {
-      const c = (Math.max(p[0], t0) - t0) / (24 * H) * (N - 1), d = p[1] - s[Math.round(c)];
-      s = s.map(function (v, i) { return v + d * Math.exp(-Math.pow((i - c) / width, 2)); });
+  let s = lampChartMean(lampChartMean(raw, LAMP_CHART_SOFT), LAMP_CHART_SOFT);
+  // The mean makes a high lower and a low higher: pull the line back to the two marks, and keep its end.
+  for (let k = 0; k < 4; k++) {
+    [hi, lo, o.pin[o.pin.length - 1]].forEach(function (p) {
+      const c = Math.round((Math.min(o.now, Math.max(p[0], t0)) - t0) / (24 * H) * M), d = p[1] - s[c];
+      if (Math.abs(d) > 0.001) s = s.map(function (v, i) { return v + d * Math.exp(-Math.pow((i - c) / 12, 2)); });
     });
-  };
-  pull(5);
-  for (let k = 0; k < 2; k++) {
-    s = lampChartMean(s.map(function (v) { return Math.max(lo[1], Math.min(hi[1], v)); }), 3);
-    pull(7);
+    s = s.map(function (v) { return Math.max(lo[1], Math.min(hi[1], v)); });
   }
-  return { s: s, hi: hi, lo: lo, t0: t0 };
+  return { s: s.filter(function (_, i) { return i % LAMP_CHART_FINE === 0; }), hi: hi, lo: lo, t0: t0 };
 }
 
 function lampClimateChartGeom(o) {
@@ -594,7 +619,8 @@ function lampClimateChart(o) {
   ends.forEach(function (e) { e.lv.forEach(function (z) { todo.push({ e: e, z: z }); }); });
   todo.forEach(function (p) { todo.forEach(function (q) { if (p.e.kind === q.e.kind && p.z !== q.z && Math.abs(p.z.x1 - q.z.x0) < 0.6) ups.push([q.z.x0, Math.min(p.z.y, q.z.y), Math.max(p.z.y, q.z.y)]); }); });
   todo.sort(function (a, b) { return b.z.last - a.z.last || b.z.x1 - b.z.x0 - a.z.x1 + a.z.x0; }).forEach(function (q) {
-    const e = q.e, z = q.z, n = lampDisplayNum(o.hass, z.v, Math.round(z.v * 10) % 10 ? 1 : 0) + '°', sides = e.word === 'heat' ? [z.y + 14, z.y - 6] : [z.y - 6, z.y + 14];
+    const e = q.e, z = q.z, n = lampDisplayNum(o.hass, z.v, Math.round(z.v * 10) % 10 ? 1 : 0) + '°', sides = e.word === 'heat' ? [z.y + 14, z.y - 6] : [z.y - 6, z.y + 14],
+      far = [z.y + 22, z.y - 14];   // a room at its setting: its line fills the near places (31 Dec 2026)
     const clear = function (x, yy, w) {
       return yy > 11 && yy < H - 7 && x + w < o.W - 4 &&
         !boxes.some(function (b) { return x < b[0] + b[2] + 5 && b[0] < x + w + 5 && yy - 10 < b[1] + b[3] && b[1] < yy + 2; }) &&
@@ -603,9 +629,9 @@ function lampClimateChart(o) {
         !g.xs.some(function (p, i) { return p > x - 3 && p < x + w + 3 && g.ys[i] > yy - 12 && g.ys[i] < yy + 5; });
     };
     let best = null;
-    [e.word + ' ' + n, n].some(function (t) {
-      const w = tw(t), a = Math.max(o.L, z.x0 + (z.first ? 0 : 6)), b = Math.max(z.x1, g.PW * (z.last ? 1 : 0)) - w + (t === n ? 6 : 0);
-      return sides.some(function (yy) {
+    [[e.word + ' ' + n, sides], [n, sides], [e.word + ' ' + n, far], [n, far]].some(function (c) {
+      const t = c[0], w = tw(t), a = Math.max(o.L, z.x0 + (z.first ? 0 : 6)), b = Math.max(z.x1, g.PW * (z.last ? 1 : 0)) - w + (t === n ? 6 : 0);
+      return c[1].some(function (yy) {
         for (let x = a; x <= b; x += 2) if (clear(x, yy, w)) { best = [x, yy, t, w]; return true; }
         // A level that is shorter than its value: over its middle, or past one of its ends.
         const m = t === n ? [(z.x0 + z.x1 - w) / 2, z.x0 + 5, z.x1 - w - 5].find(function (x) { return x >= o.L && clear(x, yy, w); }) : undefined;
