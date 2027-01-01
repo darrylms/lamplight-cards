@@ -25,7 +25,7 @@
 //   the band        the house sheet's weather band, while a window here is open and the next
 //                   hours are bad (the rule of lampWinBand), without the open phrase
 //   the rows        an open window first. A row says its time only when the lead does not
-//   Worth a look    only while a rule is true: still open after dark; left open after dark on an
+//   the notes       only while a rule is true: still open after dark; left open after dark on an
 //                   evening in the past `days`; open longer than usual today; no signal
 //   Last 7 days     Record rows: open after dark, open today, a usual day. A fact that the lead
 //                   or a note says is not repeated; an empty section is not drawn
@@ -277,7 +277,7 @@ function lampWinAboutShort(ms) {
   return 'about ' + Math.round(h) + 'h';
 }
 
-// The notes of Worth a look, in this order: still open after dark, left open after dark, open
+// The notes under the rows, in this order: still open after dark, left open after dark, open
 // longer than usual, no signal. Returns { looks: [{ k, head, line }], afterDark, longer }.
 // `k` is the colour of the note's mark: the open sky, or quiet white for no signal.
 function lampWinRoomLooks(evenings, list, todayMs, usualMs, now, accent, hass) {
@@ -608,11 +608,12 @@ const LAMP_WIN_CSS = '<style>' +
   'font-variant-numeric:tabular-nums}' +
   '.wd-rows{margin-top:18px}' +
   // The Record rows of the plug sheet (97-plug-detail.js) and the notes of the climate sheet
-  // (91-climate-detail.js), for Last 7 days and Worth a look.
+  // (91-climate-detail.js), for Last 7 days and the notes.
   '.wd-rec{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:0 2px;min-height:44px;' +
   'font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);border-top:1px solid rgba(255,255,255,.06)}' +
   '.wd-eb + .wd-rec{border-top:0}' +
   '.wd-rec .vv{text-align:right;font-variant-numeric:tabular-nums;font-weight:500;color:var(--lamplight-ink-strong);white-space:nowrap}' +
+  '.wd-notes{margin-top:22px}' +
   '.wd-look{position:relative;border-radius:14px;background:rgba(255,255,255,.04);padding:13px 15px 14px 18px;margin:0 2px 8px}' +
   '.wd-look::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 2px 2px 0;background:var(--k)}' +
   '.wd-look b{display:block;font-size:var(--lamplight-t-name);font-weight:500;color:var(--lamplight-ink-strong);margin-bottom:3px}' +
@@ -869,13 +870,13 @@ class LampWindowsDetail extends HTMLElement {
     const rows = list.slice().sort(function (a, b) { return (b.state === 'on') - (a.state === 'on'); });
     html += "<div class='wd-rows'>" + rows.map(function (w) { return lampWinRow(w, now, accent, false, null, false, room, wh); }).join('') + '</div>';
 
-    // Worth a look, only while a rule is true.
+    // The notes, only while a rule is true. Each has a title of its own, so no heading stands over them (1 January 2027).
     const evenings = this._sun ? lampWinEvenings(raw, dayStarts, lampWinSunsets(this._sunSamples, dayStarts, setToday, this._hass), now) : null;
     const lk = lampWinRoomLooks(evenings, list, todayMs, usualMs, now, accent, this._hass);
     if (lk.looks.length) {
-      html += "<div class='wd-eb'><span>Worth a look</span></div>" + lk.looks.map(function (l) {
+      html += "<div class='wd-notes'>" + lk.looks.map(function (l) {
         return "<div class='wd-look' style='--k:rgb(" + l.k + ")'><b>" + l.head + '</b><span>' + l.line + '</span></div>';
-      }).join('');
+      }).join('') + '</div>';
     }
 
     // Last 7 days: the facts that the lead and the notes do not say.
