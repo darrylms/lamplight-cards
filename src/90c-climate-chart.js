@@ -8,7 +8,9 @@
 //   2  sunrise and sunset, as small suns at their exact times. A lighter shade for the day was distracting
 //   3  the weather, in a sentence
 //   4  a day that is not usual for the room, in a sentence
-//   5  the humidity, on a small chart of its own, when it moved
+//   5  the humidity, when it moved: a second line under the room's, on the same hours. The clock stands under both. Until 1 January 2027
+//      the clock stood between the two, and the humidity had a heading in capitals, so one day looked like two charts
+//      (design-docs/humidity_chart, option 2 "One Clock")
 // The set temperatures are lines of their own, for one device at a time (lampClimateChartSets, 28 Dec 2026). The legend under
 // the chart turns them on and off (31 Dec 2026, in 91-climate-detail.js). A chart with the settings of every device was not clear: two heating zones
 // at one temperature hide each other, and a radiator beside a heat pump with a range has three lines.
@@ -39,7 +41,9 @@ const LAMP_CHART_H = 192;           // from the top to the foot of the light
 const LAMP_CHART_TOP = 40;          // the highest place of the line: the high's label is over it
 const LAMP_CHART_BASE = 54;         // the lowest place of the line, from the foot: the low's label is under it
 const LAMP_CHART_FOOT = 27;         // the clock and the two suns
-const LAMP_CHART_LANE = 74;         // a small chart
+const LAMP_CHART_LANE = 70;         // a small chart: its name, its line (26) and the values of its high and its low
+const LAMP_CHART_LANE_LINE = 26;    // the height of its line, and the place of the top of it under the name
+const LAMP_CHART_LANE_GAP = 6;      // more room over the first one, when a bar of a device stands on the foot
 const LAMP_CHART_SPAN = 3.5;        // the smallest scale, in degrees C, so that a steady day looks steady
 const LAMP_CHART_HUMID = 10;        // the points of humidity that open the small chart
 const LAMP_CHART_USUAL = 1;         // the degrees C from the week before that make a sentence
@@ -232,16 +236,26 @@ function lampClimateChartGeom(o) {
   const y = function (v) { return LAMP_CHART_TOP + (top - v) / span * (H - LAMP_CHART_TOP - LAMP_CHART_BASE); };
   const tx = function (t) { return (Math.max(t, q.t0) - q.t0) / (24 * LAMP_CHART_HOUR) * PW; };
   const g = { q: q, t0: q.t0, PW: PW, y: y, tx: tx, xs: q.s.map(function (_, i) { return i / (N - 1) * PW; }), ys: q.s.map(y) };
-  // The small charts under the clock.
-  const hv = (o.humid || []).map(function (p) { return p[1]; });
+  // The small charts, between the foot and the clock. A high near the left edge would meet the name: its line then stands lower.
+  const hv = (o.humid || []).map(function (p) { return p[1]; }), lanes = [];
   const swing = hv.length > 3 ? Math.max.apply(null, hv) - Math.min.apply(null, hv) : 0;
-  g.lanes = [];
-  if (o.outside_line && o.pout && o.pout.length) g.lanes.push({ kind: 'outside' });
-  if (hv.length > 1 && o.humidity !== 'never' && (o.humidity === 'always' || swing >= LAMP_CHART_HUMID)) g.lanes.push({ kind: 'humidity' });
-  g.lanes.forEach(function (l, i) { l.y = H + LAMP_CHART_FOOT + i * LAMP_CHART_LANE; });
-  g.H = H + LAMP_CHART_FOOT + (g.lanes.length ? g.lanes.length * LAMP_CHART_LANE - 8 : 0);
+  if (o.outside_line && o.pout && o.pout.length) lanes.push({ kind: 'outside', name: 'Outside', mark: '°', least: 6 * unit, src: o.pout });
+  if (hv.length > 1 && o.humidity !== 'never' && (o.humidity === 'always' || swing >= LAMP_CHART_HUMID)) lanes.push({ kind: 'humidity', name: 'Humidity', mark: '%', least: 12, src: o.humid });
+  g.clock = H;
+  g.lanes = lanes.map(function (l, i) {
+    const q = l.q = lampClimateChartSeries({ now: o.now, pin: l.src }), mid = (q.hi[1] + q.lo[1]) / 2, h = LAMP_CHART_LANE_LINE, range = Math.max(l.least, q.hi[1] - q.lo[1]);
+    const low = tx(q.hi[0]) - 16 < o.L + lampClimateDetailTextW(l.name) * 1.1 + 8 ? 12 : 0;
+    l.y = g.clock + (!i && (o.spells || []).length ? LAMP_CHART_LANE_GAP : 0);
+    l.at = function (v) { return l.y + h + low + h * (0.5 - (v - mid) / range); };
+    g.clock = l.y + LAMP_CHART_LANE + low;
+    return l;
+  });
+  g.H = g.clock + LAMP_CHART_FOOT;
   return g;
 }
+
+// The color of a small chart. The humidity keeps its cyan: a paler blue looks like the cooling.
+function lampChartLaneInk(kind) { return kind === 'humidity' ? LAMP_MEANINGS.comfort.humid : '190,200,216'; }
 
 // The height of the line at x, and the temperature there.
 function lampClimateChartOn(g, x, a) {
@@ -538,7 +552,8 @@ function lampClimateChartAria(o, g) {
   const set = lampClimateChartSetAt(o, o.now);
   const n1 = function (v) { return lampDisplayNum(o.hass, v, 1) + '°'; }, hm = function (t) { return lampTime(o.hass, new Date(t)); };
   return 'The last 24 hours. ' + (n1(g.q.hi[1]) === n1(g.q.lo[1]) ? n1(g.q.hi[1]) + ' all day.' : 'High ' + n1(g.q.hi[1]) + ' at ' + hm(g.q.hi[0]) + ', low ' + n1(g.q.lo[1]) + ' at ' + hm(g.q.lo[0]) + '.') +
-    (o.sun ? o.sun.events.filter(function (e) { return e.t > g.t0 && e.t < o.now; }).map(function (e) { return ' ' + (e.up ? 'Sunrise ' : 'Sunset ') + hm(e.t) + '.'; }).join('') : '') + (set ? ' ' + lampEsc(o.of || '') + ': set to ' + set + '°.' : '');
+    (o.sun ? o.sun.events.filter(function (e) { return e.t > g.t0 && e.t < o.now; }).map(function (e) { return ' ' + (e.up ? 'Sunrise ' : 'Sunset ') + hm(e.t) + '.'; }).join('') : '') + (set ? ' ' + lampEsc(o.of || '') + ': set to ' + set + '°.' : '') +
+    g.lanes.map(function (l) { const n = function (v) { return lampDisplayNum(o.hass, Math.round(v), 0) + l.mark; }; return ' ' + l.name + ' ' + n(l.q.lo[1]) + ' to ' + n(l.q.hi[1]) + '.'; }).join('');
 }
 
 // ---- the chart ---------------------------------------------------------------------
@@ -568,7 +583,7 @@ function lampClimateChart(o) {
       return { side: side, x: at, a: at - l, b: at + r };
     });
     const p = places.find(function (q) { return free(q.a, q.b) && !others.some(function (m) { return q.a < m[1] + 3 && q.b > m[0] - 3; }); }) || places[2];
-    s += lampClimateChartSunMark(e.up, p.x, H + 19.5, id) + (p.side ? text(p.x + p.side * (M + 4), H + 20, txt, p.side < 0 ? 'end' : 'start', '.82') : '');
+    s += lampClimateChartSunMark(e.up, p.x, g.clock + 19.5, id) + (p.side ? text(p.x + p.side * (M + 4), g.clock + 20, txt, p.side < 0 ? 'end' : 'start', '.82') : '');
     marks.push([p.a, p.b]);
   });
 
@@ -582,7 +597,7 @@ function lampClimateChart(o) {
     const x = g.tx(q[0]), t = q[1] ? lampHourTick(o.hass, new Date(q[0])) : 'midnight', w = tw(t) / 2;
     if (x - w < Math.min(14, o.L) || x + w > o.W - 10 || !free(x - w, x + w)) return;
     marks.push([x - w, x + w]);
-    s += text(x, H + 20, t, 'middle', '.5');
+    s += text(x, g.clock + 20, t, 'middle', '.5');
   });
 
   // A device at work: the bar, with round ends and a small light of its own.
@@ -670,22 +685,20 @@ function lampClimateChart(o) {
   s += '<radialGradient id="' + id + 'n">' + [[0, 0.62], [0.22, 0.36], [0.5, 0.12], [1, 0]].map(function (z) { return '<stop offset="' + z[0] + '" stop-color="' + lampChartRgb(own) + '" stop-opacity="' + z[1] + '"/>'; }).join('') + '</radialGradient>' +
     c0(14, 'url(#' + id + 'n)') + c0(2.6, lampChartRgb(lampChartMix(own, [255, 255, 255], 0.25))) + c0(1.9, '#fff', '.96');
 
-  // The small charts.
-  const dot = function (y, c, r) {
-    const p = '<circle cx="' + f(g.PW) + '" cy="' + f(y) + '" r="';
-    return p + (r * 2.2) + '" fill="rgb(' + c + ')" opacity=".36" filter="url(#' + id + 'b)"/>' + p + r + '" fill="rgb(' + c + ')"/>';
-  };
-  g.lanes.forEach(function (l) {
-    const hum = l.kind === 'humidity', src = hum ? o.humid : o.pout, c = hum ? LAMP_MEANINGS.comfort.humid : '190,200,216';
-    let z = g.xs.map(function (x) { return lampClimateDetailAt(src, g.t0 + x / g.PW * 24 * LAMP_CHART_HOUR); });
-    for (let k = 0; k < (hum ? 1 : 2); k++) z = lampChartMean(z, 2);
-    const mn = Math.min.apply(null, z), mx = Math.max.apply(null, z), span = Math.max(hum ? 12 : 6 * (o.unit || 1), mx - mn);
-    const ys = z.map(function (v) { return l.y + 44 - (v - (mn + mx) / 2) / span * 30; }), p = '<path d="' + lampClimateChartCurve(g.xs, ys) + '" fill="none" stroke="rgb(' + c + ')"';
-    const vals = src.map(function (q) { return q[1]; }), n0 = function (v) { return lampDisplayNum(o.hass, Math.round(v), 0); };
-    const a = n0(Math.min.apply(null, vals)), b = n0(Math.max.apply(null, vals));
-    s += '<text x="' + o.L + '" y="' + f(l.y + 14) + '" font-size="10" font-weight="600" letter-spacing=".16em" fill="' + INK + '.5)">' + (hum ? 'HUMIDITY' : 'OUTSIDE') + '</text>' +
-      p + ' stroke-opacity=".5" stroke-width="3" filter="url(#' + id + 'b)"/>' + p + ' stroke-opacity=".9" stroke-width="' + LAMP_CHART_LINE + '" stroke-linecap="round"/>' + dot(ys[ys.length - 1], c, 2.8) +
-      text(o.W - o.L, l.y + 14, (a === b ? a : a + '–' + b) + (hum ? '%' : '°'), 'end', '.82');
+  // The small charts, with the finish of the room's line: the oldest hours are quieter, and the halo is a trace. They are second in rank,
+  // so a value has no time of its own: the clock is under it.
+  g.lanes.forEach(function (l, i) {
+    const d = '<path d="' + lampClimateChartCurve(g.xs, l.q.s.map(l.at)) + '" fill="none" stroke="url(#' + id + 'l' + i + ')" stroke-linecap="round"', c = lampChartLaneInk(l.kind), end = l.at(l.q.s[l.q.s.length - 1]);
+    const ball = function (r, more) { return '<circle cx="' + f(g.PW) + '" cy="' + f(end) + '" r="' + r + '" fill="rgb(' + c + ')"' + more + '/>'; };
+    const say = function (v) { return lampDisplayNum(o.hass, Math.round(v), 0) + l.mark; }, hi = say(l.q.hi[1]), lo = say(l.q.lo[1]);
+    s += '<text x="' + o.L + '" y="' + f(l.y + 12) + '" font-size="12" fill="' + INK + '.56)" ' + halo + '>' + l.name + '</text>' +
+      d + ' stroke-width="3" opacity="' + LAMP_CHART_HALO[1] + '" filter="url(#' + id + 'b)"/>' + d + ' data-lane="' + l.kind + '" stroke-width="' + LAMP_CHART_LINE + '" stroke-opacity=".8"/>' +
+      ball(5, ' opacity=".22" filter="url(#' + id + 'b)"') + ball(2, '');
+    (hi === lo ? [[l.q.hi, hi, -8]] : [[l.q.hi, hi, -8], [l.q.lo, lo, 17]]).forEach(function (m) {
+      const x = g.tx(m[0][0]), y = l.at(m[0][1]), w = tw(m[1]) * 1.1 / 2;
+      s += (x < LAMP_CHART_EDGE || g.PW - x < 7 ? '' : '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="1.5" fill="#fff" fill-opacity=".85"/>') +
+        '<text x="' + f(Math.min(Math.max(x, o.L + w), g.PW - w)) + '" y="' + f(y + m[2]) + '" font-size="12" font-weight="500" text-anchor="middle" fill="' + INK + '.86)" ' + halo + '>' + m[1] + '</text>';
+    });
   });
 
   const lin = function (n, stops) { return '<linearGradient id="' + id + n + '" gradientUnits="userSpaceOnUse" x1="0" x2="' + f(g.PW) + '" y1="0" y2="0">' + stops.join('') + '</linearGradient>'; };
@@ -695,7 +708,7 @@ function lampClimateChart(o) {
     boxes.map(function (z) { return '<rect x="' + f(z[0] - 3) + '" y="' + f(z[1] - 2) + '" width="' + f(z[2] + 6) + '" height="' + f(z[3] + 4) + '" rx="4" fill="#000"/>'; }).join('') + '</mask>';
   return { g: g, html: '<canvas style="position:absolute;left:0;top:0;width:' + o.W + 'px;height:' + (LAMP_CHART_H + LAMP_CHART_UNDER) + 'px"></canvas>' +
     '<svg role="img" aria-label="' + lampEsc(lampClimateChartAria(o, g)) + '" width="' + o.W + '" height="' + g.H + '" style="position:relative;display:block;overflow:visible">' +
-    '<defs>' + lin('s', st) + blur('a', 7) + blur('b', 2.6) + lin('w', st.map(function (q) { return q.replace(/stop-color="[^"]*"/, 'stop-color="#fff"'); })) + mask +
+    '<defs>' + lin('s', st) + g.lanes.map(function (l, i) { return lin('l' + i, st.map(function (q) { return q.replace(/stop-color="[^"]*"/, 'stop-color="rgb(' + lampChartLaneInk(l.kind) + ')"'); })); }).join('') + blur('a', 7) + blur('b', 2.6) + lin('w', st.map(function (q) { return q.replace(/stop-color="[^"]*"/, 'stop-color="#fff"'); })) + mask +
     '<mask id="' + id + 'e" maskUnits="userSpaceOnUse" x="0" y="0" width="' + o.W + '" height="' + g.H + '"><rect width="' + o.W + '" height="' + g.H + '" fill="url(#' + id + 'w)"/></mask></defs>' + s + '<g data-hold></g></svg>' };
 }
 
@@ -728,7 +741,7 @@ function lampClimateChartHold(svg, o, g, x) {
   if (x === null) { h.innerHTML = ''; return null; }
   x = Math.max(0, Math.min(g.PW, x));
   const f = lampChartF, t = g.t0 + x / g.PW * 24 * LAMP_CHART_HOUR;
-  h.innerHTML = '<line x1="' + f(x) + '" x2="' + f(x) + '" y1="4" y2="' + (g.lanes.length ? g.H : LAMP_CHART_H) + '" stroke="' + LAMP_CHART_INK + '.5)"/>' +
+  h.innerHTML = '<line x1="' + f(x) + '" x2="' + f(x) + '" y1="4" y2="' + g.clock + '" stroke="' + LAMP_CHART_INK + '.5)"/>' +
     '<circle cx="' + f(x) + '" cy="' + f(lampClimateChartY(g, x)) + '" r="5" fill="#fff"/>';
   const at = function (p, d) { return lampDisplayNum(o.hass, lampClimateDetailAt(p, t), d); };
   const set = lampClimateChartSetAt(o, t);
