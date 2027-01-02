@@ -81,7 +81,7 @@ keep the popup short. The header shows the batteries themselves, each filled to 
 
 ### You need
 
-- Nothing. Every sensor with the battery device class is included.
+- Nothing. Every sensor with the battery device class is included unless it's hidden in Home Assistant.
 
 ### Quick start
 
@@ -124,5 +124,9 @@ battery that isn't part of a device uses its own name without the word "Battery"
 
 ### Tips
 
+- Some integrations add a second sensor for a battery so it can be listed twice. To list it once hide one
+  of the sensors in Home Assistant.
+- If one of the sensors is hidden then use the other one in the `names` key. Don't add the other one to
+  `exclude` or the battery won't be listed at all.
 - The battery of a window sensor also shows on its window row at 39% or less. See
   [Windows](windows.md).
