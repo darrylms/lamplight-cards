@@ -26065,7 +26065,7 @@ function lampBattLimits(t, base) {
 }
 
 // A sensor that is hidden in Home Assistant is left out (GitHub issue 12, 2 Jan 2027). Battery Notes
-// hides the original sensor and adds its own, so each device was in the list two times.
+// adds its own sensor and can hide the original ("Hide battery", off by default), so each device was in the list two times.
 // The list every battery card in this file reads. Sorted ascending by reading, so the lowest
 // battery is always first - the live template's own order.
 function lampBatteryList(hass, exclude, names) {
