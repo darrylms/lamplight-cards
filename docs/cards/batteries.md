@@ -124,10 +124,9 @@ battery that isn't part of a device uses its own name without the word "Battery"
 
 ### Tips
 
-- Battery Notes adds its own Battery+ sensor for each battery so a battery can be listed twice. To list it
-  once turn on **Hide battery** in the settings of Battery Notes. This hides the original sensors in Home
-  Assistant.
-- If the original sensor is hidden then use the Battery+ sensor in the `names` key. Don't add the Battery+
-  sensor to `exclude` or the battery won't be listed at all.
+- Some integrations add a second sensor for a battery so it can be listed twice. To list it once hide one
+  of the sensors in Home Assistant.
+- If one of the sensors is hidden then use the other one in the `names` key. Don't add the other one to
+  `exclude` or the battery won't be listed at all.
 - The battery of a window sensor also shows on its window row at 39% or less. See
   [Windows](windows.md).
