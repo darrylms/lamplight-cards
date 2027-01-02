@@ -25,7 +25,7 @@
 //
 // The card has no fixed height: an eyebrow 38px, a 1px divider, then the figure and one
 // line of words, with 14px padding at the bottom. It is 116px at 375px, and 128px with a
-// battery in the alert band. The household's telephone draws text taller, so the card must
+// battery in the alert band. The household's phone draws text taller, so the card must
 // not be fixed (windows-text.jpg, 1 Oct 2026). Each card fills the height of its lamplight-strips
 // row, so the two cards always have the same height (7 Nov 2026, 0.73.0-dev).
 //
@@ -41,7 +41,7 @@
 // clientWidth - the real layout of the real font on the real device, not a
 // canvas measureText estimate. lamplight-day's title (94-popup.js _fitTitle) and
 // lamplight-waste's foot (50-waste.js _fitFoot) fit the same way. A canvas
-// estimate (29 Sep 2026) measured 0% spare against the live telephone, which
+// estimate (29 Sep 2026) measured 0% spare against the live phone, which
 // draws text wider than desktop Chrome (reference_ha_phone_draws_text_wider.md).
 function lampFitText(el, candidates) {
   if (!candidates || !candidates.length) { el.textContent = ''; return; }
@@ -107,6 +107,9 @@ class LampFootPanel extends LampShell {
 
   // Override in a subclass whose default tap_action is not "none".
   _defaultTap() { return { action: 'none' }; }
+
+  // Override to return the entity that `more-info` opens when the action names none.
+  _tapEntity() { return null; }
 
   // Override to return { rgb, s }: the accent of the light and the edge, and the strength 0 to 1.
   _light() { return { rgb: LAMP_FOOT_REST, s: 0 }; }
@@ -289,19 +292,5 @@ class LampFootPanel extends LampShell {
     this._fig.style.color = colour || 'var(--lamplight-ink-strong)';
   }
 
-  _tapRow() {
-    const a = this._tap;
-    if (!a || a.action === 'none') return;
-    if (a.action === 'navigate' && a.navigation_path) {
-      history.pushState(null, '', a.navigation_path);
-      this.dispatchEvent(new Event('location-changed', { bubbles: true, composed: true }));
-      return;
-    }
-    if (a.action === 'call-service' || a.action === 'perform-action') {
-      const bits = (a.perform_action || a.service || '').split('.');
-      if (bits.length === 2 && this._hass) {
-        this._hass.callService(bits[0], bits[1], a.data || {}, a.target || {});
-      }
-    }
-  }
+  _tapRow() { lampTap(this, this._tap, this._tapEntity()); }
 }

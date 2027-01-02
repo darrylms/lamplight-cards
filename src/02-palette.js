@@ -92,6 +92,10 @@ const LAMP_MEANINGS = {
   plug: { light: '250,152,30' },
   // A counter on the rooms card that needs a look. An open window is not one: it takes window-open.
   attention: { mark: '235,120,70' },
+  // Two systems of a room work against each other (step C). mark: the solid triangle, a soft amber that is still
+  // 37 degrees of OKLCH hue from the flame below it. ink: the words beside it, a warm cream (13.4:1). Until
+  // 24 Dec 2026 both were the yellow 232,195,74 (design-docs/both_light_options.html, warning 6).
+  conflict: { mark: '242,180,72', ink: '244,218,154' },
   // The battery bands and the battery mark (d-135, d-152).
   battery: { alert: '235,120,70', notice: '232,195,74', hand: '78,200,130', full: '78,200,130' },
   // The purifier's filter: the bands of the sheet and the alert of the hero.
@@ -174,6 +178,18 @@ function lampColour(v, tone) {
   return lampAccent(s);
 }
 
+// A colour as [r, g, b]. It also reads a list of three numbers, which some options have always taken.
+function lampColourTriple(v, tone) {
+  return lampColour(Array.isArray(v) ? v.join(',') : v, tone).split(',').map(Number);
+}
+
+// The three colours of the humidity number: dry, middle and damp. With no `v`, the reserved ones.
+function lampHumidityColours(v) {
+  if (v === undefined || v === null) return LAMP_MEANINGS.humidity.ramp;
+  if (!Array.isArray(v) || v.length !== 3) throw new Error('`humidity_colors` needs three colours: dry, middle and damp');
+  return v.map(function (c) { return lampColourTriple(c, 'soft'); });
+}
+
 // The reserved names that are one colour, as a config writes them.
 function lampReservedNames() {
   const out = [];
@@ -213,14 +229,14 @@ function lampIsPalette(v) {
   return !!(p && LAMP_PALETTE[p[1]]);
 }
 
-// For a key that has always taken any CSS colour (a chip's icon_color): a palette or reserved
-// name becomes "rgb(r,g,b)", and anything else is used as it is written, alpha included.
+// For a key that has always taken any CSS colour (a chip's icon_color, toggle_icon_color_on): a palette
+// or reserved name and "r,g,b" become "rgb(r,g,b)", and anything else is used as it is written, alpha included.
 // The browser ignores a colour that it cannot read, so a typing error showed no message. Now a
 // value that is not a CSS colour gives an error (28 Nov 2026). A browser without CSS.supports
 // skips the check.
 function lampCssColour(v, tone) {
   const s = String(v).trim();
-  if (lampIsPalette(s) || /^[a-z]+-[a-z]+$/.test(s)) return 'rgb(' + lampColour(s, tone) + ')';
+  if (lampIsPalette(s) || /^[a-z]+-[a-z]+$/.test(s) || /^\d+\s*,\s*\d+\s*,\s*\d+$/.test(s)) return 'rgb(' + lampColour(s, tone) + ')';
   if (typeof CSS !== 'undefined' && CSS.supports && !CSS.supports('color', s)) {
     throw new Error('"' + s + '" is not a colour. Write a CSS colour or a palette name: ' +
       Object.keys(LAMP_PALETTE).join(', '));

@@ -61,7 +61,7 @@
 // November 2026) no layout property is animated. Until then `margin-bottom`
 // was, and each frame laid out and painted the view again: 10.5 ms of main
 // thread a frame at CPU x4, against 8.3 ms a frame on the household's 120 Hz
-// telephone, which stuttered. Now the layout changes once, at the start of an
+// phone, which stuttered. Now the layout changes once, at the start of an
 // open or at the end of a close. Every element after the card is moved back
 // to its old place with `transform` and let go, so the GPU carries it (FLIP).
 // The wrap moves with the rows and the list moves back inside it, so the
@@ -375,7 +375,7 @@ class LampScenes extends HTMLElement {
     // Read where everything is now, before a running slide stops. A tap in the
     // middle of a slide starts the new slide from here, not from an end.
     const running = this._anims && this._anims.length > 0;
-    const movers = animate && typeof wrap.animate === 'function' ? this._movers() : null;
+    const movers = animate && typeof wrap.animate === 'function' ? lampSlideMovers(this) : null;
     const seen = movers ? movers.map(lampSceneTop) : null;
     const shift = running ? lampSceneShift(wrap) : null;
     const fade = running ? Number(getComputedStyle(list).opacity) : null;
@@ -425,7 +425,7 @@ class LampScenes extends HTMLElement {
     });
     // The panel's bottom edge follows the rows below, or the next panel would
     // cover it and its bottom corners during the slide.
-    const panel = this._panel();
+    const panel = lampSlidePanel(this);
     if (panel) {
       const cs = getComputedStyle(panel);
       const r = [cs.borderTopLeftRadius, cs.borderTopRightRadius,
@@ -448,43 +448,6 @@ class LampScenes extends HTMLElement {
   _stop() {
     (this._anims || []).forEach(function (a) { a.cancel(); });
     this._anims = [];
-  }
-
-  // Everything after this card in the page, at each level up to the view:
-  // later rows in the same panel, and later cards. They are found by place,
-  // not by type, so a card that is not a Lamplight card moves too. A card in
-  // another column has no change of place and is not animated. A transform
-  // has no effect on an inline box, so an inline element is left out, and the
-  // children of a `display: contents` element take its place.
-  _movers() {
-    const out = [];
-    function add(n) {
-      if (n.localName === 'style' || n.localName === 'script' || n.localName === 'template') return;
-      const d = getComputedStyle(n).display;
-      if (d === 'contents') { Array.prototype.forEach.call(n.children, add); return; }
-      if (d === 'none' || d === 'inline') return;
-      const r = n.getBoundingClientRect();
-      if (r.width || r.height) out.push(n);
-    }
-    let a = this;
-    while (a && a.nodeType === 1 && a.localName !== 'hui-view' && a !== document.body) {
-      for (let n = a.nextElementSibling; n; n = n.nextElementSibling) add(n);
-      const p = a.parentNode;
-      a = p && (p.host || p);
-    }
-    return out;
-  }
-
-  // The outermost `ha-card` round this card, below the view: the panel whose
-  // bottom edge moves. Null when the card is not inside one.
-  _panel() {
-    let found = null, a = this;
-    while (a && a.nodeType === 1 && a.localName !== 'hui-view' && a !== document.body) {
-      const p = a.parentNode;
-      a = p && (p.host || p);
-      if (a && a.localName === 'ha-card') found = a;
-    }
-    return found;
   }
 
   // ---- the state ---------------------------------------------------------

@@ -114,7 +114,8 @@ const LAMP_LOCK_TILE_RADIUS = 11;     // px, the head icon tile's radius
 const LAMP_LOCK_TILE_SHIFT = -1;      // px; bubble-card's wrapper starts 1px in, this puts the tile on x 0
 const LAMP_LOCK_GLYPH_SIZE = 20;      // px; the head tile's glyph is 19px
 const LAMP_LOCK_PANE_RADIUS = 14;     // px
-const LAMP_LOCK_SETTLE = 600;         // ms; bubble-card eases the fill for 500 ms
+const LAMP_LOCK_SETTLE = 600;         // ms between two reads of the fill; bubble-card eases the fill for 500 ms
+const LAMP_LOCK_READS = [3, 20];      // reads after a change: at least, and at most (12 s)
 const LAMP_LOCK_SOFT = 14;            // px, the soft end of the fill
 const LAMP_LOCK_DEEP = 1.15;          // the power that deepens the fill under the glass: same hue, more saturation
 const LAMP_LOCK_OUTER = 0.11;         // the outer glow's strength at the capsule
@@ -389,7 +390,7 @@ class LampSliderLock {
     }, true);
 
     if (window.ResizeObserver) {
-      this._ro = new ResizeObserver(function () { self._width = 0; self._tries = 0; self.sync(self._state); });
+      this._ro = new ResizeObserver(function () { self._width = 0; self._tries = 0; self.sync(self._state); self._watch(); });
       this._ro.observe(this._slot);
     }
     this._onNavigate = function () { self.reset(); };
@@ -405,17 +406,39 @@ class LampSliderLock {
     if (state !== this._state) {
       this._state = state;
       this._light();
-      // bubble-card eases the fill to its new place. Read it again after.
-      const self = this;
-      if (this._settle) clearTimeout(this._settle);
-      this._settle = setTimeout(function () { self._settle = null; self._light(); }, LAMP_LOCK_SETTLE);
+      this._watch();
     }
   }
 
+  // bubble-card eases the fill to its new place, and on a slow phone it can draw
+  // the fill later than that. Read the fill again until it stands still and agrees
+  // with the lamp: a lit lamp has a fill. One late read was not enough, and the
+  // glass then had no light until the lamp changed again (1.2.0-beta.7-dev.9).
+  _watch() {
+    const self = this;
+    let last = null, reads = 0;
+    const read = function () {
+      self._settle = null;
+      const width = self._slot.offsetWidth;
+      if (!self._root || !width) return;     // off the page: the ResizeObserver starts again
+      if (width !== self._width && !self._touch) self._layout();
+      const seen = self._light(), on = !!self._state && self._state.state === 'on';
+      reads++;
+      // A page in the background draws few frames, so an ease can stand still for a while.
+      const r = self._childRoot(), fill = r && r.querySelector('.bubble-range-fill');
+      const eases = !!(fill && fill.getAnimations && fill.getAnimations().length);
+      const done = reads >= LAMP_LOCK_READS[0] && seen === last && !!seen === on && !eases;
+      last = seen;
+      if (!done && reads < LAMP_LOCK_READS[1]) self._settle = setTimeout(read, LAMP_LOCK_SETTLE);
+    };
+    if (this._settle) clearTimeout(this._settle);
+    this._settle = setTimeout(read, LAMP_LOCK_SETTLE);
+  }
+
   // The lamp's marks, from the fill as bubble-card draws it: its colour, and
-  // where its edge is on the bar.
+  // where its edge is on the bar. It returns what it read, or '' for no fill.
   _light() {
-    if (!this._root) return;
+    if (!this._root) return '';
     const r = this._childRoot();
     const fill = r && r.querySelector('.bubble-range-fill');
     const bar = r && r.querySelector('.bubble-range-slider');
@@ -437,7 +460,7 @@ class LampSliderLock {
       this._soft.style.width = this._line.style.width = this._outer.style.width = '0';
       this._foot.style.background = 'none';
       this._ink(0);
-      return;
+      return '';
     }
     this._ink(len);
     const own = rgb.join(',');
@@ -463,6 +486,7 @@ class LampSliderLock {
     this._outer.style.background = 'linear-gradient(180deg,rgba(' + own + ',' + o + ') 0,rgba(' + own + ',' + o * 0.45 + ') 40%,' +
       'rgba(' + own + ',0) 100%)';
     mask(this._outer, 'linear-gradient(90deg,transparent 0,#000 18px,#000 ' + Math.max(18, tip - 16) + 'px,transparent ' + tip + 'px)');
+    return own + '/' + Math.round(len);
   }
 
   // Split the caption and the grip along the fill, `len` px from the pane's left

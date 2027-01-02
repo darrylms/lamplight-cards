@@ -30,7 +30,7 @@
 // sensors HA reports that are not physical devices to replace) and a name/model map (13
 // entries, because "Hue dimmer switch bedroom battery" reads better as "Bedroom dimmer" with
 // "Hue dimmer switch" underneath). Both are configuration here, not defaults: a stranger who
-// gives neither still gets every battery-class sensor, named from its own friendly name with
+// gives neither still gets every battery-class sensor that is not hidden, named from its own friendly name with
 // " Battery" trimmed off the end - the same fallback the live template used for anything not
 // in its map.
 //
@@ -63,6 +63,8 @@ function lampBattLimits(t, base) {
   return out;
 }
 
+// A sensor that is hidden in Home Assistant is left out (GitHub issue 12, 2 Jan 2027). Battery Notes
+// adds its own sensor and can hide the original ("Hide battery", off by default), so each device was in the list two times.
 // The list every battery card in this file reads. Sorted ascending by reading, so the lowest
 // battery is always first - the live template's own order.
 function lampBatteryList(hass, exclude, names) {
@@ -74,6 +76,8 @@ function lampBatteryList(hass, exclude, names) {
     const s = hass.states[id];
     if (!s || s.attributes.device_class !== 'battery') return;
     if (ex.indexOf(id) >= 0) return;
+    const ent = hass.entities && hass.entities[id];
+    if (ent && ent.hidden) return;
     const v = parseFloat(s.state);
     if (isNaN(v)) return;
     const meta = nm[id] || {};
@@ -154,6 +158,9 @@ class LampBatteryStrip extends LampFootPanel {
   }
 
   _defaultTap() { return { action: 'navigate', navigation_path: '#batteries' }; }
+
+  // The lowest battery: the one that the panel names.
+  _tapEntity() { const low = this._hass && lampBatteryList(this._hass, this._exclude, this._names)[0]; return low ? low.id : null; }
 
   _setup(config) {
     this._exclude = config.exclude || [];
@@ -441,7 +448,7 @@ class LampBatteries extends HTMLElement {
     this._body.innerHTML = lampBattBody(list, this._thresholds, this._categories);
     // THE FOLD. Until 24 September 2026 the summary carried an inline onclick that toggled the
     // <details>, and then the browser's own toggle closed it again: a click did nothing. (On a
-    // telephone the ontouchend handler stopped the click, so a tap worked.) The same fault and
+    // phone the ontouchend handler stopped the click, so a tap worked.) The same fault and
     // the same fix as lamplight-day's "Show every hour": one handler stops the browser's toggle and
     // toggles once. A new reading paints the body again, so the open state carries across.
     const det = this._body.querySelector('details');

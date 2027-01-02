@@ -31,6 +31,15 @@
 // because the conic arc stepped at DPR 1 and showed a second circle there
 // (design-docs/brightness_ring_low_dpi_options.html, option 3).
 //
+// THE HEATING MARK
+// A room with `climate:` or `zone:` (phase 14 step A5) shows a 14px flame to the left of the
+// temperature while heat arrives, and a blue snowflake while the room cools. The Climate row shows the
+// same marks (19b-heat-mark.js). It
+// shows nothing at rest. With no `temperature:`, the number comes from the valves, then the zone.
+// The card does not write "avg" beside a mean of valves and does not show the target: the
+// household keeps this row short (design-docs/heating_rooms_card_options.html, option 2,
+// 19 December 2026). The room's Climate row says both.
+//
 // THE LEFT RAIL
 // A 3px bar down the left edge of the row in the room's accent, at alpha 0.22
 // when the room is dark and 0.60 when a light is on. master_design.html
@@ -48,8 +57,17 @@
 //                 extra_lights a list of lights that are not in that group. They
 //                              count in the lights line, the lit state and
 //                              the toggle, and they move the wash
-//                 temperature  a sensor. Omitted shows "--"
-//                 humidity     a sensor. Omitted shows "--"
+//                 area         the room's area in Home Assistant: its name or ID. The row uses the two sensors
+//                              that the household chose for it. Omitted: the area of the room's devices
+//                 temperature  a sensor, `area` or `device` (lampRoomSensor in 04-climate-source.js), in place of
+//                              the area's own. With no area and no device: "--"
+//                 humidity     the same, for the humidity
+//                 climate      the room's valves or its own heating device: an entity or a
+//                              list. The heating mark, and the readings that have no sensor
+//                 zone         the shared zone that heats the room: an entity or a list. A
+//                              room can have both; the valves lead (04-climate-source.js)
+//                 air          the room's air conditioner. Beside `climate` or `zone`, the heating has
+//                              the mark first
 //                 tap_action   default { action: navigate, navigation_path: ... }
 //                              is NOT supplied; give one or the row does not tap
 //                 chip_color   the tile fill and border. Default: accent
@@ -60,7 +78,7 @@
 //   side_bar_opacity [0.22, 0.60]. The left bar when the room is dark and
 //                    when it is lit. false takes the rail away
 //   humidity_range   [45, 65]. The dry and wet ends of the colour ramp
-//   humidity_colors  three rgb triples: dry, middle, wet. The middle sits at
+//   humidity_colors  three colours: dry, middle, wet. The middle sits at
 //                    0.55 of the ramp, which is where the card it replaces put
 //                    it
 //   toggle_color     255,190,120. The lit toggle, its ring and its glow
@@ -94,8 +112,6 @@ const LAMP_ROOM_WORDS = {
   unavailable: 'unavailable'    // the group is not in the state machine
 };
 
-const LAMP_ROOM_COLORS = LAMP_MEANINGS.humidity.ramp;
-
 // Where the middle colour sits on the ramp. The card this replaces used 0.55
 // and the value is not configurable, because a third stop that moves is two
 // decisions to explain and nobody has needed the first one.
@@ -115,11 +131,12 @@ class LampRooms extends LampShell {
       throw new Error('lamplight-rooms needs a `rooms` list');
     }
     const ramp = lampOpt('rooms', config, 'humidity_range');
-    const colors = config.humidity_colors || LAMP_ROOM_COLORS;
+    const colors = lampHumidityColours(config.humidity_colors);
     this._rooms = config.rooms.map(function (r) {
       if (!r.name) throw new Error('every room needs a name');
       if (!r.light) throw new Error('every room needs a light: ' + r.name);
       if (!r.accent) throw new Error('every room needs an accent: ' + r.name);
+      lampHeatingRoomCheck(r);
       const accent = lampColour(r.accent, 'soft');
       const chip = r.chip_color ? lampColour(r.chip_color, 'soft') : accent;
       return {
@@ -131,11 +148,16 @@ class LampRooms extends LampShell {
         rail: r.side_bar_color ? lampColour(r.side_bar_color, 'soft') : accent,
         light: r.light,
         extra: r.extra_lights || [],
+        area: r.area || null,
         temperature: r.temperature || null,
         humidity: r.humidity || null,
+        climate: lampIdList(r.climate),
+        zone: lampIdList(r.zone),
+        units: lampDuctUnits(r.zone),
+        air: r.air || null,
         tap: r.tap_action || null,
         ramp: r.humidity_range || ramp,
-        colors: r.humidity_colors || colors,
+        colors: r.humidity_colors ? lampHumidityColours(r.humidity_colors) : colors,
         chips: (r.chips || []).map(function (c) {
           return {
             entities: c.entities || [],
@@ -155,7 +177,7 @@ class LampRooms extends LampShell {
     this._railAlpha = config.side_bar_opacity === false ? null
                     : lampOpt('rooms', config, 'side_bar_opacity');
     this._toggleAccent = lampColour(lampOpt('rooms', config, 'toggle_color'), 'soft');
-    this._toggleIconOn = lampOpt('rooms', config, 'toggle_icon_color_on');
+    this._toggleIconOn = lampCssColour(lampOpt('rooms', config, 'toggle_icon_color_on'), 'soft');
     const w = config.words || {};
     this._words = {};
     const self = this;
@@ -228,6 +250,28 @@ class LampRooms extends LampShell {
     return isNaN(v) ? null : v;
   }
 
+  // What a row reads: { t, h, mark }. t and h are null with no reading. A room with no `climate:`, no `zone:`
+  // and no `air:` reads its two sensors and has no mark.
+  _readings(room) {
+    if (!room.climate.length && !room.zone.length && !room.air) {
+      const s = lampRoomSensors(this._hass, room);
+      return { t: s.temperature ? this._temp(s.temperature) : null,
+               h: s.humidity ? this._number(s.humidity) : null, mark: null };
+    }
+    const m = lampClimateRoom(this._hass, room);
+    const num = function (v) { return isNaN(v) ? null : v; };
+    return { t: num(m.temperature.value), h: num(m.humidity.value), mark: this._mark(m) };
+  }
+
+  // The mark of a row: 'heating', 'cooling', 'both' or null. 'both' is a room that is heated and cooled at once, by
+  // its heating and its air conditioner or by two zones. The row has one place, so its mark is the pair (lampPairMark).
+  _mark(m) {
+    const heat = lampClimateRoomMark(m), s = m.two && m.air ? lampZoneState(m.air) : null;
+    const air = s === 'heating' || s === 'cooling' ? s : null;
+    if (lampClimateRoomBoth(m) || (heat && air && heat !== air)) return 'both';
+    return heat || air;
+  }
+
   // The humidity colour. Two straight lines through three stops, with the
   // middle stop at LAMP_ROOM_BREAK of the ramp.
   _humidityColour(h, room) {
@@ -251,8 +295,7 @@ class LampRooms extends LampShell {
         self._lit(r),
         s ? s.attributes.brightness : null,
         s ? s.state : null,
-        r.temperature ? self._temp(r.temperature) : null,
-        r.humidity ? self._number(r.humidity) : null,
+        self._readings(r),
         r.chips.map(function (c) {
           return c.entities.filter(function (e) {
             const st = self._hass && self._hass.states[e];
@@ -277,6 +320,13 @@ class LampRooms extends LampShell {
 
   _onHass() {
     if (!this._parts) return;
+    // The household's device file, when a room has an air conditioner.
+    const hass = this._hass;
+    if (!this._acFile && this._rooms.some(function (r) { return r.air || Object.keys(r.units).length || lampAcAny(hass, r.climate); })) {
+      const me = this;
+      this._acFile = true;
+      lampAcLoad(this._hass, function () { me._sig = null; me._onHass(); });
+    }
     const sig = this._signature();
     if (sig === this._sig) return;      // nothing the card shows has moved
     this._sig = sig;
@@ -336,13 +386,15 @@ class LampRooms extends LampShell {
     // n - the name
     const name = document.createElement('div');
     // The name clips with an ellipsis, the way button-card's .ellipsis wrapper
-    // did. Without it a long room name pushes the temperature off a 375px
-    // phone. It also clips one antialiasing pixel off the right of the word,
+    // did. Two rules make it work: max-width, because a justify-self:start grid
+    // item with nowrap does not shrink below its text, and display:block,
+    // because text-overflow has no effect on a flex box. Without them a long
+    // name ran over the temperature (19 December 2026). It also clips one antialiasing pixel off the right of the word,
     // which is how the difference was found.
     name.style.cssText = 'grid-area:n;justify-self:start;align-self:baseline;' +
-      'display:flex;align-items:center;font-size:var(--lamplight-t-name);font-weight:600;' +
+      'display:block;font-size:var(--lamplight-t-name);font-weight:600;' +
       'letter-spacing:-0.01em;color:#ffffff;line-height:1.25;' +
-      'min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+      'min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
     name.textContent = room.name;
     row.appendChild(name);
 
@@ -385,6 +437,10 @@ class LampRooms extends LampShell {
       'display:flex;align-items:baseline;justify-content:flex-end;' +
       'font-size:var(--lamplight-t-inline);font-weight:500;letter-spacing:-0.01em;color:#ffffff;' +
       'font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap';
+    // The heating mark, in its seat (19b-heat-mark.js): it stands on the baseline of the digits.
+    const mark = document.createElement('span');
+    mark.style.cssText = 'margin:0 4px 0 0;flex:none;display:none';
+    temp.appendChild(mark);
     const tempValue = document.createTextNode('');
     const degree = document.createElement('i');
     degree.textContent = '°';
@@ -396,17 +452,14 @@ class LampRooms extends LampShell {
 
     // h - the humidity
     const hum = document.createElement('div');
-    // align-items:baseline gives the flex box the baseline of its digits. With
-    // center, the drop is the first item and has no text, so the box would
-    // take the drop's lower edge as its baseline. The drop stays centred.
+    // The drop stands on the baseline of the digits, as the heating mark does. With align-items:center the box
+    // would take the drop's lower edge as its baseline.
     hum.style.cssText = 'grid-area:h;justify-self:end;align-self:baseline;' +
       'display:flex;align-items:baseline;gap:3px;font-size:var(--lamplight-t-state);font-weight:400;' +
       'font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap';
-    const humIcon = document.createElement('ha-icon');
-    humIcon.setAttribute('icon', 'mdi:water');
-    humIcon.style.cssText = '--mdc-icon-size:12px;width:12px;height:12px;margin:0;' +
-      'display:flex;align-items:center;justify-content:center;line-height:0;' +
-      'align-self:center';
+    const humIcon = document.createElement('span');
+    humIcon.style.cssText = 'flex:none';
+    humIcon.innerHTML = lampMarkIcon('mdi:water', 12);
     const humValue = document.createTextNode('');
     hum.appendChild(humIcon);
     hum.appendChild(humValue);
@@ -440,7 +493,7 @@ class LampRooms extends LampShell {
     // The row goes to the room. The toggle switches the lights and stops
     // there, so one thumb does not do both.
     const self = this;
-    if (room.tap) {
+    if (room.tap && room.tap.action !== 'none') {
       row.style.cursor = 'pointer';
       row.addEventListener('click', function () { self._tap(room); });
     }
@@ -455,31 +508,12 @@ class LampRooms extends LampShell {
     });
 
     this._body.appendChild(row);
-    return { row: row, rail: rail, summary: summary, chips: chips, tempValue: tempValue,
+    return { row: row, rail: rail, summary: summary, chips: chips, mark: mark, tempValue: tempValue,
              hum: hum, humValue: humValue, toggle: toggle, ring: ring,
              toggleIcon: toggleIcon };
   }
 
-  _tap(room) {
-    const a = room.tap;
-    if (a.action === 'navigate' && a.navigation_path) {
-      history.pushState(null, '', a.navigation_path);
-      this.dispatchEvent(new Event('location-changed',
-        { bubbles: true, composed: true }));
-      return;
-    }
-    if (a.action === 'more-info') {
-      this._moreInfo(a.entity || room.light);
-      return;
-    }
-    if (a.action === 'call-service' || a.action === 'perform-action') {
-      const call = a.perform_action || a.service || '';
-      const bits = call.split('.');
-      if (bits.length === 2) {
-        this._hass.callService(bits[0], bits[1], a.data || {}, a.target || {});
-      }
-    }
-  }
+  _tap(room) { lampTap(this, room.tap, room.light); }
 
   // ---- the state ---------------------------------------------------------
 
@@ -499,10 +533,15 @@ class LampRooms extends LampShell {
       p.chips[i].el.style.display = n > 0 ? 'flex' : 'none';
     }, this);
 
-    const t = room.temperature ? this._temp(room.temperature) : null;
+    const read = this._readings(room);
+    const t = read.t, h = read.h, k = read.mark;
+    p.mark.style.display = k ? 'block' : 'none';
+    if (k && p.mark._lampState !== k) {
+      p.mark._lampState = k;
+      p.mark.innerHTML = k === 'both' ? lampPairMark(20, 'Heating and cooling') : lampHeatMark(k, 14, k === 'heating' ? 'Heating' : 'Cooling');
+    }
     p.tempValue.textContent = t === null ? '--' : lampDisplayNum(this._hass, t, 1);
 
-    const h = room.humidity ? this._number(room.humidity) : null;
     if (h === null) {
       p.humValue.textContent = '--';
       p.hum.style.color = 'rgba(255,255,255,0.30)';

@@ -10,7 +10,7 @@
 //
 // WHY OPTION 7 REPLACED OPTION 12, 27 SEPTEMBER 2026
 // Option 12's light stopped in a hard line at 250px. The line cut through the body text on the
-// Day, Climate and Plug sheets, and more so on the telephone, which draws text about 15% larger.
+// Day, Climate and Plug sheets, and more so on the phone, which draws text about 15% larger.
 // Option 7's gradients are gone by about 150px. A mask fades the grain tile from 150px to 220px,
 // so no edge falls on the body.
 //
@@ -70,7 +70,7 @@
 //                     the Day's Arc (93-popup-glyphs.js; #today since 27 Oct 2026)
 //   accent            "r,g,b" | hex | rgb(). The accent of the panel shell that opens this pop-up
 //   header_art        `live` draws a live header from the first body card (28 Oct 2026, design-docs/
-//                     popup_hero_options.html): a frost crystal or a sun on a climate sheet (15 Nov 2026), the lit plug on a plug sheet (8 Nov 2026), a 24 h trace on a purifier sheet, a
+//                     popup_hero_options.html): a snowflake or a sun on a climate sheet (27 Dec 2026), the lit plug on a plug sheet (8 Nov 2026), a 24 h trace on a purifier sheet, a
 //                     skyline on lamplight-batteries, sky panes on lamplight-windows-detail with `windows:`,
 //                     sunlight and moonlight on lamplight-windows-detail with `rooms:`. `icon` stays: it gives
 //                     the fallback object when the data does not come. Absent: the header as before
@@ -91,6 +91,9 @@
 // the accent's OKLCH chroma, and the halo is 35%, not 50%. Games Room stays the strongest; if it
 // is still too strong, lower this factor to 0.55.
 const LAMP_HERO_CHROMA = 0.62;
+
+// How far a finger goes before it pulls the sheet, in px.
+const LAMP_POPUP_SLOP = 10;
 
 class LampPopup extends HTMLElement {
 
@@ -195,7 +198,7 @@ class LampPopup extends HTMLElement {
     this._checkEditMode();
     if (!this._editMode) this._sync(true);
     // Re-arm the title's watcher (2 Nov 2026). disconnectedCallback drops it, and HA detaches and
-    // re-attaches cards while it draws a view; without this a sheet that changed width (a telephone
+    // re-attaches cards while it draws a view; without this a sheet that changed width (a phone
     // turned with the sheet open) kept the arc or the hero at its old width until it was opened again.
     if (this.$hdrContent) this._watchTitle();
   }
@@ -263,6 +266,9 @@ class LampPopup extends HTMLElement {
     if (!this._builtCards) this._buildCards();
     if (this._arcEntity) this._paintArc();
     this._plugShown = null;                             // nothing moves when the sheet opens
+    this._houseShown = null;
+    this._airShown = null;
+    this._tlShown = null;
     if (this._hero) { this._heroFetch(); this._paintHero(); }
     this.$sheet.offsetHeight;
     this.$sheet.classList.remove('drag');
@@ -436,7 +442,12 @@ class LampPopup extends HTMLElement {
   _heroForm() {
     const c = this._cardsConfig[0] || {};
     const t = String(c.type || '').replace('custom:', '');
-    if (t === 'lamplight-climate-detail' && c.temperature) return { form: 'comfort', eid: c.temperature, hum: c.humidity || null };
+    // The room's sensor, by the rule of the climate cards (lampRoomSensors).
+    // A room with valves and no room sensor: the picture follows the mean of the valves (step A3).
+    // A room in a shared zone (step A4): the same, with the zone as the last reading.
+    // A room with only an air conditioner (`air:`, step C): its own reading.
+    // A room with no reading: its air conditioner or its fan (_airHero, 93j-air.js).
+    if (t === 'lamplight-climate-detail' && (lampSourceEntity(c.temperature) || c.area || lampIdList(c.climate).length || lampIdList(c.zone).length || c.air || c.fan)) return { form: 'comfort' };
     // The plug sheets draw the plug itself, lit by its state (8 Nov 2026, design-docs/plug_hero_options.html,
     // option 4). Until then they drew the 24-hour trace, as the purifier still does.
     if (t === 'lamplight-plug-detail' && c.entity) return { form: 'plug', eid: c.entity };
@@ -444,11 +455,30 @@ class LampPopup extends HTMLElement {
     // design-docs/popup_hero_harmony_options.html). Without a fan entity it keeps the trace of its air sensor.
     if (t === 'lamplight-purifier-detail' && c.entity) return { form: 'purifier', eid: c.entity };
     if (t === 'lamplight-purifier-detail' && c.air_sensor) return { form: 'trace', kind: 'purifier', eid: c.air_sensor };
+    // The #heating sheet draws the house, lit by what the house does now (4 Dec 2026, design-docs/
+    // heating_panel_options.html): one set of plates for every device class.
+    if (t === 'lamplight-house-climate-detail' && (c.thermostat || c.zones || c.rooms)) return { form: 'house' };
     if (t === 'lamplight-batteries') return { form: 'skyline' };
     if (t === 'lamplight-windows-detail' && Array.isArray(c.windows) && c.windows.length) return { form: 'panes' };
     if (t === 'lamplight-windows-detail' && Array.isArray(c.rooms) && c.rooms.length) return { form: 'sun' };
     return null;
   }
+
+  // The device to draw for a room with no temperature reading: { kind, state, speed, rgb }, or null when the room has
+  // a reading or no such device. The air conditioner comes before the fan. The first unit that is on speaks for many.
+  _airHero() {
+    if (!this._hass || !this._hero || this._hero.form !== 'comfort') return null;
+    const hass = this._hass, c = lampFanConfig(hass, this._cardsConfig[0]);
+    if (!isNaN(lampClimateRoom(hass, c).temperature.value)) return null;
+    const own = lampAcConfig(c.air), acs = (own.length ? own : lampIdList(c.climate).filter((id) => lampIsAc(hass, id)).map((id) => ({ entity: id })))
+      .map((x) => lampAcUnit(hass, x.entity, x)).filter(Boolean);
+    if (acs.length) return Object.assign({ kind: 'ac' }, lampAcHeroState(acs.find((u) => u.ok && u.mode !== 'off') || acs[0]));
+    const fan = lampFanUnit(hass, lampFanEntry(c.fan));
+    return fan ? Object.assign({ kind: 'fan' }, lampFanHeroState(fan)) : null;
+  }
+
+  // The space that the picture of the climate sheet needs, from the sheet's right edge.
+  _comfortRoom(air) { return !air ? LAMP_FROST_SUN_ROOM : air.kind === 'fan' ? LAMP_FAN_HERO.room : LAMP_AC_HERO.room; }
 
   // The last 24 hours of the trace, fetched when the sheet opens and kept for 5 minutes (a failed fetch, 1 minute).
   async _heroFetch() {
@@ -475,9 +505,10 @@ class LampPopup extends HTMLElement {
     const W = this.$sheet.clientWidth;
     if (!W) return;
     const hass = this._hass, end = Math.round(this._titleEnd()) + 12, left = Math.max(W - 161, end);
-    const room = h.form === 'panes' ? end <= W - 161 : h.form === 'comfort' ? end <= W - LAMP_FROST_SUN_ROOM
+    const air = this._airHero();
+    const room = h.form === 'panes' ? end <= W - 161 : h.form === 'comfort' ? end <= W - this._comfortRoom(air)
       : h.form === 'plug' ? end <= W - LAMP_PLUG_ROOM + LAMP_PLUG_SLIDE : h.form === 'purifier' ? end <= W - LAMP_PURIFIER_ROOM
-      : W - 19 - left >= LAMP_ARC_MIN;
+      : h.form === 'house' ? end <= W - LAMP_HOUSE_ROOM : W - 19 - left >= LAMP_ARC_MIN;
     let smoke = false;
     const o = { W: W, left: left, id: this._gradId, acc: this._heroAccent, core: this._heroCore, ember: this._heroEmber };
     let key, make = null;
@@ -489,15 +520,26 @@ class LampPopup extends HTMLElement {
     };
     if (!room) key = [W, left, 'room0'].join('|');
     else if (h.form === 'comfort') {
-      // Frost or Sun, lit as the #today sun (header F6 of design-docs/climate_quiet_options.html, 15 Nov 2026).
+      // A snowflake or a sun in the style of the #today sun (lampHeroFrostSun, 27 Dec 2026).
       // Until then the temperature arc (option 9a, 8 Nov 2026), which needed the last 24 hours.
       const c = this._cardsConfig[0];
       const num = (id) => { const s = id && hass.states[id]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? null : v; };
       // The art is tuned in degrees C: the reading goes in the system unit first, then back to C.
-      const tc = h.eid ? lampSysToC(hass, lampEntityTemp(hass, h.eid)) : NaN;
-      const temp = isNaN(tc) ? null : tc, hum = num(h.hum);
-      const damp = Array.isArray(c.damp_range) && c.damp_range.length === 2 ? c.damp_range : LAMP_DEFAULTS['climate-detail'].damp_range;
-      if (temp === null) gilded();
+      const tc = lampSysToC(hass, lampClimateRoom(hass, c).temperature.value);
+      // The change follows `comfort_range` (27 Dec 2026): the picture gets the temperature on its own scale.
+      const feel = lampComfortSettings('climate-detail', c, this, hass);
+      const shift = lampFrostSunShift([].concat(feel.range).map((v) => lampSysToC(hass, v)));
+      const temp = isNaN(tc) ? null : tc - shift, hum = num(lampRoomSensors(hass, c).humidity);
+      const damp = feel.damp;
+      if (temp !== null) this._airShown = null;
+      if (temp === null && air) {
+        const prev = this._airShown, w = lampAcHeroWidth(W, end), same = (a, b) => a.state === b.state && a.speed === b.speed && String(a.rgb) === String(b.rgb);
+        key = [W, 'air', air.kind, air.state, air.speed, air.rgb, air.kind === 'ac' ? w : ''].join('|');
+        make = () => {
+          this._airShown = air;
+          return (air.kind === 'fan' ? lampHeroFan : lampHeroAc)(Object.assign(o, air, { w: w, from: prev && prev.kind === air.kind && !same(prev, air) ? prev : null }));
+        };
+      } else if (temp === null) gilded();
       else {
         // The shape changes only LAMP_FROST_SUN.margin past the middle, so a room that sits there keeps one.
         const X = LAMP_FROST_SUN.mid, m = LAMP_FROST_SUN.margin;
@@ -542,6 +584,39 @@ class LampPopup extends HTMLElement {
       make = () => {
         this._plugShown = { state: state, light: light };
         return lampHeroPurifier(Object.assign(o, { acc: this._accent, state: state, light: light, from: from }));
+      };
+    } else if (h.form === 'house') {
+      const c = this._cardsConfig[0];
+      // A config that the sheet's body refuses draws the header from what it can read.
+      const list = (c.system === 'rooms' ? c.rooms : c.zones) || [];
+      const obj = (l) => (Array.isArray(l) ? l : l ? [l] : []).map((z) => typeof z === 'string' ? { entity: z } : z);
+      const zc = obj(list), ac = obj(c.air).filter((z) => z && z.entity);
+      const zones = zc.map((z) => z && z.entity).filter(Boolean);
+      const house = lampHeatingHouse(hass, { thermostat: c.thermostat, zones: zones, noun: c.system === 'rooms' ? 'rooms' : 'zones',
+        entries: zc.filter((z) => z && z.entity), outdoor: lampOutdoorList(c.outdoor),
+        air: ac });
+      const nameOf = (id) => { const x = zc.concat(ac).filter((q) => q && q.entity === id)[0] || {};
+        return lampEntityName(hass, id, x.name, [{ type: 'area' }]) || lampEntityName(hass, id, x.name); };
+      const st = lampHouseState(house, nameOf), look = lampHouseLook(st, house), state = look.state, plate = lampHousePlate(look);
+      const own = lampDashFill('house-climate-detail', c, this, hass), col = (k) => lampColour(lampOpt('thermostat', own, k), 'deep');
+      const cols = { heating: col('heating_color'), cooling: col('cooling_color'), idle: col('idle_color') };
+      const acc = lampTemper(lampHouseColour(state, cols), LAMP_HERO_CHROMA);
+      const cold = state === 'both' ? lampTemper(cols.cooling, LAMP_HERO_CHROMA) : null;
+      // The line under the title: with no house thermostat, which zone heats or cools (Picture 3's names).
+      // The dial says it when there is a thermostat. Nothing while the zones rest. The dial does not say what the
+      // air conditioners of `air:` do, so the line does: "Lounge cooling" under a picture that cools.
+      const zoned = !house.thermostat && (lampHouseLit(st.state) || st.clash) ? st : null;
+      const units = house.air.length ? lampAirState(house.air, house.clash, nameOf) : null;
+      const said = units && (lampHouseLit(units.state) || units.clash) ? units : null;
+      const line = [zoned, said].filter(Boolean).map((x) => lampHouseWordHtml(x, cols)).join('<br>');
+      if (line !== this._tlShown) { this._tlShown = line; this.$tl.innerHTML = line; this.$tl.classList.toggle('on', !!line); }
+      this.$tl.style.maxWidth = Math.max(0, W - LAMP_HOUSE_ROOM - 22) + 'px';
+      const prev = this._houseShown;
+      const from = prev && prev !== plate ? prev : null;
+      key = [W, 'house', plate, cols.heating, cols.cooling].join('|');
+      make = () => {
+        this._houseShown = plate;
+        return lampHeroHouse(Object.assign(o, { acc: acc, cold: cold, state: state, plate: plate, from: from }));
       };
     } else if (h.form === 'trace') {
       const d = this._heroData;
@@ -653,8 +728,9 @@ class LampPopup extends HTMLElement {
     this._heroGilded = !!r.gilded;
     this.$gw.classList.add('arc');
     this.$gw.innerHTML = r.svg;
-    this.$glow.style.background = "url('" + LAMP_GRAIN + "'), radial-gradient(40% 55% at " + (r.x / W * 100).toFixed(1) + '% ' +
-      (r.y / 220 * 100).toFixed(1) + '%, rgba(' + r.at + ',0.08), rgba(' + r.at + ',0) 75%), ' +
+    // `more` is a second light: the house that heats and cools at once.
+    this.$glow.style.background = "url('" + LAMP_GRAIN + "'), " + [r].concat(r.more || []).map((g) =>
+      'radial-gradient(40% 55% at ' + (g.x / W * 100).toFixed(1) + '% ' + (g.y / 220 * 100).toFixed(1) + '%, rgba(' + g.at + ',0.08), rgba(' + g.at + ',0) 75%), ').join('') +
       'linear-gradient(to bottom, rgba(0,0,0,0.25), rgba(0,0,0,0) 70%)';
     this._applyGlyphState();
   }
@@ -685,14 +761,14 @@ class LampPopup extends HTMLElement {
     const LEVELS = [24, 22];
     const W = (this._arcEntity || this._hero) && this._open ? this.$sheet.clientWidth : 0;
     // The sky panes stand at W - 161, so the title must end 12px before that; the plug needs
-    // LAMP_PLUG_ROOM (0.75.2-dev: until then it used the trace's limit, so on the 360px telephone
+    // LAMP_PLUG_ROOM (0.75.2-dev: until then it used the trace's limit, so on the 360px phone
     // "Christmas Lights" stayed at 24px and the plug gave way); the other forms need LAMP_ARC_MIN
     // between the title and the right margin.
     const form = this._hero && this._hero.form;
     // The climate picture needs LAMP_FROST_SUN_ROOM (the temperature arc needed LAMP_COMFORT_ROOM, 198, until
     // 15 Nov 2026); until 0.76.1-dev this used the trace's limit, and the ring was dropped.
     const lim = form === 'panes' ? W - 161 : form === 'plug' ? W - LAMP_PLUG_ROOM + LAMP_PLUG_SLIDE : form === 'purifier' ? W - LAMP_PURIFIER_ROOM
-      : form === 'comfort' ? W - LAMP_FROST_SUN_ROOM : W - 19 - LAMP_ARC_MIN;
+      : form === 'house' ? W - LAMP_HOUSE_ROOM : form === 'comfort' ? W - this._comfortRoom(this._airHero()) : W - 19 - LAMP_ARC_MIN;
     el.classList.remove('two');
     el.style.maxWidth = '';
     let fit = false;
@@ -755,7 +831,11 @@ class LampPopup extends HTMLElement {
                  font-family: var(--primary-font-family, Roboto, Noto, sans-serif);
                  color: #fff; }
         .sheet.drag { transition: none; }
-        .scroller { flex: 1; overflow-y: auto; overscroll-behavior: contain;
+        /* overflow-x: a light that reaches past the edge must not add a sideways scroll bar. On a computer the
+           bar takes height, and the sheet then changed its width on every frame (the dial shook, 23 Dec 2026).
+           scrollbar-gutter: on a computer the scroll bar takes 15px of width. Without this space, a settings box
+           that made the sheet scroll moved all of the content to the left (29 Dec 2026). A phone has no such bar. */
+        .scroller { flex: 1; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain;
                     -webkit-overflow-scrolling: touch; }
         .grab { position: absolute; top: 8px; left: 50%; width: 36px; height: 5px;
                 margin-left: -18px; border-radius: 3px; background: rgba(255,255,255,0.22);
@@ -803,7 +883,7 @@ class LampPopup extends HTMLElement {
         @media (prefers-reduced-motion: reduce) { .gw svg, .gw .lp-part, .x { transition: none; }
           .gw .lp-in { animation: none; } .gw .lp-out { display: none; } }
         /* 128px, was 164px (27 Sep 2026). The 24px title left 47px of empty light between the close
-           button and the eyebrow; the household saw it on the telephone. The eyebrow now sits 11px
+           button and the eyebrow; the household saw it on the phone. The eyebrow now sits 11px
            under the close button, and the body starts 36px higher, in the glyph's fade. */
         .hdrcontent { position: relative; z-index: 2; height: 128px; padding: 0 22px 18px;
                       display: flex; flex-direction: column; justify-content: flex-end; }
@@ -816,10 +896,15 @@ class LampPopup extends HTMLElement {
         .ttl { font-size: var(--lamplight-t-title); font-weight: 500; letter-spacing: -0.005em; line-height: 1.08;
                color: var(--lamplight-ink-strong); margin-top: 7px; overflow: hidden;
                text-overflow: ellipsis; white-space: nowrap; }
+        /* The line under the title (the #heating sheet with no house thermostat, A4 question 1): which zone
+           heats or cools. 14px, 500, in the state's colour; it ends before the house, and takes a second line when it must. */
+        .tl { display: none; font-size: var(--lamplight-t-body); font-weight: 500; line-height: 1.3; margin-top: 6px; text-wrap: balance; }
+        .tl.on { display: block; }
         /* A long title takes two balanced lines at 22px (_fitTitle), never three. */
         .ttl.two { white-space: normal; text-wrap: balance; line-height: 1.12; display: -webkit-box;
                    -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-        .body { position: relative; z-index: 1; padding: 0 18px; display: flex;
+        /* --lamplight-sheet-pad: a card that goes to the edges of the sheet reads it (90c-climate-chart.js). */
+        .body { position: relative; z-index: 1; --lamplight-sheet-pad: 18px; padding: 0 18px; display: flex;
                 flex-direction: column; gap: 8px; }
         .edit { display: none; align-items: center; gap: 10px; padding: 12px 16px;
                 border-radius: 12px; background: rgba(255,255,255,0.04);
@@ -838,7 +923,7 @@ class LampPopup extends HTMLElement {
           <div class="scroller">
             <div class="hdrwrap">
               <div class="clip"><div class="glow"></div><div class="gw"></div></div>
-              <div class="hdrcontent"><div class="eb"></div><div class="ttl"></div></div>
+              <div class="hdrcontent"><div class="eb"></div><div class="ttl"></div><div class="tl"></div></div>
             </div>
             <div class="body"></div>
           </div>
@@ -856,6 +941,7 @@ class LampPopup extends HTMLElement {
     this.$hdrContent = r.querySelector('.hdrcontent');
     this.$eb = r.querySelector('.eb');
     this.$ttl = r.querySelector('.ttl');
+    this.$tl = r.querySelector('.tl');
     this.$x = r.querySelector('.x');
     this.$body = r.querySelector('.body');
     this.$body.addEventListener('lamp-glyph-state', this._onGlyph);
@@ -869,31 +955,52 @@ class LampPopup extends HTMLElement {
     if (this._weatherEntity && this._hass) { this._wxKey = null; this._paintWeatherGlyph(); }
   }
 
+  // Pull the sheet down to close it. The pull starts from the handle, or from anywhere on the sheet
+  // when the content is at its top. Two rules keep it away from the controls:
+  // - A touch that starts inside [data-lamp-own-touch] never pulls. The knobs of the thermostat dial have this mark.
+  // - The sheet moves only after LAMP_POPUP_SLOP px, and only if the finger went more down than sideways.
   _swipe() {
-    let y0 = null, dy = 0, fromHead = false;
+    let x0 = 0, y0 = null, far = false, pulling = false, fromHead = false;
     const sheet = this.$sheet, grab = this.$sheet.querySelector('.grab'), x = this.$sheet.querySelector('.x');
     sheet.addEventListener('touchstart', (e) => {
-      y0 = e.touches[0].clientY; dy = 0;
-      const p = e.composedPath()[0];
+      if (pulling) return;
+      const path = e.composedPath(), p = path[0];
+      far = false;
+      y0 = null;
+      if (path.some((n) => n.hasAttribute && n.hasAttribute('data-lamp-own-touch'))) return;
+      x0 = e.touches[0].clientX;
+      y0 = e.touches[0].clientY;
       fromHead = grab.contains(p) || x.contains(p);
     }, { passive: true });
     sheet.addEventListener('touchmove', (e) => {
       if (y0 === null) return;
-      const d = e.touches[0].clientY - y0;
-      if (d > 0 && (fromHead || this.$scroller.scrollTop <= 0)) {
-        e.preventDefault();
-        dy = d;
+      const tx = e.touches[0].clientX, ty = e.touches[0].clientY;
+      if (!pulling) {
+        // The content scrolls first. The pull is measured from where the scroll reached the top.
+        if (!fromHead && this.$scroller.scrollTop > 0) { x0 = tx; y0 = ty; return; }
+        const dx = Math.abs(tx - x0), d = ty - y0;
+        if (dx >= LAMP_POPUP_SLOP && dx >= Math.abs(d)) { y0 = null; return; }
+        if (d <= 0 || d <= dx) return;
+        // Stop the browser's own scroll now. If it starts, the later moves cannot be stopped.
+        if (e.cancelable) e.preventDefault();
+        if (d < LAMP_POPUP_SLOP) return;
+        pulling = true;
         sheet.classList.add('drag');
-        sheet.style.transform = `translateY(${dy}px)`;
       }
+      if (e.cancelable) e.preventDefault();
+      far = ty - y0 > 90;
+      sheet.style.transform = `translateY(${Math.max(0, ty - y0 - LAMP_POPUP_SLOP)}px)`;
     }, { passive: false });
-    sheet.addEventListener('touchend', () => {
-      sheet.classList.remove('drag');
-      const far = dy > 90;
+    const end = (close) => {
       y0 = null;
+      if (!pulling) return;
+      pulling = false;
+      sheet.classList.remove('drag');
       sheet.style.transform = '';
-      if (far) this.close('swipe');
-    });
+      if (close && far) this.close('swipe');
+    };
+    sheet.addEventListener('touchend', () => end(true));
+    sheet.addEventListener('touchcancel', () => end(false));
   }
 }
 

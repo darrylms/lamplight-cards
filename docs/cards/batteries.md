@@ -2,8 +2,8 @@
 
 `lamplight-battery-strip` · `lamplight-batteries`
 
-A small panel for the foot of your main view, and a popup with the details. Use them to see which
-battery to change next.
+A small panel for the bottom of your main view and a popup with the details. They show which battery needs
+changing next.
 
 [← Back to the README](../../README.md)
 
@@ -13,7 +13,7 @@ battery to change next.
 
 ## Putting it together
 
-The strip opens a popup called `#batteries`, so put this popup on the same view:
+The small panel opens a popup called `#batteries`. Put this popup on the same view:
 
 ```yaml
 - type: custom:lamplight-battery-strip
@@ -27,18 +27,18 @@ The strip opens a popup called `#batteries`, so put this popup on the same view:
     - type: custom:lamplight-batteries
 ```
 
-The battery strip looks best side by side with the window strip, in a
-[`lamplight-strips`](panel.md#lamplight-strips) card. See the
-[Windows](windows.md#putting-it-together) page for how to do that.
+The small batteries panel fits beside the small windows panel in a
+[`lamplight-strips`](panel.md#lamplight-strips) card. The
+[Windows](windows.md#putting-it-together) page has the config for both.
 
 ## lamplight-battery-strip
 
 ### What it does
 
 A small panel with a battery drawn in its corner. It shows your lowest battery level in large type
-("46% lowest") and names that battery. The drawing fills to the same level in the color of its band,
-and the panel's light drops as the charge does. If a battery needs replacing the number turns orange
-and the line below tells you which one. Tap the panel to open `#batteries`.
+("46% lowest") and the name of that battery. The drawing fills to the same level in the color of its
+band. The panel's light drops as the charge does. If a battery needs replacing, the number turns orange
+and the line below identifies which one. Tapping the panel opens `#batteries`.
 
 <p align="center">
   <img src="../images/battery-strip.png" alt="The batteries panel: the Lounge dimmer is the lowest at 32%, and the battery drawing is filled to the same level" width="186">
@@ -46,7 +46,7 @@ and the line below tells you which one. Tap the panel to open `#batteries`.
 
 ### You need
 
-- Nothing. It finds your batteries by itself.
+- Nothing. The card finds your batteries by itself.
 
 ### Quick start
 
@@ -59,29 +59,29 @@ type: custom:lamplight-battery-strip
 <details>
 <summary>All the options</summary>
 
-The same keys as `lamplight-batteries` (below), so both show the same list, plus:
+The same keys as [`lamplight-batteries`](#lamplight-batteries), plus:
 
-| Key | Default | What it does |
-|---|---|---|
-| `tap_action` | open `#batteries` | What a tap does |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `tap_action` | [action](../option-types.md#actions) | open `#batteries` | What a tap does |
 
 </details>
 
 > [!IMPORTANT]
-> The strip and the popup don't share their settings. Use the same `exclude`, `names` and
-> `thresholds` for both, or they could disagree about which battery is lowest.
+> The small panel and the popup don't share their settings. Use the same `exclude`, `names` and
+> `thresholds` for both so that both show the same lowest battery.
 
 ## lamplight-batteries
 
 ### What it does
 
 This is the body of the `#batteries` popup. It finds every battery sensor in Home Assistant and
-sorts them into Replace soon, Worth noticing and Fine. Full batteries are folded away at the end to
-keep the list short. The header shows the batteries themselves, each filled to its level.
+sorts them into Replace soon, Worth noticing and Fine. Full batteries are in a collapsed list at the end to
+keep the popup short. The header shows the batteries themselves, each filled to its level.
 
 ### You need
 
-- Nothing. Every sensor with the battery device class is included.
+- Nothing. Every sensor with the battery device class is included unless it's hidden in Home Assistant.
 
 ### Quick start
 
@@ -94,16 +94,16 @@ type: custom:lamplight-batteries
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `exclude` | none | Batteries to leave out, for example a phone that reports its battery |
-| `names` | from the sensor | Better names: `{ entity_id: { name, model, short } }`. `short` is used where space is tight |
-| `categories` | the model | A word for each model, for the folded list: `{ "Hue dimmer switch": dimmer }` |
-| `thresholds` | `{ replace_soon: 20, worth_noticing: 39, fine: 99 }` | Where each band ends, in % |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `exclude` | list of sensor entities | none | Batteries to leave out, for example a phone that reports its battery |
+| `names` | group of keys | from the sensor | Better names: `{ entity_id: { name, model, short } }`. `short` is used where space is limited |
+| `categories` | group of keys | the model | A short word for each model, used where several batteries are counted together: `{ "Hue dimmer switch": dimmer }` |
+| `thresholds` | group of keys | `{ replace_soon: 20, worth_noticing: 39, fine: 99 }` | The highest level in each group, in %. With the defaults a battery at 20% or less is under "Replace soon" and one at 21 to 39% is under "Worth noticing". Above `fine` it counts as full |
 
 </details>
 
-### Example: tidy names
+### Example: your own names
 
 ```yaml
 type: custom:lamplight-batteries
@@ -119,11 +119,14 @@ categories:
 
 ### Without the extras
 
-Without `names`, each battery shows the name of its device, so a dimmer's battery just says
-"Bedroom dimmer". If a battery isn't part of a device it uses its own name with "Battery" trimmed
-off the end.
+Without the `names` key each battery shows the name of its device, for example "Bedroom dimmer". A
+battery that isn't part of a device uses its own name without the word "Battery" at the end.
 
 ### Tips
 
-- The battery of a window sensor also shows on its window row, but only at 39% or less. See
+- Some integrations add a second sensor for a battery so it can be listed twice. To list it once hide one
+  of the sensors in Home Assistant.
+- If one of the sensors is hidden then use the other one in the `names` key. Don't add the other one to
+  `exclude` or the battery won't be listed at all.
+- The battery of a window sensor also shows on its window row at 39% or less. See
   [Windows](windows.md).

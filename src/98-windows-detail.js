@@ -25,13 +25,13 @@
 //   the band        the house sheet's weather band, while a window here is open and the next
 //                   hours are bad (the rule of lampWinBand), without the open phrase
 //   the rows        an open window first. A row says its time only when the lead does not
-//   Worth a look    only while a rule is true: still open after dark; left open after dark on an
+//   the notes       only while a rule is true: still open after dark; left open after dark on an
 //                   evening in the past `days`; open longer than usual today; no signal
-//   How it's been   Record rows: open after dark, open today, a usual day. A fact that the lead
+//   Last 7 days     Record rows: open after dark, open today, a usual day. A fact that the lead
 //                   or a note says is not repeated; an empty section is not drawn
 // The 0-14h bar and the After dark and Today and usual sentences are gone. A row's battery shows
 // at 39% or less, in the battery sheet's bands (master 19.23). "This week" is never written for
-// the rolling `days`: the words are "the past 7 days". Time for the room is the time at least one window was open, never a sum:
+// the rolling `days`: the words are "the past 7 days", or "Last 7 days" as a label. Time for the room is the time at least one window was open, never a sum:
 // two windows open together for one hour is one hour.
 //
 // THE OPEN COLOUR is sky 60,200,235 (option 12). The orange 235,120,70 means "replace" and "warm"
@@ -277,7 +277,7 @@ function lampWinAboutShort(ms) {
   return 'about ' + Math.round(h) + 'h';
 }
 
-// The notes of Worth a look, in this order: still open after dark, left open after dark, open
+// The notes under the rows, in this order: still open after dark, left open after dark, open
 // longer than usual, no signal. Returns { looks: [{ k, head, line }], afterDark, longer }.
 // `k` is the colour of the note's mark: the open sky, or quiet white for no signal.
 function lampWinRoomLooks(evenings, list, todayMs, usualMs, now, accent, hass) {
@@ -570,11 +570,11 @@ function lampWinRow(w, now, accent, first, darkCount, house, room, hass) {
   else sub = 'closed' + (w.lastCloseTs ? ' · ' + lampWinSince(w.lastCloseTs, now, hass) : '');
   // The count of evenings after dark is on a second sub-line. Until 0.22.2-dev it ended the first
   // line, and four of six live rows clipped at 375px (1 Oct 2026): "closed · open 8h 52m today ·
-  // after dark 4 days" is 257px in a 224.8px box, and the telephone draws text about 15% wider.
+  // after dark 4 days" is 257px in a 224.8px box, and the phone draws text about 15% wider.
   // Three lines are 52.8px high, inside the row's 56px min-height. A line that is too long wraps and
   // the row grows; there is no ellipsis (household decision, 28 Nov 2026, phase 13: a 12-hour time
   // makes the lines longer). The longest en-GB first line, "closed · open 10h 05m today", is about
-  // 190px on the telephone, so a metric household row stays as it was.
+  // 190px on the phone, so a metric household row stays as it was.
   // The row lines are lower case, as on every state line (F10, 31 Oct 2026).
   const dark = darkCount && !gone
     ? "<span class='wd-sub'>after dark " + darkCount + (darkCount === 1 ? ' day' : ' days') + '</span>' : '';
@@ -608,11 +608,12 @@ const LAMP_WIN_CSS = '<style>' +
   'font-variant-numeric:tabular-nums}' +
   '.wd-rows{margin-top:18px}' +
   // The Record rows of the plug sheet (97-plug-detail.js) and the notes of the climate sheet
-  // (91-climate-detail.js), for How it's been and Worth a look.
+  // (91-climate-detail.js), for Last 7 days and the notes.
   '.wd-rec{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:0 2px;min-height:44px;' +
   'font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);border-top:1px solid rgba(255,255,255,.06)}' +
   '.wd-eb + .wd-rec{border-top:0}' +
   '.wd-rec .vv{text-align:right;font-variant-numeric:tabular-nums;font-weight:500;color:var(--lamplight-ink-strong);white-space:nowrap}' +
+  '.wd-notes{margin-top:22px}' +
   '.wd-look{position:relative;border-radius:14px;background:rgba(255,255,255,.04);padding:13px 15px 14px 18px;margin:0 2px 8px}' +
   '.wd-look::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 2px 2px 0;background:var(--k)}' +
   '.wd-look b{display:block;font-size:var(--lamplight-t-name);font-weight:500;color:var(--lamplight-ink-strong);margin-bottom:3px}' +
@@ -869,22 +870,22 @@ class LampWindowsDetail extends HTMLElement {
     const rows = list.slice().sort(function (a, b) { return (b.state === 'on') - (a.state === 'on'); });
     html += "<div class='wd-rows'>" + rows.map(function (w) { return lampWinRow(w, now, accent, false, null, false, room, wh); }).join('') + '</div>';
 
-    // Worth a look, only while a rule is true.
+    // The notes, only while a rule is true. Each has a title of its own, so no heading stands over them (1 January 2027).
     const evenings = this._sun ? lampWinEvenings(raw, dayStarts, lampWinSunsets(this._sunSamples, dayStarts, setToday, this._hass), now) : null;
     const lk = lampWinRoomLooks(evenings, list, todayMs, usualMs, now, accent, this._hass);
     if (lk.looks.length) {
-      html += "<div class='wd-eb'><span>Worth a look</span></div>" + lk.looks.map(function (l) {
+      html += "<div class='wd-notes'>" + lk.looks.map(function (l) {
         return "<div class='wd-look' style='--k:rgb(" + l.k + ")'><b>" + l.head + '</b><span>' + l.line + '</span></div>';
-      }).join('');
+      }).join('') + '</div>';
     }
 
-    // How it's been: the facts that the lead and the notes do not say.
+    // Last 7 days: the facts that the lead and the notes do not say.
     const rec = function (k, v) { return "<div class='wd-rec'><span>" + k + "</span><span class='vv'>" + v + '</span></div>'; };
     let facts = '';
     if (evenings && !lk.afterDark) facts += rec('Open after dark', 'no');
     if (anyOpen) facts += rec('Open today', lampWinDur(todayMs));
     if (usualMs !== null && !lk.longer) facts += rec(n === 1 ? 'A day it opens' : 'A day with a window open', lampWinAboutShort(usualMs));
-    if (facts) html += "<div class='wd-eb'><span>How it’s been</span><span class='c'>" + this._days + ' days</span></div>' + facts;
+    if (facts) html += "<div class='wd-eb'><span>" + (this._days === 1 ? 'Today' : 'Last ' + this._days + ' days') + '</span></div>' + facts;
     return html + '</div>';
   }
 

@@ -372,6 +372,62 @@ function lampEdgeWash(H, fill, b, grain, bounce) {
   return layers.join(',\n    ');
 }
 
+// THE LIGHT OF TWO STATES (24 Dec 2026, design-docs/both_light_options.html, option 5b "A Match")
+// A house that heats and cools at once has one light with both colours: the warm one from the left, plum, then the
+// cold one at the corner. It is the accent light above with three changes:
+//   the colour   comes from the place across the card (`across`), not from the distance to the source. A layer keeps
+//                its strength in its stops. The colours run along the hues (lampHueMix), so the middle is not grey
+//   the source   is wider and stands further left, so that both colours have room. Its peak is about the same (x 1.02)
+//   the bounce   is grey and weaker (x 0.6): a room that heats and cools has a red to blue chip there, and a
+//                red bounce was too much with it
+// The top has 4.5 of mean chroma, against 3.9 on a panel that heats and 3.8 on one that cools. The lowest contrast
+// of a text stays 5.1:1. The rim has the same colours and fades toward the foot, as every rim does.
+//
+// CSS has no gradient that takes its colour across and its strength from an ellipse. So the CSS wash, which shows
+// only with `smooth_gradient: false`, has three lights in place of the source: warm, plum and cold. They were
+// fitted to the canvas: 0.8 of 255 away on average, 8 at most.
+const LAMP_BOTH = {
+  // [place across the card, part of the way from warm to cold]
+  ramp: [[0.40, 0], [0.56, 0.03], [0.68, 0.19], [0.78, 0.51], [0.88, 0.86], [0.95, 1]],
+  source: 1.02, sheen: 0.18, bounce: 0.6, grey: '139,144,155',
+  // The three lights of the CSS: the centre, the width, the part of the peak, the part of the way
+  css: [[0.56, 0.51, 0.68, 0], [0.73, 0.27, 0.61, 0.51], [0.92, 0.30, 0.61, 1]]
+};
+
+function lampBothLayers(hot, cold, fill, bounce, edge) {
+  const across = LAMP_BOTH.ramp.map(function (s) { return [s[0], lampHueMix(hot, cold, s[1])]; });
+  const F = function (k) { return lampRound(fill * k, 4); }, none = '0,0,0';
+  const L = edge
+    ? [{ rx: 0.72, ryPx: 123, cx: 0.72, cyPx: -6, across: across, stops: lampEasedStops(none, F(LAMP_BOTH.source), 14, 2.0) },
+       { rx: 1.05, ryPx: 198, cx: 1.0, cyPx: 0, across: across, stops: lampEasedStops(none, F(LAMP_BOTH.sheen), 10, 1.6) }]
+    : [{ rx: 1.06, ry: 0.92, cx: 0.78, cy: -0.16, across: across,
+         stops: lampSmoothStops([[none, F(LAMP_BOTH.source), 0], [none, F(LAMP_BOTH.source * 13 / 30), 0.30], [none, F(LAMP_BOTH.source * 0.15), 0.52], [none, 0, 0.76]]) }];
+  if (bounce) {
+    L.push({ rx: 1.50, ry: 0.90, cx: 0.08, cy: 1,
+      stops: lampSmoothStops([[LAMP_BOTH.grey, lampRound(bounce * LAMP_BOTH.bounce * (edge ? LAMP_EDGE_BOUNCE : 1), 4), 0], [LAMP_BOTH.grey, 0, 0.66]]) });
+  }
+  L.push({ solid: 'ground' });
+  return L;
+}
+
+function lampBothWash(hot, cold, fill, b, grain, bounce, edge) {
+  // The three lights, for the source and for the rim: `peak` is the strength, `p` how it falls.
+  const lights = function (peak, p, box) {
+    return LAMP_BOTH.css.map(function (c) {
+      const l = { rx: c[1], cx: c[0], stops: lampEasedStops(lampHueMix(hot, cold, c[3]), peak * c[2], 8, p) };
+      return lampRadialCss(Object.assign(l, edge ? { ryPx: 123, cyPx: -6 } : { ry: 0.70, cy: -0.16 })) + ' ' + box;
+    }).reverse();
+  };
+  let layers = grain ? ['url(' + LAMP_GRAIN + ') padding-box'] : [];
+  layers = layers.concat(lights(fill * LAMP_BOTH.source, 2.0, 'padding-box'));
+  lampBothLayers(hot, cold, fill, bounce, edge).forEach(function (l) {
+    if (!l.solid && !l.across) layers.push(lampRadialCss(l) + ' padding-box');
+  });
+  const foot = 'rgba(' + LAMP_BOTH.grey + ',' + lampCssNum(lampRound(b * 0.1, 4)) + ')';
+  return layers.concat('linear-gradient(' + LAMP_GROUND + ', ' + LAMP_GROUND + ') padding-box', lights(b, 1.4, 'border-box'),
+    'linear-gradient(' + foot + ', ' + foot + ') border-box').join(',\n    ');
+}
+
 // The six things a panel may not drop: the accent, the 20px radius, the one
 // shadow, the eyebrow, the rgb(19,20,24) ground, and light from the right.
 //

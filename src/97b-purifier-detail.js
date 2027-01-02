@@ -39,11 +39,8 @@ const LAMP_PUR_CSS = '<style>' +
   '.pu-lead b{font-weight:500;color:var(--lamplight-ink-strong)}' +
   '.pu-lbl{font-size:var(--lamplight-t-label);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight-ink-quiet);padding:26px 2px 10px;line-height:1}' +
   '.pu-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}' +
-  '.pu-mode{box-sizing:border-box;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;' +
-    'font-size:var(--lamplight-t-body);font-weight:500;color:var(--lamplight-ink-mid);background:rgba(255,255,255,.05);' +
-    'border:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}' +
-  '.pu-mode:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:2px}' +
-  '.pu-mode[aria-disabled=true]{opacity:.4;cursor:default}' +
+  // Soft Raise: the selected mode is raised, in the sheet's accent; the others are flat (19-mode-button.js).
+  lampModeCss('.pu-mode', 'var(--pu-on)', LAMP_MODE.accent) +
   '.pu-row{display:grid;grid-template-columns:1fr 84px 40px;align-items:center;gap:12px;padding:6px 2px;min-height:46px;box-sizing:border-box}' +
   '.pu-row .nm{font-size:var(--lamplight-t-body);color:var(--lamplight-ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
   '.pu-row .dt{font-size:var(--lamplight-t-state);color:var(--lamplight-ink-quiet);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
@@ -96,9 +93,7 @@ class LampPurifierDetail extends HTMLElement {
     card.style.textAlign = 'left';
     this._body = document.createElement('div');
     this._body.className = 'pu';
-    // The selected mode takes the sheet's accent, at the tile's fill and border alphas x 2.
-    this._body.style.setProperty('--pu-on-bg', 'rgba(' + this._accent + ',0.22)');
-    this._body.style.setProperty('--pu-on-bd', 'rgba(' + this._accent + ',0.5)');
+    this._body.style.setProperty('--pu-on', this._accent);   // the selected mode's colour
     card.appendChild(this._body);
     this.shadowRoot.innerHTML = LAMP_PUR_CSS;
     this.shadowRoot.appendChild(card);
@@ -116,6 +111,7 @@ class LampPurifierDetail extends HTMLElement {
     };
     this._body.addEventListener('click', act);
     this._body.addEventListener('keydown', act);
+    lampModePress(this._body, '.pu-mode');
   }
 
   _update() {
@@ -155,7 +151,6 @@ class LampPurifierDetail extends HTMLElement {
     const btn = function (mode, label) {
       return "<div class='pu-mode' role='button' tabindex='0' data-mode='" + lampEsc(mode) + "'" +
         (gone ? " aria-disabled='true'" : '') + " aria-pressed='" + (cur === mode) + "'" +
-        (cur === mode ? " style='color:#fff;background:var(--pu-on-bg);border-color:var(--pu-on-bd)'" : '') +
         '>' + lampEsc(label) + '</div>';
     };
     const modes = "<div class='pu-lbl'>Mode</div><div class='pu-modes' style='grid-template-columns:repeat(" +

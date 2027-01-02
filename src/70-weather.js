@@ -69,7 +69,9 @@
 //                     See src/25-ha-title.js
 //   forecast_type     passed to the child. Default hourly
 //   forecast_slots    passed to the child. Default 4
-//   tap_action        passed to the child, which handles it
+//   show_current      false hides the current weather
+//   show_forecast     false hides the hours and the rain ribbon. The warning strip stays
+//   tap_action        default more-info on `entity`. See 01b-tap.js
 //   smooth_gradient   true (default)
 //   sky_style         'plates' (default), 'painted' or 'classic'. See THE PLATE SKY and
 //                     THE PAINTED SKY. `painted` is the sky of 0.35.0-dev and earlier, and
@@ -107,7 +109,7 @@
 // Option A3 of design-docs/weather_warning_detail_options.html, chosen 21 October 2026.
 // The strip names the next change: "Wind · from 23:00 tomorrow" before the start, and
 // "Wind · until 13:00" in force. The phrases are in src/69-warn-time.js. The card writes
-// the longest phrase that fits the line, measured in the card itself, so the telephone's
+// the longest phrase that fits the line, measured in the card itself, so the phone's
 // wider text is measured too. If no phrase fits, the reason is alone. Before the start the
 // chip is a 20% tint with light letters; at the start it fills. Only the chip waits: the
 // rim and the foot wash of amber and red show from the moment the warning is issued, by
@@ -255,6 +257,7 @@ class LampWeather extends LampShell {
     this._tap = config.tap_action || { action: 'more-info' };
     this._showCurrent = config.show_current !== false;
     this._showForecast = config.show_forecast !== false;
+    if (!this._showCurrent && !this._showForecast) throw new Error('`show_current` and `show_forecast` are both false, so the card is empty. Remove one of them');
     this._hours = null;          // the twelve-hour window, once it arrives
     this._tiles = null;          // the four hours the strip shows
     this._hiLo = null;           // today's high and low, from the same list
@@ -620,7 +623,7 @@ class LampWeather extends LampShell {
 
   // Write the reason, the longest phrase that fits, and the count. The test is
   // the text's own width against the line's width, in this card, so the
-  // telephone measures its own font. A card with no width yet (not laid out)
+  // phone measures its own font. A card with no width yet (not laid out)
   // takes the first phrase; the ResizeObserver calls this again.
   //
   // THE LAST STEP WRAPS (28 Nov 2026, design-docs/weather_warn_wrap_options.html, option 1
@@ -716,6 +719,9 @@ class LampWeather extends LampShell {
       '.lamp-wx.plates .content { align-items: flex-start; padding: ' + LAMP_PLATE_BAND + 'px 18px 0; }',
       '.lamp-wx.plates .icon-image { display: none; }',
       '.lamp-wx.plates .forecast { padding: 6px 10px 8px; background: none; }',
+      // `show_forecast: false`: the band holds no hours. It is the space under the words, and the warning strip goes in it.
+      '.lamp-wx .forecast.bare { padding: 0 10px; background: none; }',
+      '.lamp-wx.plates .forecast.bare { padding: 8px 10px; }',
       '.lamp-wx.plates .forecast-item { padding: 2px; gap: 3px; }',
       '.lamp-wx.plates .forecast-image-icon { padding: 2px 0; margin: 2px 0 0; }',
       // The glass (option 8, 0.120.0-dev): the quiet text is one step brighter, and the unit takes
@@ -910,6 +916,7 @@ class LampWeather extends LampShell {
   // takes the foot from the ribbon.
   _footBand() {
     if (this._warning()) return 'warning';
+    if (!this._showForecast) return 'none';
     const H = this._hours;
     const peak = H && H.length
       ? H.reduce(function (m, h) { return h.p > m ? h.p : m; }, H[0].p) : 0;
@@ -954,10 +961,10 @@ class LampWeather extends LampShell {
             '</div>' +
           '</div></div>'
         : '') +
-      (this._showForecast ? '<div class="forecast"></div>' +
-        '<div class="lamp-warn"><span class="lamp-warn-chip"></span>' +
-        '<span class="lamp-warn-text"></span></div>' +
-        '<div class="lamp-rib"></div>' : '');
+      '<div class="forecast' + (this._showForecast ? '' : ' bare') + '"></div>' +
+      '<div class="lamp-warn"><span class="lamp-warn-chip"></span>' +
+      '<span class="lamp-warn-text"></span></div>' +
+      (this._showForecast ? '<div class="lamp-rib"></div>' : '');
     wrap.addEventListener('click', this._onTap.bind(this));
     wrap.style.cursor = this._tap.action === 'none' ? 'default' : 'pointer';
     this._body.appendChild(wrap);
@@ -993,7 +1000,7 @@ class LampWeather extends LampShell {
   // The text boxes that the glass must serve, relative to the card (0.120.0-dev). Each is
   // { n: role, x, y, w, h, ink: the text's white alpha, floor }. The word and the small text use
   // their ink boxes. The rain sentence is the ::after of .name, so its width comes from the text
-  // and the font, 15% wider for the telephone, never wider than its column.
+  // and the font, 15% wider for the phone, never wider than its column.
   _glassRoles() {
     const sr = this.shadowRoot, card = this._card, out = [];
     if (!card) return out;
@@ -1045,8 +1052,8 @@ class LampWeather extends LampShell {
 
   _observeSky() {
     if (this._skyRo) { this._skyRo.disconnect(); this._skyRo = null; }
-    // The ribbon is drawn at the card's width, so a card with no sky observes too.
-    if ((!this._skyEl && !this._showForecast) || !this.isConnected) return;
+    // The ribbon and the warning strip fit the card's width, so a card with no sky observes too.
+    if (!this.isConnected) return;
     const self = this;
     this._skyRo = new ResizeObserver(function () { self._fitWarn(); self._drawRibbon(); self._paintSky(); });
     this._skyRo.observe(this._card);
@@ -1159,18 +1166,7 @@ class LampWeather extends LampShell {
 
   // The card this replaced handed the tap to the stock child. It is ours now.
   // The household's configuration navigates to #today, the Day Card pop-up.
-  _onTap() {
-    const a = this._tap || {};
-    if (a.action === 'none') return;
-    if (a.action === 'navigate' && a.navigation_path) {
-      history.pushState(null, '', a.navigation_path);
-      const ev = new Event('location-changed', { bubbles: true, composed: true });
-      ev.detail = { replace: false };
-      this.dispatchEvent(ev);
-      return;
-    }
-    this._moreInfo(a.entity || this._entity);
-  }
+  _onTap() { lampTap(this, this._tap, this._entity); }
 
   // The current row and the four tiles. Written only when something in them
   // moved: the card is repainted on every state object Home Assistant sends,

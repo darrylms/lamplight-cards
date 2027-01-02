@@ -20,6 +20,9 @@
 //               the panel, also when it changes (see 20-shell.js). `false`
 //               sets no variable. Lamplight 0.30.0-dev, 10 October 2026
 //
+// The children get the tint of the panel for their settings: _writeTint in 20-shell.js. It is on the body, because it is for Lamplight
+// children too.
+//
 // A panel with `light_style: accent` and no `entities` holds its rim at `glow_strength`.
 // A panel with `light_style: accent` and `entities` holds the fill and lets the rim
 // read the fraction that is active.
@@ -123,6 +126,7 @@ class LampPanel extends LampShell {
   // children: _themeChild() writes the accent for each child it adds.
   _paint() {
     super._paint();
+    this._writeTint();
     if (!this._themed || !this._themed.length) return;
     const A = this._childAccent();
     if (A === this._themeAccent) return;           // nothing moved, so write nothing
@@ -131,7 +135,7 @@ class LampPanel extends LampShell {
   }
 
   // The accent as rgb(r,g,b), or null when there is none yet (no accent, or
-  // `light_style: off` with no accent). Then the Home Assistant colours stay.
+  // `light_style: off` or `quiet` with no accent). Then the Home Assistant colours stay.
   _childAccent() {
     try { return 'rgb(' + this._accent() + ')'; } catch (e) { return null; }
   }

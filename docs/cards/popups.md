@@ -2,11 +2,12 @@
 
 `lamplight-popup` · `lamplight-purifier-detail`
 
-A popup is a sheet that slides up from the bottom of the screen with more detail. This page is about
-the popup itself, and the popup body for air purifiers.
+A popup slides up from the bottom of the screen with more detail. This page describes the popup itself
+and the popup body for air purifiers.
 
 The other popup bodies are on their own pages: [smart plugs](smart-plugs.md#lamplight-plug-detail),
-[Today](weather.md#lamplight-day), [climate](climate.md#lamplight-climate-detail),
+[Today](weather.md#lamplight-day), [room climate](climate.md#lamplight-climate-detail),
+[house climate](house-climate.md#lamplight-house-climate-detail),
 [batteries](batteries.md#lamplight-batteries) and [windows](windows.md#lamplight-windows-detail).
 
 [← Back to the README](../../README.md)
@@ -19,9 +20,9 @@ The other popup bodies are on their own pages: [smart plugs](smart-plugs.md#lamp
 
 ### What it does
 
-A sheet that slides up when the page address ends in its hash, such as `#coffee-machine`. It has a
-picture at the top, then the title, then the cards that you put inside. To close it, use the close
-button, tap outside it or use your phone's back gesture.
+The popup opens when the page address ends in its hash, such as `#coffee-machine`. It has a picture at
+the top, then the title and then the cards inside it. To close it use the close button, tap outside it
+or use your phone's back gesture.
 
 ### You need
 
@@ -49,34 +50,34 @@ cards:
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `hash` | required | The popup's name, starting with `#` |
-| `title` | required | The title. It can be a template with `{{ }}` |
-| `cards` | none | The cards in the body |
-| `heading` | none | A small word above the title, such as "Climate". It can be a template |
-| `icon` | none | The picture at the top: a Lamplight drawing (`lamp:battery`, `lamp:window`, `lamp:air`, `lamp:thermometer`, `lamp:socket`, `lamp:access-point`, `lamp:modem`, `lamp:string-lights`) or any `mdi:` icon |
-| `accent` | `255,64,160` | The color of the header. Use the color of the panel that opens it |
-| `header_art` | none | `live` draws the header from the first card in the body. See below |
-| `header_images` | the pictures in `lamplight-windows/` | `{ day, night }` picture addresses for the window headers, or `false` to use the drawings |
-| `weather` | the first weather entity | The weather for the window headers |
-| `close_by_clicking_outside` | `true` | Close the sheet with a tap outside it |
-| `width_desktop` | `540px` | The sheet's width on a large screen |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `hash` | text | required | The popup's name, starting with `#` |
+| `title` | text or template | required | The title. It can be a template with `{{ }}` |
+| `cards` | list of cards | none | The cards in the body |
+| `heading` | text or template | none | A small word above the title, such as "Climate". It can be a template |
+| `icon` | icon or Lamplight drawing | none | The picture at the top: a Lamplight drawing (`lamp:battery`, `lamp:window`, `lamp:air`, `lamp:thermometer`, `lamp:socket`, `lamp:access-point`, `lamp:modem`, `lamp:string-lights`) or any `mdi:` icon |
+| `accent` | color | `255,64,160` | The color of the header. Use the color of the panel that opens it |
+| `header_art` | `live` | none | `live` draws the header from the first card in the body. See below |
+| `header_images` | group of keys or `false` | the pictures in `lamplight-windows/` | `{ day, night }` picture addresses for the window headers, or `false` to use the drawings |
+| `weather` | weather entity | the first weather entity | The weather entity for the picture at the top of a windows popup |
+| `close_by_clicking_outside` | true / false | `true` | Close the popup with a tap outside it |
+| `width_desktop` | CSS length | `540px` | The popup's width on a large screen |
 
 </details>
 
 ### Live headers
 
-With `header_art: live`, the picture at the top of the sheet is made from the card inside it:
+With `header_art: live` the picture at the top of the popup is made from the card inside it:
 
 | Body card | Header picture |
 |---|---|
-| `lamplight-plug-detail` | The plug, glowing amber while it uses power. See [Smart plugs](smart-plugs.md#what-youll-see) |
-| `lamplight-climate-detail` | A frost crystal when cool, a sun when warm, with mist under it when the air is damp |
-| `lamplight-purifier-detail` | A trace of the last 24 hours of air quality |
+| `lamplight-plug-detail` | The plug, glowing amber while it uses power. See [Smart plugs](smart-plugs.md#what-the-card-shows) |
+| `lamplight-climate-detail` | A snowflake when cool or a sun when warm, with mist around it when the air is damp |
+| `lamplight-purifier-detail` | A graph of the last 24 hours of air quality |
 | `lamplight-batteries` | The batteries, each filled to its level |
 | `lamplight-windows-detail` (one room) | The sky through the window panes, with the sun or moon when it's clear. An open window has a soft blue light in the gap |
-| `lamplight-windows-detail` (whole home) | A room with a tree outside, and today's weather coming in through the leaves |
+| `lamplight-windows-detail` (whole home) | A room with a tree outside the window, and the current weather |
 
 The header shows the `icon` until the data arrives.
 
@@ -93,15 +94,15 @@ tap_action:
 The popup has to be on the same view as the card that opens it.
 
 > [!IMPORTANT]
-> The hash has to match exactly. If it doesn't, there is no warning. The tap just does nothing, which
-> can be confusing.
+> The hash has to match exactly. If it doesn't then the tap does nothing and there is no error.
 
 ## lamplight-purifier-detail
 
 ### What it does
 
-This is the body of an air purifier's popup. The air quality is in large type, with a sentence in
-plain words beside it, and the modes are a row of buttons. Each filter has a meter that shows how
+This is the body of an air purifier's popup. The air quality is in large type with a sentence in
+plain words beside it. The modes are a row of buttons. The active mode glows in the popup's
+accent color with a bright edge at the top right. Each filter has a meter that shows how
 long it has until it needs cleaning or replacing.
 
 ### You need
@@ -135,28 +136,28 @@ cards:
 <details>
 <summary>All the options</summary>
 
-| Key | Default | What it does |
-|---|---|---|
-| `entity` | required | The purifier's fan entity |
-| `air_sensor` | none | A PM2.5 sensor, in µg/m³ |
-| `air_label` | `PM2.5` | The word after the unit. `''` shows the unit only |
-| `air_quality_limits` | `[12, 35, 55]` | Where each air quality word starts |
-| `air_quality_labels` | clean, fair, poor, very poor | The words |
-| `accent` | `250,152,30` | The color of the selected mode. Use the room's color |
-| `modes` | `[auto, sleep, turbo]` | The mode buttons after Off. Use your purifier's own preset mode names |
-| `filters` | none | `{ entity, name, job }` for each filter. `job` is `clean` or `replace` |
-| `filter_thresholds` | `{ replace_soon: 20, worth_noticing: 39 }` | Where each filter band ends, in % |
+| Key | [Type](../option-types.md) | Default | What it does |
+|---|---|---|---|
+| `entity` | fan entity | required | The purifier's fan entity |
+| `air_sensor` | sensor entity | none | A PM2.5 sensor, in µg/m³ |
+| `air_label` | text | `PM2.5` | The word after the unit. `''` shows the unit only |
+| `air_quality_limits` | list of numbers: `[12, 35, 55]` | `[12, 35, 55]` | The highest reading for each word except the last. With the defaults up to 12 is "clean", up to 35 is "fair", up to 55 is "poor" and above that is "very poor" |
+| `air_quality_labels` | list of text: `[clean, fair, poor]` | clean, fair, poor, very poor | Your own words, from the cleanest air to the worst. There has to be one more word than there are limits |
+| `accent` | color | `250,152,30` | The color of the selected mode. Use the room's color |
+| `modes` | list of text: `[auto, sleep]` | `[auto, sleep, turbo]` | The mode buttons after Off. Use your purifier's own preset mode names |
+| `filters` | list of entries | none | The filters: `{ entity, name, job }` for each. `entity` is a sensor for the life that's left in %. `job` says what the filter needs at the end of it: `clean` or `replace` |
+| `filter_thresholds` | group of keys | `{ replace_soon: 20, worth_noticing: 39 }` | The highest level in each group, in %. With the defaults a filter is orange at 20% or less and yellow at 21 to 39% |
 
 </details>
 
 ### Without the extras
 
-Without `air_sensor`, the large type shows the mode instead. Without `filters`, you won't have any
+Without the `air_sensor` key the large type shows the mode. Without the `filters` key there are no
 filter rows.
 
 ### Tips
 
-- Purifiers vary a lot, and this is the fiddliest card to set up. Check the preset modes for yours
-  in **Developer tools > States** and copy their names into `modes`.
-- For the row that turns the purifier on and off, use a [`lamplight-row`](rows.md#lamplight-row)
+- Each purifier model has its own preset modes. Check the names for yours in **Developer tools >
+  States** and copy them into the `modes` key.
+- For the row that turns the purifier on and off use a [`lamplight-row`](rows.md#lamplight-row)
   with `kind: fan`.

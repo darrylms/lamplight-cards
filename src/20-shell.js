@@ -7,10 +7,14 @@
 //
 // Configuration every card accepts:
 //   accent      "255,64,160" | "#ff40a0" | "rgb(255,64,160)" | a resolver
-//   light_style "activity" (default) | "accent" | "off". An accent panel draws a bounce
+//   light_style "activity" (default) | "accent" | "quiet" | "off". An accent panel draws a bounce
 //               at bounce_strength (f is 0 with no entities). "off" draws the
 //               ground and a quiet rim, and no light: for a panel whose
-//               children are the light (lamplight-routines). It needs no accent
+//               children are the light (lamplight-routines). It needs no accent.
+//               "quiet" is an accent panel in the soft slate of a house panel at rest, for a
+//               panel whose children have colours of their own: a dial, or the steppers of
+//               lamplight-climate-controls. It needs no accent, and its light is on the top
+//               edge. An accent that is given is then only for the children (30 December 2026)
 //   entities    the rows, in the order they appear on the card
 //   glow_strength, edge_strength, glow_position
 //               literal values that replace the ones from `entities`. glow_strength is the
@@ -110,6 +114,23 @@ const LAMP_REDRAW_WAIT = 150;
 // joins the page in which a change still jumps: the light does not move on load.
 const LAMP_MOVE = { rate: 12, ms: 700, frame: 14, scale: 4, quiet: 1000 };
 
+// The place of the canvas in its card (LampShell._paintCanvas).
+const LAMP_CANVAS_CSS = 'position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;border-radius:inherit';
+
+// The colours of the open settings on a panel with a light (_writeTint; 31 December 2026). Each is [the part of the panel's colour, the
+// strength]; the rest of the colour is white. The surface is dark, and has much of the colour, so that the light goes on behind the settings.
+// The edge has less colour: with as much as the surface, it was a pink line on rose and almost nothing on denim. The pill is the open button.
+const LAMP_PANEL_TINT = { surface: [0.8, 0.05], edge: [0.35, 0.08], pill: [0.8, 0.0625] };
+// A dark orange is brown. So near the hue 70 (OKLCH, in degrees) the surface has less of the colour: `less` at the hue itself, and nothing at
+// `reach` from it. In the palette this is for marigold and honey, less for sand and mustard, and almost nothing for clay and citron.
+const LAMP_PANEL_BROWN = { hue: 70, reach: 35, less: 0.3 };
+function lampPanelTint(rgb, key) {
+  const T = LAMP_PANEL_TINT[key], B = LAMP_PANEL_BROWN, lab = lampToOklab(rgb);
+  const far = Math.abs(Math.atan2(lab[2], lab[1]) * 180 / Math.PI - B.hue);
+  const part = T[0] - (key === 'edge' || far >= B.reach ? 0 : B.less * (0.5 + 0.5 * Math.cos(Math.PI * far / B.reach)));
+  return 'rgba(' + rgb.split(',').map(function (v) { return Math.round(255 + (v - 255) * part); }).join(',') + ',' + T[1] + ')';
+}
+
 // Composite the padding-box layers of a wash on a canvas: decimals, one
 // triangular dither (the same draw for R, G and B, so no colour speckle),
 // round once. This is the fix in 10-wash.js's note on banding.
@@ -129,6 +150,8 @@ const LAMP_MOVE = { rate: 12, ms: 700, frame: 14, scale: 4, quiet: 1000 };
 // stop search starts from the last pixel's stop, and a row skips the pixels
 // outside a layer's clear last stop. The noise is an xorshift, not
 // Math.random; it has the same triangular spread.
+// A layer with `across`, [[place, 'r,g,b'], ...], takes its colour from the place across the card and only its
+// strength from the stops (LAMP_BOTH, 10-wash.js).
 // `dither` 0 draws no noise (THE MOVING LIGHT: a stretched noise pixel would show). Default 1.
 function lampPaintCanvas(ctx, layers, w, h, dither) {
   const amp = dither === undefined ? 1 : dither;
@@ -170,6 +193,17 @@ function lampPaintCanvas(ctx, layers, w, h, dither) {
     const cx = l.cx * w, rx = l.rx * w,
       cy = l.cyPx !== undefined ? l.cyPx : l.cy * h,
       ry = l.ryPx !== undefined ? l.ryPx : l.ry * h;
+    let col = null;
+    if (l.across) {
+      const at = l.across.map(function (s) { return s[0]; }), rgb = l.across.map(function (s) { return s[1].split(',').map(Number); });
+      col = new Float64Array(3 * w);
+      for (let x = 0, j = 1; x < w; x++) {
+        const f = (x + 0.5) / w;
+        while (j < at.length - 1 && at[j] < f) j++;
+        const u = Math.min(1, Math.max(0, (f - at[j - 1]) / (at[j] - at[j - 1])));
+        for (let i = 0; i < 3; i++) col[3 * x + i] = rgb[j - 1][i] + (rgb[j][i] - rgb[j - 1][i]) * u;
+      }
+    }
     const dx2 = new Float64Array(w);
     for (let x = 0; x < w; x++) { const dx = (x + 0.5 - cx) / rx; dx2[x] = dx * dx; }
     // Outside the last stop the layer is the last stop. When that stop is clear
@@ -180,7 +214,7 @@ function lampPaintCanvas(ctx, layers, w, h, dither) {
     const skip = sorted && pos[0] < pos[last] && A[last] === 0 && R[last] === 0 && G[last] === 0 && B[last] === 0 &&
       Math.abs(rx) < 1e5 && isFinite(s2);
     P.push({ n: n, pos: pos, R: R, G: G, B: B, A: A, dR: dR, dG: dG, dB: dB, dA: dA, dP: dP,
-      sorted: sorted, cx: cx, cy: cy, rx: Math.abs(rx), ry: ry, dx2: dx2, dy2: 0, j: 1,
+      sorted: sorted, cx: cx, cy: cy, rx: Math.abs(rx), ry: ry, dx2: dx2, dy2: 0, j: 1, col: col,
       skip: skip, s2: s2, lo: 0, hi: w });
   }
   const K = P.length;
@@ -227,6 +261,7 @@ function lampPaintCanvas(ctx, layers, w, h, dither) {
           sr = q.R[j - 1] + q.dR[j] * u; sg = q.G[j - 1] + q.dG[j] * u;
           sb = q.B[j - 1] + q.dB[j] * u; sa = q.A[j - 1] + q.dA[j] * u;
         }
+        if (q.col) { sr = q.col[3 * x] * sa; sg = q.col[3 * x + 1] * sa; sb = q.col[3 * x + 2] * sa; }
         r = r * (1 - sa) + sr; g = g * (1 - sa) + sg; b = b * (1 - sa) + sb;
       }
       seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
@@ -247,13 +282,15 @@ class LampShell extends HTMLElement {
     if (!config) throw new Error('no configuration');
     this._config = config;
     const style = lampOpt('shell', config, 'light_style');
-    if (style !== 'activity' && style !== 'accent' && style !== 'off') {
-      throw new Error("light_style must be 'activity', 'accent' or 'off'");
+    if (['activity', 'accent', 'quiet', 'off'].indexOf(style) < 0) {
+      throw new Error("light_style must be 'activity', 'accent', 'quiet' or 'off'");
     }
-    this._lightStyle = style;
+    this._quiet = style === 'quiet';
+    this._lightStyle = this._quiet ? 'accent' : style;
     this._entities = config.entities || [];
     this._grain = lampOpt('shell', config, 'smooth_gradient') !== false;
     this._bg = null;
+    this._tint = undefined;
     this._readAccent(config.accent);
     this._setup(config);            // the card's own configuration
     this._render();
@@ -335,7 +372,7 @@ class LampShell extends HTMLElement {
   // size that keeps changing waits. _drawCanvas keeps the last two washes it
   // drew, so a list that opens again draws nothing.
   _resized() {
-    if (!this._canvas || !this._layers) return;
+    if (!this._canvas || !this._layers || this._slideH) return;
     const w = this._card.clientWidth, h = this._card.clientHeight;
     if (w === this._canvas.width && h === this._canvas.height) return;
     const now = Date.now(), quiet = !this._redraw && now - (this._sizedAt || 0) > LAMP_REDRAW_WAIT;
@@ -397,17 +434,29 @@ class LampShell extends HTMLElement {
     return lampBounceAlpha(lampActivity(this._hass, this._entities).f);
   }
 
+  // The fill of an accent panel. A card whose fill follows its state overrides this
+  // (lamplight-house-climate: full while it heats, a share at rest, none when off).
+  _fill(edge) {
+    return this._config.glow_strength !== undefined ? this._config.glow_strength
+         : (edge ? LAMP_EDGE_FILL : LAMP_DEFAULTS.shell.light.accent.glow_strength) * (this._quiet ? LAMP_DEFAULTS.shell.light.quiet.share : 1);
+  }
+
+  // The colour of the light. It is the accent on each panel that is not quiet.
+  _lightColour() { return this._quiet ? lampColour(LAMP_DEFAULTS.shell.light.quiet.color, 'deep') : this._accent(); }
+
+  // True when the light is on the top edge.
+  _edge() { return (this._config.light_from || (this._quiet ? 'top-edge' : LAMP_DEFAULTS.shell.light_from)) === 'top-edge'; }
+
   _background() {
     if (this._lightStyle === 'off') {
       return 'linear-gradient(' + LAMP_GROUND + ', ' + LAMP_GROUND + ') padding-box,\n    ' +
         'linear-gradient(rgba(255,255,255,0.07), rgba(255,255,255,0.07)) border-box';
     }
-    const H = this._accent();
+    const H = this._lightColour();
     if (this._lightStyle === 'accent') {
       const m = this._metrics();
-      const edge = this._config.light_from === 'top-edge';
-      const fill = this._config.glow_strength !== undefined ? this._config.glow_strength
-                 : (edge ? LAMP_EDGE_FILL : LAMP_DEFAULTS.shell.light.accent.glow_strength);
+      const edge = this._edge();
+      const fill = this._fill(edge);
       // No entities means nothing to read, so the rim holds at the fill alpha
       // (at 0.30 for the edge source, whose fill is higher).
       const b = this._config.edge_strength !== undefined ? this._config.edge_strength
@@ -415,7 +464,7 @@ class LampShell extends HTMLElement {
       return (edge ? lampEdgeWash : lampAccentWash)(H, fill, b, this._grain, this._bounce());
     }
     const l = this._lightNow();
-    return lampActivityWash(H, l.a, l.b, l.py, this._grain, this._config.light_from === 'top-edge', l.f);
+    return lampActivityWash(H, l.a, l.b, l.py, this._grain, this._edge(), l.f);
   }
 
   // The same wash as _background(), as layer data for lampPaintCanvas instead
@@ -425,15 +474,14 @@ class LampShell extends HTMLElement {
   _washLayers() {
     if (!this._grain) return null;     // smooth_gradient: false asks for no dither either
     if (this._lightStyle === 'off') return null;
-    const H = this._accent();
+    const H = this._lightColour();
     if (this._lightStyle === 'accent') {
-      const edge = this._config.light_from === 'top-edge';
-      const fill = this._config.glow_strength !== undefined ? this._config.glow_strength
-                 : (edge ? LAMP_EDGE_FILL : LAMP_DEFAULTS.shell.light.accent.glow_strength);
+      const edge = this._edge();
+      const fill = this._fill(edge);
       return (edge ? lampEdgeLayers : lampAccentLayers)(H, fill, this._bounce());
     }
     const l = this._lightNow();
-    return lampActivityLayers(H, l.a, l.b, l.py, this._config.light_from === 'top-edge', l.f);
+    return lampActivityLayers(H, l.a, l.b, l.py, this._edge(), l.f);
   }
 
   _paint() {
@@ -481,7 +529,7 @@ class LampShell extends HTMLElement {
   // first state of a card jumps. A new accent jumps: the light does not change colour as it moves.
   _canMove(to) {
     const from = this._lightTo;
-    if (!to || !from || from.H !== to.H || !this._canvas || !this.isConnected) return false;
+    if (!to || !from || from.H !== to.H || !this._canvas || !this.isConnected || this._slideH) return false;
     if (Date.now() - (this._joinedAt || 0) < LAMP_MOVE.quiet) return false;
     if (document.visibilityState !== 'visible') return false;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -529,19 +577,24 @@ class LampShell extends HTMLElement {
     }
     const cv = this._lightCanvas, W = this._card.clientWidth, H = this._card.clientHeight;
     if (!W || !H) return;
+    this._drawSmall(cv, this._washLayers(), W, H);
+    cv.style.display = '';
+    this._card.style.setProperty('background', lampActivityRim(to.H, at.b, at.py).join(', '), 'important');
+  }
+
+  // A wash for W x H px, a quarter of the size and with no noise: about 1/16 of the time. CSS stretches it.
+  _drawSmall(cv, list, W, H) {
     const w2 = Math.ceil(W / LAMP_MOVE.scale), h2 = Math.ceil(H / LAMP_MOVE.scale);
     if (cv.width !== w2) cv.width = w2;
     if (cv.height !== h2) cv.height = h2;
     // A length in px becomes a length on the small canvas.
-    const layers = this._washLayers().map(function (l) {
+    const layers = list.map(function (l) {
       const o = Object.assign({}, l);
       if (o.ryPx !== undefined) o.ryPx = o.ryPx * h2 / H;
       if (o.cyPx !== undefined) o.cyPx = o.cyPx * h2 / H;
       return o;
     });
     lampPaintCanvas(cv.getContext('2d'), layers, w2, h2, 0);
-    cv.style.display = '';
-    this._card.style.setProperty('background', lampActivityRim(to.H, at.b, at.py).join(', '), 'important');
   }
 
   // End the move and draw the light at rest. `quiet`: the caller draws.
@@ -573,8 +626,7 @@ class LampShell extends HTMLElement {
     }
     if (!this._canvas) {
       this._canvas = document.createElement('canvas');
-      this._canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;' +
-        'z-index:-1;pointer-events:none;border-radius:inherit';
+      this._canvas.style.cssText = LAMP_CANVAS_CSS;
       this._card.style.setProperty('position', 'relative');
       this._card.style.setProperty('isolation', 'isolate');
       this._card.prepend(this._canvas);
@@ -583,9 +635,45 @@ class LampShell extends HTMLElement {
     this._drawCanvas();
   }
 
+  // THE WASH IN A SLIDE (19k-slide.js). What opens on the panel changes its height from `h0` to `h1`, in px, in one step, and a clip on the
+  // GPU shows it as a movement. The old wash and the new one are stretched to the height on the screen, and the new one fades in over the old
+  // one: all of it is `transform` and `opacity`. The new one is drawn small, if it is not one of the last two, and the full
+  // one takes its place when nothing moves any more. `part`: how far a slide was that this one stops, else null. Gives the animations.
+  _slideWash(h0, h1, o, part) {
+    const cv = this._canvas, w = this._card.clientWidth;
+    this._stopLight();
+    if (!cv || !this._layers || !w || !cv.width || (cv.width === 300 && cv.height === 150)) return [];
+    const rim = this._card.offsetHeight - this._card.clientHeight, from = h0 - rim, to = Math.round(h1 - rim), had = this._slideH || cv.height;
+    const back = part !== null && Math.abs(to - this._slideFrom) < 1;   // the slide turns round
+    const old = this._slideOld = document.createElement('canvas');
+    old.width = cv.width;
+    old.height = cv.height;
+    old.getContext('2d').drawImage(cv, 0, 0);
+    old.style.cssText = cv.style.cssText;
+    cv.before(old);
+    if (this._redraw) { clearTimeout(this._redraw); this._redraw = null; }
+    this._slideFrom = had;
+    this._slideH = to;
+    [[old, had], [cv, to]].forEach(function (p) { p[0].style.height = p[1] + 'px'; p[0].style.bottom = 'auto'; p[0].style.transformOrigin = '0 0'; });
+    if (this._washFor === this._layers && this._washes.some(function (e) { return e.key === w + 'x' + to; })) this._drawCanvas();
+    else this._drawSmall(cv, this._layers, w, to);
+    const scale = function (h) { return [{ transform: 'scaleY(' + from / h + ')' }, { transform: 'scaleY(' + (h1 - rim) / h + ')' }]; };
+    return [old.animate(scale(had), o), cv.animate(scale(to), o), cv.animate([{ opacity: back ? 1 - part : 0 }, { opacity: 1 }], o)];
+  }
+
+  // The slide ended, or a new one takes its place. `done`: draw the wash at rest.
+  _slideRest(done) {
+    if (this._slideOld) { this._slideOld.remove(); this._slideOld = null; }
+    if (!done || !this._slideH) return;
+    this._slideH = 0;
+    if (!this._canvas) return;
+    this._canvas.style.cssText = LAMP_CANVAS_CSS;
+    this._drawCanvas();
+  }
+
   _drawCanvas() {
     if (!this._canvas || !this._layers) return;
-    const w = this._card.clientWidth, h = this._card.clientHeight;
+    const w = this._card.clientWidth, h = this._slideH || this._card.clientHeight;
     if (!w || !h) return;               // not yet in the layout
     if (this._canvas.width !== w) this._canvas.width = w;
     if (this._canvas.height !== h) this._canvas.height = h;
@@ -617,7 +705,8 @@ class LampShell extends HTMLElement {
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
     if (this._redraw) { clearTimeout(this._redraw); this._redraw = null; }
     if (this._lightRaf) { cancelAnimationFrame(this._lightRaf); this._lightRaf = null; }
-    this._lightAt = this._lightTo = this._lightCanvas = null;
+    this._lightAt = this._lightTo = this._lightCanvas = this._slideOld = null;
+    this._slideH = 0;
     this._canvas = null;
     this._washes = [];
     this._washFor = null;
@@ -652,10 +741,20 @@ class LampShell extends HTMLElement {
     this._build();
   }
 
-  // Ask Home Assistant to open the more-info dialog for an entity.
-  _moreInfo(entityId) {
-    const ev = new Event('hass-more-info', { bubbles: true, composed: true });
-    ev.detail = { entityId: entityId };
-    this.dispatchEvent(ev);
+  // The colour that the settings take from the light, or null.
+  _tintColour() { return this._lightStyle === 'off' ? null : this._lightColour(); }
+
+  // THE TINT FOR THE SETTINGS. A card that holds climate controls gives them three CSS variables, made from the colour of its light:
+  // --lamp-panel-surface, --lamp-panel-edge and --lamp-panel-pill. The open settings have them (19c-settings-box.js), so that they are a
+  // part of this panel. A panel with no light has none of them, and the settings then have a plain white.
+  _writeTint() {
+    let c = null;
+    try { c = this._tintColour(); } catch (e) { /* no accent yet */ }
+    if (!this._body || c === this._tint) return;
+    this._tint = c;
+    for (const key of Object.keys(LAMP_PANEL_TINT)) {
+      if (c) this._body.style.setProperty('--lamp-panel-' + key, lampPanelTint(lampAccent(c), key));
+      else this._body.style.removeProperty('--lamp-panel-' + key);
+    }
   }
 }

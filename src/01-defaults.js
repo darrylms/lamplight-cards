@@ -17,16 +17,18 @@ const LAMP_DEFAULTS = {
 
   // Every panel, and every card that stands on LampShell.
   shell: {
-    light_style: 'activity',        // activity | accent | off
-    light_from: 'corner',           // corner | top-edge (accent and activity light)
+    light_style: 'activity',        // activity | accent | quiet | off
+    light_from: 'corner',           // corner | top-edge (accent and activity light). A quiet panel has top-edge
     smooth_gradient: true,          // a dithered canvas over the light hides colour banding
     // The light. activity: the wash, the edge line and where the light stands (in % of the card
     // height) follow the fraction of active rows. accent: one source above the top right corner.
     // top_edge: the source on the top edge (light_from: top-edge).
+    // quiet: the light of a house panel at rest (thermostat: idle_color, idle_fill) for any panel: `share` of the accent light.
     light: {
       activity:  { glow_strength: [0.11, 0.30], edge_strength: [0.19, 0.35], glow_position: [12, 88] },
       accent:    { glow_strength: 0.30 },
-      top_edge:  { glow_strength: 0.30, edge_strength: 0.30 }
+      top_edge:  { glow_strength: 0.30, edge_strength: 0.30 },
+      quiet:     { color: 'panel-rest', share: 0.35 }
     },
     bounce_strength: [0.048, 0.066] // the ember glow from the bottom left, on every light panel
   },
@@ -35,6 +37,19 @@ const LAMP_DEFAULTS = {
     show_following_collection: true,
     locale: null,                // null: the HA profile (hass.locale); a string overrides it
     idle_color: 'panel-rest'
+  },
+
+  // lamplight-house-climate and its sheet (design-docs/heating_panel_options.html, 4 Dec 2026).
+  thermostat: {
+    heating_color: '232,88,72',     // ember: the panel fill, the word and the dial while it heats
+    cooling_color: '78,152,255',    // one blue for cooling: the cold chip's and the snowflake's (20 Dec 2026)
+    idle_color: 'panel-rest',
+    idle_fill: 0.35,                // the share of the fill while the device is on and resting
+    // The dial's fill, from its start to the knob (design-docs/dial_gradient_options.html option 6).
+    // Each list is spaced evenly along the fill. Cooling has no list yet: phase B gives it its own colour.
+    dial_heating_colors: ['224,92,80', '230,103,83', '236,123,89', '240,143,93', '243,161,98', '246,176,104'],
+    dial_idle_colors: ['58,138,235', '77,156,239', '97,171,245', '115,184,249', '133,195,252', '152,207,253'],
+    send_delay_ms: 1000             // the sheet sends a new target this long after the last change
   },
 
   panel: { restyle_children: true },
@@ -75,7 +90,8 @@ const LAMP_DEFAULTS = {
     humidity_range: [45, 65],
     damp_range: [60, 70],
     dry_below: 40,                  // the comfort word says "dry" under this humidity (%)
-    show_wave: true
+    show_wave: true,
+    show_heating: true
   },
 
   'climate-detail': {
@@ -85,7 +101,13 @@ const LAMP_DEFAULTS = {
     damp_range: [60, 70],
     dry_below: 40,
     night_hours: [23, 7],
-    unusual_gap: 2                  // degrees C: the stored unit
+    unusual_gap: 2,                 // degrees C: the stored unit
+    open_window_minutes: 2,         // "Window open while heating" after this long (household, 4 Dec 2026)
+    control: 'stepper',             // the room's heating control: 'stepper' or 'dial'
+    daylight: true,                 // the chart: sunrise and sunset (household, 28 Dec 2026)
+    outside_line: false,            // the chart: the weather's line, on a small chart of its own
+    humidity_chart: 'auto',         // a small chart when the humidity moved 10 points. 'always' or 'never'
+    sun_entity: 'sun.sun'
   },
 
   weather: {
