@@ -245,6 +245,7 @@ There are some smaller notes too:
 ### A batteries card and popup that can find its entities
 
 The batteries card finds every battery in your home by itself so there is no list to keep up to date.
+Batteries that are hidden in Home Assistant are left out.
 The popup sorts them into "replace soon", "worth noticing" and "fine".
 
 <p align="center">

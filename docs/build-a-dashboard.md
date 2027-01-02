@@ -399,7 +399,8 @@ cards:
 </p>
 
 If phones or watches appear in the batteries list then add the `exclude` key with their sensors to both
-battery cards. The [Batteries](cards/batteries.md) page has an example.
+battery cards. The [Batteries](cards/batteries.md) page has an example. Sensors that are hidden in Home
+Assistant are already left out.
 
 ### Step 9: Space at the end
 
