@@ -25519,7 +25519,9 @@ function lampDayWarnCss(fn) {
 const LAMP_DAY_CSS =
   '<style>' +
   '.dc-wrap{font-family:Roboto,system-ui,sans-serif;color:#fff;white-space:normal}' +
-  '.dc-warn{border-radius:14px;padding:12px 14px;margin:2px 0 16px}' +
+  // Bottom margin 24px, was 16px (2 Jan 2027): the visible gap was 28px from the sheet title down to
+  // the block, and 20px from the block down to the date line. Both are now 28px.
+  '.dc-warn{border-radius:14px;padding:12px 14px;margin:2px 0 24px}' +
   '.dc-warn .wt{font-size:var(--lamplight-t-body);font-weight:600;display:flex;align-items:center;gap:7px}' +
   '.dc-warn .wg{line-height:0;display:flex;--mdc-icon-size:16px}' +
   lampDayWarnCss(function (k, c) { return '.dc-warn.' + k + ' .wg{color:rgb(' + c.w + ')}'; }) +
