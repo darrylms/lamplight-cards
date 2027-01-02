@@ -25719,7 +25719,7 @@ window.customCards.push({
 // sensors HA reports that are not physical devices to replace) and a name/model map (13
 // entries, because "Hue dimmer switch bedroom battery" reads better as "Bedroom dimmer" with
 // "Hue dimmer switch" underneath). Both are configuration here, not defaults: a stranger who
-// gives neither still gets every battery-class sensor, named from its own friendly name with
+// gives neither still gets every battery-class sensor that is not hidden, named from its own friendly name with
 // " Battery" trimmed off the end - the same fallback the live template used for anything not
 // in its map.
 //
@@ -25752,6 +25752,8 @@ function lampBattLimits(t, base) {
   return out;
 }
 
+// A sensor that is hidden in Home Assistant is left out (GitHub issue 12, 2 Jan 2027). Battery Notes
+// adds its own sensor and can hide the original ("Hide battery", off by default), so each device was in the list two times.
 // The list every battery card in this file reads. Sorted ascending by reading, so the lowest
 // battery is always first - the live template's own order.
 function lampBatteryList(hass, exclude, names) {
@@ -25763,6 +25765,8 @@ function lampBatteryList(hass, exclude, names) {
     const s = hass.states[id];
     if (!s || s.attributes.device_class !== 'battery') return;
     if (ex.indexOf(id) >= 0) return;
+    const ent = hass.entities && hass.entities[id];
+    if (ent && ent.hidden) return;
     const v = parseFloat(s.state);
     if (isNaN(v)) return;
     const meta = nm[id] || {};
